@@ -8,8 +8,16 @@
  * "small, infrequent, rebuild the bind group" discipline `createFieldPipelines`'s
  * rebuild-on-change bind groups already use elsewhere in this tree.
  */
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { APPLY_PIPELINE, FOLD_PIPELINE, RING_SCAN_PIPELINE } from './ismMapDustCdfScanPipelines';
+import {
+  APPLY_LAYOUT,
+  APPLY_PIPELINE,
+  FOLD_LAYOUT,
+  FOLD_PIPELINE,
+  RING_SCAN_LAYOUT,
+  RING_SCAN_PIPELINE,
+} from './ismMapDustCdfScanPipelines';
 
 import { packIsmMapCdfParams, ISM_MAP_CDF_PARAMS_BUFFER_SIZE } from './packIsmMapCdfParams';
 import type { IsmMapCdfChannelWeights } from '../@types/IsmMapCdfChannelWeights';
@@ -61,7 +69,7 @@ export async function createIsmMapDustCdfScan(
   });
   // 'channel' mode (armCount=0) never reads this, but csRingScan's shader
   // body still STATICALLY references armEnvelopeBuf inside evalWeight, so
-  // its 'auto' layout always expects binding 2 bound to something.
+  // its layout always expects binding 2 bound to something.
   const dummyArmEnvelopeBuffer = device.createBuffer({
     label: 'galaxy:ismMapDustCdfScanArmEnvelopeDummy',
     size: ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY * 4,
@@ -103,7 +111,7 @@ export async function createIsmMapDustCdfScan(
 
       const ringScanBindGroup = device.createBindGroup({
         label: 'galaxy:ismMapDustCdfScanRingScanBG',
-        layout: ringScanPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, RING_SCAN_LAYOUT),
         entries: [
           { binding: 0, resource: ismMapTexture.createView() },
           { binding: 1, resource: { buffer: paramsBuffer } },
@@ -118,7 +126,7 @@ export async function createIsmMapDustCdfScan(
       });
       const foldBindGroup = device.createBindGroup({
         label: 'galaxy:ismMapDustCdfScanFoldBG',
-        layout: foldPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, FOLD_LAYOUT),
         entries: [
           { binding: 1, resource: { buffer: paramsBuffer } },
           { binding: 4, resource: { buffer: ringTotalsBuffer } },
@@ -126,7 +134,7 @@ export async function createIsmMapDustCdfScan(
       });
       const applyBindGroup = device.createBindGroup({
         label: 'galaxy:ismMapDustCdfScanApplyBG',
-        layout: applyPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, APPLY_LAYOUT),
         entries: [
           { binding: 1, resource: { buffer: paramsBuffer } },
           { binding: 3, resource: { buffer: prefixBuffer } },

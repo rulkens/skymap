@@ -10,7 +10,8 @@
  */
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { bakeVolumePipeline } from './bakeVolumePipelines';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { BAKE_VOLUME_LAYOUT, bakeVolumePipeline } from './bakeVolumePipelines';
 
 export type BakeVolumeTextureSpec = {
   /** Base debug label (e.g. `'galaxy:dustNoise'`) — suffixed per sub-resource. */
@@ -50,7 +51,7 @@ export async function bakeVolumeTexture(
 
   const bakeBG = device.createBindGroup({
     label: `${spec.label}BakeBG`,
-    layout: pipeline.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, BAKE_VOLUME_LAYOUT),
     entries: [{ binding: 0, resource: texture.createView() }],
   });
   const bakeEnc = device.createCommandEncoder({ label: `${spec.label}Bake` });

@@ -11,15 +11,22 @@
 import { ISM_MAP_WORKGROUP_SIZE } from '../data/ismMapWorkgroupSize';
 import { alignedBytesPerRow } from '../../../../../utils/gpu/alignedBytesPerRow';
 
+import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
+  COHERENCE_LAYOUT,
   COHERENCE_PIPELINE,
+  FIELD_BLUR_AZIMUTH_LAYOUT,
   FIELD_BLUR_AZIMUTH_PIPELINE,
+  FIELD_BLUR_RING_LAYOUT,
   FIELD_BLUR_RING_PIPELINE,
+  ORIENTATION_PRESENT_LAYOUT,
   orientationPresentPipeline,
   TENSOR_BLUR_AZIMUTH_PIPELINE,
   TENSOR_BLUR_RING_PIPELINE,
+  TENSOR_LAYOUT,
   TENSOR_PIPELINE,
 } from './ismMapOrientationPipelines';
 import type { IsmMapOrientation } from '../@types/IsmMapOrientation';
@@ -113,7 +120,7 @@ export async function createIsmMapOrientation(
   });
   const presentBindGroup = device.createBindGroup({
     label: 'galaxy:orientationPresentBG',
-    layout: presentPipe.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, ORIENTATION_PRESENT_LAYOUT),
     entries: [
       { binding: 0, resource: { buffer: deps.fieldUbo } },
       { binding: 1, resource: texture.createView() },
@@ -139,16 +146,12 @@ export async function createIsmMapOrientation(
   const tensorBlurTex = makeScratch('galaxy:orientationTensorBlurTex', 'rgba16float');
   const tensorFinalTex = makeScratch('galaxy:orientationTensorFinalTex', 'rgba16float');
 
-  // One bind group per pipeline ('auto' layouts never cross pipelines, even
-  // where the bindings are structurally identical) — built once, since every
-  // resource here is allocated for this module's whole lifetime. `extra` is
-  // the field-blur-azimuth pipeline's own binding 3 (pedestalUbo); every
-  // other stage's 'auto' layout is derived from an entry point that never
-  // touches binding 3, so passing it there would be a validation error, not
-  // a no-op — omit it for those callers.
+  // One bind group per stage, built once: every resource here lives as long
+  // as this module. `extra` is the field-blur-azimuth layout's own binding 3
+  // (pedestalUbo); no other stage's layout has it, so omit it for those.
   const makeStageBindGroup = (
     label: string,
-    pipeline: GPUComputePipeline,
+    layoutSpec: BindGroupLayoutSpec,
     src: GPUTexture,
     dst: GPUTexture,
     uniform: GPUBuffer,
@@ -156,7 +159,7 @@ export async function createIsmMapOrientation(
   ): GPUBindGroup =>
     device.createBindGroup({
       label,
-      layout: pipeline.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, layoutSpec),
       entries: [
         { binding: 0, resource: src.createView() },
         { binding: 1, resource: dst.createView() },
@@ -171,7 +174,7 @@ export async function createIsmMapOrientation(
       pipeline: fieldBlurAzimuth,
       bindGroup: makeStageBindGroup(
         'galaxy:ismMapOrientationFieldBlurAzimuthBG',
-        fieldBlurAzimuth,
+        FIELD_BLUR_AZIMUTH_LAYOUT,
         deps.sourceTexture,
         fieldBlurTex,
         sigmaUbo,
@@ -182,7 +185,7 @@ export async function createIsmMapOrientation(
       pipeline: fieldBlurRing,
       bindGroup: makeStageBindGroup(
         'galaxy:ismMapOrientationFieldBlurRingBG',
-        fieldBlurRing,
+        FIELD_BLUR_RING_LAYOUT,
         fieldBlurTex,
         fieldSmoothTex,
         sigmaUbo,
@@ -193,7 +196,7 @@ export async function createIsmMapOrientation(
       pipeline: tensor,
       bindGroup: makeStageBindGroup(
         'galaxy:ismMapOrientationTensorBG',
-        tensor,
+        TENSOR_LAYOUT,
         fieldSmoothTex,
         tensorRawTex,
         gridUbo,
@@ -203,7 +206,7 @@ export async function createIsmMapOrientation(
       pipeline: tensorBlurAzimuth,
       bindGroup: makeStageBindGroup(
         'galaxy:ismMapOrientationTensorBlurAzimuthBG',
-        tensorBlurAzimuth,
+        TENSOR_LAYOUT,
         tensorRawTex,
         tensorBlurTex,
         sigmaUbo,
@@ -213,7 +216,7 @@ export async function createIsmMapOrientation(
       pipeline: tensorBlurRing,
       bindGroup: makeStageBindGroup(
         'galaxy:ismMapOrientationTensorBlurRingBG',
-        tensorBlurRing,
+        TENSOR_LAYOUT,
         tensorBlurTex,
         tensorFinalTex,
         sigmaUbo,
@@ -224,7 +227,7 @@ export async function createIsmMapOrientation(
       pipeline: coherence,
       bindGroup: device.createBindGroup({
         label: 'galaxy:ismMapOrientationCoherenceBG',
-        layout: coherence.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, COHERENCE_LAYOUT),
         entries: [
           { binding: 0, resource: tensorFinalTex.createView() },
           { binding: 1, resource: texture.createView() },

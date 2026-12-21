@@ -9,7 +9,8 @@
  */
 
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { bubblePresentPipeline } from './bubblePresentPipelines';
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { BUBBLE_PRESENT_LAYOUT, bubblePresentPipeline } from './bubblePresentPipelines';
 
 export async function createBubblePresentPipeline(deps: {
   readonly device: GPUDevice;
@@ -24,7 +25,7 @@ export async function createBubblePresentPipeline(deps: {
     pipeline,
     bindGroup: device.createBindGroup({
       label: 'galaxy:bubblePresentBG',
-      layout: pipeline.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, BUBBLE_PRESENT_LAYOUT),
       entries: [{ binding: 0, resource: { buffer: fieldUbo } }],
     }),
   };

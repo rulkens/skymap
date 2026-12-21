@@ -8,8 +8,9 @@
  * (a growable record buffer regrows; the ISM-map generator's own buffers are
  * stable but this keeps one discipline, not two).
  */
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { PLACE_DUST_PIPELINE } from './ismMapPlacePipelines';
+import { PLACE_DUST_LAYOUT, PLACE_DUST_PIPELINE } from './ismMapPlacePipelines';
 
 import { packPlaceDustParams, PLACE_DUST_PARAMS_BUFFER_SIZE } from './packPlaceDustParams';
 import type { PlaceDustParamsInput } from './packPlaceDustParams';
@@ -81,7 +82,7 @@ export async function createIsmMapPlaceDust(device: GPUDevice): Promise<IsmMapPl
     device.queue.writeBuffer(paramsBuffer, 0, packPlaceDustParams(toUniformInput(input)));
     const bindGroup = device.createBindGroup({
       label: 'galaxy:placeDustBG',
-      layout: pipeline.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, PLACE_DUST_LAYOUT),
       entries: [
         { binding: 0, resource: { buffer: paramsBuffer } },
         { binding: 1, resource: { buffer: input.prefixBuffer } },

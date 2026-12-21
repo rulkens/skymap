@@ -11,10 +11,15 @@
 import { ISM_MAP_RINGS } from '../data/ismMapRings';
 
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import {
+  ARM_CLOUD_FLUX_WEIGHT_SUM_LAYOUT,
   ARM_CLOUD_FLUX_WEIGHT_SUM_PIPELINE,
+  ARM_SPUR_FLUX_WEIGHT_SUM_LAYOUT,
   ARM_SPUR_FLUX_WEIGHT_SUM_PIPELINE,
+  RING_MEANS_LAYOUT,
   RING_MEANS_PIPELINE,
+  SURVIVOR_SUM_LAYOUT,
   SURVIVOR_SUM_PIPELINE,
 } from './ismMapRingReducePipelines';
 import type { IsmMapRingReduce } from '../@types/IsmMapRingReduce';
@@ -38,7 +43,7 @@ export async function createIsmMapRingReduce(
     ]);
   const ringMeansBindGroup = device.createBindGroup({
     label: 'galaxy:ismMapRingReduceRingMeansBG',
-    layout: ringMeansPipe.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, RING_MEANS_LAYOUT),
     entries: [
       { binding: 0, resource: deps.ismMapTexture.createView() },
       { binding: 1, resource: { buffer: deps.ringMeansBuffer } },
@@ -118,7 +123,7 @@ export async function createIsmMapRingReduce(
       device.queue.writeBuffer(survivorParamsBuffer, 0, buf);
       const bindGroup = device.createBindGroup({
         label: 'galaxy:ismMapRingReduceSurvivorSumBG',
-        layout: survivorSumPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, SURVIVOR_SUM_LAYOUT),
         entries: [
           { binding: 2, resource: { buffer: survivorParamsBuffer } },
           { binding: 3, resource: { buffer: input.massBuffer } },
@@ -152,7 +157,7 @@ export async function createIsmMapRingReduce(
       device.queue.writeBuffer(armCloudFluxWeightSumParamsBuffer, 0, buf);
       const bindGroup = device.createBindGroup({
         label: 'galaxy:ismMapRingReduceArmCloudFluxWeightSumBG',
-        layout: armCloudFluxWeightSumPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, ARM_CLOUD_FLUX_WEIGHT_SUM_LAYOUT),
         entries: [
           { binding: 5, resource: { buffer: armCloudFluxWeightSumParamsBuffer } },
           { binding: 6, resource: { buffer: input.fluxWeightBuffer } },
@@ -186,7 +191,7 @@ export async function createIsmMapRingReduce(
       device.queue.writeBuffer(armSpurFluxWeightSumParamsBuffer, 0, buf);
       const bindGroup = device.createBindGroup({
         label: 'galaxy:ismMapRingReduceArmSpurFluxWeightSumBG',
-        layout: armSpurFluxWeightSumPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, ARM_SPUR_FLUX_WEIGHT_SUM_LAYOUT),
         entries: [
           { binding: 8, resource: { buffer: armSpurFluxWeightSumParamsBuffer } },
           { binding: 9, resource: { buffer: input.fluxWeightBuffer } },

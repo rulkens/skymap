@@ -23,10 +23,14 @@ import {
 import { packIsmMapFluidEvents, ISM_MAP_FLUID_EVENT_STRIDE } from './packIsmMapFluidEvents';
 import type { IsmMapOutput } from './createIsmMapOutput';
 
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
 import {
+  FLUID_PACK_LAYOUT,
   FLUID_PACK_PIPELINE,
+  FLUID_STEP_LAYOUT,
   FLUID_STEP_PIPELINE,
+  FLUID_VELOCITY_LAYOUT,
   FLUID_VELOCITY_PIPELINE,
 } from './ismMapFluidRunnerPipelines';
 import { ISM_MAP_AZ } from '../data/ismMapAz';
@@ -171,7 +175,7 @@ export async function createIsmMapFluidRunner(
         stepBindGroupsB.push(
           device.createBindGroup({
             label: `galaxy:ismMapFluidStepBG${s}`,
-            layout: stepPipe.getBindGroupLayout(0),
+            layout: bindGroupLayout(device, FLUID_STEP_LAYOUT),
             entries: [
               { binding: 0, resource: { buffer: constUbo } },
               { binding: 1, resource: prev.createView() },
@@ -187,7 +191,7 @@ export async function createIsmMapFluidRunner(
             ? null
             : device.createBindGroup({
                 label: `galaxy:ismMapFluidVelocityBG${s}`,
-                layout: velocityPipe.getBindGroupLayout(0),
+                layout: bindGroupLayout(device, FLUID_VELOCITY_LAYOUT),
                 entries: [
                   { binding: 0, resource: { buffer: constUbo } },
                   { binding: 1, resource: prev.createView() },
@@ -226,7 +230,7 @@ export async function createIsmMapFluidRunner(
       const finalState = (steps - 1) % 2 === 0 ? stateB : stateA;
       const packBG = device.createBindGroup({
         label: 'galaxy:ismMapFluidPackBG',
-        layout: packPipe.getBindGroupLayout(0),
+        layout: bindGroupLayout(device, FLUID_PACK_LAYOUT),
         entries: [
           { binding: 0, resource: finalState.createView() },
           { binding: 1, resource: output.texture.createView() },

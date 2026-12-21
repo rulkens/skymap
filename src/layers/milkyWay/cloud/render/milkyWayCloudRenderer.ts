@@ -6,17 +6,21 @@
  * describes both pipelines.
  *
  * Stars and dust compile from two DISJOINT WESL modules (see
- * `milkyWayCloudPipelines.ts`). An `auto` layout is PIPELINE-SPECIFIC, so each
- * pipeline owns its own bind group AND its own uniform buffer:
- * `queue.writeBuffer` orders against `queue.submit`, not the passes encoded
+ * `milkyWayCloudPipelines.ts`). Each pass owns its own bind group AND its own
+ * uniform buffer: `queue.writeBuffer` orders against `queue.submit`, not the passes encoded
  * in between, so two writes to one buffer within a frame would both land
  * before either pass ran and the second would silently win for both.
  *
  * Dust's blend is a pinned per-channel MULTIPLY, in `milkyWayCloudPipelines.ts`.
  */
 
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { milkyWayCloudDustPipeline, milkyWayCloudStarPipeline } from './milkyWayCloudPipelines';
+import {
+  MILKY_WAY_CLOUD_LAYOUT,
+  milkyWayCloudDustPipeline,
+  milkyWayCloudStarPipeline,
+} from './milkyWayCloudPipelines';
 import { MILKY_WAY_MODEL_SCALE } from '../../../../data/milkyWay/milkyWayModelScale';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { MilkyWayCloudRenderer } from '../@types/MilkyWayCloudRenderer';
@@ -65,15 +69,14 @@ export async function createMilkyWayCloudRenderer(init: Init): Promise<MilkyWayC
   const starUniformBuffer = makeUniformBuffer('milkyWayCloud-star-uniforms');
   const dustUniformBuffer = makeUniformBuffer('milkyWayCloud-dust-uniforms');
 
-  // Each bind group is built from its own pipeline's auto layout (see module header).
   const starBindGroup = device.createBindGroup({
     label: 'milkyWayCloud-star-bg',
-    layout: starPipeline.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, MILKY_WAY_CLOUD_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: starUniformBuffer } }],
   });
   const dustBindGroup = device.createBindGroup({
     label: 'milkyWayCloud-dust-bg',
-    layout: dustPipeline.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, MILKY_WAY_CLOUD_LAYOUT),
     entries: [{ binding: 0, resource: { buffer: dustUniformBuffer } }],
   });
 
