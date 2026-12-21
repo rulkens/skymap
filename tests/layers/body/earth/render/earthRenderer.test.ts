@@ -11,6 +11,7 @@ import { createEarthRenderer } from '../../../../../src/layers/body/earth/render
 import { drawEarth } from '../../../../../src/layers/body/earth/render/draw/drawEarth';
 import { EARTH_MAP_KINDS } from '../../../../../src/layers/body/earth/data/earthMapKinds.constants';
 import { EARTH_LAYOUT } from '../../../../../src/layers/body/earth/render/layouts/earthLayout';
+import { EARTH_SURFACE_UNIFORMS } from '../../../../../src/layers/body/earth/render/uniforms/earthSurfaceUniforms';
 import { ready } from '../../../../../src/services/gpu/ready';
 
 const OPTS = {
@@ -39,7 +40,7 @@ describe('createEarthRenderer', () => {
   it('materialises its uniforms, one cube-sphere mesh and six map layers', () => {
     const device = fakeGpuDevice();
     const { resources } = createEarthRenderer(device, OPTS);
-    expect(resources.uniforms.size).toBe(36 * 4);
+    expect(resources.uniforms.size).toBe(EARTH_SURFACE_UNIFORMS.size);
     // positions, uvs, tangents, one index buffer: the slot order earthVertexLayout declares.
     expect(resources.mesh.vertex).toHaveLength(3);
     expect(resources.mesh.indexCount).toBe(6 * 48 * 48 * 6);

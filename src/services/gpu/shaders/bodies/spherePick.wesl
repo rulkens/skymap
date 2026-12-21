@@ -50,13 +50,7 @@
 // the body layers). This stage writes it unchanged — no packing math on the GPU
 // (that lives in TS, so the source-code / seed-index encoding has one home).
 //
-// ## Byte layout (uniform std140)
-//
-//   offset  0..63  mvp          mat4x4<f32>  (column-major, 64 B)
-//   offset 64..75  camPosLocal  vec3<f32>    (16-byte aligned at 64)
-//   offset 76..79  packedId     u32          (fills the vec3's trailing slot)
-//   total: 80 bytes. bodyPickRenderer's scratch mirrors this exactly:
-//   f32[0..15] = mvp, f32[16..18] = camPosLocal, u32[19] = packedId.
+// ## Layout
 //
 // 'packedId' sits in what a vec3 would otherwise waste. A vec3<f32> occupies 12
 // bytes but demands 16-byte alignment, so the 4 bytes after it are unusable by

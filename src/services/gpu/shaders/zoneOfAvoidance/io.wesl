@@ -9,16 +9,7 @@
 // worldToGalactic's rotation basis lives in 'lib/util.wesl' as a compile-time
 // constant, not a uniform field here.
 
-// ── Uniforms layout (128 bytes) ─────────────────────────────────────
-//
-//   offset  0 : rayAxis       (vec3<f32>) + tanHalfY       (f32)
-//   offset 16 : camRight      (vec3<f32>) + tanHalfX       (f32)
-//   offset 32 : camUp         (vec3<f32>) + innerRadiusMpc (f32)
-//   offset 48 : cameraPosMpc  (vec3<f32>) + outerRadiusMpc (f32)
-//   offset 64 : color         (vec3<f32>) + bulgeDeg       (f32)
-//   offset 80 : anticenterDeg (f32), intensity (f32), radialFalloffMpc (f32), edgeSharpness (f32)
-//   offset 96 : fadeAlpha (f32), packedId (u32), _pad0 (f32), _pad1 (f32)
-//   offset 112: windowNdcCentre (vec2<f32>), windowNdcHalf (vec2<f32>)
+// ── Uniforms ────────────────────────────────────────────────────────
 //
 // Each 'vec3 + f32' pair above packs into one 16-byte slot the same way
 // horizonShell's does — WGSL's uniform-address-space layout gives vec3<f32>

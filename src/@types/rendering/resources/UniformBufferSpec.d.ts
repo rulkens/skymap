@@ -9,6 +9,6 @@ export type UniformBufferSpec = {
   readonly kind: 'uniformBuffer';
   readonly bytes: number;
   readonly slots?: number;
-  /** Written once at creation (fixed values, packed by `uniformBytes`); absent for a buffer a draw fills. */
+  /** Written once at creation (fixed values, packed with `writeUniforms` into a typed array); absent for a buffer a draw fills. */
   readonly initial?: ArrayBufferView;
 };
