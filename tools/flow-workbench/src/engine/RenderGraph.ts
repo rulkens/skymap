@@ -17,20 +17,14 @@
  * The blit uniform write order is `[exposure, contrast]`.
  */
 import type { RenderGraph } from '../../@types/engine/RenderGraph';
-import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import blitWgsl from './shaders/blit.wesl?static';
+import { bindGroup } from '../../../../src/services/gpu/resources/bindGroup';
+import blitWgsl from './shaders/flowBlit.wesl?static';
 
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
-// Fragment-only: blit.wesl's `vsFullscreen` reads no binding.
-const BLIT_LAYOUT = bindGroupLayoutSpec('flow:blit-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+const BLIT_LAYOUT = bindGroupLayoutOf(blitWgsl, 0);
 
 export async function createRenderGraph(
   device: GPUDevice,
@@ -73,13 +67,10 @@ export async function createRenderGraph(
     });
     accumTexView = accumTex.createView();
 
-    blitBindGroup = device.createBindGroup({
-      layout: bindGroupLayout(device, BLIT_LAYOUT),
-      entries: [
-        { binding: 0, resource: accumTexView },
-        { binding: 1, resource: blitSampler },
-        { binding: 2, resource: { buffer: blitUniform } },
-      ],
+    blitBindGroup = bindGroup(device, BLIT_LAYOUT, {
+      accum: accumTexView,
+      samp: blitSampler,
+      bp: blitUniform,
     });
   }
 

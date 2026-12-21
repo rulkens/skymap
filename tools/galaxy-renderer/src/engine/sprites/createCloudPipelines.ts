@@ -9,7 +9,7 @@
 import { MILKY_WAY_CLOUD_LAYOUT } from '../../../../../src/layers/milkyWay/cloud/render/layouts/milkyWayCloudLayout';
 import { milkyWayCloudDustPipeline } from '../../../../../src/layers/milkyWay/cloud/render/pipelines/milkyWayCloudDustPipeline';
 import { milkyWayCloudStarPipeline } from '../../../../../src/layers/milkyWay/cloud/render/pipelines/milkyWayCloudStarPipeline';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE } from '../../../../../src/data/milkyWay/milkyWayCloudUniformBufferSize';
 
@@ -48,17 +48,8 @@ export async function createCloudPipelines(deps: CloudPipelineDeps): Promise<Clo
     renderPipeline(device, milkyWayCloudDustPipeline({ targetFormat: hdrFormat })),
   ]);
 
-  const layout = bindGroupLayout(device, MILKY_WAY_CLOUD_LAYOUT);
-  const starBG = device.createBindGroup({
-    label: 'galaxy:cloudBG-star',
-    layout,
-    entries: [{ binding: 0, resource: { buffer: starUbo } }],
-  });
-  const dustBG = device.createBindGroup({
-    label: 'galaxy:cloudBG-dust',
-    layout,
-    entries: [{ binding: 0, resource: { buffer: dustUbo } }],
-  });
+  const starBG = bindGroup(device, MILKY_WAY_CLOUD_LAYOUT, { uniforms: starUbo });
+  const dustBG = bindGroup(device, MILKY_WAY_CLOUD_LAYOUT, { uniforms: dustUbo });
 
   return { starUbo, dustUbo, starPipe, dustPipe, starBG, dustBG };
 }

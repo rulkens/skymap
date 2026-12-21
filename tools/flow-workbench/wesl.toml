@@ -12,8 +12,8 @@
 # shaders dir — so `flow/flowConstants.wesl` maps to `package::flow::flowConstants`.
 # Hence `root` points up out of this tool, at the runtime's shader tree.
 #
-# The workbench keeps ONE shader of its own: src/engine/shaders/blit.wesl, an
-# HDR→swapchain tonemap imported relatively (`./shaders/blit.wesl?static`). It
+# The workbench keeps ONE shader of its own: src/engine/shaders/flowBlit.wesl, an
+# HDR→swapchain tonemap imported relatively (`./shaders/flowBlit.wesl?static`). It
 # is a leaf — no internal `import` statements, and nothing imports it via
 # `package::` — so it can sit outside `root` and just be listed in `include`.
 #

@@ -9,15 +9,12 @@
  * shared readback queue: this dispatch has no persistent source buffer
  * another stream could race, so a plain one-shot map/unmap suffices.
  */
-import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { bindGroup } from '../../../../../src/services/gpu/resources/bindGroup';
 import armRidgeDebugSampleWgsl from '../../../../../src/services/gpu/shaders/tools/galaxyRenderer/armRidgeDebugSample.wesl?static';
 
-const DEBUG_SAMPLE_LAYOUT = bindGroupLayoutSpec('galaxy:armRidgeDebugSample-bgl', [
-  bufferEntry(0, GPUShaderStage.COMPUTE, 'storage'),
-]);
+const DEBUG_SAMPLE_LAYOUT = bindGroupLayoutOf(armRidgeDebugSampleWgsl, 0);
 
 /** Mirrors armRidgeDebugSample.wesl's own SAMPLE_COUNT/FLOATS_PER_SAMPLE — see that file for the fixture values this shape reads back. */
 export const ARM_RIDGE_DEBUG_SAMPLE_COUNT = 4;
@@ -47,11 +44,7 @@ export async function createArmRidgeDebugSample(device: GPUDevice): Promise<ArmR
     layout: [DEBUG_SAMPLE_LAYOUT],
     compute: { module: armRidgeDebugSampleWgsl, entryPoint: 'csSample' },
   });
-  const bindGroup = device.createBindGroup({
-    label: 'galaxy:armRidgeDebugSampleBG',
-    layout: bindGroupLayout(device, DEBUG_SAMPLE_LAYOUT),
-    entries: [{ binding: 0, resource: { buffer: outBuffer } }],
-  });
+  const group = bindGroup(device, DEBUG_SAMPLE_LAYOUT, { outBuf: outBuffer });
 
   // Debug-only, single caller (the probe) — a bare boolean guard is enough to
   // turn an accidental double-call into a clear error rather than the
@@ -66,7 +59,7 @@ export async function createArmRidgeDebugSample(device: GPUDevice): Promise<ArmR
         const enc = device.createCommandEncoder({ label: 'galaxy:armRidgeDebugSample' });
         const pass = enc.beginComputePass({ label: 'galaxy:armRidgeDebugSamplePass' });
         pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
+        pass.setBindGroup(0, group);
         pass.dispatchWorkgroups(ARM_RIDGE_DEBUG_SAMPLE_COUNT);
         pass.end();
         enc.copyBufferToBuffer(outBuffer, 0, readbackBuffer, 0, byteSize);

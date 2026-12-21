@@ -2,7 +2,7 @@
 import type { RenderPipelineSpec } from '../../../shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../shared/src/services/gpu/pipelines/bufferEntry';
-import blitWgsl from './shaders/blit.wesl?static';
+import blitWgsl from './shaders/mcpmBlit.wesl?static';
 
 const FS = GPUShaderStage.FRAGMENT;
 

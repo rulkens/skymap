@@ -10,5 +10,5 @@ it('src/@types/weslStructs.generated.d.ts matches the shaders (run `npm run wesl
 
 it('types a shader that only a tool project links', async () => {
   const out = await generateWeslStructTypes(['tools/flow-workbench/wesl.toml']);
-  expect(out).toContain('flow-workbench/src/engine/shaders/blit.wesl?static');
+  expect(out).toContain('flowBlit.wesl?static');
 });
