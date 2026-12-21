@@ -23,4 +23,6 @@ export type CosmicWebDensityRuntime = {
     Record<CosmicWebDensityFieldId, AssetSlot<GpuVolume, CosmicWebDensityReq>>
   >;
   readonly regions: DetailRegionHost<CosmicWebDensityFieldId>;
+  /** The region textures attached now, which `regions` owns; the march reads them, nothing else holds one. */
+  readonly regionTextures: Map<CosmicWebDensityFieldId, GPUTexture>;
 };

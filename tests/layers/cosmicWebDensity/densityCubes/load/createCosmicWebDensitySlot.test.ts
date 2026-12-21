@@ -1,23 +1,10 @@
-/** createCosmicWebDensitySlot — release frees exactly this row's cube on the shared renderer. */
+/** createCosmicWebDensitySlot — the slot frees the cube it holds: on release, and when a reload replaces it. */
 
 import { describe, expect, it, vi } from 'vitest';
 
 import { createCosmicWebDensitySlot } from '../../../../../src/layers/cosmicWebDensity/densityCubes/load/createCosmicWebDensitySlot';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
-import type { VolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
-
-/** A renderer with an empty field registry: the real upload and unload run against it. */
-function fakeRenderer(): VolumeFieldRenderer {
-  return {
-    device: {
-      createTexture: () => ({ destroy: vi.fn() }),
-      createBuffer: () => ({ destroy: vi.fn() }),
-      queue: { writeTexture: vi.fn() },
-    },
-    resources: { fields: new Map() },
-  } as unknown as VolumeFieldRenderer;
-}
 
 function fakeVolume(): GpuVolume {
   return {
@@ -37,29 +24,24 @@ function fakeVolume(): GpuVolume {
 const entry = COSMIC_WEB_DENSITY_SOURCE_ROWS[1];
 
 describe('createCosmicWebDensitySlot', () => {
-  it("release() unloads the row's own cube", async () => {
-    const renderer = fakeRenderer();
-    const slot = createCosmicWebDensitySlot(entry, {
-      renderer,
-      fetch: async () => fakeVolume(),
-    });
+  it("release() destroys the row's own cube", async () => {
+    const volume = fakeVolume();
+    const slot = createCosmicWebDensitySlot(entry, { fetch: async () => volume });
 
     void slot.load({ storage: 'scfd', binBaseName: entry.binBaseName });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
-    expect(renderer.resources.fields.has(entry.id)).toBe(true);
+    expect(volume.texture.destroy).not.toHaveBeenCalled();
     slot.release();
 
-    expect(renderer.resources.fields.has(entry.id)).toBe(false);
+    expect(volume.texture.destroy).toHaveBeenCalledOnce();
   });
 
   // A texture is never garbage-collected: a superseded volume dropped to the GC would leak.
   it('a superseded volume that never committed is destroyed exactly once', async () => {
-    const renderer = fakeRenderer();
     const a = fakeVolume();
     const b = fakeVolume();
     const resolvers: ((v: GpuVolume) => void)[] = [];
     const slot = createCosmicWebDensitySlot(entry, {
-      renderer,
       fetch: () => new Promise<GpuVolume>((resolve) => resolvers.push(resolve)),
     });
 
@@ -72,6 +54,6 @@ describe('createCosmicWebDensitySlot', () => {
 
     await vi.waitFor(() => expect(a.texture.destroy).toHaveBeenCalledOnce());
     expect(b.texture.destroy).not.toHaveBeenCalled();
-    expect(renderer.resources.fields.get(entry.id)?.volume).toBe(b);
+    expect(slot.current()).toBe(b);
   });
 });

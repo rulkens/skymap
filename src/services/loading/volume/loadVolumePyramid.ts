@@ -9,6 +9,7 @@
  */
 
 import type { VolumePyramidRequest } from '../../../@types/data/volume/VolumePyramidRequest';
+import { cubeModelMatrices } from '../../../utils/math/cubeModelMatrices';
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
 import { TEXTURE_BYTES_PER_TEXEL } from '../../../data/gpu/textureBytesPerTexel';
 import { levelByteLength } from '../../../utils/gpu/memory/levelByteLength';
@@ -79,7 +80,8 @@ export async function loadVolumePyramid(
       );
       done += byteLength;
     }
-    return { texture: target, ...volumePyramidPlacement(sidecar, baseLevel) };
+    const placed = volumePyramidPlacement(sidecar, baseLevel);
+    return { texture: target, ...placed, ...cubeModelMatrices(placed.placement) };
   } catch (error) {
     texture?.destroy();
     throw error;

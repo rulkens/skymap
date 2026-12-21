@@ -14,6 +14,7 @@ import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFie
 import type { CosmicWebDensityRuntime } from '../../@types/CosmicWebDensityRuntime';
 import { deriveVolumeLiveness } from '../utils/deriveVolumeLiveness';
 import { cosmicWebDensityRegionPlanner } from '../plan/cosmicWebDensityRegionPlanner';
+import { residentDensityFields } from './residentDensityFields';
 import { densityFadeOpacityOf } from './densityFadeOpacityOf';
 
 export function deriveCosmicWebDensityLiveness(
@@ -29,7 +30,7 @@ export function deriveCosmicWebDensityLiveness(
   // A typed handle only: the result store files a once value by planner name.
   const regions = cosmicWebDensityRegionPlanner(runtime);
   return deriveVolumeLiveness(
-    runtime.renderer,
+    residentDensityFields(runtime),
     (id) => state.settings.cosmicWebDensity.items[id],
     densityFadeOpacityOf(ctx.snapshot, fade),
     // PRELUDE plans the region before SCENE, so every view reads this frame's value.

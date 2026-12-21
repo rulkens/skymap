@@ -15,7 +15,7 @@ import type { CosmicWebDensitySlotDeps } from './@types/CosmicWebDensitySlotDeps
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createVolumeFieldRenderer } from '../../services/gpu/renderers/volumeField/render/volumeFieldRenderer';
 import { createVolumeLevelsRenderer } from '../../services/gpu/renderers/volumeField/render/volumeLevelsRenderer';
-import { attachVolumeRegion } from '../../services/gpu/renderers/volumeField/utils/attachVolumeRegion';
+import { releaseResources } from '../../services/gpu/resources/releaseResources';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySourceRows';
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
@@ -25,12 +25,12 @@ import { createDetailRegionHost } from '../../services/loading/volume/detailRegi
 
 export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRuntime> {
   const options = { targetFormat: HDR_TARGET_FORMAT };
+  const regionTextures = new Map<CosmicWebDensityFieldId, GPUTexture>();
   const renderer = createVolumeFieldRenderer(deps.ctx.device, options);
   const upsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
   const slotDeps: CosmicWebDensitySlotDeps = {
-    renderer,
     fetch: createCosmicWebDensityFetcher(deps.ctx.device),
   };
   return {
@@ -49,7 +49,13 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
       device: deps.ctx.device,
       requestRender: deps.requestRender,
       rows: COSMIC_WEB_DENSITY_SOURCE_ROWS,
-      attachOf: (id) => (texture) => attachVolumeRegion(renderer, id, texture),
+      attachOf: (id) => (texture) => {
+        if (texture === null) {
+          regionTextures.delete(id);
+          releaseResources(renderer.resources.regions, id);
+        } else regionTextures.set(id, texture);
+      },
     }),
+    regionTextures,
   };
 }

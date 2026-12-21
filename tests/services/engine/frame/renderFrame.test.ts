@@ -6,6 +6,7 @@
  * WebGPU context.
  */
 
+import { loadDensityVolume } from '../../../helpers/frame/loadDensityVolume';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // The fixture's gpu handles are stubs with no device to compile on: every pipeline reads ready.
@@ -285,7 +286,7 @@ describe('renderFrame', () => {
     // pass is the FIRST beginRenderPass.
     const drawSpy = vi.mocked(drawVolumeFields);
     drawSpy.mockClear();
-    fx.densityRuntime.renderer.resources.fields.set('mcpm', {} as never);
+    loadDensityVolume(fx.densityRuntime, 'mcpm');
     const reducedResView = { __id: 'reduced-res' } as unknown as GPUTextureView;
     fx.renderTargetViews['cosmic-web-density'] = reducedResView;
 

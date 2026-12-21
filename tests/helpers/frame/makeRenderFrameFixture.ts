@@ -8,6 +8,7 @@
  * and those renderers' draws in call order.
  */
 
+import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import { vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
 import { CONTENT_PASSES } from '../../../src/services/engine/frame/passes';
@@ -143,13 +144,19 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     proceduralDisks: { lastOutput: { instances: [] } },
     texturedDisks: { lastOutput: { disks: [] } },
   } as unknown as GalaxyCatalogRuntime;
-  // No uploaded field: both density passes stay off until a test adds one to the registry.
+  // No loaded field: both density passes stay off until a test calls `loadDensityVolume`.
   const densityRuntime = {
-    renderer: { label: 'volumeField', specs: {}, resources: { fields: new Map() } },
+    renderer: { label: 'volumeField', specs: {}, resources: {} },
     levels: { label: 'volumeLevels', specs: {}, resources: {} },
     upsample: { label: 'upsample', specs: {}, resources: {} },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
-    slots: {},
+    slots: Object.fromEntries(
+      COSMIC_WEB_DENSITY_SOURCE_ROWS.map((row) => [
+        row.id,
+        { current: () => null, committed: () => null },
+      ]),
+    ),
+    regionTextures: new Map(),
   } as unknown as CosmicWebDensityRuntime;
   const densityPlanner = cosmicWebDensityAccumulationPlanner(densityRuntime);
   const milkyWayCloudRenderer = {
@@ -287,7 +294,19 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     planners: VIEW_RIGS.mono.program
       .flatMap(stubPlannersFor)
       .map((stub) =>
-        stub.name === densityPlanner.name ? gatePlannerByFade(densityPlanner, gateState) : stub,
+        stub.name === densityPlanner.name
+          ? gatePlannerByFade(densityPlanner, gateState)
+          : stub.name === 'cosmic-web-density-region'
+            ? {
+                ...stub,
+                plan: () => ({
+                  value: { draws: {} },
+                  awake: false,
+                  settling: false,
+                  loading: false,
+                }),
+              }
+            : stub,
       ),
   } as unknown as EngineState;
 

@@ -17,7 +17,12 @@ import type { LoadState } from '../../../../../packages/shared/src/@types/loadin
 
 const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
   ({
-    renderer: { resources: { fields: new Map([['mcpm', {}]]) } },
+    slots: {
+      mcpm: { current: () => ({ texture: {} }), committed: () => ({ loadedAtMs: 0 }) },
+      'mcpm-2mrs': { current: () => null, committed: () => null },
+      'mcpm-workbench': { current: () => null, committed: () => null },
+    },
+    regionTextures: new Map(),
     jitterMaskSlot: { state: () => ({ kind }) },
   }) as unknown as CosmicWebDensityRuntime;
 const RUNTIME = runtimeWithMask('ready');

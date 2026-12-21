@@ -5,20 +5,28 @@ import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySo
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
 import type { CosmicWebDensityReq } from '../@types/CosmicWebDensityReq';
-import { uploadVolumeField } from '../../../../services/gpu/renderers/volumeField/utils/uploadVolumeField';
-import { unloadVolumeField } from '../../../../services/gpu/renderers/volumeField/utils/unloadVolumeField';
 import type { CosmicWebDensitySlotDeps } from '../../@types/CosmicWebDensitySlotDeps';
 
 export function createCosmicWebDensitySlot(
   entry: (typeof COSMIC_WEB_DENSITY_SOURCE_ROWS)[number],
-  { renderer, fetch }: CosmicWebDensitySlotDeps,
+  { fetch }: CosmicWebDensitySlotDeps,
 ): AssetSlot<GpuVolume, CosmicWebDensityReq> {
   const id = entry.id;
+  let held: GpuVolume | null = null;
   return createAssetSlot<GpuVolume, CosmicWebDensityReq>({
     name: id,
     fetch,
-    commit: async (volume) => uploadVolumeField(renderer, id, volume, entry),
-    onRelease: () => unloadVolumeField(renderer, id),
+    // The march reads `current()`; the volume it replaces is freed in the same microtask run that
+    // publishes the new one, so no frame draws a destroyed texture.
+    commit: async (volume) => {
+      held?.texture.destroy();
+      held = volume;
+    },
+    onRelease: () => {
+      held?.texture.destroy();
+      held = null;
+    },
+    // A volume that never committed (superseded in flight).
     dispose: (volume) => volume.texture.destroy(),
   });
 }

@@ -22,10 +22,17 @@ import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWe
 import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan';
 
 const draw = vi.mocked(drawVolumeFields);
+const LOADED = { texture: {}, gain: 1, nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] } };
 const RUNTIME = {
-  renderer: { resources: { fields: new Map([['mcpm', {}]]) } },
+  renderer: { resources: {} },
   levels: {},
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
+  slots: {
+    mcpm: { current: () => LOADED, committed: () => ({ loadedAtMs: 0 }) },
+    'mcpm-2mrs': { current: () => null, committed: () => null },
+    'mcpm-workbench': { current: () => null, committed: () => null },
+  },
+  regionTextures: new Map(),
 } as unknown as CosmicWebDensityRuntime;
 const PLANNER = cosmicWebDensityAccumulationPlanner(RUNTIME);
 
@@ -102,16 +109,20 @@ describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
       },
     } as unknown as PassState;
     const slots = Object.fromEntries(
-      Object.keys(items).map((id) => [id, { committed: () => null }]),
+      Object.keys(items).map((id) => [
+        id,
+        { current: () => (id === 'mcpm' ? LOADED : null), committed: () => null },
+      ]),
     );
     const levelsReady = vi.mocked(ready);
     levelsReady.mockReset();
     levelsReady.mockReturnValue(pending ? null : ({} as never));
     const runtime = {
-      renderer: { device: {}, resources: { fields: new Map([['mcpm', {}]]) } },
+      renderer: { device: {}, resources: {} },
       levels: {},
       jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
       slots,
+      regionTextures: new Map(),
     } as unknown as CosmicWebDensityRuntime;
     const planner = cosmicWebDensityAccumulationPlanner(runtime);
     const ctx = {

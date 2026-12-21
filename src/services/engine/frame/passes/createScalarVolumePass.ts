@@ -46,7 +46,7 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf(row.targetId);
       drawVolumeFields(pass, field, levels, {
         // The renderer's field map is keyed by plain string; `Id` is this row's own narrowing of it.
-        ...(liveness as VolumeFieldLiveness<string>),
+        ...(liveness as unknown as VolumeFieldLiveness<string>),
         viewProj: view.vp,
         viewportPx: [vw, vh],
         // A target spanning the same frustum in fewer rows scales the focal
