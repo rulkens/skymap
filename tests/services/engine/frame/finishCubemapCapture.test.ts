@@ -37,7 +37,7 @@ describe('finishCubemapCapture (probe)', () => {
   it('filters the cube and keeps the refresh stamp once the pipeline is ready', () => {
     readyMock.mockReturnValue(true);
     const state = stateWithSubject();
-    finishCubemapCapture('probe', state, {} as GPUDevice);
+    finishCubemapCapture('probe', state, {} as GPUDevice, false);
     expect(prefilterMock).toHaveBeenCalledTimes(1);
     expect(state.cubemapCaptures.probe.refreshedAtMs.has('hubble')).toBe(true);
   });
@@ -45,8 +45,15 @@ describe('finishCubemapCapture (probe)', () => {
   it('owes the capture again while the prefilter pipeline is still compiling', () => {
     readyMock.mockReturnValue(false);
     const state = stateWithSubject();
-    finishCubemapCapture('probe', state, {} as GPUDevice);
+    finishCubemapCapture('probe', state, {} as GPUDevice, false);
     expect(prefilterMock).not.toHaveBeenCalled();
+    expect(state.cubemapCaptures.probe.refreshedAtMs.has('hubble')).toBe(false);
+  });
+
+  it('owes the capture again when a face drew with a row still compiling', () => {
+    readyMock.mockReturnValue(true);
+    const state = stateWithSubject();
+    finishCubemapCapture('probe', state, {} as GPUDevice, true);
     expect(state.cubemapCaptures.probe.refreshedAtMs.has('hubble')).toBe(false);
   });
 });

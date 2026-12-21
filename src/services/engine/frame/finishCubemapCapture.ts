@@ -16,13 +16,14 @@ export function finishCubemapCapture(
   key: CubemapCaptureKey,
   state: EngineState,
   device: GPUDevice,
+  incomplete: boolean,
 ): void {
   if (APP_CUBEMAP_CAPTURE_REGISTRY[key].kind !== 'probe') return;
   const { cube } = subjectProbe(state);
-  // The mesh upload started this compile. A capture that beats it is unfiltered, and the mesh
-  // fragment reads the cube by mip: forget the stamp so the next frame captures again, and vote
-  // `due` so a paused scene still wakes for it.
-  if (!pipelineReady(device, PROBE_PREFILTER_PIPELINE)) {
+  // The mesh upload started the prefilter compile. A capture that beat it, or drew a row still
+  // compiling (`incomplete`), is wrong and the fragment reads the cube by mip: forget the stamp
+  // so the next frame captures again, and vote `due` so a paused scene still wakes for it.
+  if (incomplete || !pipelineReady(device, PROBE_PREFILTER_PIPELINE)) {
     const probe = state.cubemapCaptures.probe;
     if (probe.subject !== null) probe.refreshedAtMs.delete(probe.subject);
     probe.due = true;

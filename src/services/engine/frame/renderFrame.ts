@@ -5,6 +5,7 @@ import type { RenderFrameInput } from '../../../@types/engine/frame/RenderFrameI
 import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy';
 import { executeFrame } from './executeFrame';
 import { expandFrameOrder } from './expandFrameOrder';
+import type { CubemapCaptureKey } from '../../../@types/rendering/CubemapCaptureKey';
 import { finishCubemapCapture } from './finishCubemapCapture';
 import { partitionCaptureSteps } from './partitionCaptureSteps';
 import { resolveStrategy } from './resolveStrategy';
@@ -171,20 +172,23 @@ export function renderFrame(input: RenderFrameInput): boolean {
         // A capture face gets its own submit, so flush the running batch first: a body
         // drawn for both must never share a submission (docs/RENDERER.md).
         flush(false);
+        // A face whose row was still compiling drew without it: its capture is incomplete.
+        const incomplete = new Set<CubemapCaptureKey>();
         for (const face of faces) {
           const faceEncoder = device.createCommandEncoder();
-          pipelinesPending =
-            executeFrame({
-              ...shared,
-              ctx: canvas,
-              encoder: faceEncoder,
-              program: face.steps,
-              writtenInView: writtenIn(canvas),
-            }) || pipelinesPending;
+          const facePending = executeFrame({
+            ...shared,
+            ctx: canvas,
+            encoder: faceEncoder,
+            program: face.steps,
+            writtenInView: writtenIn(canvas),
+          });
+          if (facePending) incomplete.add(face.key);
+          pipelinesPending = facePending || pipelinesPending;
           device.queue.submit([faceEncoder.finish()]);
         }
         for (const key of new Set(faces.map((face) => face.key))) {
-          finishCubemapCapture(key, state, device);
+          finishCubemapCapture(key, state, device, incomplete.has(key));
         }
       }
       accumulate(canvas, frame);
