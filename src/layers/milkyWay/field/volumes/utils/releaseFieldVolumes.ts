@@ -5,4 +5,5 @@ import type { FieldVolumesRenderer } from '../@types/FieldVolumesRenderer';
 export function releaseFieldVolumes(volumes: FieldVolumesRenderer): void {
   releaseKeyed(volumes.resources.volumes);
   releaseKeyed(volumes.resources.starGrain);
+  releaseKeyed(volumes.resources.starGrainScratch);
 }

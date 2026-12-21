@@ -8,7 +8,7 @@ import { buildDustDispatchInput } from '../placement/utils/buildDustDispatchInpu
 import { buildSpurCloudDispatchInput } from '../placement/utils/buildSpurCloudDispatchInput';
 import { ismMapGridRadiusOrDefault } from '../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../ismMap/data/ismMapAz';
-import { encodeStarGrainBake } from '../volumes/render/encode/encodeStarGrainBake';
+import { bakeStarGrain } from '../volumes/utils/bakeStarGrain';
 import { uploadFieldComps } from '../utils/uploadFieldComps';
 import { clearIsmMapOutput } from '../ismMap/utils/clearIsmMapOutput';
 import { ismTexture } from '../ismMap/resident/utils/ismTexture';
@@ -171,12 +171,8 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     // The lane `hiiTextureLanes` packs for the shells and DIG noise: one contrast knob serves the
     // whole HII tier, and the grain's is baked into the volume rather than read per fragment.
     key: (ctx) => [ctx.input.fieldTuning.hii.shells.textureContrast ?? 1],
-    run: (ctx, encoder) =>
-      encodeStarGrainBake(
-        encoder,
-        ctx.volumes,
-        ctx.input.fieldTuning.hii.shells.textureContrast ?? 1,
-      ),
+    // Submits its own encoder (to free the scratch after it); the runner's stays empty.
+    run: (ctx) => bakeStarGrain(ctx.volumes, ctx.input.fieldTuning.hii.shells.textureContrast ?? 1),
   },
   {
     name: 'orientation:tex',

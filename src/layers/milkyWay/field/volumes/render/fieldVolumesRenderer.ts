@@ -38,8 +38,8 @@ export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRende
           texture: fieldVolumeTextureSpec(name as FieldVolumeName),
         })),
         volumeSampler: FIELD_VOLUME_SAMPLER,
-        starGrain: keyed(() => ({
-          texture: STAR_GRAIN_TEXTURE,
+        starGrain: keyed(() => ({ texture: STAR_GRAIN_TEXTURE })),
+        starGrainScratch: keyed(() => ({
           levels: STAR_GRAIN_LEVELS_TEXTURE,
           packed: storageBuffer(STAR_GRAIN_LEVEL_OFFSETS[STAR_GRAIN_MIP_LEVELS]!, {
             copySource: true,

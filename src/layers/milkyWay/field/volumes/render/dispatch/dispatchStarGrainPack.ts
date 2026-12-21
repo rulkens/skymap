@@ -8,7 +8,7 @@ import {
 } from '../../data/starGrainVolume.constants';
 import { starGrainGroups } from '../../utils/starGrainGroups';
 import { starGrainLevelView } from '../../utils/starGrainLevelView';
-import { starGrainResources } from '../../utils/starGrainResources';
+import { starGrainScratch } from '../../utils/starGrainScratch';
 import { STAR_GRAIN_PACK_LAYOUT } from '../layouts/starGrainPackLayout';
 
 /** Divides scratch level `mip` by the volume's mean (the top level) and packs it as half-float rows. */
@@ -17,7 +17,7 @@ export const dispatchStarGrainPack: DispatchFn<FieldVolumesDef, [mip: number]> =
   volumes,
   mip,
 ) => {
-  const { levels, packed } = starGrainResources(volumes);
+  const { levels, packed } = starGrainScratch(volumes);
   pass.setPipeline(volumes.pipelines.starGrainPack);
   pass.setBindGroup(
     0,

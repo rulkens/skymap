@@ -3,7 +3,7 @@ import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import type { FieldVolumesDef } from '../../@types/FieldVolumesDef';
 import { starGrainGroups } from '../../utils/starGrainGroups';
 import { starGrainLevelView } from '../../utils/starGrainLevelView';
-import { starGrainResources } from '../../utils/starGrainResources';
+import { starGrainScratch } from '../../utils/starGrainScratch';
 import { STAR_GRAIN_DOWNSAMPLE_LAYOUT } from '../layouts/starGrainDownsampleLayout';
 
 /** Box-filters scratch level `mip - 1` into level `mip`. */
@@ -12,7 +12,7 @@ export const dispatchStarGrainDownsample: DispatchFn<FieldVolumesDef, [mip: numb
   volumes,
   mip,
 ) => {
-  const { levels } = starGrainResources(volumes);
+  const { levels } = starGrainScratch(volumes);
   pass.setPipeline(volumes.pipelines.starGrainDownsample);
   pass.setBindGroup(
     0,

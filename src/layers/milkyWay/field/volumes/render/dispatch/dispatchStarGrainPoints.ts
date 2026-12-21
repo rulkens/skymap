@@ -3,12 +3,12 @@ import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import type { FieldVolumesDef } from '../../@types/FieldVolumesDef';
 import { starGrainGroups } from '../../utils/starGrainGroups';
 import { starGrainLevelView } from '../../utils/starGrainLevelView';
-import { starGrainResources } from '../../utils/starGrainResources';
+import { starGrainScratch } from '../../utils/starGrainScratch';
 import { STAR_GRAIN_POINTS_LAYOUT } from '../layouts/starGrainPointsLayout';
 
 /** The point field with the contrast applied, into the scratch's finest level. */
 export const dispatchStarGrainPoints: DispatchFn<FieldVolumesDef, []> = (pass, volumes) => {
-  const { levels, params } = starGrainResources(volumes);
+  const { levels, params } = starGrainScratch(volumes);
   pass.setPipeline(volumes.pipelines.starGrainPoints);
   pass.setBindGroup(
     0,
