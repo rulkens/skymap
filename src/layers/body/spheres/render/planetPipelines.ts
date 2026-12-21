@@ -1,13 +1,9 @@
 /** planetPipelines — the planet's per-instance record contract and its one pipeline (no bind groups). */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import vsCode from '../../../../services/gpu/shaders/bodies/planet/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/planet/fragment.wesl?static';
-
-const VERTEX: ShaderSource = { label: 'planet.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'planet.fragment', code: fsCode };
+import VERTEX from '../../../../services/gpu/shaders/bodies/planet/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/bodies/planet/fragment.wesl?static';
 
 /**
  * Float32 slots in the instance record: four `vec4` MVP columns, then `vec4`s of

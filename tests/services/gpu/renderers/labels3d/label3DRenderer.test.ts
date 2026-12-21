@@ -251,9 +251,10 @@ describe('label3DRenderer WESL binding parity', () => {
     // smoke can't guarantee to hit; this test statically pins the contract
     // both stages' bind group layout depends on.
     const BINDING_RE = /@group\(0\)\s*@binding\((\d+)\)/g;
-    const bindings = [...vsLinked.matchAll(BINDING_RE), ...fsLinked.matchAll(BINDING_RE)].map((m) =>
-      Number(m[1]),
-    );
+    const bindings = [
+      ...vsLinked.code.matchAll(BINDING_RE),
+      ...fsLinked.code.matchAll(BINDING_RE),
+    ].map((m) => Number(m[1]));
     expect(new Set(bindings)).toEqual(new Set([0, 1, 2, 3]));
     expect(bindings).toHaveLength(new Set(bindings).size);
   });

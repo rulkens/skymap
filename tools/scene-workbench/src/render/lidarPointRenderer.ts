@@ -25,8 +25,8 @@ export function createLidarPointRenderer(
   cameraLayout: GPUBindGroupLayout,
 ): LidarPointRenderer {
   const { device } = gpu;
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'scene-lidar-point-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'scene-lidar-point-fs');
+  const vsModule = createShaderModuleWithDevLog(device, vsCode.code, 'scene-lidar-point-vs');
+  const fsModule = createShaderModuleWithDevLog(device, fsCode.code, 'scene-lidar-point-fs');
 
   const pipeline = device.createRenderPipeline({
     label: 'scene-lidar-point',

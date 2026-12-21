@@ -1,7 +1,6 @@
-import vsCode from '../../shaders/bodies/orbitTrail/vertex.wesl?static';
-import fsCode from '../../shaders/bodies/orbitTrail/fragment.wesl?static';
+import VERTEX from '../../shaders/bodies/orbitTrail/vertex.wesl?static';
+import FRAGMENT from '../../shaders/bodies/orbitTrail/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
@@ -48,8 +47,6 @@ export const INSTANCE_ATTRIBUTES: readonly GPUVertexAttribute[] = [
 ];
 
 // ONE vertex module, ONE fragment module — both shared with the debug pipeline.
-const VERTEX: ShaderSource = { label: 'orbitTrail.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'orbitTrail.fragment', code: fsCode };
 
 // The frame's occluder spheres: the ONE uniform, per frame not per orbit,
 // read by the fragment stage only. Explicit layout, never 'auto'.

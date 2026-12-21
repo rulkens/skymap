@@ -36,7 +36,7 @@ export function createRenderGraph(
   swapFormat: GPUTextureFormat,
   makeShader: (code: string, label: string) => GPUShaderModule,
 ): RenderGraph {
-  const blitModule = makeShader(blitWgsl, 'blit');
+  const blitModule = makeShader(blitWgsl.code, 'blit');
 
   const blitPipe = device.createRenderPipeline({
     layout: 'auto',
@@ -58,8 +58,11 @@ export function createRenderGraph(
   // traceUpsample.wesl fails at boot rather than the first time someone raises the
   // divisor slider. Explicit layout, never 'auto' — group(0): the reduced target's
   // texture + a linear sampler, nothing else.
-  const traceUpsampleVertexModule = makeShader(mcpmVertexWgsl, 'mcpm-trace-upsample-vertex');
-  const traceUpsampleFragmentModule = makeShader(traceUpsampleWgsl, 'mcpm-trace-upsample-fragment');
+  const traceUpsampleVertexModule = makeShader(mcpmVertexWgsl.code, 'mcpm-trace-upsample-vertex');
+  const traceUpsampleFragmentModule = makeShader(
+    traceUpsampleWgsl.code,
+    'mcpm-trace-upsample-fragment',
+  );
   const traceUpsampleLayout = device.createBindGroupLayout({
     label: 'mcpm-trace-upsample-layout',
     entries: [

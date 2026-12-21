@@ -1,18 +1,14 @@
 /** stellarStreamsRibbonPickPipelines — the ribbon pick pipeline (r32uint, depth-tested in NEAR0) as data. */
 
-import vsCode from '../../../../services/gpu/shaders/stellarStreams/ribbonPick/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/stellarStreams/ribbonPick/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/stellarStreams/ribbonPick/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/stellarStreams/ribbonPick/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { NEAR0, SLAB_REVERSED_Z } from '../../../../services/engine/frame/slabs';
 import { pickDepthFormat } from '../../../../services/engine/frame/pickProgram';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../data/stellarStreamRibbonRecord.constants';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'stellar-streams-ribbon-pick-vs', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'stellar-streams-ribbon-pick-fs', code: fsCode };
 
 export const STELLAR_STREAMS_RIBBON_PICK_LAYOUT = bindGroupLayoutSpec(
   'stellar-streams-ribbon-pick-bgl',

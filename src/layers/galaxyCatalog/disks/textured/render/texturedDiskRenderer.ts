@@ -41,11 +41,9 @@ import type { DiskInstance } from '../@types/DiskInstance';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import {
-  TEXTURED_DISK_FRAGMENT,
-  TEXTURED_DISK_LAYOUT,
-  TEXTURED_DISK_VERTEX,
-} from './texturedDiskPipelines';
+import { TEXTURED_DISK_LAYOUT } from './texturedDiskPipelines';
+import TEXTURED_DISK_FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/texturedDisks/fragment.wesl?static';
+import TEXTURED_DISK_VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/texturedDisks/vertex.wesl?static';
 import { createInstancedQuadRenderer } from '../../quad/render/instancedQuadRenderer';
 import { FLOATS_PER_INSTANCE } from '../../quad/render/instancedQuadPipelines';
 import { VIEW_SLOT_COUNT } from '../../../../../utils/gpu/createViewSlotUniformRing';

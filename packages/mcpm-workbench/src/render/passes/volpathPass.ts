@@ -94,12 +94,12 @@ export function createVolpathPass(opts: {
   const { device, source } = opts;
 
   const traceModule = opts.makeShader(
-    specializeGridElement(volpathWgsl, source.element),
+    specializeGridElement(volpathWgsl.code, source.element),
     'mcpm-volpath',
   );
-  const vertexModule = opts.makeShader(vertexWgsl, 'mcpm-volpath-vertex');
-  const blitModule = opts.makeShader(volpathBlitWgsl, 'mcpm-volpath-blit');
-  const upsampleModule = opts.makeShader(traceUpsampleWgsl, 'mcpm-volpath-upsample');
+  const vertexModule = opts.makeShader(vertexWgsl.code, 'mcpm-volpath-vertex');
+  const blitModule = opts.makeShader(volpathBlitWgsl.code, 'mcpm-volpath-blit');
+  const upsampleModule = opts.makeShader(traceUpsampleWgsl.code, 'mcpm-volpath-upsample');
 
   const frameLayout = device.createBindGroupLayout({
     label: 'mcpm-volpath-frame-layout',

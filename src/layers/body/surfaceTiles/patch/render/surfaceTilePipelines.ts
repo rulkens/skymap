@@ -9,17 +9,14 @@
 
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import type { SurfaceTileVariant } from '../@types/SurfaceTileVariant';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { MESH_SHADOW_CASTERS_BYTES } from '../../../../../data/mesh/meshShadowCastersLayout';
-import vsCode from '../../../../../services/gpu/shaders/bodies/surfaceTile/vertex.wesl?static';
-import fragmentBare from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentBare.wesl?static';
-import fragmentEarth from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentEarth.wesl?static';
+import VERTEX from '../../../../../services/gpu/shaders/bodies/surfaceTile/vertex.wesl?static';
+import FRAGMENT_BARE from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentBare.wesl?static';
+import FRAGMENT_EARTH from '../../../../../services/gpu/shaders/bodies/surfaceTile/fragmentEarth.wesl?static';
 import { PATCH_INSTANCE_BYTES } from './surfaceTileLayout';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'surfaceTile.vertex', code: vsCode };
 
 /** Group 1: the site bodies' sun shadows on this ground (`lib/meshShadow.wesl`). */
 export const MESH_SHADOW_LAYOUT = bindGroupLayoutSpec('surface-tile-mesh-shadow-bgl', [
@@ -88,15 +85,12 @@ const EARTH_LAYOUT = bindGroupLayoutSpec(
 
 export const SURFACE_TILE_SHADER_VARIANTS: Readonly<Record<string, SurfaceTileVariant>> = {
   '': {
-    fragment: { label: 'surfaceTile.fragment[]', code: fragmentBare },
+    fragment: FRAGMENT_BARE,
     bindings: BARE_BINDINGS,
     layout: BARE_LAYOUT,
   },
   'cloudShadows+materialMap+nightLights': {
-    fragment: {
-      label: 'surfaceTile.fragment[cloudShadows+materialMap+nightLights]',
-      code: fragmentEarth,
-    },
+    fragment: FRAGMENT_EARTH,
     bindings: EARTH_BINDINGS,
     layout: EARTH_LAYOUT,
   },

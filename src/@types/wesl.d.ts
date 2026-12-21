@@ -1,6 +1,7 @@
-// `import wgsl from './x.wesl?static'` resolves to the linked WGSL string
-// (tools/utils/vite/weslStaticPlugin.ts).
+// `import SHADER from './x.wesl?static'` resolves to the linked shader, labelled
+// with its `.wesl` path (tools/utils/vite/weslStaticPlugin.ts). The type is
+// spelled as an import() because an ambient module cannot import relatively.
 declare module '*.wesl?static' {
-  const wgsl: string;
-  export default wgsl;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource;
+  export default shader;
 }

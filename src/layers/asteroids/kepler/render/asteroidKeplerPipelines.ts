@@ -1,12 +1,9 @@
 /** asteroidKeplerPipelines — the Kepler solve compute pipeline as data. */
 
-import computeCode from '../../../../services/gpu/shaders/asteroids/kepler/compute.wesl?static';
+import COMPUTE from '../../../../services/gpu/shaders/asteroids/kepler/compute.wesl?static';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
-
-const COMPUTE: ShaderSource = { label: 'asteroidKepler.compute', code: computeCode };
 
 const CS = GPUShaderStage.COMPUTE;
 

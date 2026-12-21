@@ -203,7 +203,7 @@ export function createBoxPreviewPass(opts: {
   readonly makeShader: (code: string, label: string) => GPUShaderModule;
 }): BoxPreviewPass {
   const { device } = opts;
-  const module = opts.makeShader(boxLinesWgsl, 'mcpm-box-preview');
+  const module = opts.makeShader(boxLinesWgsl.code, 'mcpm-box-preview');
 
   const camLayout = device.createBindGroupLayout({
     label: 'mcpm-box-preview-camera-layout',

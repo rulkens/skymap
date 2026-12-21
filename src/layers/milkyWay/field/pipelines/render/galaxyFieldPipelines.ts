@@ -12,56 +12,20 @@ import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { DUST_TRANSMIT_LAYER_COUNT } from '../../data/dustTransmitRow';
 
-import fieldSplatVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/fieldSplat/vertex.wesl?static';
-import fieldSplatFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/fieldSplat/fragment.wesl?static';
-import hiiSplatVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/vertex.wesl?static';
-import hiiYoungFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/youngFragment.wesl?static';
-import hiiErosionFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/erosionFragment.wesl?static';
-import hiiExtrasFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/extrasFragment.wesl?static';
-import dustMapVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/vertex.wesl?static';
-import dustMapFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/fragment.wesl?static';
-import dustTransmitVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/vertex.wesl?static';
-import dustTransmitFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
-import dustPresentVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/vertex.wesl?static';
-import dustPresentFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/fragment.wesl?static';
+import FIELD_SPLAT_VS from '../../../../../services/gpu/shaders/milkyWay/field/fieldSplat/vertex.wesl?static';
+import FIELD_SPLAT_FS from '../../../../../services/gpu/shaders/milkyWay/field/fieldSplat/fragment.wesl?static';
+import HII_SPLAT_VS from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/vertex.wesl?static';
+import HII_YOUNG_FS from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/youngFragment.wesl?static';
+import HII_EROSION_FS from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/erosionFragment.wesl?static';
+import HII_EXTRAS_FS from '../../../../../services/gpu/shaders/milkyWay/field/hiiSplat/extrasFragment.wesl?static';
+import DUST_MAP_VS from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/vertex.wesl?static';
+import DUST_MAP_FS from '../../../../../services/gpu/shaders/milkyWay/field/dustMap/fragment.wesl?static';
+import DUST_TRANSMIT_VS from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/vertex.wesl?static';
+import DUST_TRANSMIT_FS from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
+import DUST_PRESENT_VS from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/vertex.wesl?static';
+import DUST_PRESENT_FS from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/fragment.wesl?static';
 
-const FIELD_SPLAT_VS: ShaderSource = { label: 'galaxy:fieldSplat.vertex', code: fieldSplatVsWgsl };
-const FIELD_SPLAT_FS: ShaderSource = {
-  label: 'galaxy:fieldSplat.fragment',
-  code: fieldSplatFsWgsl,
-};
 /** One vertex stage shared by every HII draw (young/shells/dig/extras). */
-const HII_SPLAT_VS: ShaderSource = { label: 'galaxy:hiiSplat.vertex', code: hiiSplatVsWgsl };
-const HII_YOUNG_FS: ShaderSource = {
-  label: 'galaxy:hiiSplat.youngFragment',
-  code: hiiYoungFsWgsl,
-};
-const HII_EROSION_FS: ShaderSource = {
-  label: 'galaxy:hiiSplat.erosionFragment',
-  code: hiiErosionFsWgsl,
-};
-const HII_EXTRAS_FS: ShaderSource = {
-  label: 'galaxy:hiiSplat.extrasFragment',
-  code: hiiExtrasFsWgsl,
-};
-const DUST_MAP_VS: ShaderSource = { label: 'galaxy:dustMap.vertex', code: dustMapVsWgsl };
-const DUST_MAP_FS: ShaderSource = { label: 'galaxy:dustMap.fragment', code: dustMapFsWgsl };
-const DUST_TRANSMIT_VS: ShaderSource = {
-  label: 'galaxy:dustTransmit.vertex',
-  code: dustTransmitVsWgsl,
-};
-const DUST_TRANSMIT_FS: ShaderSource = {
-  label: 'galaxy:dustTransmit.fragment',
-  code: dustTransmitFsWgsl,
-};
-const DUST_PRESENT_VS: ShaderSource = {
-  label: 'galaxy:dustPresent.vertex',
-  code: dustPresentVsWgsl,
-};
-const DUST_PRESENT_FS: ShaderSource = {
-  label: 'galaxy:dustPresent.fragment',
-  code: dustPresentFsWgsl,
-};
 
 const VS = GPUShaderStage.VERTEX;
 const FS = GPUShaderStage.FRAGMENT;

@@ -1,17 +1,11 @@
-import vsCode from '../../shaders/scalarVolume/vertex.wesl?static';
-import fsCode from '../../shaders/scalarVolume/fragment.wesl?static';
-import decayVsCode from '../../shaders/scalarVolume/vertexDecay.wesl?static';
-import decayFsCode from '../../shaders/scalarVolume/decayFragment.wesl?static';
+import VERTEX from '../../shaders/scalarVolume/vertex.wesl?static';
+import FRAGMENT from '../../shaders/scalarVolume/fragment.wesl?static';
+import DECAY_VERTEX from '../../shaders/scalarVolume/vertexDecay.wesl?static';
+import DECAY_FRAGMENT from '../../shaders/scalarVolume/decayFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { FADE_UNIFORMS_LAYOUT } from '../../bindGroupLayouts/fadeUniforms';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'scalarVolume.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'scalarVolume.fragment', code: fsCode };
-const DECAY_VERTEX: ShaderSource = { label: 'scalarVolume.vertexDecay', code: decayVsCode };
-const DECAY_FRAGMENT: ShaderSource = { label: 'scalarVolume.decayFragment', code: decayFsCode };
 
 // Group 0 holds the uniforms, the volume and its sampler, the palette LUT (2D, see
 // createPaletteTexture) and its sampler, and the jitter mask.

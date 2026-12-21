@@ -3,15 +3,11 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import vsCode from '../../../../services/gpu/shaders/horizonShell/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/horizonShell/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/horizonShell/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/horizonShell/fragment.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'horizonShell.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'horizonShell.fragment', code: fsCode };
 
 export const HORIZON_SHELL_UNIFORMS_LAYOUT = bindGroupLayoutSpec('horizonShell-bgl-uniforms', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),

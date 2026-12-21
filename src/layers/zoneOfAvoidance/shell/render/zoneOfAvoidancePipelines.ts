@@ -4,18 +4,13 @@
  */
 
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import vsCode from '../../../../services/gpu/shaders/zoneOfAvoidance/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/zoneOfAvoidance/fragment.wesl?static';
-import fsPickCode from '../../../../services/gpu/shaders/zoneOfAvoidance/fragmentPick.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/zoneOfAvoidance/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/zoneOfAvoidance/fragment.wesl?static';
+import FRAGMENT_PICK from '../../../../services/gpu/shaders/zoneOfAvoidance/fragmentPick.wesl?static';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'zoneOfAvoidance.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'zoneOfAvoidance.fragment', code: fsCode };
-const FRAGMENT_PICK: ShaderSource = { label: 'zoneOfAvoidance.fragmentPick', code: fsPickCode };
 
 export const ZONE_OF_AVOIDANCE_UNIFORMS_LAYOUT = bindGroupLayoutSpec(
   'zoneOfAvoidance-bgl-uniforms',

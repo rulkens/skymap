@@ -33,8 +33,8 @@ export function createSplatRenderer(
   cameraLayout: GPUBindGroupLayout,
 ): SplatRenderer {
   const { device } = gpu;
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'scene-splat-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'scene-splat-fs');
+  const vsModule = createShaderModuleWithDevLog(device, vsCode.code, 'scene-splat-vs');
+  const fsModule = createShaderModuleWithDevLog(device, fsCode.code, 'scene-splat-fs');
 
   const storageEntry = (binding: number): GPUBindGroupLayoutEntry => ({
     binding,

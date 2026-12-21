@@ -72,9 +72,9 @@ export function createTracePass(opts: {
 }): TracePass {
   const { device, source } = opts;
 
-  const vertexModule = opts.makeShader(vertexWgsl, 'mcpm-trace-vertex');
+  const vertexModule = opts.makeShader(vertexWgsl.code, 'mcpm-trace-vertex');
   const fragmentModule = opts.makeShader(
-    specializeGridElement(fragmentWgsl, source.element),
+    specializeGridElement(fragmentWgsl.code, source.element),
     'mcpm-trace-fragment',
   );
 

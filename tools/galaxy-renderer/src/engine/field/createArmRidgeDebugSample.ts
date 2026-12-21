@@ -27,7 +27,7 @@ export function createArmRidgeDebugSample(
 ): ArmRidgeDebugSample {
   const byteSize = ARM_RIDGE_DEBUG_SAMPLE_COUNT * ARM_RIDGE_DEBUG_FLOATS_PER_SAMPLE * 4;
 
-  const mod = deps.makeShader(armRidgeDebugSampleWgsl, 'galaxy:armRidgeDebugSample');
+  const mod = deps.makeShader(armRidgeDebugSampleWgsl.code, 'galaxy:armRidgeDebugSample');
   const outBuffer = device.createBuffer({
     label: 'galaxy:armRidgeDebugSampleOut',
     size: byteSize,

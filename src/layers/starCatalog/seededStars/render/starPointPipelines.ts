@@ -1,15 +1,11 @@
 /** starPointPipelines — the seeded stars' additive, depthless point pipeline as data. */
 
-import vsCode from '../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/bodies/starPoints/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/bodies/starPoints/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'starPoints.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'starPoints.fragment', code: fsCode };
 
 /**
  * Per-star instance record: position (f32x3) + colour (f32x3) + absMag (f32) = 7 floats, 28 bytes.

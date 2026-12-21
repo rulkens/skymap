@@ -3,21 +3,11 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { BUBBLE_RECORD_FLOATS } from '../../render/packBubbleInstances';
 
-import bubblePresentVsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/vertex.wesl?static';
-import bubblePresentFsWgsl from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/fragment.wesl?static';
-
-const BUBBLE_PRESENT_VS: ShaderSource = {
-  label: 'galaxy:bubblePresent.vertex',
-  code: bubblePresentVsWgsl,
-};
-const BUBBLE_PRESENT_FS: ShaderSource = {
-  label: 'galaxy:bubblePresent.fragment',
-  code: bubblePresentFsWgsl,
-};
+import BUBBLE_PRESENT_VS from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/vertex.wesl?static';
+import BUBBLE_PRESENT_FS from '../../../../../services/gpu/shaders/milkyWay/field/bubblePresent/fragment.wesl?static';
 
 /** Just io.wesl's camera uniform: the quads are placed from the instance buffer alone. */
 export const BUBBLE_PRESENT_LAYOUT = bindGroupLayoutSpec('galaxy-bubble-present-bgl', [

@@ -83,19 +83,19 @@ export function createAgentSort(opts: {
   const countPipeline = pipelineWith(
     'mcpm-agent-sort-count',
     rowsLayout.pipeline,
-    moduleOf(countSource, 'mcpm-agent-sort-count'),
+    moduleOf(countSource.code, 'mcpm-agent-sort-count'),
     'cs',
   );
   const destPipeline = pipelineWith(
     'mcpm-agent-sort-dest',
     rowsLayout.pipeline,
-    moduleOf(destSource, 'mcpm-agent-sort-dest'),
+    moduleOf(destSource.code, 'mcpm-agent-sort-dest'),
     'cs',
   );
   const scatterPipeline = pipelineWith(
     'mcpm-agent-sort-scatter',
     scatterLayout.pipeline,
-    moduleOf(scatterSource, 'mcpm-agent-sort-scatter'),
+    moduleOf(scatterSource.code, 'mcpm-agent-sort-scatter'),
     'cs',
   );
 
@@ -107,7 +107,7 @@ export function createAgentSort(opts: {
     return [groupsX, Math.ceil(groups / groupsX)];
   };
 
-  const scanModule = moduleOf(scanSource, 'mcpm-agent-sort-scan');
+  const scanModule = moduleOf(scanSource.code, 'mcpm-agent-sort-scan');
   const scanPipelines = levels.map((level, i) => {
     const constants = {
       SCAN_BUCKETS: i === 0 ? 1 : 0,

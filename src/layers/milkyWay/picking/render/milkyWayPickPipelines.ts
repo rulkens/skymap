@@ -1,15 +1,11 @@
 /** The pick billboard's layouts and pipeline as data; the depth convention varies with the slab. */
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
-import vsCode from '../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
-import pickFsCode from '../../../../services/gpu/shaders/milkyWay/pick/pick.wesl?static';
-
-const PICK_VS: ShaderSource = { label: 'milkyWayPick.vertex', code: vsCode };
-const PICK_FS: ShaderSource = { label: 'milkyWayPick.pick', code: pickFsCode };
+import PICK_VS from '../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
+import PICK_FS from '../../../../services/gpu/shaders/milkyWay/pick/pick.wesl?static';
 
 /** @group(0) CameraUniforms — same single-uniform shape the points pick pipeline declares. */
 export const MILKY_WAY_PICK_CAMERA_LAYOUT = bindGroupLayoutSpec('milky-way-pick-camera-bgl', [

@@ -1,21 +1,13 @@
 /** The ISM-map output's passes as data: dust blur, cartesian re-bake and the present overlay. */
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 
-import ismMapPresentWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapPresent.wesl?static';
-import ismMapDustBlurWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustBlur.wesl?static';
-import ismMapCartesianBakeWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapCartesianBake.wesl?static';
-
-const DUST_BLUR: ShaderSource = { label: 'galaxy:ismMapDustBlur', code: ismMapDustBlurWgsl };
-const CARTESIAN_BAKE: ShaderSource = {
-  label: 'galaxy:ismMapCartesianBake',
-  code: ismMapCartesianBakeWgsl,
-};
-const PRESENT: ShaderSource = { label: 'galaxy:ismMapPresent', code: ismMapPresentWgsl };
+import PRESENT from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapPresent.wesl?static';
+import DUST_BLUR from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustBlur.wesl?static';
+import CARTESIAN_BAKE from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapCartesianBake.wesl?static';
 
 const CS = GPUShaderStage.COMPUTE;
 const WRITE_RGBA16F: GPUBindGroupLayoutEntry = {

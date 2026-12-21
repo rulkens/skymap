@@ -4,37 +4,17 @@
  * bind group binds on any pipeline.
  */
 
-import vertexCode from '../shaders/bloom/vertex.wesl?static';
-import brightFragmentCode from '../shaders/bloom/brightFragment.wesl?static';
-import downsampleFragmentCode from '../shaders/bloom/downsampleFragment.wesl?static';
-import upsampleFragmentCode from '../shaders/bloom/upsampleFragment.wesl?static';
-import foldFragmentCode from '../shaders/bloom/foldFragment.wesl?static';
-import streakFragmentCode from '../shaders/bloom/streakFragment.wesl?static';
-import veilFragmentCode from '../shaders/bloom/veilFragment.wesl?static';
+import VERTEX from '../shaders/bloom/vertex.wesl?static';
+import BRIGHT_FRAGMENT from '../shaders/bloom/brightFragment.wesl?static';
+import DOWNSAMPLE_FRAGMENT from '../shaders/bloom/downsampleFragment.wesl?static';
+import UPSAMPLE_FRAGMENT from '../shaders/bloom/upsampleFragment.wesl?static';
+import FOLD_FRAGMENT from '../shaders/bloom/foldFragment.wesl?static';
+import STREAK_FRAGMENT from '../shaders/bloom/streakFragment.wesl?static';
+import VEIL_FRAGMENT from '../shaders/bloom/veilFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'bloom.vertex', code: vertexCode };
-export const BRIGHT_FRAGMENT: ShaderSource = {
-  label: 'bloom.brightFragment',
-  code: brightFragmentCode,
-};
-export const DOWNSAMPLE_FRAGMENT: ShaderSource = {
-  label: 'bloom.downsampleFragment',
-  code: downsampleFragmentCode,
-};
-export const UPSAMPLE_FRAGMENT: ShaderSource = {
-  label: 'bloom.upsampleFragment',
-  code: upsampleFragmentCode,
-};
-export const FOLD_FRAGMENT: ShaderSource = { label: 'bloom.foldFragment', code: foldFragmentCode };
-export const STREAK_FRAGMENT: ShaderSource = {
-  label: 'bloom.streakFragment',
-  code: streakFragmentCode,
-};
-export const VEIL_FRAGMENT: ShaderSource = { label: 'bloom.veilFragment', code: veilFragmentCode };
 
 export const BLOOM_LAYOUT = bindGroupLayoutSpec('bloomPyramid-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },

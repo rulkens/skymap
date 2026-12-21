@@ -1,11 +1,10 @@
-import vsCode from '../../shaders/labels/vertex.wesl?static';
-import vsOccludeCode from '../../shaders/labels/vertexOcclude.wesl?static';
-import fsCode from '../../shaders/labels/fragment.wesl?static';
-import fsOccludeCode from '../../shaders/labels/fragmentOcclude.wesl?static';
-import vsOccludeMaskCode from '../../shaders/labels/vertexOccludeMask.wesl?static';
-import fsOccludeMaskCode from '../../shaders/labels/fragmentOccludeMask.wesl?static';
+import VERTEX from '../../shaders/labels/vertex.wesl?static';
+import VERTEX_OCCLUDE from '../../shaders/labels/vertexOcclude.wesl?static';
+import FRAGMENT from '../../shaders/labels/fragment.wesl?static';
+import FRAGMENT_OCCLUDE from '../../shaders/labels/fragmentOcclude.wesl?static';
+import VERTEX_OCCLUDE_MASK from '../../shaders/labels/vertexOccludeMask.wesl?static';
+import FRAGMENT_OCCLUDE_MASK from '../../shaders/labels/fragmentOccludeMask.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { GLYPH_INSTANCE_BYTES } from '../../../../data/labels/glyphInstanceBytes';
 import { PREMULTIPLIED_OVER_BLEND } from '../../lib/blendStates';
@@ -37,25 +36,6 @@ export const LABEL_OCCLUSION_MASK_LAYOUT = bindGroupLayoutSpec('label-occlusion-
     texture: { sampleType: 'unfilterable-float' },
   },
 ]);
-
-const VERTEX = { label: 'labels.vertex', code: vsCode } satisfies ShaderSource;
-const FRAGMENT = { label: 'labels.fragment', code: fsCode } satisfies ShaderSource;
-const VERTEX_OCCLUDE = {
-  label: 'labels.vertexOcclude',
-  code: vsOccludeCode,
-} satisfies ShaderSource;
-const FRAGMENT_OCCLUDE = {
-  label: 'labels.fragmentOcclude',
-  code: fsOccludeCode,
-} satisfies ShaderSource;
-const VERTEX_OCCLUDE_MASK = {
-  label: 'labels.vertexOccludeMask',
-  code: vsOccludeMaskCode,
-} satisfies ShaderSource;
-const FRAGMENT_OCCLUDE_MASK = {
-  label: 'labels.fragmentOccludeMask',
-  code: fsOccludeMaskCode,
-} satisfies ShaderSource;
 
 const VARIANTS = {
   plain: {

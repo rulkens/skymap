@@ -1,7 +1,6 @@
-import spherePickCode from '../../shaders/bodies/spherePick.wesl?static';
-import starPointPickCode from '../../shaders/bodies/starPointPick.wesl?static';
+import SPHERE_PICK from '../../shaders/bodies/spherePick.wesl?static';
+import STAR_POINT_PICK from '../../shaders/bodies/starPointPick.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
@@ -31,9 +30,6 @@ export const POINT_INSTANCE_STRIDE = 16;
  * their instance strides may differ. Byte-exact with `vsGlint`'s `@location(2)`.
  */
 export const POINT_INSTANCE_STRIDE_GLINT = 20;
-
-const SPHERE_PICK: ShaderSource = { label: 'bodyPick.spherePick', code: spherePickCode };
-const STAR_POINT_PICK: ShaderSource = { label: 'bodyPick.starPointPick', code: starPointPickCode };
 
 export const BODY_PICK_SPHERE_LAYOUT = bindGroupLayoutSpec('body-pick-sphere-bgl', [
   {

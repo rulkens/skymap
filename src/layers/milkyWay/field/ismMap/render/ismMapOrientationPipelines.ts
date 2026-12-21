@@ -7,32 +7,11 @@ import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/
 import type { BindGroupLayoutSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 
-import orientationPresentWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/orientationPresent.wesl?static';
-import ismMapOrientationFieldWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationField.wesl?static';
-import ismMapOrientationTensorWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensor.wesl?static';
-import ismMapOrientationTensorBlurWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensorBlur.wesl?static';
-import ismMapOrientationCoherenceWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationCoherence.wesl?static';
-
-const PRESENT: ShaderSource = {
-  label: 'galaxy:orientationPresent',
-  code: orientationPresentWgsl,
-};
-const FIELD: ShaderSource = {
-  label: 'galaxy:ismMapOrientationField',
-  code: ismMapOrientationFieldWgsl,
-};
-const TENSOR: ShaderSource = {
-  label: 'galaxy:ismMapOrientationTensor',
-  code: ismMapOrientationTensorWgsl,
-};
-const TENSOR_BLUR: ShaderSource = {
-  label: 'galaxy:ismMapOrientationTensorBlur',
-  code: ismMapOrientationTensorBlurWgsl,
-};
-const COHERENCE: ShaderSource = {
-  label: 'galaxy:ismMapOrientationCoherence',
-  code: ismMapOrientationCoherenceWgsl,
-};
+import PRESENT from '../../../../../services/gpu/shaders/milkyWay/ismMap/orientationPresent.wesl?static';
+import FIELD from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationField.wesl?static';
+import TENSOR from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensor.wesl?static';
+import TENSOR_BLUR from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationTensorBlur.wesl?static';
+import COHERENCE from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapOrientationCoherence.wesl?static';
 
 const CS = GPUShaderStage.COMPUTE;
 const FS = GPUShaderStage.FRAGMENT;

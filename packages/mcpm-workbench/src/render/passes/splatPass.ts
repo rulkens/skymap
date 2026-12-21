@@ -59,9 +59,9 @@ export function createSplatPass(opts: {
 }): SplatPass {
   const { device, agents } = opts;
 
-  const transformModule = opts.makeShader(transformWgsl, 'mcpm-splat-transform');
-  const vertexModule = opts.makeShader(vertexWgsl, 'mcpm-splat-vertex');
-  const blitModule = opts.makeShader(blitWgsl, 'mcpm-splat-blit');
+  const transformModule = opts.makeShader(transformWgsl.code, 'mcpm-splat-transform');
+  const vertexModule = opts.makeShader(vertexWgsl.code, 'mcpm-splat-vertex');
+  const blitModule = opts.makeShader(blitWgsl.code, 'mcpm-splat-blit');
 
   const simLayout = device.createBindGroupLayout({
     label: 'mcpm-splat-sim-layout',

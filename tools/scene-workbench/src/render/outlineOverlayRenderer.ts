@@ -31,8 +31,8 @@ export function createOutlineOverlayRenderer(
   cameraLayout: GPUBindGroupLayout,
 ): OutlineOverlayRenderer {
   const { device } = gpu;
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'scene-outline-overlay-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'scene-outline-overlay-fs');
+  const vsModule = createShaderModuleWithDevLog(device, vsCode.code, 'scene-outline-overlay-vs');
+  const fsModule = createShaderModuleWithDevLog(device, fsCode.code, 'scene-outline-overlay-fs');
   const layout = device.createPipelineLayout({
     label: 'scene-outline-overlay-layout',
     bindGroupLayouts: [cameraLayout],

@@ -2,14 +2,10 @@
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
-import vsCode from '../../../../services/gpu/shaders/devTools/terrainPickMarker/vertex.wesl?static';
-import fsCode from '../../../../services/gpu/shaders/devTools/terrainPickMarker/fragment.wesl?static';
+import VERTEX from '../../../../services/gpu/shaders/devTools/terrainPickMarker/vertex.wesl?static';
+import FRAGMENT from '../../../../services/gpu/shaders/devTools/terrainPickMarker/fragment.wesl?static';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-const VERTEX: ShaderSource = { label: 'terrainPickMarker.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'terrainPickMarker.fragment', code: fsCode };
 
 export const TERRAIN_PICK_MARKER_LAYOUT = bindGroupLayoutSpec('terrain-pick-marker-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),

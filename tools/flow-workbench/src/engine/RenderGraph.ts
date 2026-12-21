@@ -27,7 +27,7 @@ export function createRenderGraph(
   swapFormat: GPUTextureFormat,
   makeShader: (code: string, label: string) => GPUShaderModule,
 ): RenderGraph {
-  const blitModule = makeShader(blitWgsl, 'blit');
+  const blitModule = makeShader(blitWgsl.code, 'blit');
 
   const blitPipe = device.createRenderPipeline({
     layout: 'auto',

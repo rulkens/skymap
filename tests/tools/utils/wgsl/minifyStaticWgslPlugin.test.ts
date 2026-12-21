@@ -15,7 +15,7 @@ fn csMain(@builtin(global_invocation_id) id: vec3u) {
 
 // The module shape weslStaticPlugin emits.
 const emitted = (wgsl: string) =>
-  `export const wgsl = ${JSON.stringify(wgsl)};\nexport default wgsl;\n`;
+  `export const label = "foo.wesl";\nexport const code = ${JSON.stringify(wgsl)};\nexport default { label, code };\n`;
 
 async function transform(code: string, id: string) {
   const plugin = minifyStaticWgslPlugin();
@@ -29,7 +29,7 @@ async function transform(code: string, id: string) {
 }
 
 function wgslOf(module: string): string {
-  return JSON.parse(/export const wgsl = (".*");/.exec(module)![1]!);
+  return JSON.parse(/export const code = (".*");/.exec(module)![1]!);
 }
 
 describe('minifyStaticWgslPlugin', () => {

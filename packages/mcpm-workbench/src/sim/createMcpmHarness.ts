@@ -140,10 +140,14 @@ export async function createMcpmHarness(opts: {
 
   // Raw, not specialised: propagate reaches the grids only as gridWords.wesl's u32 words,
   // so it has no GridElem alias to rewrite; GRID_ELEM_PACKED carries the element instead.
-  const propagateModule = createShaderModuleWithDevLog(device, propagateSource, 'mcpm-propagate');
+  const propagateModule = createShaderModuleWithDevLog(
+    device,
+    propagateSource.code,
+    'mcpm-propagate',
+  );
   const decayModule = createShaderModuleWithDevLog(
     device,
-    specializeGridElement(decaySource, element),
+    specializeGridElement(decaySource.code, element),
     'mcpm-decay',
   );
   // histogram.wesl transitively imports io::trace (via grid::loadTrace), so it needs the
@@ -151,12 +155,12 @@ export async function createMcpmHarness(opts: {
   // GridElem-typed storage of its own.
   const histogramModule = createShaderModuleWithDevLog(
     device,
-    specializeGridElement(histogramSource, element),
+    specializeGridElement(histogramSource.code, element),
     'mcpm-histogram',
   );
   const traceFlushModule = createShaderModuleWithDevLog(
     device,
-    specializeGridElement(traceFlushSource, element),
+    specializeGridElement(traceFlushSource.code, element),
     'mcpm-trace-flush',
   );
 

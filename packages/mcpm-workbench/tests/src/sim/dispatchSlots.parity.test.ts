@@ -102,7 +102,7 @@ describe('agent sort slot parity (agentSort/io.wesl ↔ createAgentSort.ts)', ()
     ['scatter', ['sortDest', 'lane', 'laneScratch'], scatterSource],
   ] as const)('%s binds its io.wesl slots and links exactly them', (pass, names, source) => {
     expect(AGENT_SORT_SLOTS[pass]).toEqual(slotsFor(names));
-    expect(linkedSlots(source).sort((a, b) => a - b)).toEqual(AGENT_SORT_SLOTS[pass]);
+    expect(linkedSlots(source.code).sort((a, b) => a - b)).toEqual(AGENT_SORT_SLOTS[pass]);
   });
 
   it("AGENT_SORT_GROUP_SIZE matches key.wesl's SORT_GROUP_SIZE", () => {

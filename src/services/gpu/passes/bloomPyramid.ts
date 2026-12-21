@@ -13,17 +13,13 @@
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { ADDITIVE_BLEND } from '../lib/blendStates';
-import {
-  BLOOM_LAYOUT,
-  BRIGHT_FRAGMENT,
-  DOWNSAMPLE_FRAGMENT,
-  FOLD_FRAGMENT,
-  REVERSE_SUBTRACT_BLEND,
-  STREAK_FRAGMENT,
-  UPSAMPLE_FRAGMENT,
-  VEIL_FRAGMENT,
-  bloomPipeline,
-} from './bloomPyramidPipelines';
+import { BLOOM_LAYOUT, REVERSE_SUBTRACT_BLEND, bloomPipeline } from './bloomPyramidPipelines';
+import BRIGHT_FRAGMENT from '../shaders/bloom/brightFragment.wesl?static';
+import DOWNSAMPLE_FRAGMENT from '../shaders/bloom/downsampleFragment.wesl?static';
+import FOLD_FRAGMENT from '../shaders/bloom/foldFragment.wesl?static';
+import STREAK_FRAGMENT from '../shaders/bloom/streakFragment.wesl?static';
+import UPSAMPLE_FRAGMENT from '../shaders/bloom/upsampleFragment.wesl?static';
+import VEIL_FRAGMENT from '../shaders/bloom/veilFragment.wesl?static';
 import type { BloomPyramid } from '../../../@types/rendering/BloomPyramid';
 import type { BrightParams } from '../../../@types/rendering/BrightParams';
 import type { FoldKind } from '../../../@types/rendering/FoldKind';

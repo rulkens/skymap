@@ -1,14 +1,11 @@
-import pickCode from '../../shaders/labels/pick.wesl?static';
+import PICK from '../../shaders/labels/pick.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
 /** Per-instance stride: rectPx (float32x4, 16) + packedId (u32, 4). */
 export const LABEL_PICK_INSTANCE_STRIDE = 20;
-
-const PICK: ShaderSource = { label: 'labelPick.pick', code: pickCode };
 
 export const LABEL_PICK_LAYOUT = bindGroupLayoutSpec('label-pick-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),

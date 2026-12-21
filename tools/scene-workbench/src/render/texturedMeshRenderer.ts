@@ -32,8 +32,8 @@ export function createTexturedMeshRenderer(
   cameraLayout: GPUBindGroupLayout,
 ): TexturedMeshRenderer {
   const { device } = gpu;
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'scene-textured-mesh-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'scene-textured-mesh-fs');
+  const vsModule = createShaderModuleWithDevLog(device, vsCode.code, 'scene-textured-mesh-vs');
+  const fsModule = createShaderModuleWithDevLog(device, fsCode.code, 'scene-textured-mesh-fs');
 
   const assetLayout = device.createBindGroupLayout({
     label: 'scene-textured-mesh-asset',
@@ -76,12 +76,12 @@ export function createTexturedMeshRenderer(
 
   const wireframeVsModule = createShaderModuleWithDevLog(
     device,
-    wireframeVsCode,
+    wireframeVsCode.code,
     'scene-mesh-wireframe-vs',
   );
   const wireframeFsModule = createShaderModuleWithDevLog(
     device,
-    wireframeFsCode,
+    wireframeFsCode.code,
     'scene-mesh-wireframe-fs',
   );
 

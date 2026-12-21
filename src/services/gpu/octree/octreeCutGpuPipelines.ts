@@ -4,13 +4,10 @@
  * one the star renderer's render pipelines bind the cut's lists through.
  */
 
-import cutCode from '../shaders/octree/cut.wesl?static';
+import CUT from '../shaders/octree/cut.wesl?static';
 import type { ComputePipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-
-const CUT: ShaderSource = { label: 'octree.cut', code: cutCode };
 
 export const STAR_CUT_COMPUTE_LAYOUT = bindGroupLayoutSpec('star-cut-compute-bgl', [
   bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),

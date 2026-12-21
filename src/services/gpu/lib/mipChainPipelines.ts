@@ -3,13 +3,10 @@
  * Owners compile theirs when constructed, so `generateMipChain` stays synchronous.
  */
 
-import mipBlitCode from '../shaders/lib/mipBlit.wesl?static';
+import MIP_BLIT from '../shaders/lib/mipBlit.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-
-const MIP_BLIT: ShaderSource = { label: 'mipBlit', code: mipBlitCode };
 
 export const MIP_BLIT_LAYOUT = bindGroupLayoutSpec('mipBlit-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },

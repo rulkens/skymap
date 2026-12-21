@@ -25,7 +25,7 @@ describe('SURFACE_TILE_SHADER_VARIANTS', () => {
   it("each variant's WGSL bindings are the shared layout plus its own list, atlases included", () => {
     for (const [key, variant] of Object.entries(SURFACE_TILE_SHADER_VARIANTS)) {
       const declared = new Set([
-        ...declaredBindings(vertex),
+        ...declaredBindings(vertex.code),
         ...declaredBindings(variant.fragment.code),
       ]);
       const layout = new Set([...SHARED_BINDINGS, ...variant.bindings]);

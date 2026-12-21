@@ -1,7 +1,6 @@
-import vsCode from '../../shaders/labels3d/vertex.wesl?static';
-import fsCode from '../../shaders/labels3d/fragment.wesl?static';
+import VERTEX from '../../shaders/labels3d/vertex.wesl?static';
+import FRAGMENT from '../../shaders/labels3d/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { ADDITIVE_BLEND } from '../../lib/blendStates';
 import { UNIT_QUAD_VERTEX_LAYOUT } from '../../lib/unitQuad';
@@ -9,9 +8,6 @@ import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pip
 
 /** Per-glyph instance-buffer stride — see the renderer header's byte table. */
 export const LABEL3D_GLYPH_INSTANCE_BYTES = 44;
-
-const VERTEX: ShaderSource = { label: 'labels3d.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'labels3d.fragment', code: fsCode };
 
 // 0: uniform (CameraUniforms, vertex); 1: read-only storage (Label3DData[],
 // vertex); 2/3: atlas texture_2d_array + sampler (fragment) — same

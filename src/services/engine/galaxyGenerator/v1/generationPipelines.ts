@@ -4,15 +4,11 @@
  * so they share one explicit layout and one bind-group shape.
  */
 
-import generateStarsWgsl from '../../../gpu/shaders/milkyWay/sprites/generateStars.wesl?static';
-import generateDustWgsl from '../../../gpu/shaders/milkyWay/sprites/generateDust.wesl?static';
+import GENERATE_STARS from '../../../gpu/shaders/milkyWay/sprites/generateStars.wesl?static';
+import GENERATE_DUST from '../../../gpu/shaders/milkyWay/sprites/generateDust.wesl?static';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
-
-const GENERATE_STARS: ShaderSource = { label: 'galaxy:genStars', code: generateStarsWgsl };
-const GENERATE_DUST: ShaderSource = { label: 'galaxy:genDust', code: generateDustWgsl };
 
 export const GENERATION_LAYOUT = bindGroupLayoutSpec('galaxy:genBGL', [
   bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),

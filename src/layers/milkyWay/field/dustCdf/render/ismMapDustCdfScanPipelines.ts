@@ -1,15 +1,9 @@
 /** The dust CDF scan's three kernels as data: one module, one entry point each. */
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 
-import ismMapDustCdfScanWgsl from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustCdfScan.wesl?static';
-
-const DUST_CDF_SCAN: ShaderSource = {
-  label: 'galaxy:ismMapDustCdfScan',
-  code: ismMapDustCdfScanWgsl,
-};
+import DUST_CDF_SCAN from '../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustCdfScan.wesl?static';
 
 const CS = GPUShaderStage.COMPUTE;
 

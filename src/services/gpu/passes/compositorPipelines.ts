@@ -7,15 +7,11 @@
 // Vertex and fragment are split so each stage compiles a strictly-smaller
 // module; both import their shared structs from `shaders/compositor/io.wesl`
 // so the vertex-to-fragment interface stays byte-identical.
-import vsCode from '../shaders/compositor/vertex.wesl?static';
-import fsCode from '../shaders/compositor/fragment.wesl?static';
+import VERTEX from '../shaders/compositor/vertex.wesl?static';
+import FRAGMENT from '../shaders/compositor/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { ShaderSource } from '../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
-
-const VERTEX: ShaderSource = { label: 'compositor.vertex', code: vsCode };
-const FRAGMENT: ShaderSource = { label: 'compositor.fragment', code: fsCode };
 
 export const COMPOSITOR_LAYOUT = bindGroupLayoutSpec('compositor-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
