@@ -67,10 +67,9 @@ rasterize nothing; a population's `iterations` is a CPU loop bound, and some
 iterations write a zero-brightness record. `starCount`/`dustCount` are
 capacities.
 
-**Bind groups are built per pipeline, at dispatch time.**
-`createGenerationPipelines` uses `layout: 'auto'`, so a bind group made against
-the star pipeline's derived layout is invalid on the dust pipeline — even though
-both shaders declare byte-identical `@group(0)` bindings.
+**Both pipelines share one explicit layout** (`GENERATION_LAYOUT`), mirroring the
+`@group(0)` in `generate.wesl`; bind groups are built at dispatch time because the
+output buffer changes with each galaxy.
 
 **The write-then-encode-then-submit order is load-bearing.** One `writeBuffer`,
 one encoder, one submit, on the one queue: WebGPU processes a queue in submission

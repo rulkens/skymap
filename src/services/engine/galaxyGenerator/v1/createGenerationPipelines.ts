@@ -4,11 +4,6 @@
  * Both import `milkyWay/sprites/generate.wesl`'s shared bindings via WESL's
  * `package::` syntax; `?static` (see `vite.config.ts`) resolves that graph
  * at build time into one flat WGSL string per entry point.
- *
- * `layout: 'auto'` derives each pipeline's bind-group layout from its own
- * shader — the two layouts are NOT interchangeable even though both shaders
- * declare identical `@group(0)` bindings; `encodeGeneration.ts` builds a
- * separate bind group per pipeline for that reason.
  */
 import type { GenerationPipelines } from '../../../../@types/galaxy/GenerationPipelines';
 import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';

@@ -3,7 +3,7 @@
  *
  * One spec; WebGPU accepts any layout with equal entries, the const keeps them
  * single-sourced. A bind group built from `bindGroupLayout(device, FADE_UNIFORMS_LAYOUT)`
- * is valid in every pipeline that lists the spec (the `layout: 'auto'` pipelines are not).
+ * is valid in every pipeline that lists the spec.
  *
  * Fragment-only: points, filaments, volumes and labels multiply opacity into
  * fragment alpha; no consumer reads it in the vertex stage.
