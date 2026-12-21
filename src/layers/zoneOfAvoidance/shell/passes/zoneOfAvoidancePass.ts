@@ -1,11 +1,3 @@
-/**
- * zoneOfAvoidancePass — the producer half of the ZoA guide band: ray-marches
- * the shell into the reduced-res `zoa` offscreen, which
- * `zoneOfAvoidanceUpsamplePass` composites into HDR. Both read the handed value, so
- * producer and consumer can't disagree. Under a focus the band recedes like the other guides
- * and takes no pick: a sky band has no position for the focus sphere to test.
- */
-
 import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { ZoneOfAvoidanceRuntime } from '../../@types/ZoneOfAvoidanceRuntime';
@@ -16,6 +8,13 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
 import { zoneOfAvoidanceVisibility } from '../../visibility';
 
+/**
+ * the producer half of the ZoA guide band: ray-marches
+ * the shell into the reduced-res `zoa` offscreen, which
+ * `zoneOfAvoidanceUpsamplePass` composites into HDR. Both read the handed value, so
+ * producer and consumer can't disagree. Under a focus the band recedes like the other guides
+ * and takes no pick: a sky band has no position for the focus sphere to test.
+ */
 export function zoneOfAvoidancePass(
   runtime: ZoneOfAvoidanceRuntime,
 ): ContentPass<'zoneOfAvoidance'> {

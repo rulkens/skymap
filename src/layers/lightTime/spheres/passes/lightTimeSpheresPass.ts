@@ -1,14 +1,13 @@
-/**
- * lightTimeSpheresPass — the Earth-centred light-time spheres, additive on
- * NEAR0. `enabled` and `draw` read the same `deriveLightTimeLiveness`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { LightTimeRuntime } from '../../@types/LightTimeRuntime';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawLightTimeSpheres } from '../render/draw/drawLightTimeSpheres';
 import { deriveLightTimeLiveness } from '../present/deriveLightTimeLiveness';
 
+/**
+ * the Earth-centred light-time spheres, additive on
+ * NEAR0. `enabled` and `draw` read the same `deriveLightTimeLiveness`.
+ */
 export function lightTimeSpheresPass(runtime: LightTimeRuntime): ContentPass<'lightTime'> {
   return passDef({
     name: 'light-time-spheres',

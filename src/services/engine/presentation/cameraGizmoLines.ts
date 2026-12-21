@@ -1,19 +1,3 @@
-/**
- * cameraGizmoLines — draw a camera pose as world-anchored debug lines: the
- * eye→target sightline plus a frustum outline (four edges eye→corner and the
- * rectangle joining the corners) at the target plane.
- *
- * Used by the debug clip-path inspector's scrubber: at the scrubbed instant it
- * shows where the camera sits, what it looks at, and roughly what it frames.
- * The rectangle sits at the TARGET distance (|target−eye|), so the sightline
- * ends at the rectangle's centre — a quick read of "this is the framed view".
- *
- * Output order is fixed — [sight, edge×4, rect×4] — so callers can slice it
- * without ids. The basis is built from the view forward and world up; near the
- * poles (forward ∥ world up) it falls back to world +X as the reference so the
- * cross products stay well-defined.
- */
-
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { Vec4 } from '../../../../packages/shared/src/@types/math/Vec4';
 import type { DebugLine } from '../../gpu/renderers/devTools/@types/DebugLine';
@@ -38,6 +22,21 @@ function norm(a: Vec3): Vec3 {
   return [a[0] / m, a[1] / m, a[2] / m];
 }
 
+/**
+ * draw a camera pose as world-anchored debug lines: the
+ * eye→target sightline plus a frustum outline (four edges eye→corner and the
+ * rectangle joining the corners) at the target plane.
+ *
+ * Used by the debug clip-path inspector's scrubber: at the scrubbed instant it
+ * shows where the camera sits, what it looks at, and roughly what it frames.
+ * The rectangle sits at the TARGET distance (|target−eye|), so the sightline
+ * ends at the rectangle's centre — a quick read of "this is the framed view".
+ *
+ * Output order is fixed — [sight, edge×4, rect×4] — so callers can slice it
+ * without ids. The basis is built from the view forward and world up; near the
+ * poles (forward ∥ world up) it falls back to world +X as the reference so the
+ * cross products stay well-defined.
+ */
 export function cameraGizmoLines(
   eye: Vec3,
   target: Vec3,

@@ -1,8 +1,3 @@
-/**
- * drawOrbitConics — writes the trails that survive culling into the renderer's columns and issues
- * its one draw.
- */
-
 import type { OrbitTrail } from '../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { Ready } from '../../../@types/rendering/Ready';
 import type { OrbitTrailDef } from '../../gpu/renderers/bodies/@types/OrbitTrailDef';
@@ -12,6 +7,10 @@ import { writeOrbitTrailRecord } from '../../../utils/orbit/writeOrbitTrailRecor
 import { columnsFor } from '../../gpu/resources/columnsFor';
 import { drawOrbitTrails } from '../../gpu/renderers/bodies/render/draw/drawOrbitTrails';
 
+/**
+ * writes the trails that survive culling into the renderer's columns and issues
+ * its one draw.
+ */
 export function drawOrbitConics(
   pass: GPURenderPassEncoder,
   renderer: Ready<OrbitTrailDef>,

@@ -1,11 +1,3 @@
-/**
- * filamentsPass — cosmic-web skeleton from the optional `npm run build-filaments`
- * pipeline (DisPerSE → `filaments.bin`), drawn as additive screen-space ridges.
- *
- * `filaments.bin` is optional: unshipped, the segment buffer stays empty and `drawFilaments`
- * returns early, so the toggle is a no-op rather than an error path.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawFilaments } from '../render/draw/drawFilaments';
@@ -17,6 +9,13 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
 import { cosmicWebFilamentsVisibility } from '../../visibility';
 
+/**
+ * cosmic-web skeleton from the optional `npm run build-filaments`
+ * pipeline (DisPerSE → `filaments.bin`), drawn as additive screen-space ridges.
+ *
+ * `filaments.bin` is optional: unshipped, the segment buffer stays empty and `drawFilaments`
+ * returns early, so the toggle is a no-op rather than an error path.
+ */
 export function filamentsPass(
   runtime: CosmicWebFilamentsRuntime,
 ): ContentPass<'cosmicWebFilaments'> {

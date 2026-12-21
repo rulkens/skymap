@@ -1,11 +1,3 @@
-/**
- * labelRenderer: one label director's records as MSDF glyph quads plus a leader quad per record,
- * premultiplied OVER on the swap chain (post tone-map UI overlay, not emissive). All three
- * occlusion variants (none, sampled body depth, dome mask) are declared up front; a draw picks
- * its pair from the occlusion it is handed. Buffers are sized to the director's fixed record
- * and glyph capacity, so nothing grows.
- */
-
 import type { LabelRenderer } from '../@types/LabelRenderer';
 import type { LabelRendererOptions } from '../@types/LabelRendererOptions';
 import { FONT_IDS } from '../../../../../data/fonts';
@@ -28,6 +20,13 @@ import { LABEL_GLYPH_VERTEX_LAYOUT } from './layouts/labelGlyphVertexLayout';
 import { LABEL_ATLAS_SAMPLER } from './samplers/labelAtlasSampler';
 import { labelPipeline } from './pipelines/labelPipeline';
 
+/**
+ * labelRenderer: one label director's records as MSDF glyph quads plus a leader quad per record,
+ * premultiplied OVER on the swap chain (post tone-map UI overlay, not emissive). All three
+ * occlusion variants (none, sampled body depth, dome mask) are declared up front; a draw picks
+ * its pair from the occlusion it is handed. Buffers are sized to the director's fixed record
+ * and glyph capacity, so nothing grows.
+ */
 export function createLabelRenderer(
   device: GPUDevice,
   { targetFormat, atlases }: LabelRendererOptions,

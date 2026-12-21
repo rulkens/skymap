@@ -1,5 +1,13 @@
+import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import { passDef } from '../passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { COSMO } from '../slabs';
+import { selectionHaloOf } from '../../helpers/selectionHaloOf';
+import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
+
 /**
- * selectionRingPass — per-galaxy selection halo overlay.
+ * per-galaxy selection halo overlay.
  *
  * Lives at the HEAD of the swap-target layers (drawn post-tone-map) so
  * labels composite OVER the ring — labels carry information that should stay
@@ -33,15 +41,6 @@
  * a COSMO ring is actually visible.  See `near0SelectionRingPass`'s header for
  * the full race argument.
  */
-
-import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
-import { passDef } from '../passDef';
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { COSMO } from '../slabs';
-import { selectionHaloOf } from '../../helpers/selectionHaloOf';
-import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
-import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
-
 export const selectionRingPass: ContentPass = passDef({
   name: 'selection-ring',
 

@@ -1,11 +1,3 @@
-/**
- * bodyTextureAtlasSlot — one fetch, one placeholder seed per textured body, so a body
- * reached before its proximity-gated multi-MB map lands is not flat. The bitmap is a
- * TRANSPORT container: each renderer crops its tile into an ordinary per-body texture,
- * so no shader, layout, sampler or UV changes. Membership and tile order come from the
- * generated `BODY_ATLAS_LAYOUT`.
- */
-
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { bodyAtlasFetcher } from './bodyAtlasFetcher';
 import { BODY_ATLAS_GRID, BODY_ATLAS_LAYOUT } from '../data/bodyAtlas.generated';
@@ -17,6 +9,13 @@ import type { AssetSlot } from '../../../../../packages/shared/src/@types/loadin
 import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
 import type { BodyTextureSinks } from '../@types/BodyTextureSinks';
 
+/**
+ * bodyTextureAtlasSlot — one fetch, one placeholder seed per textured body, so a body
+ * reached before its proximity-gated multi-MB map lands is not flat. The bitmap is a
+ * TRANSPORT container: each renderer crops its tile into an ordinary per-body texture,
+ * so no shader, layout, sampler or UV changes. Membership and tile order come from the
+ * generated `BODY_ATLAS_LAYOUT`.
+ */
 export function createBodyTextureAtlasSlot(
   renderers: Pick<BodyTextureSinks, 'earthRenderer' | 'texturedBodyRenderer'>,
 ): AssetSlot<ImageBitmap, void> {

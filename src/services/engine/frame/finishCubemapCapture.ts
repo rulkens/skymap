@@ -1,10 +1,3 @@
-/**
- * finishCubemapCapture — what a capture row owes once its last face this frame
- * has submitted. A sky row owes nothing. A probe row's faces wrote only mip 0
- * of its subject's cube, and the mesh fragment reads specular by mip, so the
- * GGX prefilter fills the chain before the frame that samples it.
- */
-
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { CubemapCaptureKey } from '../../../@types/rendering/CubemapCaptureKey';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../compositions/appCubemapCaptures';
@@ -13,6 +6,12 @@ import { prefilterCubeGgx } from '../../gpu/lib/prefilterCubeGgx';
 import { PROBE_PREFILTER_PIPELINE } from '../../gpu/lib/prefilterCubeGgxPipelines';
 import { subjectProbe } from './subjectProbe';
 
+/**
+ * what a capture row owes once its last face this frame
+ * has submitted. A sky row owes nothing. A probe row's faces wrote only mip 0
+ * of its subject's cube, and the mesh fragment reads specular by mip, so the
+ * GGX prefilter fills the chain before the frame that samples it.
+ */
 export function finishCubemapCapture(
   key: CubemapCaptureKey,
   state: EngineState,

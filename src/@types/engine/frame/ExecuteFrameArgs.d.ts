@@ -1,5 +1,12 @@
+import type { CaptureFaceContexts } from './CaptureFaceContexts';
+import type { FrameView } from './FrameView';
+import type { FrameStep } from './FrameStep';
+import type { RenderStrategy } from './RenderStrategy';
+import type { EngineState } from '../state/EngineState';
+import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
+
 /**
- * ExecuteFrameArgs — the input bag for `executeFrame()`, the single
+ * the input bag for `executeFrame()`, the single
  * strategy-parameterized site that walks a `FrameStep[]` program into one
  * GPU command encoder.
  *
@@ -9,14 +16,6 @@
  * `FRAME_ORDER` stays static and never sees it. Absent/missing-face ⇒ the step
  * is skipped cleanly, as when a bake finds `cubemapCaptureFrame` not ready pre-bootstrap.
  */
-
-import type { CaptureFaceContexts } from './CaptureFaceContexts';
-import type { FrameView } from './FrameView';
-import type { FrameStep } from './FrameStep';
-import type { RenderStrategy } from './RenderStrategy';
-import type { EngineState } from '../state/EngineState';
-import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
-
 export type ExecuteFrameArgs = {
   /** The device whose pipeline cache the gates ask. */
   device: GPUDevice;

@@ -1,12 +1,11 @@
-/**
- * subjectProbe — the probe this frame's capture faces write. The scheduler only
- * names a resident body, so a missing probe is a wiring bug, not a frame to skip.
- */
-
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { MeshProbe } from '../../../@types/rendering/MeshProbe';
 import { meshProbeOf } from '../../gpu/renderers/bodies/utils/meshProbeOf';
 
+/**
+ * the probe this frame's capture faces write. The scheduler only
+ * names a resident body, so a missing probe is a wiring bug, not a frame to skip.
+ */
 export function subjectProbe(state: EngineState): MeshProbe {
   const subject = state.cubemapCaptures.probe.subject;
   const renderer = state.gpu.meshBodyRenderer;

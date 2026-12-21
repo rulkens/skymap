@@ -1,12 +1,11 @@
-/**
- * letterboxPass — the film look's letterbox bars, the LAST draw on the swap
- * target so they cover every overlay the way a real mask would. Gated off,
- * its step opens no pass at all, so the look off costs nothing.
- */
-
 import { drawLetterbox } from '../../../gpu/renderers/letterbox/render/draw/drawLetterbox';
 import { passDef } from '../passDef';
 
+/**
+ * the film look's letterbox bars, the LAST draw on the swap
+ * target so they cover every overlay the way a real mask would. Gated off,
+ * its step opens no pass at all, so the look off costs nothing.
+ */
 export const letterboxPass = passDef({
   name: 'letterbox',
 

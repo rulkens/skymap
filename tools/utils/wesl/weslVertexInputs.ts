@@ -1,9 +1,3 @@
-/**
- * The `@location` inputs of each `@vertex` entry point of a linked shader: name, location and WGSL
- * type, whether the entry takes them as parameters or through a struct parameter. Builtins are
- * skipped. `weslStaticPlugin` emits the result per shader; `vertexLayoutOf` turns it into a
- * `GPUVertexBufferLayout`. Reads the linked text with regexes, like `weslBindings`.
- */
 import type { WeslVertexInputs } from '../../../packages/shared/src/@types/rendering/pipelines/WeslVertexInputs';
 
 const COMMENTS = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
@@ -62,6 +56,12 @@ function locatedMembers(
   return out;
 }
 
+/**
+ * The `@location` inputs of each `@vertex` entry point of a linked shader: name, location and WGSL
+ * type, whether the entry takes them as parameters or through a struct parameter. Builtins are
+ * skipped. `weslStaticPlugin` emits the result per shader; `vertexLayoutOf` turns it into a
+ * `GPUVertexBufferLayout`. Reads the linked text with regexes, like `weslBindings`.
+ */
 export function weslVertexInputs(wgsl: string): WeslVertexInputs {
   const code = wgsl.replace(COMMENTS, '');
   const entries: Record<string, Record<string, { location: number; type: string }>> = {};

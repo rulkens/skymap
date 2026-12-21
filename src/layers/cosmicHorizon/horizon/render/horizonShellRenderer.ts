@@ -1,10 +1,3 @@
-/**
- * horizonShellRenderer: the translucent observable-universe horizon shell, an analytic
- * ray-marched sphere drawn as one fullscreen quad (`drawHorizonShell`). The ray-sphere quadratic
- * runs in gigaparsecs: in Mpc its `dot(center, center)` term reaches ~9e8, past fp32's exact
- * integers (~1.7e7), and the intersection loses precision.
- */
-
 import type { HorizonShellRenderer } from '../@types/HorizonShellRenderer';
 import type { HorizonShellRendererOptions } from '../@types/HorizonShellRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -14,6 +7,12 @@ import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer'
 import { HORIZON_SHELL_UNIFORMS } from './uniforms/horizonShellUniforms';
 import { horizonShellPipeline } from './pipelines/horizonShellPipeline';
 
+/**
+ * horizonShellRenderer: the translucent observable-universe horizon shell, an analytic
+ * ray-marched sphere drawn as one fullscreen quad (`drawHorizonShell`). The ray-sphere quadratic
+ * runs in gigaparsecs: in Mpc its `dot(center, center)` term reaches ~9e8, past fp32's exact
+ * integers (~1.7e7), and the intersection loses precision.
+ */
 export function createHorizonShellRenderer(
   device: GPUDevice,
   opts: HorizonShellRendererOptions,

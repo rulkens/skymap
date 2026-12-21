@@ -1,11 +1,10 @@
-/** meshContactPipeline: the baked contact mask as a box decal multiplied onto the row's colour. */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MeshContactPipelineOptions } from '../../@types/MeshContactPipelineOptions';
 import VERTEX from '../../../../shaders/bodies/contactShadow/vertex.wesl?static';
 import FRAGMENT from '../../../../shaders/bodies/contactShadow/fragment.wesl?static';
 import { MESH_CONTACT_LAYOUT } from '../layouts/meshContactLayout';
 
+/** the baked contact mask as a box decal multiplied onto the row's colour. */
 export function meshContactPipeline(opts: MeshContactPipelineOptions): RenderPipelineSpec {
   return {
     label: 'meshBody-contact-pipeline',

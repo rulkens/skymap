@@ -1,5 +1,15 @@
+import type { RenderGraph } from '../../@types/engine/RenderGraph';
+import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import blitWgsl from './shaders/flowBlit.wesl?static';
+
+const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
+
+const BLIT_LAYOUT = bindGroupLayoutOf(blitWgsl, 0);
+
 /**
- * createRenderGraph — the HDR-accumulate → tonemap stage of the engine.
+ * the HDR-accumulate → tonemap stage of the engine.
  *
  * This is the render-graph seam: it owns the shared `rgba16float` accumulation
  * texture every visualization draws additively into, and the single
@@ -16,16 +26,6 @@
  *
  * The blit uniform write order is `[exposure, contrast]`.
  */
-import type { RenderGraph } from '../../@types/engine/RenderGraph';
-import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
-import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
-import blitWgsl from './shaders/flowBlit.wesl?static';
-
-const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
-
-const BLIT_LAYOUT = bindGroupLayoutOf(blitWgsl, 0);
-
 export async function createRenderGraph(
   device: GPUDevice,
   swapFormat: GPUTextureFormat,

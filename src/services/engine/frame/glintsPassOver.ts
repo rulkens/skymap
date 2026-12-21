@@ -1,10 +1,3 @@
-/**
- * glintsPassOver — the sub-pixel bodies of one roster as additive glints through the owner's
- * own glint renderer, on `bodyGlintsPass`'s terms: the same brightness, the same far dissolve,
- * the same NEAR0 step, camera-relative anchors paired with a rebased vp (the f64 seam). No
- * `drawPick`: glints stay unpicked.
- */
-
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { BodyGlintRenderer } from '../../gpu/renderers/bodies/@types/BodyGlintRenderer';
 import { drawBodyGlints } from '../../gpu/renderers/bodies/render/draw/drawBodyGlints';
@@ -16,6 +9,12 @@ import { bodyGlintsOf } from '../../../utils/scene/bodyGlintsOf';
 import { rebaseViewProj } from '../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../utils/math/narrowMat4';
 
+/**
+ * the sub-pixel bodies of one roster as additive glints through the owner's
+ * own glint renderer, on `bodyGlintsPass`'s terms: the same brightness, the same far dissolve,
+ * the same NEAR0 step, camera-relative anchors paired with a rebased vp (the f64 seam). No
+ * `drawPick`: glints stay unpicked.
+ */
 export function glintsPassOver(
   name: string,
   roster: ReadonlySet<string>,

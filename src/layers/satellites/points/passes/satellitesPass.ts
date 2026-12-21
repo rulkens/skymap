@@ -1,13 +1,3 @@
-/**
- * satellitesPass — the satellite dots, additive into HDR on the NEAR0 line after the body
- * composite, beside the trails and under their occlusion (sampled depth plus the analytic body
- * spheres), so a satellite behind Earth is hidden. Not a body-m row: Earth's row exists only while
- * its disc is on screen, and a GEO satellite must still draw with Earth out of frame (spec §4).
- * Earth's offset from the eye and the TEME rotation are composed here in f64 each frame. The pick
- * stamps the overlay target (`pickTarget`): a dot drawn over Earth's disc must take the click from
- * the disc, as a caption does. It binds the far placeholder for depth, since the pick window has
- * no scene depth of its own; the occluder spheres still drop dots behind Earth.
- */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import type { SatellitesRuntime } from '../../@types/SatellitesRuntime';
@@ -37,6 +27,16 @@ import { satelliteLayerOpacity } from '../subsystems/satelliteLayerOpacity';
 import { composeTemeToWorld } from '../../sweep/subsystems/composeTemeToWorld';
 import { SATELLITE_SWEEP_TIMING } from '../../sweep/data/satelliteSweepTiming';
 
+/**
+ * the satellite dots, additive into HDR on the NEAR0 line after the body
+ * composite, beside the trails and under their occlusion (sampled depth plus the analytic body
+ * spheres), so a satellite behind Earth is hidden. Not a body-m row: Earth's row exists only while
+ * its disc is on screen, and a GEO satellite must still draw with Earth out of frame (spec §4).
+ * Earth's offset from the eye and the TEME rotation are composed here in f64 each frame. The pick
+ * stamps the overlay target (`pickTarget`): a dot drawn over Earth's disc must take the click from
+ * the disc, as a caption does. It binds the far placeholder for depth, since the pick window has
+ * no scene depth of its own; the occluder spheres still drop dots behind Earth.
+ */
 export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satellites'> {
   const opacityOf = (simDays: number): number => {
     const sweep = runtime.propagator.latest();

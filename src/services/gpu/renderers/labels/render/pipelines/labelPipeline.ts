@@ -1,5 +1,3 @@
-/** labelPipeline: one occlusion variant's glyph quads or leader quads, same modules and layout, a premultiplied-OVER UI overlay (no depth). */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { LabelPipelineOptions } from '../../@types/LabelPipelineOptions';
 import VERTEX from '../../../../shaders/labels/vertex.wesl?static';
@@ -40,6 +38,7 @@ const VARIANTS = {
   },
 } as const;
 
+/** one occlusion variant's glyph quads or leader quads, same modules and layout, a premultiplied-OVER UI overlay (no depth). */
 export function labelPipeline(opts: LabelPipelineOptions): RenderPipelineSpec {
   const v = VARIANTS[opts.variant];
   return {

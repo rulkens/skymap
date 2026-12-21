@@ -1,7 +1,3 @@
-/**
- * Moves a leading JSDoc block that sits above the imports onto the file's one exported
- * declaration (the owner rule: a symbol's doc sits directly above it). Pure text in, text out.
- */
 import ts from 'typescript';
 import type { DocMoveResult } from '../../@types/refactor/DocMoveResult';
 
@@ -66,6 +62,10 @@ function exportedStatements(sf: ts.SourceFile): Map<string, ts.Statement> {
   return found;
 }
 
+/**
+ * Moves a leading JSDoc block that sits above the imports onto the file's one exported
+ * declaration (the owner rule: a symbol's doc sits directly above it). Pure text in, text out.
+ */
 export function moveDocToDeclaration(text: string, fileName: string): DocMoveResult {
   const sf = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
   const first = sf.statements[0];

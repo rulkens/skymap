@@ -1,10 +1,3 @@
-/**
- * flowFieldSlot — factory for the CF4++ velocity flow field's asset slot.
- * Lazy / default-off; the 'ready' transition
- * (`slotReady`) IS "uploaded to the renderer", since this commit returns
- * only after `uploadFlowField` does.
- */
-
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { flowFieldFetcher } from './flowFieldFetcher';
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -14,6 +7,12 @@ import type { FlowSim } from '../@types/FlowSim';
 import { clearFlowField } from '../utils/clearFlowField';
 import { uploadFlowField } from '../utils/uploadFlowField';
 
+/**
+ * flowFieldSlot — factory for the CF4++ velocity flow field's asset slot.
+ * Lazy / default-off; the 'ready' transition
+ * (`slotReady`) IS "uploaded to the renderer", since this commit returns
+ * only after `uploadFlowField` does.
+ */
 export function createFlowFieldSlot(
   renderer: FlowFieldRenderer,
   sim: FlowSim,

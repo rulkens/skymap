@@ -1,9 +1,3 @@
-/**
- * Flattens a struct layout into `StructWriterOps`, cached per layout object, so the per-frame
- * writers (`writeUniforms`, `writeInstances`) walk plain integer arrays: no key enumeration, no
- * type-string tests. Padding fields (`_…`) get no op, so they stay whatever the target held (zero
- * for a fresh scratch).
- */
 import type { FieldLayout } from '../../../packages/shared/src/@types/rendering/pipelines/FieldLayout';
 import type { StructLayout } from '../../../packages/shared/src/@types/rendering/pipelines/StructLayout';
 import type { StructLeaf } from '../../@types/gpu/StructLeaf';
@@ -53,6 +47,12 @@ function collect(
   }
 }
 
+/**
+ * Flattens a struct layout into `StructWriterOps`, cached per layout object, so the per-frame
+ * writers (`writeUniforms`, `writeInstances`) walk plain integer arrays: no key enumeration, no
+ * type-string tests. Padding fields (`_…`) get no op, so they stay whatever the target held (zero
+ * for a fresh scratch).
+ */
 export function compileStructWriter(layout: StructLayout): StructWriterOps {
   const known = cache.get(layout);
   if (known) return known;

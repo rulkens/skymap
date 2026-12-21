@@ -1,10 +1,3 @@
-/**
- * constellationsPass — the 88 classical asterisms as additive lines between
- * their real member stars, so flying away shears the figures apart. Endpoints
- * sit at parsec-to-kiloparsec scale, which COSMO's fixed 0.01 Mpc near plane
- * would clip, so this row projects through NEAR0 instead, still on the HDR tone-map.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawConstellations } from '../render/draw/drawConstellations';
@@ -17,6 +10,12 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
 import { constellationsVisibility } from '../../visibility';
 
+/**
+ * the 88 classical asterisms as additive lines between
+ * their real member stars, so flying away shears the figures apart. Endpoints
+ * sit at parsec-to-kiloparsec scale, which COSMO's fixed 0.01 Mpc near plane
+ * would clip, so this row projects through NEAR0 instead, still on the HDR tone-map.
+ */
 export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<'constellations'> {
   const entry = visibilityEntryOf(constellationsVisibility, 'constellations');
   return passDef({

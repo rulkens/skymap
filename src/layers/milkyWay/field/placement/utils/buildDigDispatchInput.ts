@@ -1,5 +1,3 @@
-/** Shared by the `place:dig` stage and the debug readback. */
-
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { FieldStageContext } from '../../stages/@types/FieldStageContext';
@@ -10,6 +8,7 @@ import type { PlaceDigVeilDispatchInput } from '../@types/PlaceDigVeilDispatchIn
 import { ismMapGridRadiusOrDefault } from '../../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../../ismMap/data/ismMapAz';
 
+/** Shared by the `place:dig` stage and the debug readback. */
 export function buildDigDispatchInput(
   ctx: FieldStageContext,
   geo: GalaxyDescription,

@@ -1,5 +1,3 @@
-/** bodyGlintPipeline: additive, depthless point sprites into the caller's HDR target (it has no depth attachment). */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { BodyGlintPipelineOptions } from '../../@types/BodyGlintPipelineOptions';
 import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
@@ -8,6 +6,7 @@ import { ADDITIVE_BLEND } from '../../../../lib/blendStates';
 import { BODY_GLINT_LAYOUT } from '../layouts/bodyGlintLayout';
 import { BODY_GLINT_VERTEX_LAYOUT } from '../layouts/bodyGlintVertexLayout';
 
+/** additive, depthless point sprites into the caller's HDR target (it has no depth attachment). */
 export function bodyGlintPipeline(opts: BodyGlintPipelineOptions): RenderPipelineSpec {
   return {
     label: 'body-glints-pipeline',

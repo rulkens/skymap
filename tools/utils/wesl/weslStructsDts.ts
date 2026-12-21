@@ -1,9 +1,3 @@
-/**
- * The TypeScript declarations that give each `?static` shader import a typed `structs` and
- * `bindings` and `vertexInputs`: one `declare module` per shader, whose types come from the same data the plugin
- * emits, so `writeUniforms` rejects a missing or misspelt field and `bindGroup` a missing or
- * mistyped resource at compile time. Fields named `_…` are padding: never written, never required.
- */
 import type { FieldLayout } from '../../../packages/shared/src/@types/rendering/pipelines/FieldLayout';
 import type { WeslBindings } from '../../../packages/shared/src/@types/rendering/pipelines/WeslBindings';
 import type { WeslStructs } from '../../../packages/shared/src/@types/rendering/pipelines/WeslStructs';
@@ -90,6 +84,12 @@ function bindingsType(bindings: Record<number, Record<string, object>>): string 
   return `{ ${groups.join('; ')} }`;
 }
 
+/**
+ * The TypeScript declarations that give each `?static` shader import a typed `structs` and
+ * `bindings` and `vertexInputs`: one `declare module` per shader, whose types come from the same data the plugin
+ * emits, so `writeUniforms` rejects a missing or misspelt field and `bindGroup` a missing or
+ * mistyped resource at compile time. Fields named `_…` are padding: never written, never required.
+ */
 export function weslStructsDts(
   shaders: readonly {
     label: string;

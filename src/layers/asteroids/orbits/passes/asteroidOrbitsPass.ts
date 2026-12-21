@@ -1,9 +1,3 @@
-/**
- * asteroidOrbitsPass — the focused and selected asteroids' orbits as the same fading trail the
- * planets get, drawn by the Layer's OWN `OrbitTrailRenderer`: core's rewrites its instance buffer on
- * every `draw`, so a second draw in a frame would overwrite the planets' records before submit.
- * Alpha is the class fade times `asteroidWindowFade`. NEAR0, under the trails' occlusion; no pick.
- */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
@@ -19,6 +13,12 @@ import { asteroidWindowFade } from '../../kepler/utils/asteroidWindowFade';
 import { selectedAsteroidRows } from '../../selection/utils/selectedAsteroidRows';
 import { asteroidOrbitTrail } from '../utils/asteroidOrbitTrail';
 
+/**
+ * the focused and selected asteroids' orbits as the same fading trail the
+ * planets get, drawn by the Layer's OWN `OrbitTrailRenderer`: core's rewrites its instance buffer on
+ * every `draw`, so a second draw in a frame would overwrite the planets' records before submit.
+ * Alpha is the class fade times `asteroidWindowFade`. NEAR0, under the trails' occlusion; no pick.
+ */
 export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids'> {
   return passDef<
     'asteroids',

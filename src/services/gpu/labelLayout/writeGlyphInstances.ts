@@ -1,11 +1,10 @@
-/**
- * writeGlyphInstances — one label's glyph quads as rows of the glyph columns, from row `start`;
- * the caller checks they fit.
- */
-
 import type { GlyphColumns } from '../../../@types/rendering/GlyphColumns';
 import type { GlyphQuad } from '../../../@types/rendering/GlyphQuad';
 
+/**
+ * one label's glyph quads as rows of the glyph columns, from row `start`;
+ * the caller checks they fit.
+ */
 export function writeGlyphInstances(
   quads: readonly GlyphQuad[],
   labelIndex: number,

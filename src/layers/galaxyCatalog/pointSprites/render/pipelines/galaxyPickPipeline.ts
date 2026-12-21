@@ -1,9 +1,3 @@
-/**
- * galaxyPickPipeline: the point-sprite pick pipeline. Groups 1-3 are the colour pipeline's layouts,
- * so its bind groups work in either. The front-most point wins per pixel (the visual pass omits
- * depth so additive halos overlap; picking needs a single claim).
- */
-
 import VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/points/vertex.wesl?static';
 import FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/points/pickFragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
@@ -15,6 +9,11 @@ import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayo
 import { GALAXY_POINT_VERTEX_LAYOUT } from '../layouts/galaxyPointInstanceLayout';
 import { GALAXY_PICK_LAYOUT } from '../layouts/galaxyPickLayout';
 
+/**
+ * the point-sprite pick pipeline. Groups 1-3 are the colour pipeline's layouts,
+ * so its bind groups work in either. The front-most point wins per pixel (the visual pass omits
+ * depth so additive halos overlap; picking needs a single claim).
+ */
 export function galaxyPickPipeline(opts: GalaxyPickPipelineOptions): RenderPipelineSpec {
   return {
     label: 'pick-pipeline',

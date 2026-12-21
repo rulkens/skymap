@@ -1,5 +1,15 @@
+import type { LabelDirectorState } from '../../rendering/LabelDirectorState';
+import type { RecedingFocusSubsystem } from '../subsystems/RecedingFocusSubsystem';
+import type { ClipPlayer } from '../subsystems/ClipPlayer';
+import type { ClipPathInspector } from '../subsystems/ClipPathInspector';
+import type { RenderScheduler } from '../subsystems/RenderScheduler';
+import type { FadeRegistry } from '../../animation/FadeRegistry';
+import type { LoadProgressEmitter } from '../../loading/LoadProgressEmitter';
+import type { Destroyable } from '../../rendering/Destroyable';
+import type { PriorityQueue } from '../../../utils/concurrency/priorityQueue';
+
 /**
- * EngineSubsystemHandles — long-lived owned-helpers sub-bag of `EngineState`.
+ * long-lived owned-helpers sub-bag of `EngineState`.
  *
  * A "subsystem" is a self-contained facade owning its own mutable state
  * and exposing a small imperative API (`runFrame`, `apply`, `connect`,
@@ -16,17 +26,6 @@
  * symmetrically. Splitting subsystems into their own bag lets per-frame
  * helpers accept just the slice they touch rather than the whole state.
  */
-
-import type { LabelDirectorState } from '../../rendering/LabelDirectorState';
-import type { RecedingFocusSubsystem } from '../subsystems/RecedingFocusSubsystem';
-import type { ClipPlayer } from '../subsystems/ClipPlayer';
-import type { ClipPathInspector } from '../subsystems/ClipPathInspector';
-import type { RenderScheduler } from '../subsystems/RenderScheduler';
-import type { FadeRegistry } from '../../animation/FadeRegistry';
-import type { LoadProgressEmitter } from '../../loading/LoadProgressEmitter';
-import type { Destroyable } from '../../rendering/Destroyable';
-import type { PriorityQueue } from '../../../utils/concurrency/priorityQueue';
-
 export type EngineSubsystemHandles = {
   /** Answers the `input` slice's hover and select requests with GPU picks; built in `wireInput`. */
   pickDriver: Destroyable | null;

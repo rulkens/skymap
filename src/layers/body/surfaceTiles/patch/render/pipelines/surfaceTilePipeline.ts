@@ -1,9 +1,3 @@
-/**
- * surfaceTilePipeline: one fragment variant at one cull mode. The pair differs only in `cullMode`:
- * a capture face mirrors winding (`viewFlipsWinding`). Depth compare is `'nearer-or-equal'`, not
- * `'nearer'`: this pipeline shares the base globe's nominal radius, so ties resolve in ITS favour.
- */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SurfaceTilePipelineOptions } from '../../@types/SurfaceTilePipelineOptions';
 import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
@@ -11,6 +5,11 @@ import VERTEX from '../../../../../../services/gpu/shaders/bodies/surfaceTile/ve
 import { SURFACE_TILE_VARIANT_BY_NAME } from '../../data/surfaceTileVariantByName.constants';
 import { SURFACE_TILE_MESH_SHADOW_LAYOUT } from '../layouts/surfaceTileMeshShadowLayout';
 
+/**
+ * one fragment variant at one cull mode. The pair differs only in `cullMode`:
+ * a capture face mirrors winding (`viewFlipsWinding`). Depth compare is `'nearer-or-equal'`, not
+ * `'nearer'`: this pipeline shares the base globe's nominal radius, so ties resolve in ITS favour.
+ */
 export function surfaceTilePipeline(opts: SurfaceTilePipelineOptions): RenderPipelineSpec {
   const variant = SURFACE_TILE_VARIANT_BY_NAME[opts.variant];
   return {

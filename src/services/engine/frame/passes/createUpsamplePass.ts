@@ -1,10 +1,3 @@
-/**
- * createUpsamplePass — shared factory behind the HDR upsample content passes:
- * a screen-space blit of a reduced-res offscreen into HDR, ignoring the
- * resolved `SlabView`, gated by one liveness projection its producer shares
- * (see `UpsamplePassRow.d.ts`).
- */
-
 import type { ShowKey } from '../../../../@types/animation/ShowKey';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { UpsamplePassRow } from '../../../../@types/engine/frame/UpsamplePassRow';
@@ -12,6 +5,12 @@ import type { UpsampleRenderer } from '../../../../@types/rendering/UpsampleRend
 import { passDef } from '../passDef';
 import { drawUpsample } from '../../../gpu/renderers/upsample/render/draw/drawUpsample';
 
+/**
+ * shared factory behind the HDR upsample content passes:
+ * a screen-space blit of a reduced-res offscreen into HDR, ignoring the
+ * resolved `SlabView`, gated by one liveness projection its producer shares
+ * (see `UpsamplePassRow.d.ts`).
+ */
 export function createUpsamplePass<K extends ShowKey = ShowKey>(
   row: UpsamplePassRow<K>,
 ): ContentPass<K> {

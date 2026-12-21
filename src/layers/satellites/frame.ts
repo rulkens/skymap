@@ -1,9 +1,3 @@
-/**
- * satellitesPlanner — the Layer's once-per-frame CPU row: upload a sweep that has landed, and ask
- * for the next one only on a frame that draws points (spec §5.5), so a hidden tab, a paused clock,
- * a camera far from Earth or a sim time outside the data window cost no SGP4 at all. Votes no
- * `awake`: a landed sweep wakes the loop itself, and each upload books the next wake a second on.
- */
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { SatellitesRuntime } from './@types/SatellitesRuntime';
 import type { SatelliteColors } from './@types/SatelliteColors';
@@ -17,6 +11,12 @@ import { SATELLITE_CLASSES } from '../../data/satellites/satelliteClasses';
 
 const IDLE = { value: undefined, awake: false, settling: false, loading: false } as const;
 
+/**
+ * the Layer's once-per-frame CPU row: upload a sweep that has landed, and ask
+ * for the next one only on a frame that draws points (spec §5.5), so a hidden tab, a paused clock,
+ * a camera far from Earth or a sim time outside the data window cost no SGP4 at all. Votes no
+ * `awake`: a landed sweep wakes the loop itself, and each upload books the next wake a second on.
+ */
 export function satellitesPlanner(
   runtime: SatellitesRuntime,
 ): Extract<FrameContentPlanner<void, 'satellites'>, { scope: 'once' }> {

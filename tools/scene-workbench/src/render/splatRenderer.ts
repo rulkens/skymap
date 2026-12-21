@@ -1,15 +1,15 @@
-/**
- * createSplatRenderer — Gaussian splats as covariance-projected quads (shaders/splat/), one
- * instance per LIVE `order` entry (`drawCount`, which the depth sort shortens to the clip box's
- * survivors), blended back-to-front over the depth the lidar pass already wrote (depth-tested,
- * never depth-writing).
- */
 import type { SceneTargetOptions } from '../../@types/SceneTargetOptions';
 import type { SplatRenderer } from '../../@types/SplatRenderer';
 import { createRenderer } from '../../../../src/services/gpu/createRenderer';
 import { rendererDef } from '../../../../src/services/gpu/rendererDef';
 import { splatPipeline } from './pipelines/splatPipeline';
 
+/**
+ * Gaussian splats as covariance-projected quads (shaders/splat/), one
+ * instance per LIVE `order` entry (`drawCount`, which the depth sort shortens to the clip box's
+ * survivors), blended back-to-front over the depth the lidar pass already wrote (depth-tested,
+ * never depth-writing).
+ */
 export function createSplatRenderer(device: GPUDevice, opts: SceneTargetOptions): SplatRenderer {
   return createRenderer(
     device,

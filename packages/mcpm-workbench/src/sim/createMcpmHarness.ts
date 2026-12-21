@@ -1,8 +1,3 @@
-/**
- * createMcpmHarness — the host that turns the mcpm WESL kernels into a
- * stepping simulation: device, buffers, seeding, and the per-step
- * propagate → decay encode. Layouts and pipeline specs: mcpmPipelines.ts.
- */
 import type { SimLaneCounts } from '../../@types/sim/SimLaneCounts';
 import { AGENT_LANES } from './agentLanes.constant';
 import type { AgentInitMode } from '../../@types/sim/AgentInitMode';
@@ -51,6 +46,11 @@ import {
 import { PROPAGATE_DISPATCH } from './propagateDispatch.constant';
 import { computeLimitShortfall } from './computeLimitShortfall';
 
+/**
+ * the host that turns the mcpm WESL kernels into a
+ * stepping simulation: device, buffers, seeding, and the per-step
+ * propagate → decay encode. Layouts and pipeline specs: mcpmPipelines.ts.
+ */
 export async function createMcpmHarness(opts: {
   // Task R5: the caller owns "how do you get a GPUDevice" (a canvas/browser
   // concern, one call site) — this function only builds/steps the sim on top of

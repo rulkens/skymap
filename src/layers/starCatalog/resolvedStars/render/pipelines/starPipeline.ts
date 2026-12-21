@@ -1,9 +1,3 @@
-/**
- * starPipeline: the resolved-star sphere, `earthPipeline`'s depth profile (depth write, CCW front,
- * back-face cull) blended straight-alpha OVER so a sphere can fade with its catalog; at opacity 1
- * that is the opaque replace.
- */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { StarPipelineOptions } from '../../@types/StarPipelineOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -12,6 +6,11 @@ import FRAGMENT from '../../../../../services/gpu/shaders/bodies/star/fragment.w
 import { STAR_LAYOUT } from '../layouts/starLayout';
 import { STAR_VERTEX_LAYOUT } from '../layouts/starVertexLayout';
 
+/**
+ * the resolved-star sphere, `earthPipeline`'s depth profile (depth write, CCW front,
+ * back-face cull) blended straight-alpha OVER so a sphere can fade with its catalog; at opacity 1
+ * that is the opaque replace.
+ */
 export function starPipeline(opts: StarPipelineOptions): RenderPipelineSpec {
   return {
     label: 'star-pipeline',

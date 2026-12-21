@@ -1,11 +1,3 @@
-/**
- * stellarStreamsPass — the streak look, additive on NEAR0 right after `local-bubble`: like the
- * shell, it lands after the Milky Way's dust multiply, so halo streams in front of the disc are
- * not darkened by it. Core hands the fade; a focus recedes every stream but its own. The haze
- * look draws at half res in `stellarStreamsHazePass`. The pick stamps static centreline ribbons
- * under the same gate: only the focused stream's while one is focused, none under another focus.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStellarStreams } from '../render/draw/drawStellarStreams';
@@ -17,6 +9,13 @@ import { stellarStreamsClockSec } from '../present/stellarStreamsClockSec';
 import { stellarStreamsLookLive } from '../present/stellarStreamsLookLive';
 import { stellarStreamsFocus } from '../present/stellarStreamsFocus';
 
+/**
+ * the streak look, additive on NEAR0 right after `local-bubble`: like the
+ * shell, it lands after the Milky Way's dust multiply, so halo streams in front of the disc are
+ * not darkened by it. Core hands the fade; a focus recedes every stream but its own. The haze
+ * look draws at half res in `stellarStreamsHazePass`. The pick stamps static centreline ribbons
+ * under the same gate: only the focused stream's while one is focused, none under another focus.
+ */
 export function stellarStreamsPass(runtime: StellarStreamsRuntime): ContentPass<'stellarStreams'> {
   return passDef({
     name: 'stellar-streams',

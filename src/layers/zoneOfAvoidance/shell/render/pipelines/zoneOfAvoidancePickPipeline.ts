@@ -1,11 +1,10 @@
-/** zoneOfAvoidancePickPipeline: the band's pick twin, r32uint (no blend: integer targets cannot) and depth-tested in COSMO. */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import VERTEX from '../../../../../services/gpu/shaders/zoneOfAvoidance/vertex.wesl?static';
 import FRAGMENT_PICK from '../../../../../services/gpu/shaders/zoneOfAvoidance/fragmentPick.wesl?static';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';
 
+/** the band's pick twin, r32uint (no blend: integer targets cannot) and depth-tested in COSMO. */
 export function zoneOfAvoidancePickPipeline(): RenderPipelineSpec {
   return {
     label: 'zoneOfAvoidance-pick-pipeline',

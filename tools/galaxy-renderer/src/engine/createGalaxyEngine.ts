@@ -1,13 +1,3 @@
-/**
- * createGalaxyEngine — GPU orchestration for the v1 sprite tier and the post
- * chain: device, targets, per-frame encode. The whole analytic field belongs
- * to the field host (`createFieldRig` and `syncField`, shared with the app); galaxy state to
- * `model/createGalaxyModel.ts`; camera to `createOrbitCameraInput`;
- * `timing/timingSlots.ts` is the one account of the pass chain. What is still
- * DUPLICATED here rather than shared is `runBloom`'s pass order and the cloud
- * pipelines, so a runtime sequence change must be mirrored by hand.
- */
-
 import type { GalaxyEngineHandle } from '../../@types/engine/GalaxyEngineHandle';
 import type { GalaxyEngineOptions } from '../../@types/engine/GalaxyEngineOptions';
 import type { InstanceDraw } from '../../@types/engine/InstanceDraw';
@@ -105,6 +95,15 @@ const PERF_REPORT_INTERVAL_MS = 500;
  */
 const FADE_REPORT_INTERVAL_MS = 100;
 
+/**
+ * GPU orchestration for the v1 sprite tier and the post
+ * chain: device, targets, per-frame encode. The whole analytic field belongs
+ * to the field host (`createFieldRig` and `syncField`, shared with the app); galaxy state to
+ * `model/createGalaxyModel.ts`; camera to `createOrbitCameraInput`;
+ * `timing/timingSlots.ts` is the one account of the pass chain. What is still
+ * DUPLICATED here rather than shared is `runBloom`'s pass order and the cloud
+ * pipelines, so a runtime sequence change must be mirrored by hand.
+ */
 export async function createGalaxyEngine(
   canvas: HTMLCanvasElement,
   opts: GalaxyEngineOptions = {},

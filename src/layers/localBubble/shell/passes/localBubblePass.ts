@@ -1,10 +1,3 @@
-/**
- * localBubblePass — the additive Fresnel shell over the baked cavity mesh,
- * drawn on NEAR0 immediately after `milky-way` (`FRAME_ORDER`'s own comment
- * carries why). Core hands the toggle fade with the clip folded in; the draw
- * composes the shell's focus emphasis on it (the shell is never a focus).
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawLocalBubble } from '../render/draw/drawLocalBubble';
@@ -14,6 +7,12 @@ import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryO
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
 import { localBubbleVisibility } from '../../visibility';
 
+/**
+ * the additive Fresnel shell over the baked cavity mesh,
+ * drawn on NEAR0 immediately after `milky-way` (`FRAME_ORDER`'s own comment
+ * carries why). Core hands the toggle fade with the clip folded in; the draw
+ * composes the shell's focus emphasis on it (the shell is never a focus).
+ */
 export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'localBubble'> {
   const entry = visibilityEntryOf(localBubbleVisibility, 'localBubble');
   return passDef({

@@ -1,5 +1,3 @@
-/** labelPickPipeline: label rectangles into the r32uint pick target; the depth band resolves overlaps (integer formats cannot blend). */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { LabelPickPipelineOptions } from '../../@types/LabelPickPipelineOptions';
 import PICK from '../../../../shaders/labels/pick.wesl?static';
@@ -7,6 +5,7 @@ import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCom
 import { LABEL_PICK_VERTEX_LAYOUT } from '../layouts/labelPickVertexLayout';
 import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
 
+/** label rectangles into the r32uint pick target; the depth band resolves overlaps (integer formats cannot blend). */
 export function labelPickPipeline(opts: LabelPickPipelineOptions): RenderPipelineSpec {
   return {
     label: 'label-pick-pipeline',

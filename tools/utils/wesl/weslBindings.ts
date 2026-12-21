@@ -1,13 +1,3 @@
-/**
- * The `@group @binding var` declarations of a linked shader, one row per variable (name, kind,
- * the type WGSL gives it), plus `visibility`: the stages whose entry points reach the variable
- * through the call graph, and `entries`: those entry points by name with their stage, so a layout
- * can be built for one entry. A variable no entry point uses (declared for a sibling entry, like
- * flow's `acc`) takes every entry point, so a layout built from it still covers it.
- * `weslStaticPlugin` emits the result per shader; `bindGroupLayoutOf` turns it into a layout.
- * Reads the linked text with regexes, like `weslStructLayouts`: `wesl` links but does not
- * expose a typed AST for this.
- */
 import type { WeslBinding } from '../../../packages/shared/src/@types/rendering/pipelines/WeslBinding';
 import type { WeslBindings } from '../../../packages/shared/src/@types/rendering/pipelines/WeslBindings';
 
@@ -149,6 +139,16 @@ function reachOf(variable: string, fns: ReturnType<typeof functionsOf>): Record<
   return Object.keys(reach).length > 0 ? reach : all;
 }
 
+/**
+ * The `@group @binding var` declarations of a linked shader, one row per variable (name, kind,
+ * the type WGSL gives it), plus `visibility`: the stages whose entry points reach the variable
+ * through the call graph, and `entries`: those entry points by name with their stage, so a layout
+ * can be built for one entry. A variable no entry point uses (declared for a sibling entry, like
+ * flow's `acc`) takes every entry point, so a layout built from it still covers it.
+ * `weslStaticPlugin` emits the result per shader; `bindGroupLayoutOf` turns it into a layout.
+ * Reads the linked text with regexes, like `weslStructLayouts`: `wesl` links but does not
+ * expose a typed AST for this.
+ */
 export function weslBindings(wgsl: string): Record<number, Record<string, WeslBinding>> {
   const code = wgsl.replace(COMMENTS, '');
   const fns = functionsOf(code);

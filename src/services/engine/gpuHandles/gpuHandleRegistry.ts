@@ -1,10 +1,3 @@
-/**
- * GPU_HANDLE_ROWS — the table `constructGpuHandles` / `destroyGpuHandles` walk.
- * One row per `GpuHandleKey`, `focusUniform` first; `pickProgram`
- * (`constructPhase: 'wireInput'`) is LAST so reverse-order teardown destroys it
- * first. `rebuildOnSwapFormat: true` marks rows `buildSwapRenderers.ts` rebuilds.
- */
-
 import { createCompositorRenderer } from '../../gpu/renderers/compositor/render/compositorRenderer';
 import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
@@ -42,6 +35,12 @@ import type { EngineState } from '../../../@types/engine/state/EngineState';
 // `as const satisfies`, not an annotation: an annotation widens `key` back to
 // `GpuHandleKey`, making the totality check below vacuously true. `as const`
 // gives `construct` no contextual type, so rows spell out their parameter types.
+/**
+ * the table `constructGpuHandles` / `destroyGpuHandles` walk.
+ * One row per `GpuHandleKey`, `focusUniform` first; `pickProgram`
+ * (`constructPhase: 'wireInput'`) is LAST so reverse-order teardown destroys it
+ * first. `rebuildOnSwapFormat: true` marks rows `buildSwapRenderers.ts` rebuilds.
+ */
 export const GPU_HANDLE_ROWS = [
   // focusUniform first: teardown reverses the array and destroys it LAST, because a
   // Layer's pick renderer captures its bind group at construction.

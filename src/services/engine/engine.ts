@@ -1,14 +1,3 @@
-/**
- * Engine — the imperative WebGPU core. It owns the device and the camera, reads
- * input from the `input` slice, and knows nothing about React: every observable piece of state
- * (lifecycle, scale, counts, load progress, selection) is dispatched straight to the
- * Redux store, and `EngineCallbacks` carries only the injected `store` +
- * `setSagaContext` — no event-callback clusters. Leaf helpers and cohesive
- * subsystems live in sibling modules; the async bootstrap runs as the `phases/`
- * sequence. The public handle and the `frameRef` / `handleRef`
- * boxes stay inline because those phases write them through the `{current}` pattern.
- */
-
 import type { EngineCallbacks } from '../../@types/engine/EngineCallbacks';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
 import type { EngineComposition } from '../../@types/engine/EngineComposition';
@@ -69,6 +58,15 @@ import { composeSelectionRows } from './selection/composeSelectionRows';
 import { hasUrlGate } from '../../../packages/shared/src/utils/url/hasUrlGate';
 
 /**
+ * Engine — the imperative WebGPU core. It owns the device and the camera, reads
+ * input from the `input` slice, and knows nothing about React: every observable piece of state
+ * (lifecycle, scale, counts, load progress, selection) is dispatched straight to the
+ * Redux store, and `EngineCallbacks` carries only the injected `store` +
+ * `setSagaContext` — no event-callback clusters. Leaf helpers and cohesive
+ * subsystems live in sibling modules; the async bootstrap runs as the `phases/`
+ * sequence. The public handle and the `frameRef` / `handleRef`
+ * boxes stay inline because those phases write them through the `{current}` pattern.
+ *
  * Start the WebGPU engine on `canvas`. Returns a handle synchronously; async setup
  * (GPU init, data loading) progresses in the background and reaches the UI through
  * `engineStatusChanged` dispatches — including failures, so this never throws.

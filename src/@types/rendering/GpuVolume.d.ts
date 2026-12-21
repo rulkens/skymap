@@ -1,8 +1,8 @@
-/** A density volume ready to draw; its slot owns the texture from then on. */
 import type { Mat4 } from 'wgpu-matrix';
 import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { CubePlacement } from './CubePlacement';
 
+/** A density volume ready to draw; its slot owns the texture from then on. */
 export type GpuVolume = {
   /** 3D; its mip 0 is the base level. */
   readonly texture: GPUTexture;

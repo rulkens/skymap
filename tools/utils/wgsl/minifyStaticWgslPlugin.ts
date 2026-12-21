@@ -1,3 +1,9 @@
+import type { Plugin } from 'vite';
+import { initialize, minify } from 'wgslender';
+
+const CODE_LINE = /^export const code = (".*");$/m;
+const FUSED_MINUS = /--(?![;)])/;
+
 /**
  * Build-only Vite plugin: whitespace/comment-minifies the WGSL that `weslStaticPlugin`
  * inlines for each `?static` import (~618 kB → ~232 kB raw across the bundle). Identifier
@@ -7,12 +13,6 @@
  * wgslender 1.4.1 squeezes `a - -b` into `a--b`, a decrement token WGSL then rejects;
  * `--` is only legal before `;` or `)`, so anything else fails the build.
  */
-import type { Plugin } from 'vite';
-import { initialize, minify } from 'wgslender';
-
-const CODE_LINE = /^export const code = (".*");$/m;
-const FUSED_MINUS = /--(?![;)])/;
-
 export function minifyStaticWgslPlugin(): Plugin {
   return {
     name: 'skymap:minify-static-wgsl',

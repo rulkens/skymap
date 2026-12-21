@@ -1,10 +1,3 @@
-/**
- * milkyWayFieldCompute — the `mw-field` row: every field pass the planner's
- * plan names, into the `mw-field-*` targets, in EVERY view (dome faces and VR
- * eyes included). Safe with one set of header UBOs because each view is its
- * own submit, the ordering `aerial-perspective` relies on. The passes clear
- * their own targets, which `touched` never sees.
- */
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
 import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
@@ -19,6 +12,13 @@ import { MILKY_WAY_FIELD_COMPUTE_NAME } from '../data/milkyWayFieldComputeName';
 import { fieldRenderersFor } from '../utils/fieldRenderersFor';
 import { encodeField } from '../utils/encodeField';
 
+/**
+ * the `mw-field` row: every field pass the planner's
+ * plan names, into the `mw-field-*` targets, in EVERY view (dome faces and VR
+ * eyes included). Safe with one set of header UBOs because each view is its
+ * own submit, the ordering `aerial-perspective` relies on. The passes clear
+ * their own targets, which `touched` never sees.
+ */
 export function milkyWayFieldCompute(
   runtime: MilkyWayRuntime,
   planner: FrameContentPlanner<FieldPlannerValue>,

@@ -1,12 +1,3 @@
-/**
- * The point-pick uniform values for `view`'s slab, from the current camera and settings. Equal to
- * the visual pass's for the same inputs apart from the two pick-specific fields baked in here
- * (`pickPass = 1` is the writer's argument): the none-selection sentinel, since the pick fragment
- * writes its own hit id, and `+PICK_PADDING_PX` on the point size, which widens the click target
- * for far-field point-like galaxies without growing the visible sprites. Built from plain values at
- * pick time so the pick owes nothing to the visual draw having run this frame.
- */
-
 import type { SlabView } from '../../../../@types/engine/frame/SlabView';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { PassState } from '../../../../@types/engine/frame/PassState';
@@ -18,6 +9,14 @@ import {
 } from '../../lod/data/galaxyLodBands';
 import { PICK_PADDING_PX } from '../data/pickPaddingPx';
 
+/**
+ * The point-pick uniform values for `view`'s slab, from the current camera and settings. Equal to
+ * the visual pass's for the same inputs apart from the two pick-specific fields baked in here
+ * (`pickPass = 1` is the writer's argument): the none-selection sentinel, since the pick fragment
+ * writes its own hit id, and `+PICK_PADDING_PX` on the point size, which widens the click target
+ * for far-field point-like galaxies without growing the visible sprites. Built from plain values at
+ * pick time so the pick owes nothing to the visual draw having run this frame.
+ */
 export function pickPointUniformValues(
   view: SlabView,
   ctx: FrameView,

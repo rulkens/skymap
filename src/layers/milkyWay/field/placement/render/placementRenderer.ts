@@ -1,8 +1,3 @@
-/**
- * placementRenderer: the GPU placement of the field's dust, arm-cloud, spur-cloud and DIG tiers.
- * The CDF scan tables are keyed by tier (`dust`, `dig`) and each tier's params sit in their own
- * uniform, so one tier's dispatch never overwrites another's inputs.
- */
 import type { PlacementRenderer } from '../@types/PlacementRenderer';
 import type { PlacementStagingName } from '../@types/PlacementStagingName';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
@@ -34,6 +29,11 @@ import { placeDustPipeline } from './pipelines/placeDustPipeline';
 import { placeSpurCloudPipeline } from './pipelines/placeSpurCloudPipeline';
 import { ringScanPipeline } from './pipelines/ringScanPipeline';
 
+/**
+ * placementRenderer: the GPU placement of the field's dust, arm-cloud, spur-cloud and DIG tiers.
+ * The CDF scan tables are keyed by tier (`dust`, `dig`) and each tier's params sit in their own
+ * uniform, so one tier's dispatch never overwrites another's inputs.
+ */
 export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
   return createRenderer(
     device,

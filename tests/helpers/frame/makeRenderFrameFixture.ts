@@ -1,13 +1,3 @@
-/**
- * makeRenderFrameFixture — the one mocked-GPU `RenderFrameInput` the renderFrame
- * suites share. Everything a legitimate change adds is DERIVED: settings from
- * `INITIAL_SETTINGS`, core GPU handles (all null) from `GPU_HANDLE_ROWS`, planner
- * stubs from the rig's own plan rows. Hand-wired here, once: three Layers' passes
- * (galaxy points and disks, cosmic-web density, the Milky-Way cloud) over mock
- * renderers, so a frame draws real content. `log` records the encoder lifecycle
- * and those renderers' draws in call order.
- */
-
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import { vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
@@ -60,6 +50,15 @@ const MW_ALIVE_DIST_MPC =
   (2 * MILKY_WAY_RADIUS_MPC * (CANVAS.height / (2 * Math.tan(FOV_Y_RAD / 2)))) /
   (2 * MILKY_WAY_FADE_FULL_PX);
 
+/**
+ * the one mocked-GPU `RenderFrameInput` the renderFrame
+ * suites share. Everything a legitimate change adds is DERIVED: settings from
+ * `INITIAL_SETTINGS`, core GPU handles (all null) from `GPU_HANDLE_ROWS`, planner
+ * stubs from the rig's own plan rows. Hand-wired here, once: three Layers' passes
+ * (galaxy points and disks, cosmic-web density, the Milky-Way cloud) over mock
+ * renderers, so a frame draws real content. `log` records the encoder lifecycle
+ * and those renderers' draws in call order.
+ */
 export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) {
   const log: string[] = [];
   const logged = (name: string) => vi.fn((..._args: unknown[]) => void log.push(name));

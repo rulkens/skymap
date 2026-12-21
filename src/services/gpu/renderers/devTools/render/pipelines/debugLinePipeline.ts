@@ -1,5 +1,3 @@
-/** debugLinePipeline: screen-aligned thick lines, premultiplied OVER, no depth: the route and gizmo must read even when sky content covers them. */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { DebugLinePipelineOptions } from '../../@types/DebugLinePipelineOptions';
 import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
@@ -8,6 +6,7 @@ import { PREMULTIPLIED_OVER_BLEND } from '../../../../lib/blendStates';
 import { DEBUG_LINE_VERTEX_LAYOUT } from '../../../../lib/debugLineVertexLayout';
 import { DEBUG_LINE_LAYOUT } from '../layouts/debugLineLayout';
 
+/** screen-aligned thick lines, premultiplied OVER, no depth: the route and gizmo must read even when sky content covers them. */
 export function debugLinePipeline(opts: DebugLinePipelineOptions): RenderPipelineSpec {
   return {
     label: 'debug-line-pipeline',

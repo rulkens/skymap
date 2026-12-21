@@ -1,13 +1,3 @@
-/**
- * fieldStarSpherePass — the true-scale sphere for the ONE Gaia star the camera
- * is resolving (its sprite dissolves in-shader as the sphere resolves).
- * Presence is PROXIMITY, never selection: `enabled` stores the nearest
- * resolvable star, under a hysteresis band (ON at `STAR_RESOLVE_PX`, OFF below
- * `OFF_FRACTION` of it); `draw`/`drawPick` read it. The f64 slab VP goes through
- * `composeBodyMvp`; the pick radius floors at `minPickRadiusMpc` and stamps the
- * point pick's packed id (`poolRecordIndex`).
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStar } from '../render/draw/drawStar';
@@ -99,6 +89,15 @@ function nextPresent(
   return null;
 }
 
+/**
+ * the true-scale sphere for the ONE Gaia star the camera
+ * is resolving (its sprite dissolves in-shader as the sphere resolves).
+ * Presence is PROXIMITY, never selection: `enabled` stores the nearest
+ * resolvable star, under a hysteresis band (ON at `STAR_RESOLVE_PX`, OFF below
+ * `OFF_FRACTION` of it); `draw`/`drawPick` read it. The f64 slab VP goes through
+ * `composeBodyMvp`; the pick radius floors at `minPickRadiusMpc` and stamps the
+ * point pick's packed id (`poolRecordIndex`).
+ */
 export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'field-star-sphere',

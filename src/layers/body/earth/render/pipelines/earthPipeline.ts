@@ -1,5 +1,3 @@
-/** earthPipeline: Earth's lit-sphere pipeline; `cullMode` is the one variant (a capture face mirrors winding). */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { EarthPipelineOptions } from '../../@types/EarthPipelineOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -8,6 +6,7 @@ import FRAGMENT from '../../../../../services/gpu/shaders/bodies/earth/fragment.
 import { EARTH_LAYOUT } from '../layouts/earthLayout';
 import { EARTH_VERTEX_LAYOUT } from '../layouts/earthVertexLayout';
 
+/** Earth's lit-sphere pipeline; `cullMode` is the one variant (a capture face mirrors winding). */
 export function earthPipeline(opts: EarthPipelineOptions): RenderPipelineSpec {
   return {
     label: `earth-pipeline-cull-${opts.cullMode}`,

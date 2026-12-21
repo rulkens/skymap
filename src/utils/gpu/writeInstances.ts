@@ -1,10 +1,3 @@
-/**
- * Writes `count` elements of an `array<Struct>` storage buffer from one array per field
- * ("columns", `components` numbers per instance), element `i` landing at `(firstIndex + i) *
- * layout.size`. Columns beat a value object per element: the field lookup happens once per call,
- * and each field is then one tight loop over the elements (the kind is decided per field, never per
- * element), touching only typed arrays and allocating nothing.
- */
 import type { StructColumns } from '../../../packages/shared/src/@types/rendering/pipelines/StructColumns';
 import type { StructLayout } from '../../../packages/shared/src/@types/rendering/pipelines/StructLayout';
 import type { TypedWordViews } from '../../@types/gpu/TypedWordViews';
@@ -81,6 +74,13 @@ function matColumns(
         dst[at + i * stride + c * colWords + r] = col[i * size + c * rows + r]!;
 }
 
+/**
+ * Writes `count` elements of an `array<Struct>` storage buffer from one array per field
+ * ("columns", `components` numbers per instance), element `i` landing at `(firstIndex + i) *
+ * layout.size`. Columns beat a value object per element: the field lookup happens once per call,
+ * and each field is then one tight loop over the elements (the kind is decided per field, never per
+ * element), touching only typed arrays and allocating nothing.
+ */
 export function writeInstances<V>(
   layout: StructLayout<V>,
   target: ArrayBufferView,

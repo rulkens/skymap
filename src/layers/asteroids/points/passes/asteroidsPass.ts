@@ -1,10 +1,3 @@
-/**
- * asteroidsPass — the asteroid dots, additive into HDR on the NEAR0 line after the body composite,
- * beside the satellites and under the same occlusion (sampled depth plus the analytic body spheres),
- * so a dot behind Jupiter is hidden. It draws the list the Kepler compute kept, placed about this
- * view's eye (composed in f64 each frame).
- * The pick stamps the overlay target with the far placeholder for depth, as satellites do.
- */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
@@ -36,6 +29,13 @@ import { asteroidBeltColors } from '../utils/asteroidBeltColors';
 import { asteroidKeptFraction } from '../../kepler/utils/asteroidKeptFraction';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 
+/**
+ * the asteroid dots, additive into HDR on the NEAR0 line after the body composite,
+ * beside the satellites and under the same occlusion (sampled depth plus the analytic body spheres),
+ * so a dot behind Jupiter is hidden. It draws the list the Kepler compute kept, placed about this
+ * view's eye (composed in f64 each frame).
+ * The pick stamps the overlay target with the far placeholder for depth, as satellites do.
+ */
 export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids'> {
   const frameOf = (
     view: SlabView,

@@ -1,9 +1,3 @@
-/**
- * milkyWayPickRenderer: the invisible, pick-only billboard that makes the Milky Way clickable.
- * The visible form is the star/dust point cloud, which owns no pick pipeline, so this stamps
- * its identity into the r32uint pick texture instead.
- */
-
 import type { MilkyWayPickRenderer } from '../@types/MilkyWayPickRenderer';
 import type { MilkyWayPickRendererOptions } from '../@types/MilkyWayPickRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
@@ -12,6 +6,11 @@ import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer'
 import PICK_VS from '../../../../services/gpu/shaders/milkyWay/pick/vertex.wesl?static';
 import { milkyWayPickPipeline } from './pipelines/milkyWayPickPipeline';
 
+/**
+ * milkyWayPickRenderer: the invisible, pick-only billboard that makes the Milky Way clickable.
+ * The visible form is the star/dust point cloud, which owns no pick pipeline, so this stamps
+ * its identity into the r32uint pick texture instead.
+ */
 export function createMilkyWayPickRenderer(
   device: GPUDevice,
   opts: MilkyWayPickRendererOptions,

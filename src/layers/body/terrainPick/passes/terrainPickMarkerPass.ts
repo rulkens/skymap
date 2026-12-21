@@ -1,11 +1,3 @@
-/**
- * terrainPickMarkerPass — the `terrain-pick-marker` debug overlay: a fresh terrain pick
- * under the cursor EVERY frame (stateless: no memo, no warm start), drawn as an analytic
- * sphere of the user-set WORLD radius into the body row's `foreground:0` step, where the
- * tiles bury part of it; the buried fraction is the measurement. Nothing runs with the
- * toggle off. A MISS draws nothing: `latchSurfaceGesture`'s datum fallback is camera feel.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -14,6 +6,13 @@ import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawTerrainPickMarker } from '../render/draw/drawTerrainPickMarker';
 import { terrainPickUnderCursor } from '../present/terrainPickUnderCursor';
 
+/**
+ * the `terrain-pick-marker` debug overlay: a fresh terrain pick
+ * under the cursor EVERY frame (stateless: no memo, no warm start), drawn as an analytic
+ * sphere of the user-set WORLD radius into the body row's `foreground:0` step, where the
+ * tiles bury part of it; the buried fraction is the measurement. Nothing runs with the
+ * toggle off. A MISS draws nothing: `latchSurfaceGesture`'s datum fallback is camera feel.
+ */
 export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
   return passDef({
     name: 'terrain-pick-marker',

@@ -1,5 +1,10 @@
+import type { GalaxyFieldComponent } from '../mixture/@types/GalaxyFieldComponent';
+import type { HiiSegment } from '../starFormation/@types/HiiSegment';
+import type { HiiShellsAndYoungResult } from '../starFormation/@types/HiiShellsAndYoungResult';
+import { FIELD_COMPONENT_FLOATS, packFieldComponents } from '../header/utils/packFieldUniforms';
+
 /**
- * packHiiSlices — `hiiComps`' whole contents plus its buffer-wide
+ * `hiiComps`' whole contents plus its buffer-wide
  * segmentation. A SEPARATE buffer rather than a further slice of `fieldComps`:
  * see `hiiComps` in createGalaxyFieldRenderer.ts for why the tier cannot share
  * the field's target, and a shared
@@ -8,12 +13,6 @@
  * written zero here, exactly `packFieldSlices`' dust-tail discipline, except
  * EMBEDDED between shells and young (matching the tier's original ordering).
  */
-
-import type { GalaxyFieldComponent } from '../mixture/@types/GalaxyFieldComponent';
-import type { HiiSegment } from '../starFormation/@types/HiiSegment';
-import type { HiiShellsAndYoungResult } from '../starFormation/@types/HiiShellsAndYoungResult';
-import { FIELD_COMPONENT_FLOATS, packFieldComponents } from '../header/utils/packFieldUniforms';
-
 export function packHiiSlices(
   hii: HiiShellsAndYoungResult,
   extras: readonly (readonly GalaxyFieldComponent[])[],

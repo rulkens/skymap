@@ -1,5 +1,3 @@
-/** The additive star billboards; no `depthStencil` (order-independent glow sharing targets that manage their own depth). */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MilkyWayCloudPipelineOptions } from '../../@types/MilkyWayCloudPipelineOptions';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
@@ -8,6 +6,7 @@ import { MILKY_WAY_CLOUD_CORNER_LAYOUT } from '../layouts/milkyWayCloudCornerLay
 import { MILKY_WAY_CLOUD_LAYOUT } from '../layouts/milkyWayCloudLayout';
 import { MILKY_WAY_CLOUD_STAR_INSTANCE_LAYOUT } from '../layouts/milkyWayCloudStarInstanceLayout';
 
+/** The additive star billboards; no `depthStencil` (order-independent glow sharing targets that manage their own depth). */
 export function milkyWayCloudStarPipeline(opts: MilkyWayCloudPipelineOptions): RenderPipelineSpec {
   return {
     label: 'milkyWayCloud-star-pipeline',

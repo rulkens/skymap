@@ -1,5 +1,3 @@
-/** stellarStreamsSlot — the particle bin's slot: commit uploads it, release frees the GPU buffer. */
-
 import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { StellarStreamsPayload } from '../@types/StellarStreamsPayload';
 import type { StellarStreamsRenderer } from '../../streaks/@types/StellarStreamsRenderer';
@@ -8,6 +6,7 @@ import { stellarStreamsFetcher } from './stellarStreamsFetcher';
 import { clearStellarStreams } from '../../streaks/render/jobs/clearStellarStreams';
 import { uploadStellarStreams } from '../../streaks/render/jobs/uploadStellarStreams';
 
+/** stellarStreamsSlot — the particle bin's slot: commit uploads it, release frees the GPU buffer. */
 export function createStellarStreamsSlot(
   renderer: StellarStreamsRenderer,
   metaLength: () => number | null,

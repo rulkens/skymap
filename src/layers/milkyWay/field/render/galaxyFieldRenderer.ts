@@ -1,8 +1,3 @@
-/**
- * galaxyFieldRenderer: the v2 analytic field's draw as a value. Allocates only the five small
- * header uniforms and two one-record component buffers; the bigger memory lives with the ISM
- * and volume renderers and is filled by jobs when the field first shows.
- */
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
@@ -19,6 +14,11 @@ import { hiiErosionPipeline } from './pipelines/hiiErosionPipeline';
 import { hiiExtrasPipeline } from './pipelines/hiiExtrasPipeline';
 import { hiiYoungPipeline } from './pipelines/hiiYoungPipeline';
 
+/**
+ * galaxyFieldRenderer: the v2 analytic field's draw as a value. Allocates only the five small
+ * header uniforms and two one-record component buffers; the bigger memory lives with the ISM
+ * and volume renderers and is filled by jobs when the field first shows.
+ */
 export function createGalaxyFieldRenderer(
   device: GPUDevice,
   formats: { readonly hdrFormat: GPUTextureFormat; readonly dustMapFormat: GPUTextureFormat },

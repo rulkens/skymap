@@ -1,10 +1,3 @@
-/**
- * satelliteOrbitsPass — the selected and focused satellites' orbits as the same fading trail the
- * planets get, drawn by the Layer's OWN `OrbitTrailRenderer`: core's rewrites its instance buffer on
- * every `draw`, so a second draw in a frame would overwrite the planets' records before submit.
- * Alpha is the class fade (its `nearEarth` band included) times `satelliteLayerOpacity`. NEAR0,
- * under the same occlusion as the trails; no pick.
- */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { SatellitesRuntime } from '../../@types/SatellitesRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
@@ -24,6 +17,13 @@ import { composeTemeToWorld } from '../../sweep/subsystems/composeTemeToWorld';
 import { selectedSatelliteIndices } from '../subsystems/selectedSatelliteIndices';
 import { satrecOf } from '../../sweep/load/satrecOf';
 
+/**
+ * the selected and focused satellites' orbits as the same fading trail the
+ * planets get, drawn by the Layer's OWN `OrbitTrailRenderer`: core's rewrites its instance buffer on
+ * every `draw`, so a second draw in a frame would overwrite the planets' records before submit.
+ * Alpha is the class fade (its `nearEarth` band included) times `satelliteLayerOpacity`. NEAR0,
+ * under the same occlusion as the trails; no pick.
+ */
 export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'satellites'> {
   return passDef<
     'satellites',

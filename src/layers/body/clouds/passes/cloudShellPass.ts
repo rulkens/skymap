@@ -1,17 +1,3 @@
-/**
- * cloudShellPass: Earth's translucent cloud deck as a `'body'`-slab content row in
- * the depth-bearing `foreground:0` target, a shell at `datumRadiusM x
- * CLOUD_SHELL_PARAMS.radiusRatio` just above the surface `earthPass` stamps.
- * Registered immediately AFTER `earthPass` (and before `atmosphereShellPass`): it
- * depth-TESTS against the surface (reversed-Z `greater`) but writes no depth, and
- * blends straight-alpha OVER. `insideShell` (camera below the shell radius) picks
- * the renderer's front-cull pipeline so the deck survives a descent through it.
- * The pose is `ctx.bodyPose(hostId)`, the closure `deriveSlabs` built `view.slab.vp`
- * from. Non-pickable (a translucent overlay has no silhouette; the click hits the
- * surface), so no `drawPick`. `enabled` and `draw` share ONE `cloudShellDraw`
- * derivation: a row that would draw nothing leaves the pass plan.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { PassState } from '../../../../@types/engine/frame/PassState';
@@ -76,6 +62,19 @@ function cloudShellDraw(
   return diameterPx >= SUB_PIXEL_BODY_CULL_PX ? { deckFade, insideShell } : null;
 }
 
+/**
+ * Earth's translucent cloud deck as a `'body'`-slab content row in
+ * the depth-bearing `foreground:0` target, a shell at `datumRadiusM x
+ * CLOUD_SHELL_PARAMS.radiusRatio` just above the surface `earthPass` stamps.
+ * Registered immediately AFTER `earthPass` (and before `atmosphereShellPass`): it
+ * depth-TESTS against the surface (reversed-Z `greater`) but writes no depth, and
+ * blends straight-alpha OVER. `insideShell` (camera below the shell radius) picks
+ * the renderer's front-cull pipeline so the deck survives a descent through it.
+ * The pose is `ctx.bodyPose(hostId)`, the closure `deriveSlabs` built `view.slab.vp`
+ * from. Non-pickable (a translucent overlay has no silhouette; the click hits the
+ * surface), so no `drawPick`. `enabled` and `draw` share ONE `cloudShellDraw`
+ * derivation: a row that would draw nothing leaves the pass plan.
+ */
 export function cloudShellPass(runtime: BodyRuntime): ContentPass {
   return passDef({
     name: 'cloud-shell',

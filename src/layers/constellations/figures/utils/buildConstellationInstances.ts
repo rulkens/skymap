@@ -1,15 +1,14 @@
+import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
+import type { ConstellationInstances } from '../@types/ConstellationInstances';
+import { SCALE_UNITS } from '../../../../data/scaleUnits';
+
 /**
- * buildConstellationInstances — flattens a `ConstellationsArtifact` into one column per
+ * flattens a `ConstellationsArtifact` into one column per
  * `ConstellationSegment` field (`constellations/io.wesl`), one row per segment across all figures.
  * Parsecs → Mpc conversion happens here through the single `SCALE_UNITS.PC_TO_MPC` source, not in
  * the shader — the vertex stage stays a plain geometry shader receiving world Mpc, like every
  * other world-space renderer.
  */
-
-import type { ConstellationsArtifact } from '../@types/ConstellationsArtifact';
-import type { ConstellationInstances } from '../@types/ConstellationInstances';
-import { SCALE_UNITS } from '../../../../data/scaleUnits';
-
 export function buildConstellationInstances(
   artifact: ConstellationsArtifact,
 ): ConstellationInstances {

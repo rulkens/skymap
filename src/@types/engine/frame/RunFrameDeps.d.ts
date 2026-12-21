@@ -1,15 +1,14 @@
-/**
- * RunFrameDeps — the closure captures the per-frame body relies on. It carries no
- * drawRenderers: every `ContentPass` reads its own (core's off `state.gpu`, a Layer's
- * off its runtime).
- */
-
 import type { EngineCallbacks } from '../EngineCallbacks';
 import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
 import type { ControlScheme } from '../camera/ControlScheme';
 import type { ControlSchemeId } from '../camera/ControlSchemeId';
 import type { RootState } from '../../../store/types';
 
+/**
+ * the closure captures the per-frame body relies on. It carries no
+ * drawRenderers: every `ContentPass` reads its own (core's off `state.gpu`, a Layer's
+ * off its runtime).
+ */
 export type RunFrameDeps = {
   /** createEngine arg — for resize + viewport reads. */
   canvas: HTMLCanvasElement;

@@ -1,9 +1,3 @@
-/**
- * proceduralDiskPickRenderer: the r32uint pick of the procedural disks. It owns a copy of the
- * instances (`drawProceduralDiskPick` packs and uploads them itself), so nothing the visual
- * draw retained can go stale, and the camera arrives with each call for the frame being picked.
- */
-
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import type { ProceduralDiskPickRenderer } from '../@types/ProceduralDiskPickRenderer';
 import type { ProceduralDiskPickPipelineOptions } from '../@types/ProceduralDiskPickPipelineOptions';
@@ -17,6 +11,11 @@ import { PROCEDURAL_DISK_VERTEX_LAYOUT } from './layouts/proceduralDiskVertexLay
 import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from './uniforms/proceduralDiskUniforms';
 import { proceduralDiskPickPipeline } from './pipelines/proceduralDiskPickPipeline';
 
+/**
+ * proceduralDiskPickRenderer: the r32uint pick of the procedural disks. It owns a copy of the
+ * instances (`drawProceduralDiskPick` packs and uploads them itself), so nothing the visual
+ * draw retained can go stale, and the camera arrives with each call for the frame being picked.
+ */
 export function createProceduralDiskPickRenderer(
   device: GPUDevice,
   opts: ProceduralDiskPickPipelineOptions,

@@ -1,15 +1,3 @@
-/**
- * encodeBloom — the bloom sub-pipeline as ONE strictly ordered pass sequence (§6 of
- * the 2026-11-13 film-look spec). The pyramid
- * REUSES targets (`bloom0`..`bloom3` each host a producer and an additive fold),
- * which the generic frame executor cannot express: it would fire an upsample at
- * its target's downsample step and read a coarser level before this frame's
- * clear, ramping the frame toward white. So every pass here reads a level
- * written EARLIER in this sequence, and this sequence owns its own clears.
- * One timing span covers it: begin on the bright pass, end on the bloom fold,
- * which is therefore always the last pass.
- */
-
 import type { BloomDef } from '../../../../../../@types/rendering/BloomDef';
 import type { EncodeFn } from '../../../../../../@types/rendering/EncodeFn';
 import type { BloomPassInputs } from '../../../../../../@types/rendering/BloomPassInputs';
@@ -30,6 +18,17 @@ import { drawBloomVeil } from '../draw/drawBloomVeil';
 import { filmStreakOn } from '../../../../../../utils/film/filmStreakOn';
 import { filmVeilOn } from '../../../../../../utils/film/filmVeilOn';
 
+/**
+ * the bloom sub-pipeline as ONE strictly ordered pass sequence (§6 of
+ * the 2026-11-13 film-look spec). The pyramid
+ * REUSES targets (`bloom0`..`bloom3` each host a producer and an additive fold),
+ * which the generic frame executor cannot express: it would fire an upsample at
+ * its target's downsample step and read a coarser level before this frame's
+ * clear, ramping the frame toward white. So every pass here reads a level
+ * written EARLIER in this sequence, and this sequence owns its own clears.
+ * One timing span covers it: begin on the bright pass, end on the bloom fold,
+ * which is therefore always the last pass.
+ */
 export const encodeBloom: EncodeFn<BloomDef, [inputs: BloomPassInputs]> = (
   encoder,
   bloom,

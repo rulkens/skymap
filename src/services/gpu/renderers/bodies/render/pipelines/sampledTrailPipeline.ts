@@ -1,5 +1,3 @@
-/** sampledTrailPipeline: additive screen-space trail quads. No depthStencil: the HDR target has no depth attachment. */
-
 import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { SampledTrailPipelineOptions } from '../../@types/SampledTrailPipelineOptions';
 import VERTEX from '../../../../shaders/bodies/sampledTrail/vertex.wesl?static';
@@ -8,6 +6,7 @@ import { ADDITIVE_BLEND } from '../../../../lib/blendStates';
 import { SAMPLED_TRAIL_LAYOUT } from '../layouts/sampledTrailLayout';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../layouts/sampledTrailVertexLayout';
 
+/** additive screen-space trail quads. No depthStencil: the HDR target has no depth attachment. */
 export function sampledTrailPipeline(opts: SampledTrailPipelineOptions): RenderPipelineSpec {
   return {
     label: 'sampled-trail-pipeline',

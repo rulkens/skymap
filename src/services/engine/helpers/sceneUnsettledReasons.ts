@@ -1,11 +1,11 @@
+import type { EngineState } from '../../../@types/engine/state/EngineState';
+
 /**
- * sceneUnsettledReasons — what the current view still waits for, one short phrase
+ * what the current view still waits for, one short phrase
  * each: the engine booting, an asset slot loading or committing, a Layer planner
  * voting `loading` last frame (a surface still streaming its tiles), a pipeline compiling, a fade running.
  * Empty once settled; a tool that times out prints the phrases.
  */
-import type { EngineState } from '../../../@types/engine/state/EngineState';
-
 export function sceneUnsettledReasons(
   state: Pick<
     EngineState,

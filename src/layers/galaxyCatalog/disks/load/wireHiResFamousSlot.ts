@@ -1,10 +1,3 @@
-/**
- * wireHiResFamousSlot — the LOD-3 hi-res famous-galaxy pair as an asset slot.
- * Its "fetch" is a synchronous GPU allocation; the slot exists for the COMMIT,
- * where a tier flip swaps an immutably-shaped texture without the visible famous
- * galaxies dropping back to their atlas tiles (ordering comment in `commit`).
- */
-
 import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { createHiResFamousTexture } from '../../hiResFamous/load/hiResFamousTexture';
 import { createHiResFamousSubsystem } from '../../hiResFamous/subsystems/hiResFamousSubsystem';
@@ -17,6 +10,12 @@ import type { HiResFamousReq } from '../../hiResFamous/@types/HiResFamousReq';
 import type { TexturedDiskViews } from '../textured/@types/TexturedDiskViews';
 import type { TexturedDiskSubsystem } from '../textured/@types/TexturedDiskSubsystem';
 
+/**
+ * the LOD-3 hi-res famous-galaxy pair as an asset slot.
+ * Its "fetch" is a synchronous GPU allocation; the slot exists for the COMMIT,
+ * where a tier flip swaps an immutably-shaped texture without the visible famous
+ * galaxies dropping back to their atlas tiles (ordering comment in `commit`).
+ */
 export function wireHiResFamousSlot(deps: {
   readonly device: GPUDevice;
   readonly requestRender: () => void;

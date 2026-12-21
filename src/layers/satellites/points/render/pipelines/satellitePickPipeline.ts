@@ -1,5 +1,3 @@
-/** satellitePickPipeline: the same instances stamped wider as pick ids into the overlay pick target. */
-
 import PICK from '../../../../../services/gpu/shaders/satellites/points/pick.wesl?static';
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { NEAR0, SLAB_REVERSED_Z } from '../../../../../services/engine/frame/slabs';
@@ -8,6 +6,7 @@ import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompar
 import { SATELLITE_INSTANCE_VERTEX_LAYOUT } from '../layouts/satelliteInstanceVertexLayout';
 import { SATELLITE_POINTS_LAYOUT } from '../layouts/satellitePointsLayout';
 
+/** satellitePickPipeline: the same instances stamped wider as pick ids into the overlay pick target. */
 export const SATELLITE_PICK_PIPELINE: RenderPipelineSpec = {
   label: 'satellite-points-pick-pipeline',
   layout: [SATELLITE_POINTS_LAYOUT],

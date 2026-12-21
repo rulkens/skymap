@@ -1,3 +1,22 @@
+import type { HiResFamousTexture } from '../@types/HiResFamousTexture';
+import type { CreateHiResFamousTextureArgs } from '../@types/CreateHiResFamousTextureArgs';
+import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
+import { createTextureResource } from '../../../../services/gpu/resources/createTextureResource';
+
+/**
+ * Per-layer bookkeeping. 'recentPx' drives eviction (see module header).
+ * 'loaded' and 'failed' are independent because a fetch can be pending,
+ * succeed, or fail permanently and the engine needs all three states
+ * distinct.
+ */
+type LayerEntry = {
+  key: string;
+  layerIdx: number;
+  recentPx: number;
+  loaded: boolean;
+  failed: boolean;
+};
+
 /**
  * Hi-res famous-galaxy texture-array resource.
  *
@@ -24,26 +43,6 @@
  * This file owns the GPUTexture + view + bookkeeping ONLY; the bind-group
  * layout lives in 'texturedDiskLayout.ts'.
  */
-
-import type { HiResFamousTexture } from '../@types/HiResFamousTexture';
-import type { CreateHiResFamousTextureArgs } from '../@types/CreateHiResFamousTextureArgs';
-import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
-import { createTextureResource } from '../../../../services/gpu/resources/createTextureResource';
-
-/**
- * Per-layer bookkeeping. 'recentPx' drives eviction (see module header).
- * 'loaded' and 'failed' are independent because a fetch can be pending,
- * succeed, or fail permanently and the engine needs all three states
- * distinct.
- */
-type LayerEntry = {
-  key: string;
-  layerIdx: number;
-  recentPx: number;
-  loaded: boolean;
-  failed: boolean;
-};
-
 export function createHiResFamousTexture(args: CreateHiResFamousTextureArgs): HiResFamousTexture {
   const { device, layerSide, layerCount } = args;
 

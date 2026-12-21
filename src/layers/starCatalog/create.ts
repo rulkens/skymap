@@ -1,10 +1,3 @@
-/**
- * create — the star family's whole construction, in dependency order: the
- * four renderers, the survey
- * slots, and the famous-star meta sidecar. The three seeded catalogs' counts
- * are the first yields of `starCatalogSourceCounts`, not a call from here.
- */
-
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { StarCatalogFacts } from './@types/StarCatalogFacts';
 import type { StarCatalogRuntime } from './@types/StarCatalogRuntime';
@@ -32,6 +25,12 @@ import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 import type { StarColumns } from './survey/@types/StarColumns';
 import type { StarSurveyLedger } from './survey/@types/StarSurveyLedger';
 
+/**
+ * the star family's whole construction, in dependency order: the
+ * four renderers, the survey
+ * slots, and the famous-star meta sidecar. The three seeded catalogs' counts
+ * are the first yields of `starCatalogSourceCounts`, not a call from here.
+ */
 export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<StarCatalogRuntime> {
   // `star-<id>` splits seeded from survey on the all-digits test
   // (`decodeStarFocusId`), so an all-digits seed id would silently deep-link to

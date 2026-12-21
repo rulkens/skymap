@@ -1,9 +1,3 @@
-/**
- * fieldVolumesRenderer: the three noise bakes the field samples (dust ridges, domain warp, star
- * grain), ~17 MB of 3D textures. The textures are keyed so boot allocates none: the bake job
- * materialises them on the field's first show, and the bake pipelines sit in their own renderer
- * so they never gate the splat draws.
- */
 import type { FieldVolumesRenderer } from '../@types/FieldVolumesRenderer';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
@@ -13,6 +7,12 @@ import { FIELD_VOLUME_SAMPLER } from './samplers/fieldVolumeSampler';
 import { fieldVolumeTextureSpec } from './textures/fieldVolumeTextureSpec';
 import { bakeVolumePipeline } from './pipelines/bakeVolumePipeline';
 
+/**
+ * fieldVolumesRenderer: the three noise bakes the field samples (dust ridges, domain warp, star
+ * grain), ~17 MB of 3D textures. The textures are keyed so boot allocates none: the bake job
+ * materialises them on the field's first show, and the bake pipelines sit in their own renderer
+ * so they never gate the splat draws.
+ */
 export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRenderer {
   return createRenderer(
     device,

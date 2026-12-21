@@ -1,8 +1,3 @@
-/**
- * create — the Kepler solver, the dot renderer that reads its rows, the orbit renderer, then the slot; the demand loop
- * decides when it loads, and its commit uploads into the solver. `catalogReady` publishes when the slot
- * reaches ready (or is released), never inside commit, so a pending selection re-extracted on that pulse finds the rows.
- */
 import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { AsteroidsFacts } from './@types/AsteroidsFacts';
 import type { AsteroidsRuntime } from './@types/AsteroidsRuntime';
@@ -15,6 +10,11 @@ import { createOrbitTrailImpostorRenderer } from '../../services/gpu/renderers/b
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
 
+/**
+ * the Kepler solver, the dot renderer that reads its rows, the orbit renderer, then the slot; the demand loop
+ * decides when it loads, and its commit uploads into the solver. `catalogReady` publishes when the slot
+ * reaches ready (or is released), never inside commit, so a pending selection re-extracted on that pulse finds the rows.
+ */
 export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {
   const pickCode = deps.pickCode('asteroid');
   const solver = createAsteroidKeplerSolver(deps.ctx.device);

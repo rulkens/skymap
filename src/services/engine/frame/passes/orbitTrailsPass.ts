@@ -1,10 +1,3 @@
-/**
- * orbitTrailsPass — Keplerian orbit trails as additive screen-space conics, drawn through NEAR0
- * because AU-to-lunar orbits sit far inside COSMO's 0.01 Mpc near plane. No pass-level `fade`:
- * each trail group carries its own show key, so one switch cannot hide another group's trails.
- * Each group's value carries its entry's distance band, so the pass is off past the foreground gate.
- */
-
 import { passDef } from '../passDef';
 import { ORBIT_REACH_BY_REGION } from '../../../../data/bodies/orbitReachByRegion';
 import { CULL_PX } from '../../../../data/bodies/orbitTrailConstants';
@@ -23,6 +16,12 @@ import { isKind } from '../../../../utils/selection/isKind';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { BodyRef } from '../../../../@types/engine/selection/BodyRef';
 
+/**
+ * Keplerian orbit trails as additive screen-space conics, drawn through NEAR0
+ * because AU-to-lunar orbits sit far inside COSMO's 0.01 Mpc near plane. No pass-level `fade`:
+ * each trail group carries its own show key, so one switch cannot hide another group's trails.
+ * Each group's value carries its entry's distance band, so the pass is off past the foreground gate.
+ */
 export const orbitTrailsPass = passDef<
   ShowKey,
   { orbits: OrbitTrailRenderer | null; impostor?: OrbitTrailImpostorRenderer }

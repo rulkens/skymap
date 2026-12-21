@@ -1,5 +1,3 @@
-/** planetPipeline: the flat-lit planet's one pipeline (no bind groups; everything rides the instance record). */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { PlanetRendererOptions } from '../../@types/PlanetRendererOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -7,6 +5,7 @@ import VERTEX from '../../../../../services/gpu/shaders/bodies/planet/vertex.wes
 import FRAGMENT from '../../../../../services/gpu/shaders/bodies/planet/fragment.wesl?static';
 import { PLANET_VERTEX_LAYOUT } from '../layouts/planetVertexLayout';
 
+/** the flat-lit planet's one pipeline (no bind groups; everything rides the instance record). */
 export function planetPipeline(opts: PlanetRendererOptions): RenderPipelineSpec {
   return {
     label: 'planet-pipeline',

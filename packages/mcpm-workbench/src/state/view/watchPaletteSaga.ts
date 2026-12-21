@@ -1,5 +1,11 @@
+import { takeEvery, call, put, getContext } from 'typed-redux-saga';
+
+import type { WorkbenchSagaContext } from '../../../@types/store/WorkbenchSagaContext';
+import { setCatalogStatusMessage } from '../catalog/catalogSlice';
+import { setPathTracerPaletteId, setPreviewPacked, setRaymarchPaletteId } from './viewSlice';
+
 /**
- * watchPaletteSaga — re-attaches the trace/volpath pass whenever its palette
+ * re-attaches the trace/volpath pass whenever its palette
  * setter fires (the LUT bakes into the pass's bind group at construction;
  * see ViewSlice.d.ts). `takeEvery` on the setter IS the edge. Each worker is
  * synchronous up to its guard below (no `call`/async step other than the
@@ -8,12 +14,6 @@
  * pre-existing edge, not fixed here: a palette dispatch landing during a
  * build's async window can be silently dropped — see the guard's comment.
  */
-import { takeEvery, call, put, getContext } from 'typed-redux-saga';
-
-import type { WorkbenchSagaContext } from '../../../@types/store/WorkbenchSagaContext';
-import { setCatalogStatusMessage } from '../catalog/catalogSlice';
-import { setPathTracerPaletteId, setPreviewPacked, setRaymarchPaletteId } from './viewSlice';
-
 export function* watchPaletteSaga() {
   yield* takeEvery(setRaymarchPaletteId, function* (action) {
     const resources = yield* getContext<WorkbenchSagaContext['resources']>('resources');

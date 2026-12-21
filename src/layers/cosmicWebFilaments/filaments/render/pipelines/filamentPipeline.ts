@@ -1,5 +1,3 @@
-/** filamentPipeline: additive, so the ridges glow over the scene without occluding the point cloud; no depth (the HDR pass has none). */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { FilamentRendererOptions } from '../../@types/FilamentRendererOptions';
 import VERTEX from '../../../../../services/gpu/shaders/filaments/vertex.wesl?static';
@@ -9,6 +7,7 @@ import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { FILAMENT_LAYOUT } from '../layouts/filamentLayout';
 import { FILAMENT_VERTEX_LAYOUT } from '../layouts/filamentVertexLayout';
 
+/** additive, so the ridges glow over the scene without occluding the point cloud; no depth (the HDR pass has none). */
 export function filamentPipeline(opts: FilamentRendererOptions): RenderPipelineSpec {
   return {
     label: 'filaments-pipeline',

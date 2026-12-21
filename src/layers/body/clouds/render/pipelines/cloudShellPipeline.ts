@@ -1,5 +1,3 @@
-/** cloudShellPipeline: the shell's straight-alpha OVER pipeline; `cullMode` is the one variant, so the pair cannot cover different pixels. */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { CloudShellPipelineOptions } from '../../@types/CloudShellPipelineOptions';
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
@@ -8,6 +6,7 @@ import FRAGMENT from '../../../../../services/gpu/shaders/bodies/cloudShell/frag
 import { CLOUD_SHELL_LAYOUT } from '../layouts/cloudShellLayout';
 import { CLOUD_SHELL_VERTEX_LAYOUT } from '../layouts/cloudShellVertexLayout';
 
+/** the shell's straight-alpha OVER pipeline; `cullMode` is the one variant, so the pair cannot cover different pixels. */
 export function cloudShellPipeline(opts: CloudShellPipelineOptions): RenderPipelineSpec {
   return {
     label: opts.cullMode === 'back' ? 'cloudShell-pipeline-outside' : 'cloudShell-pipeline-inside',

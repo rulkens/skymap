@@ -1,15 +1,14 @@
-/**
- * letterboxRenderer — the film look's mask as frame code, so a capture of the
- * swap texture carries it. One covering triangle drawn twice, each time under
- * a scissor rect cut to one bar; no bindings, no blend, opaque black.
- */
-
 import type { LetterboxRenderer } from '../../../../../@types/rendering/LetterboxRenderer';
 import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { letterboxPipeline } from './pipelines/letterboxPipeline';
 
+/**
+ * letterboxRenderer — the film look's mask as frame code, so a capture of the
+ * swap texture carries it. One covering triangle drawn twice, each time under
+ * a scissor rect cut to one bar; no bindings, no blend, opaque black.
+ */
 export function createLetterboxRenderer(
   device: GPUDevice,
   opts: TargetFormatOptions,

@@ -1,3 +1,6 @@
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { FADE_UNIFORMS_LAYOUT } from '../bindGroupLayouts/fadeUniforms';
+
 /**
  * dummyFade — the inert 16-byte FadeUniforms buffer + bind group that a
  * pick-only pipeline binds at `@group(1)` so its layout stays compatible
@@ -41,12 +44,7 @@
  * like `lib/blendStates.ts` groups the two shared blend algebras.)
  *
  * @module
- */
-
-import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
-import { FADE_UNIFORMS_LAYOUT } from '../bindGroupLayouts/fadeUniforms';
-
-/**
+ *
  * Allocate the zeroed 16-byte fade buffer + its bind group against `FADE_UNIFORMS_LAYOUT`
  * at `binding: 0`.  `label` prefixes both resource labels
  * (`${label}-fade-dummy` for the buffer, `${label}-fade-bg-dummy` for the

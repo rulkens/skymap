@@ -1,14 +1,13 @@
-/**
- * starCutCompute — the survey stars' octree cut, taken on the GPU from the inputs the Layer's
- * planner set this frame. A sky capture's own cut is not this row's: the first capture face to
- * draw submits it (`submitStarCaptureCut`).
- */
-
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
 import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { encodeStarCut } from '../render/encode/encodeStarCut';
 
+/**
+ * the survey stars' octree cut, taken on the GPU from the inputs the Layer's
+ * planner set this frame. A sky capture's own cut is not this row's: the first capture face to
+ * draw submits it (`submitStarCaptureCut`).
+ */
 export function starCutCompute(runtime: StarCatalogRuntime): ContentCompute {
   return computeDef({
     name: 'star-cut',

@@ -1,19 +1,3 @@
-/**
- * ringsPass: the translucent planetary rings (Saturn) as a `'body'`-slab content
- * row, one draw per host body, into `foreground:0`. Gated on `SCENE_RINGS` having an
- * entry for `view.slab.frame.hostId` whose radial strip is resident and whose outer
- * diameter clears the sub-pixel floor; `enabled` and `draw` share ONE
- * `ringDrawForBody` derivation. Registered AFTER `planets` / `textured-bodies`: it
- * depth-TESTS against the planet (reversed-Z `greater`), writes no depth, blends
- * straight-alpha OVER. The ring-on-planet shadow is baked into
- * `texturedBodyRenderer`'s fragment (binding 3) from the same `SCENE_RINGS` table.
- *
- * Two radius units, on purpose: `composeBodySlabMvp` scales the unit disc to the
- * ring's OUTER radius, but `bodySlabCamLocal` is measured in PLANET radii, the frame
- * the fragment's in-front-of-planet view-ray test and `texturedBodiesPass`'s
- * Minnaert term use. Not a bug to unify.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -66,6 +50,21 @@ function ringDrawForBody(
   return { ring, body, pose };
 }
 
+/**
+ * the translucent planetary rings (Saturn) as a `'body'`-slab content
+ * row, one draw per host body, into `foreground:0`. Gated on `SCENE_RINGS` having an
+ * entry for `view.slab.frame.hostId` whose radial strip is resident and whose outer
+ * diameter clears the sub-pixel floor; `enabled` and `draw` share ONE
+ * `ringDrawForBody` derivation. Registered AFTER `planets` / `textured-bodies`: it
+ * depth-TESTS against the planet (reversed-Z `greater`), writes no depth, blends
+ * straight-alpha OVER. The ring-on-planet shadow is baked into
+ * `texturedBodyRenderer`'s fragment (binding 3) from the same `SCENE_RINGS` table.
+ *
+ * Two radius units, on purpose: `composeBodySlabMvp` scales the unit disc to the
+ * ring's OUTER radius, but `bodySlabCamLocal` is measured in PLANET radii, the frame
+ * the fragment's in-front-of-planet view-ray test and `texturedBodiesPass`'s
+ * Minnaert term use. Not a bug to unify.
+ */
 export function ringsPass(runtime: BodyRuntime): ContentPass {
   return passDef({
     name: 'rings',

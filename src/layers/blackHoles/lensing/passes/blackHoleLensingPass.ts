@@ -1,14 +1,3 @@
-/**
- * blackHoleLensingPass — the lens pass, one render step per `BLACK_HOLES` row
- * whose slab the frame resolved: `FRAME_ORDER`'s `lens` line expands per
- * body-m row, and this pass answers only the rows posed from a hole's anchor.
- * Its pipeline blends OVER, not the additive convention most `hdr` layers
- * use: the captured disc must truly OCCLUDE the starlight behind it, while
- * per-pixel alpha lets the earlier roster through where deflection is
- * negligible.
- * No `drawPick` — the hole's pick stamp lives in `blackHoleMarkerPass`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawBlackHoleLensing } from '../render/draw/drawBlackHoleLensing';
@@ -24,6 +13,16 @@ import { lensEdgeFadeEndRs } from '../utils/lensEdgeFadeEndRs';
 import { skyCaptureBandAlpha } from '../../../../services/engine/frame/skyCaptureBandAlpha';
 import { blackHoleAnchorId } from '../../markers/present/blackHoleAnchorId';
 
+/**
+ * the lens pass, one render step per `BLACK_HOLES` row
+ * whose slab the frame resolved: `FRAME_ORDER`'s `lens` line expands per
+ * body-m row, and this pass answers only the rows posed from a hole's anchor.
+ * Its pipeline blends OVER, not the additive convention most `hdr` layers
+ * use: the captured disc must truly OCCLUDE the starlight behind it, while
+ * per-pixel alpha lets the earlier roster through where deflection is
+ * negligible.
+ * No `drawPick` — the hole's pick stamp lives in `blackHoleMarkerPass`.
+ */
 export function blackHoleLensingPass(runtime: BlackHolesRuntime): ContentPass {
   // `ctx.snapshot.simDays` is Julian days; `flickerTimescaleS` is seconds.
   const SECONDS_PER_DAY = 86_400;

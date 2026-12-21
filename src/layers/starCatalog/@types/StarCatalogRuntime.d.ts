@@ -1,8 +1,3 @@
-/**
- * The star family's whole runtime: renderers, survey/famous slots and the shared
- * upsample handle. Non-null throughout: `create` builds each before returning.
- */
-
 import type { StarCatalogId } from './StarCatalogId';
 import type { Octree } from '../../../@types/octree/Octree';
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
@@ -21,6 +16,10 @@ import type { StarColumns } from '../survey/@types/StarColumns';
 import type { StarCutFrame } from '../octreeCut/@types/StarCutFrame';
 import type { CatalogPickCodes } from '../../../@types/engine/selection/CatalogPickCodes';
 
+/**
+ * The star family's whole runtime: renderers, survey/famous slots and the shared
+ * upsample handle. Non-null throughout: `create` builds each before returning.
+ */
 export type StarCatalogRuntime = {
   /** One slot per survey source. */
   readonly catalogs: ReadonlyMap<StarCatalogId, AssetSlot<Octree<StarColumns>, StarCatalogReq>>;

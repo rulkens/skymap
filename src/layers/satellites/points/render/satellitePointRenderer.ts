@@ -1,11 +1,3 @@
-/**
- * satellitePointRenderer: the satellites as screen-sized additive dots in the depthless HDR
- * accumulation, under the trails' occlusion (lib/trailOcclusion.wesl owns group 0 bindings 0-1;
- * ours are 2, the uniforms, and 3, the profile table). One instance = one satellite: its TEME
- * state at the last sweep, packed densely from the valid objects (`uploadSatelliteSweep`), so a
- * decayed object costs no vertex work. The pick (`satellitePickRenderer`) reads the same instances.
- */
-
 import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatellitePointPipelineOptions } from '../@types/SatellitePointPipelineOptions';
@@ -20,6 +12,13 @@ import { SATELLITE_PROFILE_LAYOUT } from '../data/satelliteProfileLayout.constan
 import { SATELLITE_UNIFORM_LAYOUT } from './uniforms/satelliteUniforms';
 import { satellitePointPipeline } from './pipelines/satellitePointPipeline';
 
+/**
+ * satellitePointRenderer: the satellites as screen-sized additive dots in the depthless HDR
+ * accumulation, under the trails' occlusion (lib/trailOcclusion.wesl owns group 0 bindings 0-1;
+ * ours are 2, the uniforms, and 3, the profile table). One instance = one satellite: its TEME
+ * state at the last sweep, packed densely from the valid objects (`uploadSatelliteSweep`), so a
+ * decayed object costs no vertex work. The pick (`satellitePickRenderer`) reads the same instances.
+ */
 export function createSatellitePointRenderer(
   device: GPUDevice,
   opts: SatellitePointPipelineOptions,

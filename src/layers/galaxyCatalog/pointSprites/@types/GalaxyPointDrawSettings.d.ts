@@ -1,5 +1,9 @@
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
+import type { GalaxyProvenanceSettings } from '../../@types/GalaxyProvenanceSettings';
+
 /**
- * GalaxyPointDrawSettings — per-call draw parameters for `GalaxyPointRenderer.draw`.
+ * per-call draw parameters for `GalaxyPointRenderer.draw`.
  *
  * A single record rather than positional args: callers fill named fields,
  * new knobs are one type-level edit, and TypeScript's structural matching
@@ -7,11 +11,6 @@
  * argument bug at draw time. Field names match `state.settings.*` reads
  * so the engine-side pass code can pluck them without renames.
  */
-
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
-import type { GalaxyProvenanceSettings } from '../../@types/GalaxyProvenanceSettings';
-
 export type GalaxyPointDrawSettings = {
   /** Far-field billboard floor radius in pixels.  Galaxies smaller than this stay rendered at this size; nearby galaxies grow past it to their real disc size. */
   pointSizePx: number;

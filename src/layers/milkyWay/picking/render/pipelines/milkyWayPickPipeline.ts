@@ -1,7 +1,3 @@
-/**
- * The pick billboard. @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so whatever fade group a
- * prior pass left bound at slot 1 stays layout-compatible through our `setPipeline`.
- */
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { MilkyWayPickPipelineOptions } from '../../@types/MilkyWayPickPipelineOptions';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
@@ -11,6 +7,10 @@ import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompar
 import { MILKY_WAY_PICK_CAMERA_LAYOUT } from '../layouts/milkyWayPickCameraLayout';
 import { MILKY_WAY_PICK_SOURCE_LAYOUT } from '../layouts/milkyWayPickSourceLayout';
 
+/**
+ * The pick billboard. @group(1) lists the shared `FADE_UNIFORMS_LAYOUT` so whatever fade group a
+ * prior pass left bound at slot 1 stays layout-compatible through our `setPipeline`.
+ */
 export function milkyWayPickPipeline(opts: MilkyWayPickPipelineOptions): RenderPipelineSpec {
   return {
     label: 'milky-way-pick-pipeline',

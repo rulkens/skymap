@@ -1,5 +1,3 @@
-/** constellationPipeline: additive, so the lines glow over the starfield without occluding it; no depth (the HDR pass is depthless). */
-
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ConstellationRendererOptions } from '../../@types/ConstellationRendererOptions';
 import VERTEX from '../../../../../services/gpu/shaders/constellations/vertex.wesl?static';
@@ -9,6 +7,7 @@ import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
 import { CONSTELLATION_LAYOUT } from '../layouts/constellationLayout';
 import { CONSTELLATION_VERTEX_LAYOUT } from '../layouts/constellationVertexLayout';
 
+/** additive, so the lines glow over the starfield without occluding it; no depth (the HDR pass is depthless). */
 export function constellationPipeline(opts: ConstellationRendererOptions): RenderPipelineSpec {
   return {
     label: 'constellations-pipeline',

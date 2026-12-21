@@ -1,5 +1,9 @@
+import type { FieldSliceCounts } from '../@types/FieldSliceCounts';
+import type { GalaxyFieldComponent } from '../mixture/@types/GalaxyFieldComponent';
+import { FIELD_COMPONENT_FLOATS, packFieldComponents } from '../header/utils/packFieldUniforms';
+
 /**
- * packFieldSlices — `fieldComps`' whole contents: the central galaxy's
+ * `fieldComps`' whole contents: the central galaxy's
  * emission mixture, then every extra's (already in world space), then the
  * central galaxy's dust RESERVATION — a zero block (amplitude 0 draws nothing)
  * that the `place:dust` stage fills in a LATER, separate GPU pass; this pack's
@@ -7,11 +11,6 @@
  * interleaved) so `dustOffset == counts.emission` holds with no bookkeeping
  * pass of its own — see io.wesl's layout comment.
  */
-
-import type { FieldSliceCounts } from '../@types/FieldSliceCounts';
-import type { GalaxyFieldComponent } from '../mixture/@types/GalaxyFieldComponent';
-import { FIELD_COMPONENT_FLOATS, packFieldComponents } from '../header/utils/packFieldUniforms';
-
 export function packFieldSlices(
   primary: readonly GalaxyFieldComponent[],
   extras: readonly (readonly GalaxyFieldComponent[])[],

@@ -1,10 +1,3 @@
-/**
- * runBloom — the frame's bloom step: fills `encodeBloom`'s inputs from the
- * engine (the `renderTargets` rows, their clears and allocated sizes, the bloom
- * and film settings, the `'bloom'` timing slot). The executor hands it the ready renderers. The pass sequence itself lives
- * in `encodeBloom`, which the eye bench calls with its own targets.
- */
-
 import type { GpuTimingService } from '../../../@types/gpu/timing/GpuTimingService';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { ReadyBloom } from '../../../@types/rendering/ReadyBloom';
@@ -13,6 +6,12 @@ import { encodeBloom } from '../../gpu/renderers/bloom/render/encode/encodeBloom
 import { bloomSrcTexelSize } from './passes/bloomSrcTexelSize';
 import { clearValueOf } from '../../../utils/gpu/clearValueOf';
 
+/**
+ * the frame's bloom step: fills `encodeBloom`'s inputs from the
+ * engine (the `renderTargets` rows, their clears and allocated sizes, the bloom
+ * and film settings, the `'bloom'` timing slot). The executor hands it the ready renderers. The pass sequence itself lives
+ * in `encodeBloom`, which the eye bench calls with its own targets.
+ */
 export function runBloom(
   encoder: GPUCommandEncoder,
   ctx: FrameView,

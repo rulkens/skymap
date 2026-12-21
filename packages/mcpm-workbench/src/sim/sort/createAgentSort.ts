@@ -1,9 +1,3 @@
-/**
- * createAgentSort — the host side of the agent counting sort (mcpm/agentSort/): count rows
- * per brick, scan the counts, turn ranks into destination rows, then scatter each lane
- * through `laneScratch` and copy the range back. Bind-group layouts are explicit, as in
- * createMcpmHarness; the uniform is written once, since box and row range are fixed.
- */
 import type { AgentSort } from '../../../@types/sim/AgentSort';
 import type { GridBox } from '../../../@types/grid/GridBox';
 import type { GridBuffers } from '../../../@types/sim/GridBuffers';
@@ -23,6 +17,12 @@ import { agentSortBricksPerAxis } from './agentSortBricksPerAxis';
 import { agentSortScanLevels } from './agentSortScanLevels';
 import { packAgentSortUniforms } from './packAgentSortUniforms';
 
+/**
+ * the host side of the agent counting sort (mcpm/agentSort/): count rows
+ * per brick, scan the counts, turn ranks into destination rows, then scatter each lane
+ * through `laneScratch` and copy the range back. Bind-group layouts are explicit, as in
+ * createMcpmHarness; the uniform is written once, since box and row range are fixed.
+ */
 export async function createAgentSort(opts: {
   readonly device: GPUDevice;
   readonly buffers: GridBuffers;
