@@ -1,10 +1,4 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapDustCdfScan.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-export const APPLY_LAYOUT = bindGroupLayoutSpec('ism-map-dust-cdf-apply-bgl', [
-  bufferEntry(1, CS, 'uniform'),
-  bufferEntry(3, CS, 'storage'),
-  bufferEntry(4, CS, 'storage'),
-]);
+export const APPLY_LAYOUT = bindGroupLayoutOf(SHADER, 0, {}, { entry: 'csApplyRingOffsets' });

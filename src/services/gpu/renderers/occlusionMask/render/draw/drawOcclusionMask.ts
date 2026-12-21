@@ -2,7 +2,7 @@ import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/
 import type { OcclusionMaskDef } from '../../../../../../@types/rendering/OcclusionMaskDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { SampledDepthSceneOcclusion } from '../../../../../../@types/rendering/SampledDepthSceneOcclusion';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
@@ -25,5 +25,5 @@ export const drawOcclusionMask: DrawFn<
     OCCLUSION_COVERAGE_GROUP_INDEX,
     createOcclusionCoverageBindGroup(device, scene, resources.depthFrame),
   );
-  drawFullscreen(pass, pipelines.mask, cachedBindGroup(device, OCCLUSION_MASK_EMPTY_LAYOUT));
+  drawFullscreen(pass, pipelines.mask, bindGroup(device, OCCLUSION_MASK_EMPTY_LAYOUT, {}));
 };

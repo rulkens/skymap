@@ -4,6 +4,8 @@ import type { WeslBindingKind } from './WeslBindingKind';
 export type BoundShader = {
   readonly label: string;
   readonly bindings: {
-    readonly [group: number]: { readonly [name: string]: WeslBindingKind };
+    readonly [group: number]: {
+      readonly [name: string]: WeslBindingKind & { readonly entries?: string };
+    };
   };
 };

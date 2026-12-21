@@ -1,7 +1,8 @@
-import type { BindGroupLayoutSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
 import type { IsmTextureName } from '../../@types/IsmTextureName';
+import type { Ready } from '../../../../../../@types/rendering/Ready';
+import type { IsmMapDef } from '../../@types/IsmMapDef';
 
-/** One orientation dispatch: the pipeline, the layout it binds, the textures it reads and writes, and the uniform it takes. */
+/** One orientation dispatch: the pipeline, and the bind group of its layout over the textures it reads (`src`) and writes (`dst`) plus its uniforms. */
 export type OrientationStage = {
   readonly pipeline:
     | 'fieldBlurAzimuth'
@@ -10,8 +11,7 @@ export type OrientationStage = {
     | 'tensorBlurAzimuth'
     | 'tensorBlurRing'
     | 'coherence';
-  readonly layout: BindGroupLayoutSpec;
+  readonly bind: (ism: Ready<IsmMapDef>, srcTex: GPUTexture, dst: GPUTexture) => GPUBindGroup;
   readonly src: IsmTextureName;
   readonly dst: IsmTextureName;
-  readonly uniform?: 'orientationSigma' | 'mapGrid';
 };

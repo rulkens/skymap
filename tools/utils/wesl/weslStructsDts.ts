@@ -50,11 +50,23 @@ function valueType(field: FieldLayout): string {
   }
 }
 
-/** A binding row as a literal type, so hovering a `bindGroup` key shows its kind and type. Stages stay out: merged vertex and fragment rows would conflict. */
+/**
+ * A binding row as a literal type, so hovering a `bindGroup` key shows its kind and type. Stages
+ * stay out: merged vertex and fragment rows would conflict. `entries` is the union of entry names
+ * (`bindGroupLayoutOf`'s `entry` option is checked against it).
+ */
 function literalType(row: object): string {
   return `{ ${Object.entries(row)
     .filter(([key]) => key !== 'visibility')
-    .map(([key, value]) => `readonly ${key}: ${JSON.stringify(value)}`)
+    .map(([key, value]) =>
+      key === 'entries'
+        ? `readonly entries: ${
+            Object.keys(value)
+              .map((e) => JSON.stringify(e))
+              .join(' | ') || 'never'
+          }`
+        : `readonly ${key}: ${JSON.stringify(value)}`,
+    )
     .join('; ')} }`;
 }
 

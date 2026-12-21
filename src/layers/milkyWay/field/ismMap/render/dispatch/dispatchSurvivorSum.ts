@@ -1,6 +1,5 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { DispatchSurvivorSumInput } from '../@types/DispatchSurvivorSumInput';
 import type { IsmMapDef } from '../../@types/IsmMapDef';
 import { SURVIVOR_SUM_LAYOUT } from '../layouts/survivorSumLayout';
@@ -22,13 +21,11 @@ export const dispatchSurvivorSum: DispatchFn<IsmMapDef, [input: DispatchSurvivor
   pass.setPipeline(pipelines.survivorSum);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      SURVIVOR_SUM_LAYOUT,
-      resources.survivorParams,
-      input.massBuffer,
-      resources.dustRenorm,
-    ),
+    bindGroup(device, SURVIVOR_SUM_LAYOUT, {
+      survivorParams: resources.survivorParams,
+      massBuf: input.massBuffer,
+      renormScaleOut: resources.dustRenorm,
+    }),
   );
   pass.dispatchWorkgroups(1);
 };
