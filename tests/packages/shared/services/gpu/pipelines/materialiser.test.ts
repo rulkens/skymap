@@ -105,9 +105,7 @@ describe('pipeline cache', () => {
 
   it('pipelineReady starts one compile, is false until it lands, then true', async () => {
     const device = fakeGpuDevice();
-    let land!: () => void;
-    device.createRenderPipelineAsync = () =>
-      new Promise<GPURenderPipeline>((resolve) => (land = () => resolve({} as GPURenderPipeline)));
+    device.compiles.hold();
     const create = vi.spyOn(device, 'createRenderPipelineAsync');
     const spec = specWith([LAYOUT]);
 
@@ -115,8 +113,7 @@ describe('pipeline cache', () => {
     expect(pipelineReady(device, spec)).toBe(false);
     expect(create).toHaveBeenCalledTimes(1);
 
-    land();
-    await renderPipeline(device, spec);
+    await device.compiles.release();
     expect(pipelineReady(device, spec)).toBe(true);
     expect(create).toHaveBeenCalledTimes(1);
   });
@@ -124,12 +121,12 @@ describe('pipeline cache', () => {
   it('a failed compile is never retried and stays not ready', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const device = fakeGpuDevice();
-    device.createRenderPipelineAsync = () => Promise.reject(new Error('bad wgsl'));
+    device.compiles.hold();
     const create = vi.spyOn(device, 'createRenderPipelineAsync');
     const spec = specWith([LAYOUT]);
 
     expect(pipelineReady(device, spec)).toBe(false);
-    await expect(renderPipeline(device, spec)).rejects.toThrow('bad wgsl');
+    await device.compiles.fail();
     expect(pipelineReady(device, spec)).toBe(false);
     expect(create).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
