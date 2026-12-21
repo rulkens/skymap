@@ -36,7 +36,7 @@ sections:
   - heading: "How to cite"
     job: "How do I cite CosmoMap and its catalogues?"
     parts:
-      - heading: "cosmomap"
+      - heading: "CosmoMap"
         job: "How do I cite CosmoMap itself?"
       - heading: "The catalogues"
         job: "Which catalogues do I cite for the data?"
