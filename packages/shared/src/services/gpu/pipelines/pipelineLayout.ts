@@ -5,8 +5,7 @@ export function pipelineLayout(
   device: GPUDevice,
   label: string,
   spec: PipelineLayoutSpec,
-): GPUPipelineLayout | 'auto' {
-  if (spec === 'auto') return 'auto';
+): GPUPipelineLayout {
   return device.createPipelineLayout({
     label: label + '-layout',
     bindGroupLayouts: spec.map((l) => bindGroupLayout(device, l)),

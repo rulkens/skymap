@@ -12,7 +12,7 @@ strands braided + the un-braided shape); `/code-review` finds _correctness_ bugs
 skill _applies_ one un-braiding, in CosmoMap's idiom, leaving the suite green. The
 vocabulary and the un-braided shapes live in
 `docs/superpowers/conventions/simplicity.md` (Rich Hickey, _Simple Made Easy_, applied to
-CosmoMap) and `docs/superpowers/conventions/renderers.md` — this skill is the _how_, those
+CosmoMap) and `.claude/rules/renderers.md` — this skill is the _how_, those
 are the _what_.
 
 The unit of work is **one coherent un-braiding** — a single root-cause braid and the
@@ -111,7 +111,7 @@ Either is fine — the skill adapts:
 ## Why this exists
 
 `entanglement-radar` reliably names knots and then stops — by design. The built-in
-`/simplify` applies generic reuse/efficiency cleanups but doesn't speak cosmomap's
+`/simplify` applies generic reuse/efficiency cleanups but doesn't speak CosmoMap's
 vocabulary, doesn't know the un-braided shapes in `simplicity.md` / `renderers.md` / the
 ADRs, and won't enforce the one-knot-per-PR discipline that keeps a de-complecting
 reviewable. This skill closes that loop: it turns a named braid into a green, single-strand

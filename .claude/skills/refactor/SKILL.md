@@ -22,6 +22,7 @@ importer. Never hand-edit those: pick the command from the table.
 | move a symbol into its own file                   | `npm run refactor -- extract <file>#<symbol> <dest.ts>`          | ~8 s   |
 | remove a wrapper that only forwards               | `npm run refactor -- inline <file>#<symbol>`                     | ~8 s   |
 | move or rename files and folders                  | `npm run move-files -- <from> <to>`                              | ~1.5 s |
+| move a header doc above the imports onto its declaration | `npm run refactor -- doc-to-declaration <file>... \| --from-git-diff <range> [--dry]` | ~1 s |
 
 The first seven run on the TypeScript 7 engine; `extract` and `inline` still run on ts-morph.
 

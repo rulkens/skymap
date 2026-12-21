@@ -26,7 +26,7 @@ createMilkyWayCloud(device)        ← src/layers/milkyWay/create.ts
     galaxyPopulationCountShares, splitStarBudget,
     carveStarLayout, carveDustLayout                             pure CPU
     device.createBuffer starVB / dustVB         size = capacity × GEN_RECORD_BYTES
-    queue.writeBuffer(ubo, packGenerationUniforms(shared/describeGalaxy(params), ...))
+    writeUniformBuffer(ubo, GENERATION_UNIFORMS, generationUniformValues(shared/describeGalaxy(params), ...))
     encodeGeneration(...)                       two compute passes
     queue.submit
       → MilkyWayCloudBuffers → src/layers/milkyWay/render/milkyWayCloudRenderer.ts
@@ -35,7 +35,7 @@ createMilkyWayCloud(device)        ← src/layers/milkyWay/create.ts
 Every word in that pure-CPU step is a sprite-allocation word, and all of it is
 folder-local: `SPRITE_POPULATION_BRIGHTNESS` → `galaxyPopulationCountShares` →
 `totalStarBudget` → `splitStarBudget` → `StarBudget` → the two carves →
-`packGenerationUniforms`, plus `grainScale`, the per-star size/jitter factor the
+`generationUniformValues`, plus `grainScale`, the per-star size/jitter factor the
 carve and the shader must agree on. `shared/` hands over a light split and a
 `GalaxyDescription` that names no sprite quantity at all; the division that
 turns light into a count — and the per-sprite brightness it divides by, scraped
@@ -67,17 +67,16 @@ rasterize nothing; a population's `iterations` is a CPU loop bound, and some
 iterations write a zero-brightness record. `starCount`/`dustCount` are
 capacities.
 
-**Bind groups are built per pipeline, at dispatch time.**
-`createGenerationPipelines` uses `layout: 'auto'`, so a bind group made against
-the star pipeline's derived layout is invalid on the dust pipeline — even though
-both shaders declare byte-identical `@group(0)` bindings.
+**Both pipelines share one explicit layout** (`GENERATION_LAYOUT`), mirroring the
+`@group(0)` in `generate.wesl`; bind groups are built at dispatch time because the
+output buffer changes with each galaxy.
 
 **The write-then-encode-then-submit order is load-bearing.** One `writeBuffer`,
 one encoder, one submit, on the one queue: WebGPU processes a queue in submission
 order, so the compute passes see the UBO write with no readback and no fence.
 This is not the multiple-writeBuffer-racing-one-shared-buffer trap.
 
-**The Milky Way generates in its LOCAL frame** — `packGenerationUniforms` is
+**The Milky Way generates in its LOCAL frame** — `generationUniformValues` is
 called with `extra = null`, placement is entirely draw-side. The tool's
 background extras do the opposite and fold their transform into the UBO.
 

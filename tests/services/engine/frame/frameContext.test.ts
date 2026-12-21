@@ -82,7 +82,15 @@ function makeState(
     overrides.texturedDisks === undefined ? ({} as unknown) : overrides.texturedDisks;
   return {
     booted: overrides.booted ?? true,
-    gpu: { galaxyPointRenderer, renderTargets, galaxyPickRenderer, compositor },
+    gpu: {
+      galaxyPointRenderer,
+      renderTargets,
+      galaxyPickRenderer,
+      compositorTonemap: compositor,
+      compositorFilm: compositor,
+      compositorOver: compositor,
+      compositorCopy: compositor,
+    },
     terrainHeightAt: datumOnlyTerrainHeight,
     subsystems: { texturedDisks },
     // No focused pivot: the input's `altitudeMpc` is the raw cam.distance.

@@ -20,7 +20,7 @@ import { parseViewParam } from '../../engine/camera/utils/parseViewParam';
 import { hasUrlGate } from '../../../../../packages/shared/src/utils/url/hasUrlGate';
 import styles from './Viewport.module.css';
 
-/** `?probeReadback`-gated bridge so `probeGpuErrors.ts` (a page.evaluate, no React tree) can reach the live engine handle — see `createIsmMapReadbacks.ts`'s `requestRingMeans`. */
+/** `?probeReadback`-gated bridge so `probeGpuErrors.ts` (a page.evaluate, no React tree) can reach the live engine handle — see `readbackRingMeans`. */
 type ProbeReadbackWindow = { __probeEngine?: GalaxyEngineHandle };
 
 export type ViewportProps = {

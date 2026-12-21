@@ -1,12 +1,3 @@
-/**
- * EngineState — every mutable runtime value the engine owns, grouped by
- * concern. Shape only, no behaviour: the factory lives in `engine.ts`'s closure
- * (it needs the device / canvas / callbacks), and initial values come from
- * `data/defaults.ts`. Fields are mutated IN PLACE — per-frame writes and the
- * handle setters run inside the rAF loop, where an immutable spread would
- * allocate two objects per slider drag.
- */
-
 import type { Task } from 'redux-saga';
 import type { Tier } from '../../../../packages/shared/src/@types/data/Tier';
 import type { ViewRigKey } from '../frame/ViewRigKey';
@@ -29,6 +20,7 @@ import type { SlabRow } from '../frame/SlabRow';
 import type { VisibilityEntry } from '../layer/VisibilityEntry';
 import type { VisibilityGates } from './VisibilityGates';
 import type { SelectionKindRow } from '../layer/SelectionKindRow';
+import type { MeshShadowLedger } from '../../rendering/MeshShadowLedger';
 import type { PickCodeAllocator } from '../selection/PickCodeAllocator';
 import type { Label3DProducer } from '../subsystems/Label3DProducer';
 import type { TerrainHeightAtLookup } from '../../camera/terrain/TerrainHeightAtLookup';
@@ -41,6 +33,14 @@ import type { PerViewPlanMemory } from '../frame/PerViewPlanMemory';
 import type { StillAnchor } from '../frame/StillAnchor';
 import type { UiState } from '../../ui/UiState';
 
+/**
+ * every mutable runtime value the engine owns, grouped by
+ * concern. Shape only, no behaviour: the factory lives in `engine.ts`'s closure
+ * (it needs the device / canvas / callbacks), and initial values come from
+ * `data/defaults.ts`. Fields are mutated IN PLACE — per-frame writes and the
+ * handle setters run inside the rAF loop, where an immutable spread would
+ * allocate two objects per slider drag.
+ */
 export type EngineState = {
   settings: EngineSettingsState;
   /** A getter onto `store.getState().tier` — no engine-side mirror to drift. */
@@ -74,6 +74,8 @@ export type EngineState = {
   fadesAnimating: boolean;
   /** Whether a Layer planner voted `loading` last frame; `isSceneSettled` reads it. */
   layersLoading: boolean;
+  /** Whether last frame skipped a row, composite or bloom step for a pipeline still compiling; `isSceneSettled` reads it. */
+  pipelinesPending: boolean;
   /** The largest `drawPxPerRad` over last frame's views; size-gated demand reads it. 0 before the first view. */
   drawPxPerRad: number;
   /** Seeded with placeholders in `engine.ts`, filled by `wireInput`'s bootstrap seed. */
@@ -114,6 +116,8 @@ export type EngineState = {
   terrainHeightAt: TerrainHeightAtLookup;
   /** `noTerrainHorizon` until `createLayers` folds the same provider; read by `drawMeshBodiesOnRow`. */
   terrainHorizonAt: TerrainHorizonLookup;
+  /** Which mesh bodies hold a layer of the sun-shadow array, and which are drawn this frame; `encodeMeshShadows` writes it, the draws read it. */
+  meshShadows: MeshShadowLedger;
   /** The composed resolver's dispatch table; NOT the saga display cache `selectionRows` above. */
   selectionKindRows: readonly SelectionKindRow[];
   /** The engine's pick-code allocator; `createLayers` builds it, the debug overlay reads `codeIfAsked`. */

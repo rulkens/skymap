@@ -1,112 +1,21 @@
 /**
- * TS↔WESL parity for io.wesl's @group(1) binding-slot contract and
- * constants.wesl's decay tile:
- * - `PROPAGATE_SLOTS` / `DECAY_SLOTS` / `TRACE_FLUSH_SLOTS` / `HISTOGRAM_STORAGE_SLOTS`
- *   (createMcpmHarness.ts) mirror io.wesl's `@group(1) @binding(N)` numbers —
- *   a binding-slot mismatch fails LOUD (WebGPU validation rejects the bind
- *   group), but only if the exact mirror it's checked against is itself
- *   correct; this test derives the expected slots from the WESL source
- *   rather than restating the numbers, so a renumbered binding is caught here
- *   pre-GPU too.
- * - `DECAY_TILE` (decayTile.constant.ts) mirrors constants.wesl's
- *   `DECAY_TILE_X/Y` and `DECAY_Z_CHUNK` — a smaller host tile leaves the
- *   far voxels of the grid undecayed, silently.
+ * TS↔WESL parity for the sort group size (agentSort/key.wesl) and constants.wesl's decay tile:
+ * a smaller host constant leaves rows or voxels unprocessed, silently. (Bind-group slots are
+ * generated from the shaders, so there is nothing to mirror there.)
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import {
-  DECAY_SLOTS,
-  HISTOGRAM_STORAGE_SLOTS,
-  PROPAGATE_SLOTS,
-  TRACE_FLUSH_SLOTS,
-} from '../../../src/sim/createMcpmHarness';
-import { AGENT_LANES } from '../../../src/sim/agentLanes.constant';
 import { DECAY_TILE } from '../../../src/sim/decayTile.constant';
-import { AGENT_SORT_SLOTS } from '../../../src/sim/sort/createAgentSort';
 import { AGENT_SORT_GROUP_SIZE } from '../../../src/sim/sort/agentSortGroupSize.constant';
-import countSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/count.wesl?static';
-import scanSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scan.wesl?static';
-import destSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/dest.wesl?static';
-import scatterSource from '../../../../../src/services/gpu/shaders/mcpm/agentSort/scatter.wesl?static';
 
-/** Parses every `@group(1) @binding(N) var<...> NAME: ...;` line into a name -> slot map. */
-function parseGroup1Bindings(text: string): Map<string, number> {
-  const re = /@group\(1\)\s*@binding\((\d+)\)\s*var<[^>]+>\s*(\w+)\s*:/g;
-  const map = new Map<string, number>();
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) map.set(m[2]!, parseInt(m[1]!, 10));
-  return map;
-}
-
-describe('dispatch bind-group slot parity (io.wesl ↔ createMcpmHarness.ts)', () => {
-  const text = readFileSync(join(process.cwd(), 'src/services/gpu/shaders/mcpm/io.wesl'), 'utf-8');
-  const bindings = parseGroup1Bindings(text);
-
-  const slotsFor = (names: readonly string[]): number[] =>
-    names.map((name) => {
-      const slot = bindings.get(name);
-      if (slot === undefined) throw new Error(`io.wesl: no @group(1) binding named ${name}`);
-      return slot;
-    });
-
-  it('PROPAGATE_SLOTS matches depositWords/traceWords/agent* binding numbers', () => {
-    expect(PROPAGATE_SLOTS).toEqual(
-      slotsFor([
-        'depositWords',
-        'traceWords',
-        'agentX',
-        'agentY',
-        'agentZ',
-        'agentPhi',
-        'agentTheta',
-        'agentWeight',
-      ]),
-    );
-  });
-
-  it('AGENT_LANES binds each lane at its io.wesl slot', () => {
-    AGENT_LANES.forEach((lane, i) => {
-      expect(bindings.get(lane.buffer), lane.buffer).toBe(3 + i);
-    });
-  });
-
-  it('DECAY_SLOTS matches deposit/depositOut binding numbers', () => {
-    expect(DECAY_SLOTS).toEqual(slotsFor(['deposit', 'depositOut']));
-  });
-
-  it('TRACE_FLUSH_SLOTS matches the trace binding number', () => {
-    expect(TRACE_FLUSH_SLOTS).toEqual(slotsFor(['trace']));
-  });
-
-  it('HISTOGRAM_STORAGE_SLOTS matches its subset of io.wesl’s group(1) bindings', () => {
-    expect(HISTOGRAM_STORAGE_SLOTS).toEqual(
-      slotsFor(['trace', 'agentX', 'agentY', 'agentZ', 'agentWeight']),
-    );
-  });
-});
-
-describe('agent sort slot parity (agentSort/io.wesl ↔ createAgentSort.ts)', () => {
-  const sortDir = join(process.cwd(), 'src/services/gpu/shaders/mcpm/agentSort');
-  const bindings = parseGroup1Bindings(readFileSync(join(sortDir, 'io.wesl'), 'utf-8'));
-  const slotsFor = (names: readonly string[]): number[] => names.map((name) => bindings.get(name)!);
-  // Slots each linked kernel declares: a stray import adding slot 3's second view shows here.
-  const linkedSlots = (source: string): number[] =>
-    [...source.matchAll(/@group\(1\)\s*@binding\((\d+)\)/g)].map((m) => parseInt(m[1]!, 10));
-
-  it.each([
-    ['count', ['posX', 'posY', 'posZ', 'bucketCounts', 'sortDest'], countSource],
-    ['scan', ['bucketOffsets', 'blockSums'], scanSource],
-    ['dest', ['posX', 'posY', 'posZ', 'bucketOffsets', 'sortDest'], destSource],
-    ['scatter', ['sortDest', 'lane', 'laneScratch'], scatterSource],
-  ] as const)('%s binds its io.wesl slots and links exactly them', (pass, names, source) => {
-    expect(AGENT_SORT_SLOTS[pass]).toEqual(slotsFor(names));
-    expect(linkedSlots(source).sort((a, b) => a - b)).toEqual(AGENT_SORT_SLOTS[pass]);
-  });
-
+describe('agent sort group size parity (agentSort/key.wesl ↔ agentSortGroupSize.constant.ts)', () => {
   it("AGENT_SORT_GROUP_SIZE matches key.wesl's SORT_GROUP_SIZE", () => {
-    const key = readFileSync(join(sortDir, 'key.wesl'), 'utf-8');
+    const key = readFileSync(
+      join(process.cwd(), 'src/services/gpu/shaders/mcpm/agentSort/key.wesl'),
+      'utf-8',
+    );
     expect(/const\s+SORT_GROUP_SIZE\s*:\s*u32\s*=\s*(\d+)u\s*;/.exec(key)?.[1]).toBe(
       String(AGENT_SORT_GROUP_SIZE),
     );

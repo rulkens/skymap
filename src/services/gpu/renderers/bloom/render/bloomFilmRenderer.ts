@@ -1,0 +1,37 @@
+import type { BloomFilmRenderer } from '../../../../../@types/rendering/BloomFilmRenderer';
+import type { TargetFormatOptions } from '../../../../../@types/rendering/TargetFormatOptions';
+import { createRenderer } from '../../../createRenderer';
+import { rendererDef } from '../../../rendererDef';
+import { uniformBuffer } from '../../../resources/uniformBuffer';
+import { BLOOM_SAMPLER } from './samplers/bloomSampler';
+import { UNIFORM_SLOT_STRIDE } from '../../../resources/uniformSlotStride';
+import { BLOOM_FILM_SLOTS } from './uniforms/bloomFilmUniformSlots';
+import { bloomPipeline } from './pipelines/bloomPipeline';
+
+/**
+ * bloomFilmRenderer — the film look's anamorphic streak (a band-pass seed, then three smear
+ * iterations) and veiling glare (a separable Gaussian). Asked for only while the look turns
+ * one of them on. `copy` is the fold pipeline, which seeds the band by adding the fine level
+ * onto a cleared target.
+ */
+export function createBloomFilmRenderer(
+  device: GPUDevice,
+  opts: TargetFormatOptions,
+): BloomFilmRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'bloomFilm',
+      pipelines: {
+        copy: bloomPipeline({ ...opts, stage: 'fold' }),
+        band: bloomPipeline({ ...opts, stage: 'band' }),
+        streak: bloomPipeline({ ...opts, stage: 'streak' }),
+        veil: bloomPipeline({ ...opts, stage: 'veil' }),
+      },
+      resources: {
+        uniforms: uniformBuffer(BLOOM_FILM_SLOTS.count * UNIFORM_SLOT_STRIDE),
+        sampler: BLOOM_SAMPLER,
+      },
+    }),
+  );
+}

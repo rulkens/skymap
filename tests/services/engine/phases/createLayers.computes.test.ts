@@ -80,7 +80,7 @@ describe('createLayers computes composition', () => {
     const ctx = { snapshot: { nowMs: 0, focusBlend: 0 } } as unknown as FrameView;
     state.computes
       .find((c) => c.name === 'faded')!
-      .encode({} as GPUCommandEncoder, ctx, {} as PassState, () => ({}));
+      .encode({} as GPUCommandEncoder, ctx, {} as PassState, () => ({}), {});
     expect(encode.mock.calls[0]!.at(-1)).toBe(0.5);
   });
 });

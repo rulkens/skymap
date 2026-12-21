@@ -123,7 +123,7 @@ The tool links against the runtime's canonical shader tree
 (`src/services/gpu/shaders`) via `wesl.toml`, the same arrangement
 `tools/flow-workbench` uses — a future `package::mcpm::…` shader will resolve
 identically in both apps. It keeps exactly one shader of its own,
-`src/render/shaders/blit.wesl`, the HDR→swapchain tonemap resolve.
+`src/render/shaders/mcpmBlit.wesl`, the HDR→swapchain tonemap resolve.
 
 ## Selection gizmo
 

@@ -9,11 +9,7 @@
 //   + viewportPx + 2 reserved pads).  Drives world-space to clip projection
 //   and the px to clip-space conversion for corner expansion.
 //
-// @group(0) @binding(1): SelectionRingUniforms (32 bytes):
-//   bytes  0..11  worldPos       vec3<f32> — the selected galaxy's world Mpc
-//   bytes 12..15  ringRadiusPx   f32       — CPU-computed pixel radius
-//   bytes 16..19  alpha          f32       — CPU-computed stroke opacity
-//   bytes 20..31  (implicit pad to the struct's 16-byte alignment)
+// @group(0) @binding(1): SelectionRingUniforms (32 bytes).
 //
 // Two uniform bindings rather than one concatenated struct so the per-frame
 // upload writes only the 32-byte selection tail when the camera hasn't

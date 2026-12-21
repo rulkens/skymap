@@ -200,7 +200,7 @@ const KIND_CASES = [
     { type: 'galaxyCatalog', source: 'sdss', index: 12 },
   ),
   kindCase(
-    starCatalogSelectionRow(starRowRuntime({ renderer: null as never, chunkStreams: new Map() })),
+    starCatalogSelectionRow(starRowRuntime({ surveys: new Map(), chunkStreams: new Map() })),
     { type: 'starCatalog', source: 'famousStar', index: 3 },
   ),
   kindCase(bodySelectionRow({ pickCodes: bodyPickCodes() }), {

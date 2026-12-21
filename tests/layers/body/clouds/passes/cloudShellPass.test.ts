@@ -32,6 +32,12 @@ vi.mock('../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp', () => 
   composeBodySlabMvp: vi.fn<() => Float64Array>(() => new Float64Array(16)),
 }));
 import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp';
+
+// drawCloudShell is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+vi.mock('../../../../../src/layers/body/clouds/render/draw/drawCloudShell', () => ({
+  drawCloudShell: (pass: unknown, shell: { draw: (...a: unknown[]) => void }, ...rest: unknown[]) =>
+    shell.draw(pass, ...rest),
+}));
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
@@ -137,32 +143,39 @@ describe('cloudShellPass.enabled', () => {
 describe('cloudShellPass.draw', () => {
   it('scales the packed opacity by the descent fade partway through the band', () => {
     const drawSpy =
-      vi.fn<(pass: GPURenderPassEncoder, uniforms: Float32Array, inside: boolean) => void>();
+      vi.fn<
+        (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
+      >();
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const midAltitudeRadii =
       (CLOUD_SHELL_PARAMS.fadeStartAltitudeRadii + CLOUD_SHELL_PARAMS.fadeEndAltitudeRadii) / 2;
     const ctx = ctxAtAltitude(midAltitudeRadii);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctx, state);
+    pass.draw(PASS_STUB, view, ctx, state, { cloudShell: { draw: drawSpy } } as never);
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const [, uniforms] = drawSpy.mock.calls[0]!;
-    // Float index 19 (byte 76) is cloudOpacity per packCloudShellUniforms; strictly between 0
-    // and the authored dial (camera mid-band).
-    expect(uniforms[19]).toBeGreaterThan(0);
-    expect(uniforms[19]).toBeLessThan(CLOUD_SHELL_PARAMS.opacity);
+    // Strictly between 0 and the authored dial (camera mid-band).
+    expect(uniforms.cloudOpacity).toBeGreaterThan(0);
+    expect(uniforms.cloudOpacity).toBeLessThan(CLOUD_SHELL_PARAMS.opacity);
   });
 
-  it('passes insideShell as the third draw() argument — false above the shell radius, true below it', () => {
+  it('passes insideShell as the third drawCloudShell argument — false above the shell radius, true below it', () => {
     const drawSpy =
-      vi.fn<(pass: GPURenderPassEncoder, uniforms: Float32Array, inside: boolean) => void>();
+      vi.fn<
+        (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
+      >();
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state);
+    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state, {
+      cloudShell: { draw: drawSpy },
+    } as never);
     // Below radiusRatio − 1 (0.002) yet above the fade floor (0.0005): deck visible AND camera inside the shell.
-    pass.draw(PASS_STUB, view, ctxAtAltitude(0.001), state);
+    pass.draw(PASS_STUB, view, ctxAtAltitude(0.001), state, {
+      cloudShell: { draw: drawSpy },
+    } as never);
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
     expect(drawSpy.mock.calls[0]![2]).toBe(false);
@@ -173,11 +186,15 @@ describe('cloudShellPass.draw', () => {
     const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
     mvpMock.mockClear();
     const drawSpy =
-      vi.fn<(pass: GPURenderPassEncoder, uniforms: Float32Array, inside: boolean) => void>();
+      vi.fn<
+        (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
+      >();
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state);
+    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state, {
+      cloudShell: { draw: drawSpy },
+    } as never);
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -192,7 +209,9 @@ describe('cloudShellPass.draw', () => {
   it('is a no-op for a body-m row that is not Earth’s own', () => {
     const drawSpy = vi.fn();
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctxAtAltitude(10), state);
+    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctxAtAltitude(10), state, {
+      cloudShell: { draw: drawSpy },
+    } as never);
     expect(drawSpy).not.toHaveBeenCalled();
   });
 });

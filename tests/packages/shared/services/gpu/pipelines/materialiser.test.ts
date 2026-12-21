@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { pipelineReady } from '../../../../../../packages/shared/src/services/gpu/pipelines/pipelineReady';
+import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 
 const LAYOUT = bindGroupLayoutSpec('test-bgl', [
@@ -34,7 +36,7 @@ function fakeDevice() {
   };
 }
 
-const specWith = (layout: 'auto' | (typeof LAYOUT)[]) => ({
+const specWith = (layout: (typeof LAYOUT)[]) => ({
   label: 'p',
   layout,
   vertex: { module: SHADER, entryPoint: 'vs' },
@@ -58,18 +60,76 @@ describe('materialiser', () => {
     );
   });
 
-  it("'auto' layout passes through", async () => {
-    const f = fakeDevice();
-    await renderPipeline(f.device, specWith('auto'));
-    expect(f.createRenderPipelineAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ layout: 'auto' }),
-    );
-  });
-
   it('one shader module per source per device', async () => {
     const f = fakeDevice();
-    await renderPipeline(f.device, specWith('auto'));
-    await renderPipeline(f.device, { ...specWith('auto'), label: 'q' });
+    await renderPipeline(f.device, specWith([LAYOUT]));
+    await renderPipeline(f.device, { ...specWith([LAYOUT]), label: 'q' });
     expect(f.createShaderModule).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pipeline cache', () => {
+  it('two equal specs built separately resolve to the one compile', () => {
+    const device = fakeGpuDevice();
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const build = () => ({
+      ...specWith([LAYOUT]),
+      vertex: { module: { ...SHADER }, entryPoint: 'vs' },
+    });
+    pipelineReady(device, build());
+    pipelineReady(device, build());
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('specs that differ in a blend factor, a constant or the shader compile apart', () => {
+    const device = fakeGpuDevice();
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const target = (srcFactor: GPUBlendFactor) => ({
+      format: 'rgba8unorm' as const,
+      blend: {
+        color: { srcFactor, dstFactor: 'one' as const },
+        alpha: { srcFactor: 'one' as const, dstFactor: 'one' as const },
+      },
+    });
+    const spec = (srcFactor: GPUBlendFactor, k: number, shader: ShaderSource) => ({
+      ...specWith([LAYOUT]),
+      vertex: { module: shader, entryPoint: 'vs', constants: { k } },
+      fragment: { module: shader, entryPoint: 'fs', targets: [target(srcFactor)] },
+    });
+    pipelineReady(device, spec('one', 1, SHADER));
+    pipelineReady(device, spec('src-alpha', 1, SHADER));
+    pipelineReady(device, spec('one', 2, SHADER));
+    pipelineReady(device, spec('one', 1, { label: 'test-shader', code: 'fn other() {}' }));
+    expect(create).toHaveBeenCalledTimes(4);
+  });
+
+  it('pipelineReady starts one compile, is false until it lands, then true', async () => {
+    const device = fakeGpuDevice();
+    device.compiles.hold();
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const spec = specWith([LAYOUT]);
+
+    expect(pipelineReady(device, spec)).toBe(false);
+    expect(pipelineReady(device, spec)).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
+
+    await device.compiles.release();
+    expect(pipelineReady(device, spec)).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed compile is never retried and stays not ready', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const device = fakeGpuDevice();
+    device.compiles.hold();
+    const create = vi.spyOn(device, 'createRenderPipelineAsync');
+    const spec = specWith([LAYOUT]);
+
+    expect(pipelineReady(device, spec)).toBe(false);
+    await device.compiles.fail();
+    expect(pipelineReady(device, spec)).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });

@@ -1,0 +1,43 @@
+import type { FieldRebuilt } from '../@types/FieldRebuilt';
+import type { FieldStage } from '../@types/FieldStage';
+import type { FieldStageContext } from '../@types/FieldStageContext';
+import type { FieldStageLedger } from '../@types/FieldStageLedger';
+
+const sameKey = (a: readonly unknown[], b: readonly unknown[]): boolean =>
+  a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
+
+const tokenOf = (ledger: FieldStageLedger, name: FieldStage['name']): object => {
+  let token = ledger.tokens.get(name);
+  if (token === undefined) ledger.tokens.set(name, (token = {}));
+  return token;
+};
+
+/**
+ * Runs every row of `phase` in table order: each is wanted and its effective key (its
+ * after-edges' tokens, then its own key) moved. A row records into an encoder of its own,
+ * submitted before the next row's `key()` is read, so a same-pass downstream row sees the bump.
+ * The key and token are recorded only after the row returns: a throw leaves the row owing its
+ * work and its downstream unmoved.
+ */
+export function runFieldStages(
+  stages: readonly FieldStage[],
+  ledger: FieldStageLedger,
+  ctx: FieldStageContext,
+  phase: FieldStage['phase'],
+): FieldRebuilt {
+  let rebuilt: FieldRebuilt = {};
+  for (const stage of stages) {
+    if (stage.phase !== phase || stage.wanted?.(ctx) === false) continue;
+    const key = [...stage.after.map((dep) => tokenOf(ledger, dep)), ...stage.key(ctx)];
+    const last = ledger.keys.get(stage.name);
+    if (last !== undefined && sameKey(last, key)) continue;
+
+    const encoder = ctx.device.createCommandEncoder({ label: `galaxy:stage:${stage.name}` });
+    const result = stage.run(ctx, encoder);
+    ctx.device.queue.submit([encoder.finish()]);
+    ledger.keys.set(stage.name, key);
+    ledger.tokens.set(stage.name, {});
+    if (result) rebuilt = { ...rebuilt, ...result };
+  }
+  return rebuilt;
+}

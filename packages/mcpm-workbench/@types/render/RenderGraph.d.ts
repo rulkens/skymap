@@ -23,7 +23,7 @@ export type RenderGraph = {
    * Build the trace raymarch over `source`. Called once the sim harness exists (it owns
    * the trace buffer); replaces and disposes any pass attached before.
    */
-  attachTrace(source: TraceSource): void;
+  attachTrace(source: TraceSource): Promise<void>;
   /**
    * March the attached trace pass into the accum target, at `divisor` (view.raymarch.divisor
    * — see drawTracePass). Throws if none is attached.
@@ -50,7 +50,7 @@ export type RenderGraph = {
    * builds via `previewPackedTrace.ts` and owns.
    * Same shape as `attachTrace`; replaces and disposes any preview pass attached before.
    */
-  attachPreviewTrace(source: TraceSource): void;
+  attachPreviewTrace(source: TraceSource): Promise<void>;
   /** True once `attachPreviewTrace` has built a pass that hasn't since been disposed. */
   hasPreviewTrace(): boolean;
   /**
@@ -69,7 +69,7 @@ export type RenderGraph = {
    * both passes are attached together in `attachTrace`'s caller. Replaces and disposes any
    * pass attached before.
    */
-  attachVolpath(source: TraceSource): void;
+  attachVolpath(source: TraceSource): Promise<void>;
   /**
    * Accumulate one path-traced sample per pixel and resolve, at `divisor` (view.pathTracer's
    * EFFECTIVE divisor — see effectiveVolpathDivisor.ts, Viewport's own concern, not this
@@ -89,7 +89,7 @@ export type RenderGraph = {
    * the overlay's own lanes). Both die with their harness, so this is re-called on every
    * rebuild.
    */
-  attachAgents(agents: AgentBuffers, overlayAgents: AgentBuffers, box: GridBox): void;
+  attachAgents(agents: AgentBuffers, overlayAgents: AgentBuffers, box: GridBox): Promise<void>;
   /** Splat the free agents onto whatever is already in the accum target. */
   drawSplat(encoder: GPUCommandEncoder, view: SplatView): void;
   /** Dot the catalog points onto whatever is already in the accum target. */

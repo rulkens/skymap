@@ -1,25 +1,10 @@
 import type { RenderPipelineSpec } from '../../../@types/rendering/pipelines/RenderPipelineSpec';
-import { pipelineLayout } from './pipelineLayout';
-import { shaderModule } from './shaderModule';
+import { compilePipeline } from './compilePipeline';
 
-/** Async so the compile runs off the main thread; the only creator of render pipelines. */
+/** The async door for jobs and tools: the cached compile of `spec`, shared with the rows that draw it. */
 export function renderPipeline(
   device: GPUDevice,
   spec: RenderPipelineSpec,
 ): Promise<GPURenderPipeline> {
-  const { layout, vertex, fragment, ...rest } = spec;
-  return device.createRenderPipelineAsync({
-    ...rest,
-    layout: pipelineLayout(device, spec.label, layout),
-    vertex: {
-      ...vertex,
-      module: shaderModule(device, vertex.module),
-      buffers: vertex.buffers && [...vertex.buffers],
-    },
-    fragment: fragment && {
-      ...fragment,
-      module: shaderModule(device, fragment.module),
-      targets: [...fragment.targets],
-    },
-  });
+  return compilePipeline(device, spec).promise as Promise<GPURenderPipeline>;
 }

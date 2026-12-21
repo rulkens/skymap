@@ -1,14 +1,3 @@
-/**
- * planetsPass: the `flat` branch of the body partition as a true-scale flat-lit
- * albedo sphere, one `'body'`-slab row per body, gated on `view.slab.frame.hostId`
- * being in `flat` (resolved, texture not resident). A body is `flat` XOR `textured`
- * (`texturedBodiesPass`) XOR `glint` (`bodyGlintsPass`), so the opaque layers cannot
- * z-fight. One draw per row, not a batch: each body-m row has its own `view.slab.vp`,
- * and the renderer keys its instance buffer by `bodyId` because every row lands in
- * ONE submit (see `planetRenderer`). Pose: `ctx.bodyPose`, the closure `deriveSlabs`
- * built the vp from. This pass is also the sole pick site for `flat` and `textured`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -20,16 +9,28 @@ import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartition';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { INSTANCE_FLOATS } from '../render/planetRenderer';
+import { drawPlanet } from '../render/draw/drawPlanet';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
+import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
 
-// A `'body'` row draws at most one planet, so one record is reused.
-const staging = new Float32Array(INSTANCE_FLOATS);
-
+/**
+ * the `flat` branch of the body partition as a true-scale flat-lit
+ * albedo sphere, one `'body'`-slab row per body, gated on `view.slab.frame.hostId`
+ * being in `flat` (resolved, texture not resident). A body is `flat` XOR `textured`
+ * (`texturedBodiesPass`) XOR `glint` (`bodyGlintsPass`), so the opaque layers cannot
+ * z-fight. One draw per row, not a batch: each body-m row has its own `view.slab.vp`,
+ * and the renderer keys its instance buffer by `bodyId` because every row lands in
+ * ONE submit (see `planetRenderer`). Pose: `ctx.bodyPose`, the closure `deriveSlabs`
+ * built the vp from. This pass is also the sole pick site for `flat` and `textured`.
+ */
 export function planetsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return passDef({
     name: 'planets',
+
+    drawRenderers: () => ({ planetRenderer: runtime.planetRenderer }),
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -46,11 +47,14 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
       return flat.some((p) => p.id === bodyId) || textured.some((p) => p.id === bodyId);
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { planetRenderer }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const planet = bodySceneBodyPartition(state, ctx, runtime).flat.find((p) => p.id === bodyId);
       if (planet === undefined) return;
+      // Absent from the roster means no instance slice: skip rather than alias another planet's.
+      const planetIndex = seedIndexOfBody(planet.id, SCENE_PLANETS);
+      if (planetIndex < 0) return;
       const pose = ctx.bodyPose(bodyId);
       if (pose === null) return;
 
@@ -61,27 +65,18 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
       const cam = bodySlabCamLocal(pose.eyeRelBodyM, planet.surface.datumRadiusM);
 
       // composeBodySlabMvp returns f64; narrow at the write.
-      staging.set(narrowMat4(mvp), 0);
-      staging[16] = planet.albedo[0];
-      staging[17] = planet.albedo[1];
-      staging[18] = planet.albedo[2];
-      staging[19] = 0; // pad
-      staging[20] = sun[0];
-      staging[21] = sun[1];
-      staging[22] = sun[2];
-      staging[23] = 0; // pad
-      staging[24] = cam[0];
-      staging[25] = cam[1];
-      staging[26] = cam[2];
-      staging[27] = 0; // pad
-      runtime.planetRenderer.draw(pass, bodyId, staging);
+      drawPlanet(pass, planetRenderer, planetIndex, {
+        mvp: narrowMat4(mvp),
+        albedo: planet.albedo,
+        sunDir: sun,
+        camPos: cam,
+      });
     },
 
     // The packed id carries the STABLE `SCENE_PLANETS` index, not a slot in any
     // resolved subset (`seedIndexOfBody`); -1 (absent) is skipped, else it aliases body 0.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null || view.slab.frame.kind !== 'body-m') return;
+    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+      if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const { flat, textured } = bodySceneBodyPartition(state, ctx, runtime);
       const planet = flat.find((p) => p.id === bodyId) ?? textured.find((p) => p.id === bodyId);
@@ -98,11 +93,12 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
         ctx.drawPxPerRad,
       );
 
-      pickRenderer.drawSphere(pass, {
+      drawBodyPickSphere(pass, pickRenderer, {
+        callKey: `${view.slab.index}-${bodyId}`,
         mvp,
         camPosLocal,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('planet'), seedIndex),
       });
     },
-  };
+  });
 }

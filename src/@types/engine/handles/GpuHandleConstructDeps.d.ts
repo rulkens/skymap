@@ -15,6 +15,4 @@ import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
 export type GpuHandleConstructDeps = {
   readonly ctx: GpuContext;
   readonly fontAtlases: LoadedFontAtlases;
-  /** The split-sum environment BRDF, fetched + uploaded once by `initGpu`. */
-  readonly envBrdfLut: GPUTexture;
 };
