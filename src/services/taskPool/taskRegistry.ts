@@ -14,4 +14,5 @@ export const TASKS = {
   asteroidCatalog: {
     load: () => import('../../layers/asteroids/catalog/load/parseAsteroidCatalog.task'),
   },
+  earthMesh: { load: () => import('../../layers/body/earth/tasks/earthMesh.task') },
 } as const satisfies Record<string, TaskRow>;

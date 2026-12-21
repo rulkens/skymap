@@ -12,6 +12,9 @@ import { drawEarth } from '../../../../../src/layers/body/earth/render/draw/draw
 import { EARTH_MAP_KINDS } from '../../../../../src/layers/body/earth/data/earthMapKinds.constants';
 import { EARTH_LAYOUT } from '../../../../../src/layers/body/earth/render/layouts/earthLayout';
 import { EARTH_SURFACE_UNIFORMS } from '../../../../../src/layers/body/earth/render/uniforms/earthSurfaceUniforms';
+import { setEarthMesh } from '../../../../../src/layers/body/earth/load/setEarthMesh';
+import { concatCubeSphereFaces } from '../../../../../src/layers/body/earth/utils/concatCubeSphereFaces';
+import { EARTH_CUBESPHERE_FACE_RESOLUTION } from '../../../../../src/layers/body/earth/data/earthCubesphereFaceResolution.constants';
 import { ready } from '../../../../../src/services/gpu/ready';
 
 const OPTS = {
@@ -37,13 +40,13 @@ const EARTH_VALUES = {
 const isEarth = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('earth-pipeline');
 
 describe('createEarthRenderer', () => {
-  it('materialises its uniforms, one cube-sphere mesh and six map layers', () => {
+  it('materialises its uniforms, one empty mesh and six map layers', () => {
     const device = fakeGpuDevice();
     const { resources } = createEarthRenderer(device, OPTS);
     expect(resources.uniforms.size).toBe(EARTH_SURFACE_UNIFORMS.size);
     // positions, uvs, tangents, one index buffer: the slot order earthVertexLayout declares.
     expect(resources.mesh.vertex).toHaveLength(3);
-    expect(resources.mesh.indexCount).toBe(6 * 48 * 48 * 6);
+    expect(resources.mesh.indexCount).toBe(0);
     expect([...resources.maps.placeholders.keys()].sort()).toEqual([
       'clouds',
       'horizon',
@@ -82,6 +85,21 @@ describe('drawEarth', () => {
     expect(commandsNamed(commands, 'setVertexBuffer')).toHaveLength(3);
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
     expect(device.calls.writeBuffer.some((w) => w.buffer === earth.resources.uniforms)).toBe(true);
+  });
+});
+
+describe('setEarthMesh', () => {
+  it('draws no triangles before setMesh, and the whole cube-sphere after', async () => {
+    const device = fakeGpuDevice();
+    const earth = createEarthRenderer(device, OPTS);
+    await compiled(device, ...Object.values(earth.pipelines));
+    const view = ready(device, earth)!;
+    expect(view.resources.mesh.indexCount).toBe(0);
+
+    setEarthMesh(earth, concatCubeSphereFaces(EARTH_CUBESPHERE_FACE_RESOLUTION));
+
+    expect(view.resources.mesh.indexCount).toBe(6 * 48 * 48 * 6);
+    expect(view.resources.mesh.vertex).toHaveLength(3);
   });
 });
 

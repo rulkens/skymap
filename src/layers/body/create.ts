@@ -14,6 +14,7 @@ import { createRingRenderer } from './rings/render/ringRenderer';
 import { createCloudShellRenderer } from './clouds/render/cloudShellRenderer';
 import { createAtmosphereRenderer } from './atmosphere/render/atmosphereRenderer';
 import { createBodyTextureSlots } from './textures/load/bodyTextureSlots';
+import { createEarthMeshSlot } from './earth/load/earthMeshSlot';
 import { createBodyTextureAtlasSlot } from './textures/load/bodyTextureAtlasSlot';
 import { createSurfaceTileStream } from './surfaceTiles/stream/subsystems/surfaceTileStream';
 import { IDLE_SURFACE_TILE_PLAN } from './surfaceTiles/plan/subsystems/idleSurfaceTilePlan';
@@ -79,6 +80,7 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
     ...renderers,
     textureSlots: createBodyTextureSlots(renderers),
     atlasSlot: createBodyTextureAtlasSlot(renderers),
+    earthMeshSlot: createEarthMeshSlot(earthRenderer, deps.requestRender),
     // Free until a plan engages it: the stream allocates its atlases on the first `engage`.
     surfaceTiles: {
       stream: createSurfaceTileStream({ device, requestRender: deps.requestRender }),

@@ -6,20 +6,19 @@ import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { scratch } from '../../../../services/gpu/resources/scratch';
-import { EARTH_CUBESPHERE_FACE_RESOLUTION } from '../data/earthCubesphereFaceResolution.constants';
 import { EARTH_MAP_KINDS } from '../data/earthMapKinds.constants';
 import { EARTH_MAP_SAMPLER } from './samplers/earthMapSampler';
 import { EARTH_SURFACE_UNIFORMS } from './uniforms/earthSurfaceUniforms';
-import { concatCubeSphereFaces } from '../utils/concatCubeSphereFaces';
 import { EARTH_LAYOUT } from './layouts/earthLayout';
 import { earthPipeline } from './pipelines/earthPipeline';
 
 /**
  * The textured Earth at true scale, drawn into the near-field foreground target.
  * @note A cube-sphere, not `uvSphereMesh`: a UV sphere's pole caps degenerate and pucker the map.
+ * @note The mesh starts empty (zero indices, nothing drawn) and is filled by `setEarthMesh` when
+ * the `earthMesh` task lands; the seam-duplicated vertex count is only known once it is built.
  */
 export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOptions): EarthRenderer {
-  const mesh = concatCubeSphereFaces(EARTH_CUBESPHERE_FACE_RESOLUTION);
   return createRenderer(
     device,
     rendererDef({
@@ -33,10 +32,10 @@ export function createEarthRenderer(device: GPUDevice, opts: EarthRendererOption
         uniforms: uniformBuffer(EARTH_SURFACE_UNIFORMS.size),
         // Tangents (unit +u=east) feed the fragment's tangent-space normal mapping.
         mesh: meshBuffers({
-          positions: mesh.positions,
-          uvs: mesh.uvs,
-          tangents: mesh.tangents,
-          indices: mesh.indices,
+          positions: new Float32Array(0),
+          uvs: new Float32Array(0),
+          tangents: new Float32Array(0),
+          indices: new Uint32Array(0),
         }),
         maps: mapLayers({
           maps: EARTH_MAP_KINDS,

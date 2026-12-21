@@ -55,6 +55,15 @@ export function bodyAssetRows(
       demand: 'always',
       priority: 0,
     },
+    // The globe draws nothing until this commits, so it loads at once, just behind the atlas.
+    {
+      key: 'earthMesh',
+      slot: runtime.earthMeshSlot,
+      req: () => undefined,
+      demand: 'always',
+      priority: 2, // behind the atlas (0) and the hi-res famous layers (1); ahead of body textures (10)
+      // No `gates`: the mesh is shared geometry, not one item's drawn data; the Earth frame row already culls.
+    },
     ...ALL_BODY_TEXTURE_KEYS.map((entry) => bodyTextureRow(runtime, entry)),
   ];
 }
