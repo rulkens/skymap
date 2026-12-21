@@ -1,7 +1,9 @@
 /**
  * finishCubemapCapture — a probe capture that beat the prefilter compile must
  * stay owed: the mesh fragment samples the cube by mip, so a skipped prefilter
- * left to the 2 s refresh interval shows an unfiltered cube.
+ * left to the 2 s refresh interval shows an unfiltered cube. A sky row whose
+ * faces drew past a compiling row stays owed too: its bake record would
+ * otherwise read the incomplete cube as current until a settings write.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -55,5 +57,30 @@ describe('finishCubemapCapture (probe)', () => {
     const state = stateWithSubject();
     finishCubemapCapture('probe', state, {} as GPUDevice, true);
     expect(state.cubemapCaptures.probe.refreshedAtMs.has('hubble')).toBe(false);
+  });
+});
+
+describe('finishCubemapCapture (sky)', () => {
+  const baked = () => {
+    const cubemapCaptures = makeCubemapCaptureRuntimes({
+      sgrAStar: { bakedSettings: {} as never, bakedContentVersion: 3, lastBakeAtMs: 900 },
+    });
+    return { cubemapCaptures } as unknown as EngineState;
+  };
+
+  it('keeps the bake record of a sky row whose faces all drew', () => {
+    const state = baked();
+    finishCubemapCapture('sgrAStar', state, {} as GPUDevice, false);
+    expect(state.cubemapCaptures.sgrAStar.bakedSettings).not.toBeNull();
+  });
+
+  it('forgets the bake record when a face drew with a row still compiling', () => {
+    const state = baked();
+    finishCubemapCapture('sgrAStar', state, {} as GPUDevice, true);
+    expect(state.cubemapCaptures.sgrAStar).toMatchObject({
+      bakedSettings: null,
+      bakedContentVersion: null,
+      lastBakeAtMs: null,
+    });
   });
 });
