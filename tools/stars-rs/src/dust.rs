@@ -29,7 +29,7 @@ pub struct DustBricks {
     dims: [usize; 3],
     brick_part: [Vec<usize>; 3],
     offset_part: [Vec<usize>; 3],
-    native_peak: f64,
+    code_top: f64,
     bricks: Vec<Arc<[u8]>>,
 }
 
@@ -41,7 +41,8 @@ struct Sidecar {
     origin: [f64; 3],
     frame: String,
     data_box: DataBox,
-    level_max: Vec<f64>,
+    code_curve: String,
+    code_top: f64,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +71,8 @@ pub fn read_dust_bricks(data_dir: &Path, id: &str) -> DustBricks {
     assert_eq!(sidecar.frame, "galactic", "{id}: frame {}", sidecar.frame);
     // The TS reader scales any VolumeUnit; the dust bakes in pc, so only pc is ported.
     assert_eq!(sidecar.unit, "pc", "{id}: unit {}", sidecar.unit);
+    // `DUST_CODE_CURVE`: the bake and the TS readers decode cube-root codes only.
+    assert_eq!(sidecar.code_curve, "cbrt", "{id}: codes on '{}'", sidecar.code_curve);
     let dims = sidecar.data_box.dims;
 
     // Archive index (src/data/archive/archiveFormat.ts): 16 B header, then 16 B entries
@@ -122,13 +125,13 @@ pub fn read_dust_bricks(data_dir: &Path, id: &str) -> DustBricks {
         dims,
         brick_part: part(|v, s| v / BRICK_EDGE * s[0]),
         offset_part: part(|v, s| v % BRICK_EDGE * s[1]),
-        native_peak: sidecar.level_max[0],
+        code_top: sidecar.code_top,
         bricks,
     }
 }
 
 /// τ_V (= A_V, mag) from the Sun to `pos_gal_pc`, or to the box exit: `dustColumnTau`, step for
-/// step (midpoint rule, trilinear over the r8 codes with clamp-to-edge, decoded after filtering).
+/// step (midpoint rule, trilinear over the r8 codes with clamp-to-edge, cube-root codes cubed after filtering).
 pub fn dust_column_tau(dust: &DustBricks, pos_gal_pc: [f64; 3]) -> f64 {
     let DustBricks { box_lo_pc, voxel_pc, dims, bricks, .. } = dust;
     let [bx, by, bz] = &dust.brick_part;
@@ -151,7 +154,6 @@ pub fn dust_column_tau(dust: &DustBricks, pos_gal_pc: [f64; 3]) -> f64 {
     let n = dims.map(|d| (d - 1) as f64);
     let u0: [f64; 3] = std::array::from_fn(|a| -box_lo_pc[a] / voxel_pc - 0.5);
     let du: [f64; 3] = std::array::from_fn(|a| pos_gal_pc[a] / length / voxel_pc);
-    let decode = dust.native_peak.ln_1p() / 255.0;
     let ds = end / steps;
     let code = |b: usize, o: usize| bricks[b][o] as f64;
     let mut column = 0.0;
@@ -170,11 +172,10 @@ pub fn dust_column_tau(dust: &DustBricks, pos_gal_pc: [f64; 3]) -> f64 {
             (lerp_x(y, z), lerp_x(y + 1, z), lerp_x(y, z + 1), lerp_x(y + 1, z + 1));
         let c0 = c00 + (c10 - c00) * fy;
         let c = c0 + (c01 + (c11 - c01) * fy - c0) * fz;
-        if c > 0.0 {
-            column += (c * decode).exp_m1();
-        }
+        column += c * c * c;
     }
-    column * ds * ZGR23_TO_AV
+    // ρ = codeTop · (c / 255)³: the codes are cubed after the filter.
+    column * dust.code_top / 255f64.powi(3) * ds * ZGR23_TO_AV
 }
 
 /// `eqToGal`'s matrix: rows are the equatorial unit vectors of galactic x, y, z, built as

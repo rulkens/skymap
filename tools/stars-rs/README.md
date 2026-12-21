@@ -87,7 +87,7 @@ corresponding constant/test in this crate):
    Edenhofer dust column from the Sun before its absolute magnitude: G and BP−RP
    by the Babusiaux et al. 2018 coefficients, Hp by k_Hp and B−V by 1/R_V. The
    column is `dustColumnTau.ts` step for step (1 pc midpoint rule, trilinear over
-   the r8 L0 codes, decoded after filtering against the native peak).
+   the r8 L0 codes, cube-root codes cubed after filtering, scaled by the sidecar codeTop).
    `app_mag` stays observed, so the tier cut and the constellation matcher still
    rank by catalog magnitude. The coefficients live once in `dust.rs`; its test
    pins them and the column to the TS values through the checked-in fixture
