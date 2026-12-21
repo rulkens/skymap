@@ -1,23 +1,25 @@
 import type { RenderPipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../src/@types/rendering/RendererDef';
-import type { ResizableBufferSpec } from '../../../src/@types/rendering/resources/ResizableBufferSpec';
-import type { FloatScratchRecord } from '../../../src/@types/rendering/resources/FloatScratchRecord';
-import type { KeyedSpec } from '../../../src/@types/rendering/resources/KeyedSpec';
+import type { FloatScratchSpec } from '../../../src/@types/rendering/resources/FloatScratchSpec';
+import type { VertexBufferSpec } from '../../../src/@types/rendering/resources/VertexBufferSpec';
 
-/** The draw-mode ring: an edge line list and one instanced handle per corner, each a grown vertex buffer and the CPU image written into it. */
+/** The draw-mode ring: an edge line list and one instanced handle per corner, each a fixed vertex buffer packed from named columns. */
 export type OutlineOverlayDef = RendererDef<
   { edge: RenderPipelineSpec; handle: RenderPipelineSpec },
   {
-    /** Edge line-list vertices; replaced as the outline changes. */
-    edges: ResizableBufferSpec;
+    /** Edge line-list vertices, two per edge. */
+    edges: VertexBufferSpec;
 
-    /** Packing pool for `edges`, by capacity. */
-    edgeFloats: KeyedSpec<FloatScratchRecord, number>;
+    /** Edge column: the position of each edge end. */
+    edgePosition: FloatScratchSpec;
 
-    /** One instance per outline corner; replaced as the outline changes. */
-    corners: ResizableBufferSpec;
+    /** One instance per outline corner. */
+    corners: VertexBufferSpec;
 
-    /** Packing pool for `corners`, by capacity. */
-    cornerFloats: KeyedSpec<FloatScratchRecord, number>;
+    /** Corner column: each corner's position. */
+    cornerPosition: FloatScratchSpec;
+
+    /** Corner column: each handle's width in device px. */
+    handlePx: FloatScratchSpec;
   }
 >;

@@ -1,14 +1,7 @@
-import { FLOATS_PER_HANDLE, FLOATS_PER_POINT } from '../data/outlineOverlayLayout.constants';
+import { vertexLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/vertexLayoutOf';
+import vsCode from '../shaders/outlineOverlay/vertex.wesl?static';
 
-export const OUTLINE_HANDLE_VERTEX_LAYOUT: GPUVertexBufferLayout = {
-  arrayStride: FLOATS_PER_HANDLE * Float32Array.BYTES_PER_ELEMENT,
-  stepMode: 'instance',
-  attributes: [
-    { shaderLocation: 0, offset: 0, format: 'float32x3' },
-    {
-      shaderLocation: 1,
-      offset: FLOATS_PER_POINT * Float32Array.BYTES_PER_ELEMENT,
-      format: 'float32',
-    },
-  ],
-};
+/** One instance per corner handle: its position in metres, then its width in device px. */
+export const OUTLINE_HANDLE_VERTEX_LAYOUT = [
+  vertexLayoutOf(vsCode, 'vsHandle', { stepMode: 'instance' }),
+] as const;

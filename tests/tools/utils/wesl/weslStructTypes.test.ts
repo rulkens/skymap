@@ -4,5 +4,5 @@ import { generateWeslStructTypes } from '../../../../tools/utils/wesl/generateWe
 
 it('src/@types/weslStructs.generated.d.ts matches the shaders (run `npm run wesl-types`)', async () => {
   const committed = await readFile('src/@types/weslStructs.generated.d.ts', 'utf8');
-  expect(await generateWeslStructTypes('wesl.toml')).toBe(committed);
+  expect(await generateWeslStructTypes(['wesl.toml', 'tools/scene-workbench/wesl.toml'])).toBe(committed);
 });

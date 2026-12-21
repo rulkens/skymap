@@ -4,5 +4,5 @@ import { generateWeslStructTypes } from '../utils/wesl/generateWeslStructTypes';
 
 await writeFile(
   'src/@types/weslStructs.generated.d.ts',
-  await generateWeslStructTypes('wesl.toml'),
+  await generateWeslStructTypes(['wesl.toml', 'tools/scene-workbench/wesl.toml']),
 );

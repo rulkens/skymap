@@ -1145,6 +1145,42 @@ declare module '*/zoneOfAvoidance/vertex.wesl?static' {
   export default shader;
 }
 
+declare module '*/lidarPoint/vertex.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SceneCamera: { readonly uniform: L<{ readonly viewProj: readonly number[] | Float32Array; readonly rightM: readonly [number, number, number] | Float32Array; readonly pointSizePx: number; readonly upM: readonly [number, number, number] | Float32Array; readonly viewportH: number; readonly eyeM: readonly [number, number, number] | Float32Array; readonly metresPerPx: number; readonly view: readonly number[] | Float32Array; readonly splatScale: number; readonly opacityScale: number; readonly viewportW: number }> } }; readonly bindings: { readonly 0: { readonly cam: { readonly binding: 0; readonly kind: "uniform"; readonly type: "SceneCamera" } } }; readonly vertexInputs: { readonly vs: { readonly positionM: { readonly location: 0; readonly type: "vec3<f32>" }; readonly colorAndClass: { readonly location: 1; readonly type: "vec4<f32>" } } } };
+  export default shader;
+}
+
+declare module '*/meshWireframe/vertex.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SceneCamera: { readonly uniform: L<{ readonly viewProj: readonly number[] | Float32Array; readonly rightM: readonly [number, number, number] | Float32Array; readonly pointSizePx: number; readonly upM: readonly [number, number, number] | Float32Array; readonly viewportH: number; readonly eyeM: readonly [number, number, number] | Float32Array; readonly metresPerPx: number; readonly view: readonly number[] | Float32Array; readonly splatScale: number; readonly opacityScale: number; readonly viewportW: number }> } }; readonly bindings: { readonly 0: { readonly cam: { readonly binding: 0; readonly kind: "uniform"; readonly type: "SceneCamera" } } }; readonly vertexInputs: { readonly vs: { readonly positionM: { readonly location: 0; readonly type: "vec3<f32>" } } } };
+  export default shader;
+}
+
+declare module '*/outlineOverlay/vertex.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SceneCamera: { readonly uniform: L<{ readonly viewProj: readonly number[] | Float32Array; readonly rightM: readonly [number, number, number] | Float32Array; readonly pointSizePx: number; readonly upM: readonly [number, number, number] | Float32Array; readonly viewportH: number; readonly eyeM: readonly [number, number, number] | Float32Array; readonly metresPerPx: number; readonly view: readonly number[] | Float32Array; readonly splatScale: number; readonly opacityScale: number; readonly viewportW: number }> } }; readonly bindings: { readonly 0: { readonly cam: { readonly binding: 0; readonly kind: "uniform"; readonly type: "SceneCamera" } } }; readonly vertexInputs: { readonly vsEdge: { readonly positionM: { readonly location: 0; readonly type: "vec3<f32>" } }; readonly vsHandle: { readonly cornerM: { readonly location: 0; readonly type: "vec3<f32>" }; readonly handlePx: { readonly location: 1; readonly type: "f32" } } } };
+  export default shader;
+}
+
+declare module '*/splat/vertex.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SceneCamera: { readonly uniform: L<{ readonly viewProj: readonly number[] | Float32Array; readonly rightM: readonly [number, number, number] | Float32Array; readonly pointSizePx: number; readonly upM: readonly [number, number, number] | Float32Array; readonly viewportH: number; readonly eyeM: readonly [number, number, number] | Float32Array; readonly metresPerPx: number; readonly view: readonly number[] | Float32Array; readonly splatScale: number; readonly opacityScale: number; readonly viewportW: number }> } }; readonly bindings: { readonly 0: { readonly cam: { readonly binding: 0; readonly kind: "uniform"; readonly type: "SceneCamera" } }; readonly 1: { readonly data: { readonly binding: 0; readonly kind: "storage"; readonly type: "u32"; readonly access: "read" }; readonly sh1: { readonly binding: 1; readonly kind: "storage"; readonly type: "u32"; readonly access: "read" } } }; readonly vertexInputs: { readonly vs_deg0: { readonly idx: { readonly location: 0; readonly type: "u32" } }; readonly vs_deg1: { readonly idx: { readonly location: 0; readonly type: "u32" } } } };
+  export default shader;
+}
+
+declare module '*/texturedMesh/fragment.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: {  }; readonly bindings: { readonly 1: { readonly atlas: { readonly binding: 0; readonly kind: "texture"; readonly viewDimension: "2d"; readonly sampleType: "float"; readonly multisampled: false }; readonly samp: { readonly binding: 1; readonly kind: "sampler"; readonly type: "filtering" }; readonly maskPolygon: { readonly binding: 2; readonly kind: "storage"; readonly type: "MaskPolygon"; readonly access: "read" } } }; readonly vertexInputs: {  } };
+  export default shader;
+}
+
+declare module '*/texturedMesh/vertex.wesl?static' {
+  type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly SceneCamera: { readonly uniform: L<{ readonly viewProj: readonly number[] | Float32Array; readonly rightM: readonly [number, number, number] | Float32Array; readonly pointSizePx: number; readonly upM: readonly [number, number, number] | Float32Array; readonly viewportH: number; readonly eyeM: readonly [number, number, number] | Float32Array; readonly metresPerPx: number; readonly view: readonly number[] | Float32Array; readonly splatScale: number; readonly opacityScale: number; readonly viewportW: number }> } }; readonly bindings: { readonly 0: { readonly cam: { readonly binding: 0; readonly kind: "uniform"; readonly type: "SceneCamera" } } }; readonly vertexInputs: { readonly vs: { readonly positionM: { readonly location: 0; readonly type: "vec3<f32>" }; readonly uv: { readonly location: 1; readonly type: "vec2<f32>" } } } };
+  export default shader;
+}
+
 declare module '*.wesl?static' {
   const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & {
     readonly structs: {};
