@@ -281,7 +281,15 @@ export async function createLabelRenderer(
     glyphBuffer?.destroy();
   }
 
-  const renderer: LabelRenderer = { label: 'labelRenderer', set, draw, destroy };
+  const renderer: LabelRenderer = {
+    label: 'labelRenderer',
+    set,
+    draw,
+    get pending() {
+      return maskPipelines.pending;
+    },
+    destroy,
+  };
   renderer satisfies Renderer;
   return renderer;
 }

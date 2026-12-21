@@ -20,17 +20,20 @@ export function lazyCompile<T>(
       if (!started) {
         started = true;
         pending = true;
-        build().then(
-          (v) => {
-            value = v;
-            pending = false;
-            wake();
-          },
-          (error: unknown) => {
-            pending = false;
-            console.error(`[${label}] pipeline compile failed`, error);
-          },
-        );
+        build()
+          .then(
+            (v) => {
+              value = v;
+              pending = false;
+              wake();
+            },
+            (error: unknown) => {
+              pending = false;
+              console.error(`[${label}] pipeline compile failed`, error);
+            },
+          )
+          // A throwing `wake` must not surface as an unhandled rejection.
+          .catch((error: unknown) => console.error(`[${label}] wake failed`, error));
       }
       return value;
     },

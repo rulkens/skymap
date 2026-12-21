@@ -37,4 +37,21 @@ describe('lazyCompile', () => {
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
+
+  it('logs a throwing wake instead of leaving an unhandled rejection', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const lazy = lazyCompile(
+      't',
+      () => Promise.resolve('p'),
+      () => {
+        throw new Error('wake boom');
+      },
+    );
+    lazy.get();
+    await flush();
+
+    expect(lazy.get()).toBe('p');
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
 });

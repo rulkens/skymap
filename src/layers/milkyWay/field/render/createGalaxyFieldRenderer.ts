@@ -102,6 +102,22 @@ export async function createGalaxyFieldRenderer(
     owned.push(resource);
     return resource;
   };
+  const disposeOwned = (): void => {
+    for (let i = owned.length - 1; i >= 0; i--) {
+      const resource = owned[i]!;
+      if ('destroy' in resource) resource.destroy();
+      else resource.dispose();
+    }
+  };
+  // A rejected compile would otherwise strand every buffer above: nothing holds this renderer to dispose it.
+  const orDispose = async <T>(pending: Promise<T>): Promise<T> => {
+    try {
+      return await pending;
+    } catch (error) {
+      disposeOwned();
+      throw error;
+    }
+  };
 
   // The analytic field's own buffer, own struct — see `packFieldUniforms`.
   // Camera/params/dust-law only: the mixture itself rides `fieldComps`, a
@@ -165,14 +181,15 @@ export async function createGalaxyFieldRenderer(
   // The ISM-map generator and every stage hanging off it, as one owned bundle
   // — the stages and the probe reach it through their context, not from here.
   // Independent of the bakes, so the two compile together.
-  const [dustNoise, warpNoise, starGrain, builtChain] = await Promise.all([
-    bake('dustNoise'),
-    bake('warpNoise'),
-    bake('starGrain'),
-    createIsmMapChain(device, { hdrFormat, fieldUbo }),
-  ]);
+  const [dustNoise, warpNoise, starGrain, chain] = await orDispose(
+    Promise.all([
+      bake('dustNoise'),
+      bake('warpNoise'),
+      bake('starGrain'),
+      createIsmMapChain(device, { hdrFormat, fieldUbo }).then(own),
+    ]),
+  );
   const baked = { dustNoise, warpNoise, starGrain };
-  const chain = own(builtChain);
 
   /** What the last `encode`'s `sync` returned — the probe's isolated-range draw reads it. */
   let bindGroups: FieldBindGroups | null = null;
@@ -180,28 +197,30 @@ export async function createGalaxyFieldRenderer(
   // ---- field/HII splat pipelines + their bind-group apparatus ----
   // Must come after everything above: it takes all three UBOs, the generator,
   // all three noise volumes and the ring-reduce renorm buffers.
-  const [fieldPipelines, bubblePresent] = await Promise.all([
-    createFieldPipelines({
-      device,
-      hdrFormat,
-      dustMapFormat,
-      fieldUbo,
-      hiiUbo,
-      tierUbo,
-      ismMapGenerator: chain.generator,
-      dustNoiseTex: baked.dustNoise.texture,
-      dustNoiseSampler: baked.dustNoise.sampler,
-      warpNoiseTex: baked.warpNoise.texture,
-      warpNoiseSampler: baked.warpNoise.sampler,
-      starGrainTex: baked.starGrain.texture,
-      starGrainSampler: baked.starGrain.sampler,
-      dustMapSampler,
-      dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
-      armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
-      spurRenormBuffer: chain.ringReduce.spurCloudRenormBuffer,
-    }),
-    createBubblePresentPipeline({ device, hdrFormat, fieldUbo }),
-  ]);
+  const [fieldPipelines, bubblePresent] = await orDispose(
+    Promise.all([
+      createFieldPipelines({
+        device,
+        hdrFormat,
+        dustMapFormat,
+        fieldUbo,
+        hiiUbo,
+        tierUbo,
+        ismMapGenerator: chain.generator,
+        dustNoiseTex: baked.dustNoise.texture,
+        dustNoiseSampler: baked.dustNoise.sampler,
+        warpNoiseTex: baked.warpNoise.texture,
+        warpNoiseSampler: baked.warpNoise.sampler,
+        starGrainTex: baked.starGrain.texture,
+        starGrainSampler: baked.starGrain.sampler,
+        dustMapSampler,
+        dustRenormBuffer: chain.ringReduce.dustRenormBuffer,
+        armRenormBuffer: chain.ringReduce.armCloudRenormBuffer,
+        spurRenormBuffer: chain.ringReduce.spurCloudRenormBuffer,
+      }),
+      createBubblePresentPipeline({ device, hdrFormat, fieldUbo }),
+    ]),
+  );
 
   // ---- the scene's component buffers ----
   // `comps` (io.wesl binding 1): every mixture's Gaussians, already
@@ -495,12 +514,6 @@ export async function createGalaxyFieldRenderer(
       bindGroups: () => bindGroups,
     }),
 
-    dispose(): void {
-      for (let i = owned.length - 1; i >= 0; i--) {
-        const resource = owned[i]!;
-        if ('destroy' in resource) resource.destroy();
-        else resource.dispose();
-      }
-    },
+    dispose: disposeOwned,
   };
 }
