@@ -2,10 +2,16 @@ import type { LazyCompile } from '../../../@types/rendering/pipelines/LazyCompil
 
 /**
  * Compile pipelines the boot pose never draws on first use, off the main thread.
+ * `wake` (the scheduler's requestRender) runs when the build lands: the frame that
+ * started it has already planned, and a render-on-demand loop may be asleep by then.
  * A failure logs once and is never retried: a WGSL or descriptor error fails the
  * same way every time, so retrying per frame would recompile in a loop.
  */
-export function lazyCompile<T>(label: string, build: () => Promise<T>): LazyCompile<T> {
+export function lazyCompile<T>(
+  label: string,
+  build: () => Promise<T>,
+  wake: () => void,
+): LazyCompile<T> {
   let value: T | null = null;
   let started = false;
   let pending = false;
@@ -18,6 +24,7 @@ export function lazyCompile<T>(label: string, build: () => Promise<T>): LazyComp
           (v) => {
             value = v;
             pending = false;
+            wake();
           },
           (error: unknown) => {
             pending = false;
