@@ -68,7 +68,7 @@ export function createHiResFamousTexture(args: CreateHiResFamousTextureArgs): Hi
     if (destroyed) throw new Error('HiResFamousTexture: handle is destroyed.');
     texture = createTextureResource(
       device,
-      textureSpec('hi-res-famous-array', {
+      textureSpec({
         dimension: '2d',
         size: [layerSide, layerSide, layerCount],
         format: 'rgba8unorm-srgb',
@@ -85,6 +85,7 @@ export function createHiResFamousTexture(args: CreateHiResFamousTextureArgs): Hi
           GPUTextureUsage.COPY_DST |
           GPUTextureUsage.RENDER_ATTACHMENT,
       }),
+      'hiResFamous.layers',
     );
   }
 

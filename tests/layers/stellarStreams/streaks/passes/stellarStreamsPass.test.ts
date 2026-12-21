@@ -32,7 +32,7 @@ const ctxOf = (focusPickId: number | null) =>
 async function pickedDraw(focusPickId: number | null): Promise<readonly number[] | undefined> {
   const device = fakeGpuDevice();
   const ribbonPick = createStellarStreamsRibbonPickRenderer(device);
-  await compiled(device, ...Object.values(ribbonPick.specs));
+  await compiled(device, ...Object.values(ribbonPick.pipelines));
   const meta = [SAGITTARIUS, GD_1];
   await uploadStellarStreamRibbons(ribbonPick, meta);
   const runtime = {

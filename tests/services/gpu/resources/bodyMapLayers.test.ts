@@ -17,7 +17,7 @@ import { setBodyMap } from '../../../../src/services/gpu/resources/setBodyMap';
 import { setBodyPlaceholderMap } from '../../../../src/services/gpu/resources/setBodyPlaceholderMap';
 import { mipLevelCount } from '../../../../src/services/gpu/lib/generateMipChain';
 
-const SPEC = mapLayers('t', {
+const SPEC = mapLayers({
   maps: {
     surface: { binding: 2, placeholder: [1, 2, 3, 4] },
     clouds: { binding: 3, placeholder: [0] },
@@ -34,7 +34,7 @@ const bitmap = (width: number, height: number) => ({ width, height }) as unknown
 
 function setup() {
   const device = fakeGpuDevice();
-  const layers = createBodyMapLayers(device, SPEC);
+  const layers = createBodyMapLayers(device, SPEC, 'test.maps');
   const uniforms = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM });
   return { device, layers, uniforms };
 }
@@ -44,8 +44,8 @@ describe('body map layers', () => {
     const { device, layers } = setup();
     expect(layers.committed.size).toBe(0);
     expect(device.calls.createTexture.map((t) => [t.label, t.format])).toEqual([
-      ['t-placeholder-surface', 'rgba8unorm-srgb'],
-      ['t-placeholder-clouds', 'r8unorm'],
+      ['test.maps.placeholder.surface', 'rgba8unorm-srgb'],
+      ['test.maps.placeholder.clouds', 'r8unorm'],
     ]);
   });
 
@@ -54,7 +54,7 @@ describe('body map layers', () => {
     const placeholder = layers.placeholders.get('surface')!;
     const destroyPlaceholder = vi.spyOn(placeholder, 'destroy');
     await setBodyMap(device, layers, 'surface', bitmap(8, 4));
-    const desc = device.calls.createTexture.find((t) => t.label === 't-surface')!;
+    const desc = device.calls.createTexture.find((t) => t.label === 'test.maps.surface')!;
     expect(desc.mipLevelCount).toBe(mipLevelCount(8, 4));
     expect(layers.committed.has('surface')).toBe(true);
     expect(destroyPlaceholder).not.toHaveBeenCalled();

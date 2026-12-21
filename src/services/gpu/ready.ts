@@ -15,7 +15,7 @@ export function ready<T extends Renderer>(device: GPUDevice, renderer: T): Ready
   if (cached) return cached as ReadyView<T>;
   const pipelines: Record<string, GPURenderPipeline | GPUComputePipeline | null> = {};
   let allReady = true;
-  for (const [name, spec] of Object.entries(renderer.specs)) {
+  for (const [name, spec] of Object.entries(renderer.pipelines)) {
     // An optional spec a device does not need (`undefined`) declares no pipeline.
     if (spec === undefined) continue;
     pipelines[name] = compilePipeline(device, spec).value;

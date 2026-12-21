@@ -9,13 +9,13 @@
  * the visual draw retained.
  */
 
+import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import type { ProceduralDiskRenderer } from '../@types/ProceduralDiskRenderer';
 import type { ProceduralDiskPipelineOptions } from '../@types/ProceduralDiskPipelineOptions';
 import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout.constants';
 import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity.constants';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { scratchPool } from '../../../../../services/gpu/resources/scratchPool';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
@@ -30,16 +30,15 @@ export function createProceduralDiskRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'procedural-disks',
-      specs: { disk: proceduralDiskPipeline(opts) },
+      label: 'proceduralDisks',
+      pipelines: { disk: proceduralDiskPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('proceduralDisks-uniforms', bytes),
-        instances: bufferSlot(
-          'proceduralDisks-instances',
-          GPUBufferUsage.VERTEX,
-          PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
-        ),
-        packed: scratchPool('proceduralDisks-instances-packed'),
+        uniforms: uniformBuffer(bytes),
+        instances: vertexBuffer({
+          resizable: true,
+          initialBytes: PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
+        }),
+        packed: scratchPool(),
       },
     }),
   );

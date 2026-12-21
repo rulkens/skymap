@@ -30,7 +30,7 @@ const PASS_STUB = {
 async function build() {
   const device = fakeGpuDevice();
   const renderer = createZoneOfAvoidanceRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const band = ready(device, renderer)!;
   const pass = zoneOfAvoidancePass({ renderer, pickCode: 37 } as unknown as ZoneOfAvoidanceRuntime);
   const lastWords = () => Float32Array.from(device.calls.writeBuffer.at(-1)!.data as Float32Array);

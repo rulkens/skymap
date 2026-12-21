@@ -20,9 +20,9 @@ export function createPickDebugOverlayRenderer(
     device,
     rendererDef({
       label: 'pickDebugOverlay',
-      specs: { overlay: pickDebugOverlayPipeline(opts) },
+      pipelines: { overlay: pickDebugOverlayPipeline(opts) },
       // 16 B is the smallest uniform block worth allocating.
-      resources: { dimCode: uniformBuffer('pickDebugOverlay-dimCode', 16) },
+      resources: { dimCode: uniformBuffer(16) },
     }),
   );
 }

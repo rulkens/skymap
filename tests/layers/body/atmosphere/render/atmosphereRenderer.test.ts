@@ -55,7 +55,7 @@ async function build(features: readonly string[] = []) {
   for (const feature of features) (device.features as Set<string>).add(feature);
   const createTexture = vi.spyOn(device, 'createTexture');
   const created = createAtmosphereRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(created.specs).filter((spec) => spec !== undefined));
+  await compiled(device, ...Object.values(created.pipelines).filter((spec) => spec !== undefined));
   const renderer = ready(device, created)!;
   ensureAtmosphereBaked(device.createCommandEncoder(), renderer, 'earth');
   const renderPipelines = device.calls.createRenderPipelineAsync;
@@ -221,12 +221,12 @@ describe('createAtmosphereRenderer — the MULTIPLY/ADD pair', () => {
 describe('reconcile — tier-switchable sky-view LUT size', () => {
   it('is a no-op when the size matches what is already built (the every-frame common case)', async () => {
     const { renderer, textureLabelled, bindGroupLabels } = await build();
-    const before = textureLabelled('atmosphere-skyview-lut-earth');
+    const before = textureLabelled('atmosphere.bodies[earth].skyViewLut');
     const bindGroupsBefore = bindGroupLabels().length;
 
     resizeSkyViewLuts(renderer, [192, 108]);
 
-    expect(textureLabelled('atmosphere-skyview-lut-earth')).toBe(before);
+    expect(textureLabelled('atmosphere.bodies[earth].skyViewLut')).toBe(before);
     expect(bindGroupLabels().length).toBe(bindGroupsBefore);
   });
 
@@ -234,7 +234,7 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
     const { device, renderer, textureLabelled, bindGroupLabels } = await build();
     const shellRenderPass = () => fakeRenderPass(device).pass;
     const aerialRenderPass = shellRenderPass;
-    const before = textureLabelled('atmosphere-skyview-lut-earth');
+    const before = textureLabelled('atmosphere.bodies[earth].skyViewLut');
     const beforeDestroy = vi.spyOn(before, 'destroy');
     const depthView = { label: 'depth' } as unknown as GPUTextureView;
     drawAerialPerspective(aerialRenderPass(), renderer, 'earth', depthView);
@@ -244,7 +244,7 @@ describe('reconcile — tier-switchable sky-view LUT size', () => {
     resizeSkyViewLuts(renderer, [64, 36]);
 
     expect(beforeDestroy).toHaveBeenCalledTimes(1);
-    const after = textureLabelled('atmosphere-skyview-lut-earth');
+    const after = textureLabelled('atmosphere.bodies[earth].skyViewLut');
     expect(after).not.toBe(before);
     // The shell and the aerial apply sample the resized texture; their groups are keyed on it, so
     // the next draw with the SAME depth view rebuilds them and only the resize can be why.

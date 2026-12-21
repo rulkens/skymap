@@ -19,8 +19,8 @@ export function createTexturedMeshRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'scene-textured-mesh',
-      specs: {
+      label: 'sceneTexturedMesh',
+      pipelines: {
         mesh: texturedMeshPipeline(opts),
         manifoldWire: meshWireframePipeline(0, opts),
         openWire: meshWireframePipeline(1, opts),

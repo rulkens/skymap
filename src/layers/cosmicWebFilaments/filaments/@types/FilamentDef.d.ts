@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { MeshBuffersSpec } from '../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
@@ -13,9 +13,9 @@ export type FilamentDef = RendererDef<
     /** Fade opacity block (`@group(1)`); `drawFilaments` writes it each draw. */
     fade: UniformBufferSpec;
     /** The unit quad every filament segment stretches into: 4 corners and the triangle indices. */
-    quad: MeshBuffersSpec;
+    quad: MeshBuffersSpec<'positions'>;
 
     /** Ridge segment instances; replaced when a cloud commits, rewritten each draw camera-relative. */
-    segments: BufferSlotSpec;
+    segments: ResizableBufferSpec;
   }
 >;

@@ -17,7 +17,7 @@ export function createOrbitTrailImpostorRenderer(
     device,
     rendererDef({
       label: 'orbitTrailImpostor',
-      specs: { impostor: orbitTrailImpostorPipeline({ targetFormat }) },
+      pipelines: { impostor: orbitTrailImpostorPipeline({ targetFormat }) },
       resources: {},
     }),
   );

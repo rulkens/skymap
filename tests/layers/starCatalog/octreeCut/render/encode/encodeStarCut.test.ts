@@ -53,7 +53,7 @@ function setup() {
   const fadeSteps: number[] = [];
   const writeBuffer = device.queue.writeBuffer.bind(device.queue);
   device.queue.writeBuffer = (buf, offset, data, ...rest) => {
-    if (descriptorOf<GPUBufferDescriptor>(buf).label?.startsWith('star-cut-uniforms-')) {
+    if (descriptorOf<GPUBufferDescriptor>(buf).label?.startsWith('starCut.uniforms[')) {
       fadeSteps.push(new Float32Array(data as ArrayBuffer)[FADE_STEP_FLOAT_INDEX]!);
     }
     writeBuffer(buf, offset, data, ...rest);

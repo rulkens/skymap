@@ -8,6 +8,5 @@ import type { ScratchSize } from './ScratchSize';
  */
 export type ScratchSpec<Size extends ScratchSize = ScratchSize> = {
   readonly kind: 'scratch';
-  readonly label: string;
   readonly size: Size;
 };

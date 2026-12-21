@@ -9,14 +9,14 @@
  * composite last frame's aggregates.
  */
 
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
 import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
 
 export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return defineContentPass({
+  return passDef({
     name: 'star-aggregates',
     fade: 'starCatalog',
 

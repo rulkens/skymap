@@ -1,8 +1,8 @@
+import { storageBuffer } from '../../../../../../src/services/gpu/resources/storageBuffer';
 import { describe, it, expect, vi } from 'vitest';
 import type { ProceduralDiskInstance } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/@types/ProceduralDiskInstance';
 import { uploadProceduralInstances } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/utils/uploadProceduralInstances';
 import { createResource } from '../../../../../../src/services/gpu/resources/createResource';
-import { bufferSlot } from '../../../../../../src/services/gpu/resources/bufferSlot';
 import { scratchPool } from '../../../../../../src/services/gpu/resources/scratchPool';
 import { packSelection } from '../../../../../../src/data/selectionEncoding';
 
@@ -31,8 +31,12 @@ function makeDevice() {
     }),
     queue: { writeBuffer: vi.fn() },
   } as unknown as GPUDevice;
-  const slot = createResource(device, bufferSlot('test-instances', 0x20, 1024));
-  const pool = createResource(device, scratchPool('test-packed'));
+  const slot = createResource(
+    device,
+    storageBuffer({ resizable: true, initialBytes: 1024 }),
+    'test.instances',
+  );
+  const pool = createResource(device, scratchPool(), 'test.packed');
   return { device, created, slot, pool };
 }
 

@@ -1,14 +1,21 @@
+import type { ResizableBufferSpec } from '../../../@types/rendering/resources/ResizableBufferSpec';
 import type { VertexBufferSpec } from '../../../@types/rendering/resources/VertexBufferSpec';
 
 /**
- * A fixed-size vertex buffer: a static quad (`initial`) or an instance buffer of a known cap that a
- * draw refills. For geometry of a known mesh use `meshBuffers`; for a size that grows or arrives
- * with data use `bufferSlot`. Materialises to a `GPUBuffer` that never changes.
+ * A vertex buffer: fixed (a static quad via `initial`, or an instance buffer of a known cap a draw
+ * refills), or `{ resizable: true }` when the size grows or arrives with data. For geometry of a
+ * known mesh use `meshBuffers`.
  */
+export function vertexBuffer(bytes: number, initial?: ArrayBufferView): VertexBufferSpec;
+export function vertexBuffer(options: {
+  readonly resizable: true;
+  readonly initialBytes?: number;
+}): ResizableBufferSpec;
 export function vertexBuffer(
-  label: string,
-  bytes: number,
+  first: number | { readonly resizable: true; readonly initialBytes?: number },
   initial?: ArrayBufferView,
-): VertexBufferSpec {
-  return { kind: 'vertexBuffer', label, bytes, initial };
+): VertexBufferSpec | ResizableBufferSpec {
+  return typeof first === 'number'
+    ? { kind: 'vertexBuffer', bytes: first, initial }
+    : { kind: 'vertexBuffer', ...first };
 }

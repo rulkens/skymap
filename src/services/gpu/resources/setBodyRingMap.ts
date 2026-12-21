@@ -10,7 +10,7 @@ export function setBodyRingMap(
   bitmap: ImageBitmap,
 ): void {
   const fresh = device.createTexture({
-    label: `${layers.spec.label}-ring`,
+    label: `${layers.label}.ring`,
     size: [bitmap.width, bitmap.height, 1],
     format: 'rgba8unorm-srgb',
     // RENDER_ATTACHMENT: Dawn rejects copyExternalImageToTexture without it.

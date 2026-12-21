@@ -7,9 +7,9 @@
  */
 
 import { drawDomeOcclusionResample } from '../../../gpu/renderers/domeResample/render/draw/drawDomeOcclusionResample';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 
-export const domeOcclusionResamplePass = defineContentPass({
+export const domeOcclusionResamplePass = passDef({
   name: 'dome-occlusion-resample',
 
   drawRenderers: (state) => ({ dome: state.gpu.domeResampleRenderer }),

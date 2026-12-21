@@ -21,9 +21,9 @@ export function createOcclusionMaskRenderer(
     device,
     rendererDef({
       label: 'occlusionMask',
-      specs: { mask: occlusionMaskPipeline(opts) },
+      pipelines: { mask: occlusionMaskPipeline(opts) },
       resources: {
-        depthFrame: uniformBuffer('occlusionMask-depth-frame', OCCLUSION_DEPTH_UNIFORM_BYTES),
+        depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
       },
     }),
   );

@@ -63,7 +63,7 @@ export const drawConstellations: DrawFn<
   pass.setBindGroup(0, cachedBindGroup(device, CONSTELLATION_LAYOUT, uniforms));
   pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
   pass.setIndexBuffer(quad.index, quad.indexFormat);
-  pass.setVertexBuffer(0, quad.vertex[0]!);
+  pass.setVertexBuffer(0, quad.positions);
   pass.setVertexBuffer(1, instances.current);
   pass.drawIndexed(quad.indexCount, set.segmentCount);
 };

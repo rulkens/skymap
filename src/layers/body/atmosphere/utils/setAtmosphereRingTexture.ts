@@ -18,7 +18,7 @@ export function setAtmosphereRingTexture(
   const { device } = atmosphere;
   const texture = createTextureResource(
     device,
-    textureSpec(`atmosphere-ring-${bodyId}`, {
+    textureSpec({
       size: [bitmap.width, bitmap.height, 1],
       format: 'rgba8unorm-srgb',
       // RENDER_ATTACHMENT: Dawn rejects copyExternalImageToTexture without it.
@@ -27,6 +27,7 @@ export function setAtmosphereRingTexture(
         GPUTextureUsage.COPY_DST |
         GPUTextureUsage.RENDER_ATTACHMENT,
     }),
+    `${atmosphere.label}.rings[${bodyId}].strip`,
   );
   device.queue.copyExternalImageToTexture({ source: bitmap }, { texture }, [
     bitmap.width,

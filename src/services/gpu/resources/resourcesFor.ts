@@ -17,7 +17,7 @@ export function resourcesFor<R extends ResourceSpecRecord, A>(
   if (cached !== undefined) return cached;
   const made: Record<string, unknown> = {};
   for (const [name, spec] of Object.entries(keyedResources.spec.make(key, args[0] as A))) {
-    made[name] = createResource(device, spec);
+    made[name] = createResource(device, spec, `${keyedResources.label}[${key}].${name}`);
   }
   keyedResources.cache.set(key, made as Materialized<R>);
   return made as Materialized<R>;

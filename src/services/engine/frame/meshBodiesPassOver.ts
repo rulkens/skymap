@@ -5,7 +5,7 @@
  * `materialOf` restyles the whole roster each frame; absent, every mesh renders as baked.
  */
 
-import { defineContentPass } from './defineContentPass';
+import { passDef } from './passDef';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import { drawableMeshBodies } from './drawableMeshBodies';
 import { drawMeshBodiesOnRow } from './drawMeshBodiesOnRow';
@@ -20,7 +20,7 @@ export function meshBodiesPassOver(
   pickIdOf: (bodyId: SceneBodyId) => number | null,
   materialOf?: (state: PassState) => MeshMaterialFactors,
 ): ContentPass {
-  return defineContentPass({
+  return passDef({
     name,
 
     drawRenderers: (state) => ({ meshes: state.gpu.meshBodyRenderer }),

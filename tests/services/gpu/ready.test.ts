@@ -12,7 +12,7 @@ const specs = { main: trivialPipelineSpec('ready-main'), alt: trivialPipelineSpe
 function makeRenderer(device: GPUDevice) {
   return createRenderer(
     device,
-    rendererDef({ label: 'test', specs, resources: { ubo: uniformBuffer('ubo', 16) } }),
+    rendererDef({ label: 'test', pipelines: specs, resources: { ubo: uniformBuffer(16) } }),
   );
 }
 

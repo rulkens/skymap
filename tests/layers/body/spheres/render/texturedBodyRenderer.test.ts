@@ -25,7 +25,7 @@ const OPTS = {
 async function build() {
   const device = fakeGpuDevice();
   const renderer = createTexturedBodyRenderer(device, OPTS);
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { device, renderer };
 }
 
@@ -54,7 +54,7 @@ describe('createTexturedBodyRenderer', () => {
     const device = fakeGpuDevice();
     const renderer = createTexturedBodyRenderer(device, OPTS);
     const bodyBuffers = () =>
-      device.calls.createBuffer.filter((d) => /uniform-/.test(d.label ?? ''));
+      device.calls.createBuffer.filter((d) => /\.uniforms$/.test(d.label ?? ''));
     expect(bodyBuffers()).toHaveLength(0);
     expect(device.calls.createTexture).toHaveLength(0);
     texturedBodyResourcesOf(renderer, 'mars');

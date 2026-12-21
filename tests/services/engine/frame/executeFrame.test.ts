@@ -302,7 +302,7 @@ type StateInit = {
 function makeState(init: StateInit = {}): EngineState {
   const compositor = {
     label: 'compositor',
-    specs: { composite: init.compositor?.spec ?? COMPOSITE_SPEC },
+    pipelines: { composite: init.compositor?.spec ?? COMPOSITE_SPEC },
     resources: {},
   };
   const draw = (init.compositor?.draw ?? vi.fn()) as (...args: unknown[]) => void;
@@ -407,7 +407,7 @@ describe('executeFrame — declared pipelines', () => {
   const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
     ...makeContentPass({ name: 'row' }),
     drawRenderers: () => ({
-      row: { label: 'row', specs: { ...specs } } as unknown as Renderer,
+      row: { label: 'row', pipelines: { ...specs } } as unknown as Renderer,
     }),
   });
   const programOf = (row: SpyPass): FrameStep[] => [

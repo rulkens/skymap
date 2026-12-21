@@ -25,14 +25,14 @@ export function createSelectionRingRenderer(
     rendererDef({
       label: 'selectionRing',
       // The occluded pipeline draws when a frame hands over its scene colour; otherwise the plain one.
-      specs: {
+      pipelines: {
         plain: selectionRingPipeline({ targetFormat }),
         occlude: selectionRingOcclusionPipeline({ targetFormat }),
       },
       resources: {
-        camera: uniformBuffer('selection-ring-camera', CAMERA_UNIFORM_BYTES),
-        selection: uniformBuffer('selection-ring-selection', SELECTION_UNIFORM_BYTES),
-        depthFrame: uniformBuffer('selection-ring-depth-frame', OCCLUSION_DEPTH_UNIFORM_BYTES),
+        camera: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        selection: uniformBuffer(SELECTION_UNIFORM_BYTES),
+        depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
       },
     }),
   );

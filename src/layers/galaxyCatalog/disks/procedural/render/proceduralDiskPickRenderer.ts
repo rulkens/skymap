@@ -4,13 +4,13 @@
  * draw retained can go stale, and the camera arrives with each call for the frame being picked.
  */
 
+import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import type { ProceduralDiskPickRenderer } from '../@types/ProceduralDiskPickRenderer';
 import type { ProceduralDiskPickPipelineOptions } from '../@types/ProceduralDiskPickPipelineOptions';
 import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout.constants';
 import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity.constants';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../../services/gpu/resources/scratch';
 import { scratchPool } from '../../../../../services/gpu/resources/scratchPool';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
@@ -25,16 +25,15 @@ export function createProceduralDiskPickRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'procedural-disks-pick',
-      specs: { pick: proceduralDiskPickPipeline(opts) },
+      label: 'proceduralDisksPick',
+      pipelines: { pick: proceduralDiskPickPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('proceduralDisks-pick-uniforms', bytes),
-        instances: bufferSlot(
-          'proceduralDisks-pick-instances',
-          GPUBufferUsage.VERTEX,
-          PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
-        ),
-        packed: scratchPool('proceduralDisks-pick-instances-packed'),
+        uniforms: uniformBuffer(bytes),
+        instances: vertexBuffer({
+          resizable: true,
+          initialBytes: PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
+        }),
+        packed: scratchPool(),
       },
     }),
   );

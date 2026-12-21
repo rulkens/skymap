@@ -25,7 +25,7 @@ const track = (): SampledTrail => ({ id: 'probe', whole: piece(), near: [] });
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = createSampledTrailRenderer(device, 'rgba16float');
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { device, trails: ready(device, renderer)! };
 }
 

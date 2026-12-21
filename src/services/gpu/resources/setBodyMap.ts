@@ -24,7 +24,7 @@ export async function setBodyMap(
     ? null
     : await renderPipeline(device, mipChainPipeline(bodyTextureFormat(kind)));
   const fresh = device.createTexture({
-    label: `${layers.spec.label}-${kind}`,
+    label: `${layers.label}.${kind}`,
     size: [bitmap.width, bitmap.height, 1],
     format: bodyTextureFormat(kind),
     mipLevelCount: postLattice ? 1 : mipLevelCount(bitmap.width, bitmap.height),

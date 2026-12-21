@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
 /**
@@ -13,12 +13,12 @@ export type LocalBubbleDef = RendererDef<
     uniforms: UniformBufferSpec;
 
     /** Shell vertex positions; filled when a mesh commits, empty before. */
-    positions: BufferSlotSpec;
+    positions: ResizableBufferSpec;
 
     /** Shell vertex normals; filled with `positions` when a mesh commits. */
-    normals: BufferSlotSpec;
+    normals: ResizableBufferSpec;
 
     /** Shell triangle indices; filled with `positions` when a mesh commits. */
-    indices: BufferSlotSpec;
+    indices: ResizableBufferSpec;
   }
 >;

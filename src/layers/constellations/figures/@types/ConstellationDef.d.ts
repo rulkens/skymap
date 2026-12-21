@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { MeshBuffersSpec } from '../../../../@types/rendering/resources/MeshBuffersSpec';
 import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
 
@@ -13,9 +13,9 @@ export type ConstellationDef = RendererDef<
     /** Fade opacity block (`@group(1)`); `drawConstellations` writes it each draw. */
     fade: UniformBufferSpec;
     /** The unit quad every line segment stretches into: 4 corners and the triangle indices. */
-    quad: MeshBuffersSpec;
+    quad: MeshBuffersSpec<'positions'>;
 
     /** Line-segment instances; replaced when a constellation artifact commits, rewritten each draw with camera-relative positions. */
-    instances: BufferSlotSpec;
+    instances: ResizableBufferSpec;
   }
 >;

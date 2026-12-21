@@ -27,7 +27,7 @@ describe('createLetterboxRenderer', () => {
   beforeAll(async () => {
     const device = fakeGpuDevice();
     const renderer = createLetterboxRenderer(device, { targetFormat: 'bgra8unorm' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     letterbox = ready(device, renderer)!;
   });
 

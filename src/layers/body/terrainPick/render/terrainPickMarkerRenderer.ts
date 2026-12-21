@@ -24,12 +24,12 @@ export function createTerrainPickMarkerRenderer(
     device,
     rendererDef({
       label: 'terrainPickMarker',
-      specs: {
+      pipelines: {
         occluded: terrainPickMarkerPipeline({ ...opts, variant: 'occluded' }),
         marker: terrainPickMarkerPipeline({ ...opts, variant: 'marker' }),
       },
       resources: {
-        uniforms: uniformBuffer('terrain-pick-marker-uniforms', TERRAIN_PICK_MARKER_UNIFORMS.size),
+        uniforms: uniformBuffer(TERRAIN_PICK_MARKER_UNIFORMS.size),
       },
     }),
   );

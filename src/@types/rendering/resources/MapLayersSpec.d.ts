@@ -10,7 +10,6 @@ import type { SamplerSpec } from './SamplerSpec';
  */
 export type MapLayersSpec = {
   readonly kind: 'mapLayers';
-  readonly label: string;
   readonly maps: Readonly<Partial<Record<MapLayerKind, MapLayerRow>>>;
   readonly layout: BindGroupLayoutSpec;
   readonly sampler: SamplerSpec;

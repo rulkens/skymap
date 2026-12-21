@@ -18,7 +18,7 @@ export function createLetterboxRenderer(
     device,
     rendererDef({
       label: 'letterbox',
-      specs: { bars: letterboxPipeline(opts) },
+      pipelines: { bars: letterboxPipeline(opts) },
       resources: {},
     }),
   );

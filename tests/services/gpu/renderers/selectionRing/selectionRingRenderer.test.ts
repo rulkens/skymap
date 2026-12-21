@@ -9,7 +9,7 @@ import { ready } from '../../../../../src/services/gpu/ready';
 async function newRing() {
   const device = fakeGpuDevice();
   const renderer = createSelectionRingRenderer(device, 'bgra8unorm');
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { renderer, device, view: ready(device, renderer)! };
 }
 
@@ -40,7 +40,7 @@ describe('drawSelectionRing', () => {
 
     // ringRadiusPx at float 3 and the stroke opacity at 4: the layout vertex.wesl reads.
     const selWrite = device.calls.writeBuffer.find(
-      (w) => w.buffer.label === 'selection-ring-selection',
+      (w) => w.buffer.label === 'selectionRing.selection',
     );
     expect(Array.from((selWrite!.data as Float32Array).slice(0, 5))).toEqual([1, 2, 3, 40, 0.25]);
     expect(commandsNamed(commands, 'setPipeline')[0]!.args[0]).toBe(view.pipelines.plain);

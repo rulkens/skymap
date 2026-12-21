@@ -22,13 +22,10 @@ export function createCompositorRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: `compositor-${opts.blend}-${opts.film ? 'film' : 'plain'}`,
-      specs: { composite: compositorPipeline(opts) },
+      label: 'compositor',
+      pipelines: { composite: compositorPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer(
-          'compositor-uniform',
-          COMPOSITOR.structs.CompositorUniforms.uniform.size,
-        ),
+        uniforms: uniformBuffer(COMPOSITOR.structs.CompositorUniforms.uniform.size),
         nearest: COMPOSITOR_NEAREST_SAMPLER,
         linear: COMPOSITOR_LINEAR_SAMPLER,
       },

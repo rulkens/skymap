@@ -21,12 +21,12 @@ export function createMilkyWayPickRenderer(
     device,
     rendererDef({
       label: 'milkyWayPick',
-      specs: { pick: milkyWayPickPipeline(opts) },
+      pipelines: { pick: milkyWayPickPipeline(opts) },
       resources: {
-        camera: uniformBuffer('milky-way-pick-camera', CameraPosUniforms.uniform.size),
-        source: uniformBuffer('milky-way-pick-uniform', MilkyWayPickUniforms.uniform.size),
+        camera: uniformBuffer(CameraPosUniforms.uniform.size),
+        source: uniformBuffer(MilkyWayPickUniforms.uniform.size),
         // One f32 opacity padded to 16 bytes; zero contents, the shader never reads it.
-        fade: uniformBuffer('milky-way-pick-fade', 16),
+        fade: uniformBuffer(16),
       },
     }),
   );

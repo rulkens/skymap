@@ -1,6 +1,6 @@
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
 import type { ReadbackBufferSpec } from '../../../../../@types/rendering/resources/ReadbackBufferSpec';
 import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
@@ -41,7 +41,7 @@ export type IsmMapDef = RendererDef<
     /** Fluid event impulses, sized at the cap: `dispatchIsmMapFluid` rewrites the used prefix each rebuild and binds a sub-range of it. */
     fluidEvents: StorageBufferSpec;
     /** One aligned uniform slot per fluid step: regrown by `dispatchIsmMapFluid` when the step count rises. */
-    fluidStepIndex: BufferSlotSpec;
+    fluidStepIndex: ResizableBufferSpec;
     orientationSigma: UniformBufferSpec;
     orientationPedestal: UniformBufferSpec;
     survivorParams: UniformBufferSpec;

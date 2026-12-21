@@ -21,7 +21,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawMilkyWayPick } from '../../picking/render/draw/drawMilkyWayPick';
 import { drawMilkyWayCloudDust } from '../render/draw/drawMilkyWayCloudDust';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
@@ -53,7 +53,7 @@ import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
 const MILKY_WAY_PICK_MIN_DISTANCE_MPC = 0.0271;
 
 export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return defineContentPass({
+  return passDef({
     name: 'milky-way',
     fade: 'milkyWayDisk',
 

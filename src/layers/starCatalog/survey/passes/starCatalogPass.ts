@@ -6,7 +6,7 @@
  * stands for a subtree, no single star to name.
  */
 
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
@@ -15,7 +15,7 @@ import { drawStarPick } from '../../octreeCut/render/draw/drawStarPick';
 import { snapshotStarPickSlots } from '../utils/snapshotStarPickSlots';
 
 export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return defineContentPass({
+  return passDef({
     name: 'star-catalog',
     fade: 'starCatalog',
 

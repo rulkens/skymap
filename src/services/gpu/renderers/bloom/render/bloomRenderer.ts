@@ -20,14 +20,14 @@ export function createBloomRenderer(device: GPUDevice, opts: TargetFormatOptions
     device,
     rendererDef({
       label: 'bloom',
-      specs: {
+      pipelines: {
         bright: bloomPipeline({ ...opts, stage: 'bright' }),
         downsample: bloomPipeline({ ...opts, stage: 'downsample' }),
         upsample: bloomPipeline({ ...opts, stage: 'upsample' }),
         fold: bloomPipeline({ ...opts, stage: 'fold' }),
       },
       resources: {
-        uniforms: uniformBuffer('bloom-uniform', BLOOM_SLOTS.count * BLOOM_SLOT_BYTES),
+        uniforms: uniformBuffer(BLOOM_SLOTS.count * BLOOM_SLOT_BYTES),
         sampler: BLOOM_SAMPLER,
       },
     }),

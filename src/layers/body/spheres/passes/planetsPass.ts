@@ -22,7 +22,7 @@ import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartiti
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
 import { PLANET_INSTANCE_FLOATS } from '../data/planetInstanceFloats.constants';
 import { drawPlanet } from '../render/draw/drawPlanet';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
 import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickSphere';
@@ -31,7 +31,7 @@ import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/re
 const staging = new Float32Array(PLANET_INSTANCE_FLOATS);
 
 export function planetsPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'planets',
 
     drawRenderers: () => ({ planetRenderer: runtime.planetRenderer }),

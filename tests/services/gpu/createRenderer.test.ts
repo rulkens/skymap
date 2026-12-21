@@ -18,14 +18,14 @@ import { fakeRenderPass, commandsNamed } from '../../helpers/gpu/fakePass';
 const SAMPLER = samplerSpec('s', { magFilter: 'linear' });
 const def = rendererDef({
   label: 'all',
-  specs: {},
+  pipelines: {},
   resources: {
-    ubo: uniformBuffer('ubo', 64),
-    sbo: storageBuffer('sbo', 128),
-    vbo: vertexBuffer('vbo', 32),
-    mesh: meshBuffers('mesh', [new Float32Array(9)], new Uint16Array([0, 1, 2])),
+    ubo: uniformBuffer(64),
+    sbo: storageBuffer(128),
+    vbo: vertexBuffer(32),
+    mesh: meshBuffers({ positions: new Float32Array(9), indices: new Uint16Array([0, 1, 2]) }),
     samp: SAMPLER,
-    tex: textureSpec('tex', {
+    tex: textureSpec({
       size: [4, 4],
       format: 'rgba8unorm',
       usage: GPUTextureUsage.TEXTURE_BINDING,

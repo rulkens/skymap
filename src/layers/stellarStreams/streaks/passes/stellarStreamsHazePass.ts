@@ -6,7 +6,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStellarStreams } from '../render/draw/drawStellarStreams';
 import type { StellarStreamsRuntime } from '../../@types/StellarStreamsRuntime';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
@@ -18,7 +18,7 @@ import { stellarStreamsFocus } from '../present/stellarStreamsFocus';
 export function stellarStreamsHazePass(
   runtime: StellarStreamsRuntime,
 ): ContentPass<'stellarStreams'> {
-  return defineContentPass({
+  return passDef({
     name: 'stellar-streams-haze',
     fade: 'stellarStreams',
 

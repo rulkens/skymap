@@ -5,11 +5,12 @@
  * `uploadLocalBubbleMesh` fills them; both dtype pipelines are declared up front.
  */
 
+import { indexBuffer } from '../../../../services/gpu/resources/indexBuffer';
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { LocalBubbleRenderer } from '../@types/LocalBubbleRenderer';
 import type { LocalBubbleRendererOptions } from '../@types/LocalBubbleRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { LOCAL_BUBBLE_UNIFORMS } from './uniforms/localBubbleUniforms';
@@ -23,15 +24,15 @@ export function createLocalBubbleRenderer(
     device,
     rendererDef({
       label: 'localBubble',
-      specs: {
+      pipelines: {
         f16: localBubblePipeline({ ...opts, dtype: 'f16' }),
         f32: localBubblePipeline({ ...opts, dtype: 'f32' }),
       },
       resources: {
-        uniforms: uniformBuffer('local-bubble-uniforms-buffer', LOCAL_BUBBLE_UNIFORMS.size),
-        positions: bufferSlot('local-bubble-position-buffer', GPUBufferUsage.VERTEX),
-        normals: bufferSlot('local-bubble-normal-buffer', GPUBufferUsage.VERTEX),
-        indices: bufferSlot('local-bubble-index-buffer', GPUBufferUsage.INDEX),
+        uniforms: uniformBuffer(LOCAL_BUBBLE_UNIFORMS.size),
+        positions: vertexBuffer({ resizable: true }),
+        normals: vertexBuffer({ resizable: true }),
+        indices: indexBuffer({ resizable: true }),
       },
     }),
   );

@@ -5,9 +5,9 @@
  */
 
 import { drawLetterbox } from '../../../gpu/renderers/letterbox/render/draw/drawLetterbox';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 
-export const letterboxPass = defineContentPass({
+export const letterboxPass = passDef({
   name: 'letterbox',
 
   drawRenderers: (state) => ({ letterbox: state.gpu.letterboxRenderer }),

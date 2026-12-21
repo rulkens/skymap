@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
@@ -12,7 +13,7 @@ import { DUST_MAP_LAYOUT } from '../layouts/dustMapLayout';
 /** The primary's dust slice into the dust map, additive. Zero instances only clear: Chrome warns on an empty draw, so it is skipped. */
 export const drawFieldDustMap: DrawFn<
   GalaxyFieldDef,
-  [ism: Renderer<IsmMapDef>, textures: FieldFrameTextures, count: number]
+  [ism: Resourced<IsmMapDef>, textures: FieldFrameTextures, count: number]
 > = (pass, field, ism, textures, count) => {
   if (count <= 0) return;
   const { device, resources } = field;

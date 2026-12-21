@@ -35,14 +35,14 @@
  */
 
 import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { COSMO } from '../slabs';
 import { selectionHaloOf } from '../../helpers/selectionHaloOf';
 import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 
-export const selectionRingPass: ContentPass = defineContentPass({
+export const selectionRingPass: ContentPass = passDef({
   name: 'selection-ring',
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),

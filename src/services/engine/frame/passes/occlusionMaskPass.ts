@@ -9,10 +9,10 @@
  */
 
 import { drawOcclusionMask } from '../../../gpu/renderers/occlusionMask/render/draw/drawOcclusionMask';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 
-export const occlusionMaskPass = defineContentPass({
+export const occlusionMaskPass = passDef({
   name: 'occlusion-mask',
 
   drawRenderers: (state) => ({ mask: state.gpu.occlusionMaskRenderer }),

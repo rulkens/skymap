@@ -18,7 +18,7 @@ export function createVolumeLevelsRenderer(
     device,
     rendererDef({
       label: 'volumeLevels',
-      specs: {
+      pipelines: {
         march0: volumeMarchPipeline({ targetFormat, region: 0, levels: true }),
         march1: volumeMarchPipeline({ targetFormat, region: 1, levels: true }),
         march2: volumeMarchPipeline({ targetFormat, region: 2, levels: true }),

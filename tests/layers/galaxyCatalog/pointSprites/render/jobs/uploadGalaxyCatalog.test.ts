@@ -80,7 +80,7 @@ describe('uploadGalaxyCatalog', () => {
     const { device, upload } = setup();
     await upload('sdss', 4);
     const source = device.calls.writeBuffer.find(
-      (w) => w.buffer.label === 'points-source-uniform-sdss',
+      (w) => w.buffer.label === 'galaxyPoints.uploaded[sdss].source',
     )!;
     expect(new Uint32Array((source.data as Float32Array).buffer, 0, 1)[0]).toBe(pickCodeOf('sdss'));
   });

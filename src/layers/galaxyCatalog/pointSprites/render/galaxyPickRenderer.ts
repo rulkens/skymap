@@ -24,12 +24,12 @@ export function createGalaxyPickRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'galaxy-pick',
-      specs: { pick: galaxyPickPipeline(opts) },
+      label: 'galaxyPick',
+      pipelines: { pick: galaxyPickPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('pick-uniform-buffer', bytes),
+        uniforms: uniformBuffer(bytes),
         // The shared vertex layout declares @group(1) FadeUniforms though the pick fragment never reads it.
-        dummyFade: uniformBuffer('pick-dummy-fade', 16),
+        dummyFade: uniformBuffer(16),
       },
     }),
   );

@@ -19,7 +19,7 @@ export const drawPlanet: DrawFn<PlanetDef, [planetIndex: number, instance: Float
   const offset = planetIndex * PLANET_INSTANCE_STRIDE;
   device.queue.writeBuffer(resources.instances, offset, instance, 0, PLANET_INSTANCE_FLOATS);
   pass.setPipeline(pipelines.planet);
-  pass.setVertexBuffer(0, resources.mesh.vertex[0]!);
+  pass.setVertexBuffer(0, resources.mesh.positions);
   pass.setVertexBuffer(1, resources.instances, offset, PLANET_INSTANCE_STRIDE);
   pass.setIndexBuffer(resources.mesh.index, resources.mesh.indexFormat);
   pass.drawIndexed(resources.mesh.indexCount, 1);

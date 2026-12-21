@@ -22,11 +22,11 @@ export function createAsteroidPointRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'asteroid-points',
-      specs: { dots: asteroidPointPipeline(opts) },
+      label: 'asteroidPoints',
+      pipelines: { dots: asteroidPointPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer('asteroid-points-uniform', ASTEROID_UNIFORM_LAYOUT.size),
-        occluders: uniformBuffer('asteroid-points-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
+        uniforms: uniformBuffer(ASTEROID_UNIFORM_LAYOUT.size),
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
       },
     }),
   );

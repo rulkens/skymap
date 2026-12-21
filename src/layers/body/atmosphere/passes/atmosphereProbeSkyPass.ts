@@ -1,5 +1,5 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { atmosphereEntry } from '../present/atmosphereEntry';
 import { drawsAtmosphere } from '../present/drawsAtmosphere';
@@ -16,7 +16,7 @@ import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
  * no rig view draws (`atmosphereRosterPlanner`) is not re-baked: its probe reads the last bake.
  */
 export function atmosphereProbeSkyPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'atmosphere-probe-sky',
 
     drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),

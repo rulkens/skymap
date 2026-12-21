@@ -68,7 +68,7 @@
  */
 
 import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { NEAR0 } from '../slabs';
@@ -87,7 +87,7 @@ import { subjectOccludedByBodies } from '../../../../utils/occlusion/subjectOccl
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsideNearPlane';
 
-export const near0SelectionRingPass: ContentPass = defineContentPass({
+export const near0SelectionRingPass: ContentPass = passDef({
   name: 'near0-selection-ring',
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),

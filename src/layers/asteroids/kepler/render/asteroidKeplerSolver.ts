@@ -6,10 +6,10 @@
  * vertices. dt is split on the CPU in f64 into whole and fractional days.
  */
 
+import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import type { AsteroidKeplerSolver } from '../@types/AsteroidKeplerSolver';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { KEPLER_UNIFORM_LAYOUT } from './uniforms/keplerUniforms';
@@ -19,16 +19,16 @@ export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSol
   return createRenderer(
     device,
     rendererDef({
-      label: 'asteroid-kepler',
-      specs: { solve: ASTEROID_KEPLER_PIPELINE },
+      label: 'asteroidKepler',
+      pipelines: { solve: ASTEROID_KEPLER_PIPELINE },
       resources: {
-        uniforms: uniformBuffer('asteroid-kepler-uniform', KEPLER_UNIFORM_LAYOUT.size),
-        elementsA: bufferSlot('asteroid-elements-a', GPUBufferUsage.STORAGE),
-        elementsB: bufferSlot('asteroid-elements-b', GPUBufferUsage.STORAGE),
-        extra: bufferSlot('asteroid-extra', GPUBufferUsage.STORAGE),
-        visible: bufferSlot('asteroid-visible', GPUBufferUsage.STORAGE),
-        visibleTags: bufferSlot('asteroid-visible-tags', GPUBufferUsage.STORAGE),
-        draws: bufferSlot('asteroid-draws', GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT),
+        uniforms: uniformBuffer(KEPLER_UNIFORM_LAYOUT.size),
+        elementsA: storageBuffer({ resizable: true }),
+        elementsB: storageBuffer({ resizable: true }),
+        extra: storageBuffer({ resizable: true }),
+        visible: storageBuffer({ resizable: true }),
+        visibleTags: storageBuffer({ resizable: true }),
+        draws: storageBuffer({ resizable: true, indirect: true }),
       },
     }),
   );

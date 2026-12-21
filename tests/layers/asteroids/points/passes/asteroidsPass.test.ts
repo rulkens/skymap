@@ -14,7 +14,7 @@ const ALL_ON = { nearEarth: 1, mainBelt: 1, hilda: 1, jupiterTrojan: 1 };
 const MID_WINDOW = (ASTEROID_WINDOW.startJd + ASTEROID_WINDOW.endJd) / 2;
 
 const SLOT_NAMES = ['elementsA', 'elementsB', 'extra', 'visible', 'visibleTags', 'draws'];
-/** Uploaded rows are bufferSlots with a buffer in `current`; before an upload each is empty. */
+/** Uploaded rows are resizable buffers with a buffer in `current`; before an upload each is empty. */
 const slots = (rows: object | null) =>
   Object.fromEntries(SLOT_NAMES.map((name) => [name, { current: rows === null ? null : {} }]));
 

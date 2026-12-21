@@ -42,7 +42,7 @@ export const drawVolumeFields: DrawFn<
     pass.draw(3);
   }
   const { cube } = resources;
-  pass.setVertexBuffer(0, cube.vertex[0]!);
+  pass.setVertexBuffer(0, cube.positions);
   pass.setIndexBuffer(cube.index, cube.indexFormat);
   const jitterIndex = inputs.jitterIndex % JITTER_INDEX_WRAP;
   const volumeSampler = sampler(device, VOLUME_SAMPLER);

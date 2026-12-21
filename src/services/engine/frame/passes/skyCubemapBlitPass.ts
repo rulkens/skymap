@@ -7,11 +7,11 @@
  */
 
 import { drawCubeFaceBlit } from '../../../gpu/renderers/cubeFaceBlit/render/draw/drawCubeFaceBlit';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../compositions/appCubemapCaptures';
 import { skyCaptureBandAlpha } from '../skyCaptureBandAlpha';
 
-export const skyCubemapBlitPass = defineContentPass({
+export const skyCubemapBlitPass = passDef({
   name: 'sky-cubemap-blit',
 
   drawRenderers: (state) => ({ blit: state.gpu.cubeFaceBlitRenderer }),

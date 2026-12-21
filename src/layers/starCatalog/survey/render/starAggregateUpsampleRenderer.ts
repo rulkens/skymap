@@ -21,7 +21,7 @@ export function createStarAggregateUpsampleRenderer(
     device,
     rendererDef({
       label: 'starAggregateUpsample',
-      specs: { upsample: starAggregateUpsamplePipeline(opts) },
+      pipelines: { upsample: starAggregateUpsamplePipeline(opts) },
       resources: { sampler: UPSAMPLE_SAMPLER },
     }),
   );

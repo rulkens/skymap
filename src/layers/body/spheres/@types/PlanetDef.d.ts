@@ -6,5 +6,5 @@ import type { VertexBufferSpec } from '../../../../@types/rendering/resources/Ve
 /** The planet's definition: one pipeline, the proxy sphere, and one instance record per planet. */
 export type PlanetDef = RendererDef<
   { planet: RenderPipelineSpec },
-  { mesh: MeshBuffersSpec; instances: VertexBufferSpec }
+  { mesh: MeshBuffersSpec<'positions'>; instances: VertexBufferSpec }
 >;

@@ -13,7 +13,7 @@ describe('destroyRenderer', () => {
     destroyRenderer({
       label: 'r',
       device,
-      specs: {},
+      pipelines: {},
       resources: {
         a: shared,
         again: shared,

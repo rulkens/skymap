@@ -9,7 +9,12 @@ import { createResource } from './resources/createResource';
 export function createRenderer<D extends RendererDef>(device: GPUDevice, def: D): Renderer<D> {
   const resources: Record<string, unknown> = {};
   for (const [name, spec] of Object.entries(def.resources)) {
-    resources[name] = createResource(device, spec);
+    resources[name] = createResource(device, spec, `${def.label}.${name}`);
   }
-  return { label: def.label, device, specs: def.specs, resources } as unknown as Renderer<D>;
+  return {
+    label: def.label,
+    device,
+    pipelines: def.pipelines,
+    resources,
+  } as unknown as Renderer<D>;
 }

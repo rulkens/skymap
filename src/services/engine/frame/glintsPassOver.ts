@@ -9,7 +9,7 @@ import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { BodyGlintRenderer } from '../../gpu/renderers/bodies/@types/BodyGlintRenderer';
 import { BODY_GLINT_INSTANCE_FLOATS } from '../../../data/rendering/bodyGlintInstanceFloats';
 import { drawBodyGlints } from '../../gpu/renderers/bodies/render/draw/drawBodyGlints';
-import { defineContentPass } from './defineContentPass';
+import { passDef } from './passDef';
 import { sceneBodyPartition } from './sceneBodyPartition';
 import { sceneBodyStates } from './sceneBodyStates';
 import { bodyGlintBackdropFade } from '../../../utils/scene/bodyGlintBackdropFade';
@@ -25,7 +25,7 @@ export function glintsPassOver(
   // Reused across frames: the hot path allocates nothing. One record per body at most.
   const staging = new Float32Array(roster.size * BODY_GLINT_INSTANCE_FLOATS);
 
-  return defineContentPass({
+  return passDef({
     name,
 
     drawRenderers: () => ({ renderer: renderer }),

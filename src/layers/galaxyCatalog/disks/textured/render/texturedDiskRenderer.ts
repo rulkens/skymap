@@ -29,15 +29,15 @@ export function createTexturedDiskRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'textured-disks',
-      specs: { disk: texturedDiskPipeline(opts) },
+      label: 'texturedDisks',
+      pipelines: { disk: texturedDiskPipeline(opts) },
       resources: {
         // One buffer per view slot: the sky-capture sweep's draws (one per face, one submit) each
         // carry their own camera. The instance buffer needs no ring, every draw re-uploads the
         // same disks (computed once per frame, upstream of the sweep).
-        uniforms: uniformBuffer('disk-uniforms', bytes, VIEW_SLOT_COUNT),
-        instances: vertexBuffer('disk-instances', TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE),
-        instanceScratch: scratch('disk-instance-scratch', {
+        uniforms: uniformBuffer(bytes, { slots: VIEW_SLOT_COUNT }),
+        instances: vertexBuffer(TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE),
+        instanceScratch: scratch({
           floats: (TEXTURED_DISK_MAX_INSTANCES * BYTES_PER_INSTANCE) / 4,
         }),
         atlasSampler: samplerSpec('disk-sampler', TEXTURED_DISK_SAMPLER),

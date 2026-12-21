@@ -13,13 +13,13 @@ import { textureSpec } from '../../../../resources/textureSpec';
 export function meshProbeTextures(id: string): { probeCube: TextureSpec; probeDepth: TextureSpec } {
   const faceSizePx = APP_CUBEMAP_CAPTURE_REGISTRY.probe.faceSizePx;
   return {
-    probeCube: textureSpec(`meshBody-probe-${id}`, {
+    probeCube: textureSpec({
       size: [faceSizePx, faceSizePx, 6],
       format: PROBE_FORMAT,
       mipLevelCount: mipLevelCount(faceSizePx, faceSizePx),
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     }),
-    probeDepth: textureSpec(`meshBody-probe-depth-${id}`, {
+    probeDepth: textureSpec({
       size: [faceSizePx, faceSizePx, 1],
       format: 'depth32float',
       usage: GPUTextureUsage.RENDER_ATTACHMENT,

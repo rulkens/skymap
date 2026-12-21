@@ -136,7 +136,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     farDepthView: () => ({ __id: 'far-depth-view' }) as unknown as GPUTextureView,
   };
 
-  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), specs: {} };
+  const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), pipelines: {} };
   // Empty planner outputs: both disk passes report `enabled: false`.
   const galaxyRuntime = {
     ...galaxyRowRuntime({ catalogs: new Map() }),
@@ -146,9 +146,9 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   } as unknown as GalaxyCatalogRuntime;
   // No loaded field: both density passes stay off until a test calls `loadDensityVolume`.
   const densityRuntime = {
-    renderer: { label: 'volumeField', specs: {}, resources: {} },
-    levels: { label: 'volumeLevels', specs: {}, resources: {} },
-    upsample: { label: 'upsample', specs: {}, resources: {} },
+    renderer: { label: 'volumeField', pipelines: {}, resources: {} },
+    levels: { label: 'volumeLevels', pipelines: {}, resources: {} },
+    upsample: { label: 'upsample', pipelines: {}, resources: {} },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((row) => [
@@ -164,7 +164,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     drawDust: logged('milkyWayCloudRenderer.drawDust'),
     // A renderer value with no specs: every row it feeds is ready at once.
     label: 'milkyWayCloudRenderer',
-    specs: {},
+    pipelines: {},
     resources: {},
   };
   // `additiveUpsample: null`, not absent: the pass guards on `=== null`.
@@ -177,7 +177,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     additiveUpsample: null,
   } as unknown as MilkyWayRuntime;
   // A renderer with no specs is ready at once; the tests mock `drawComposite` to record its calls.
-  const compositorStub = { label: 'compositor', specs: {}, resources: {} };
+  const compositorStub = { label: 'compositor', pipelines: {}, resources: {} };
   const compositor = { draw: vi.mocked(drawComposite) };
   if (vi.isMockFunction(drawComposite)) {
     compositor.draw.mockReset();
@@ -291,23 +291,21 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     ].map((contentPass) => gatePassByFade(contentPass, gateState)),
     computes: [],
     // The density passes read their planner's value, so it plans for real.
-    planners: VIEW_RIGS.mono.program
-      .flatMap(stubPlannersFor)
-      .map((stub) =>
-        stub.name === densityPlanner.name
-          ? gatePlannerByFade(densityPlanner, gateState)
-          : stub.name === 'cosmic-web-density-region'
-            ? {
-                ...stub,
-                plan: () => ({
-                  value: { draws: {} },
-                  awake: false,
-                  settling: false,
-                  loading: false,
-                }),
-              }
-            : stub,
-      ),
+    planners: VIEW_RIGS.mono.program.flatMap(stubPlannersFor).map((stub) =>
+      stub.name === densityPlanner.name
+        ? gatePlannerByFade(densityPlanner, gateState)
+        : stub.name === 'cosmic-web-density-region'
+          ? {
+              ...stub,
+              plan: () => ({
+                value: { draws: {} },
+                awake: false,
+                settling: false,
+                loading: false,
+              }),
+            }
+          : stub,
+    ),
   } as unknown as EngineState;
 
   const input: RenderFrameInput = {

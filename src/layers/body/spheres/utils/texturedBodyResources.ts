@@ -12,13 +12,13 @@ import { TEXTURED_BODY_LAYOUT } from '../render/layouts/texturedBodyLayout';
 export function texturedBodyResources(mesh: MeshBuffersSpec): TexturedBodyResourceSpecs {
   return {
     mesh,
-    bodies: keyed('texturedBody', (id) => ({
-      maps: mapLayers(`texturedBody-${id}`, {
+    bodies: keyed((id) => ({
+      maps: mapLayers({
         maps: TEXTURED_BODY_MAP_KINDS,
         layout: TEXTURED_BODY_LAYOUT,
         sampler: TEXTURED_BODY_MAP_SAMPLER,
       }),
-      uniforms: uniformBuffer(`texturedBody-uniform-${id}`, TEXTURED_BODY_UNIFORMS.size),
+      uniforms: uniformBuffer(TEXTURED_BODY_UNIFORMS.size),
     })),
   };
 }

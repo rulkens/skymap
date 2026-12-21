@@ -325,7 +325,7 @@ describe('createPickProgram', () => {
           enabled: true,
           drawPick,
           pickRenderers: () => ({
-            row: { label: 'pick', specs: { pick: spec } } as unknown as Renderer,
+            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
           }),
         }),
       ],

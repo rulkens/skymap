@@ -8,6 +8,7 @@
  * slider is a CPU rebuild rather than a regenerate.
  */
 
+import { vertexBuffer } from '../../../../../src/services/gpu/resources/vertexBuffer';
 import type { DebugViewKind } from '../../../../../src/layers/milkyWay/field/header/@types/DebugViewKind';
 import type { EngineStats } from '../../../@types/engine/EngineStats';
 import type { InstanceDraw } from '../../../@types/engine/InstanceDraw';
@@ -37,7 +38,6 @@ import { createKeyedRebuild } from '../../../../../src/services/gpu/lib/createKe
 import { createRenderer } from '../../../../../src/services/gpu/createRenderer';
 import { destroyRenderer } from '../../../../../src/services/gpu/destroyRenderer';
 import { rendererDef } from '../../../../../src/services/gpu/rendererDef';
-import { bufferSlot } from '../../../../../src/services/gpu/resources/bufferSlot';
 import { ensureBufferBytes } from '../../../../../src/services/gpu/resources/ensureBufferBytes';
 import { generateGalaxy } from '../sprites/generateGalaxy';
 import { orientationCoherenceStats } from '../ismMap/orientationCoherenceStats';
@@ -152,13 +152,12 @@ export async function createGalaxyModel(deps: GalaxyModelDeps): Promise<GalaxyMo
     device,
     rendererDef({
       label: 'galaxy:bubbleComps',
-      specs: {},
+      pipelines: {},
       resources: {
-        buffer: bufferSlot(
-          'galaxy:bubbleComps',
-          GPUBufferUsage.VERTEX,
-          (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
-        ),
+        buffer: vertexBuffer({
+          resizable: true,
+          initialBytes: (BUBBLE_BUDGET + HII_CAVITY_BUDGET) * BUBBLE_RECORD_FLOATS * 4,
+        }),
       },
     }),
   );

@@ -60,7 +60,7 @@ describe('bloom renderers', () => {
     const device = fakeGpuDevice();
     const base = createBloomRenderer(device, FORMAT);
     const film = createBloomFilmRenderer(device, FORMAT);
-    await compiled(device, ...Object.values(base.specs), ...Object.values(film.specs));
+    await compiled(device, ...Object.values(base.pipelines), ...Object.values(film.pipelines));
     const blendOf = (stage: string) =>
       (
         device.calls.createRenderPipelineAsync.find((d) => d.label === `bloom-${stage}-pipeline`)!
@@ -83,7 +83,7 @@ describe('bloom renderers', () => {
 
   it('the base pyramid compiles none of the film look’s pipelines', async () => {
     const device = fakeGpuDevice();
-    await compiled(device, ...Object.values(createBloomRenderer(device, FORMAT).specs));
+    await compiled(device, ...Object.values(createBloomRenderer(device, FORMAT).pipelines));
     const labels = device.calls.createRenderPipelineAsync.map((d) => d.label);
     expect(labels).not.toContain('bloom-streak-pipeline');
     expect(labels).not.toContain('bloom-veil-pipeline');
@@ -96,8 +96,8 @@ describe('bloom renderers', () => {
     const filmRenderer = createBloomFilmRenderer(device, FORMAT);
     await compiled(
       device,
-      ...Object.values(baseRenderer.specs),
-      ...Object.values(filmRenderer.specs),
+      ...Object.values(baseRenderer.pipelines),
+      ...Object.values(filmRenderer.pipelines),
     );
     const bloom = ready(device, baseRenderer)!;
     const film = ready(device, filmRenderer)!;

@@ -41,7 +41,7 @@ export function createFlowFieldRenderer(
     device,
     rendererDef({
       label: 'flow',
-      specs: {
+      pipelines: {
         seed: FLOW_SEED_PIPELINE,
         advect: FLOW_ADVECT_PIPELINE,
         streamline: FLOW_STREAMLINE_PIPELINE,
@@ -49,17 +49,17 @@ export function createFlowFieldRenderer(
       },
       resources: {
         // xyz + age per particle.
-        part: storageBuffer('flow-part', MAX_PARTICLES * 16),
+        part: storageBuffer(MAX_PARTICLES * 16),
         // A ring of (xyz, speed), TRAIL vec4 per particle.
-        trail: storageBuffer('flow-trail', MAX_PARTICLES * TRAIL * 16),
+        trail: storageBuffer(MAX_PARTICLES * TRAIL * 16),
         // Advect's carried distance, one f32 per particle (streamline ignores it).
-        acc: storageBuffer('flow-acc', MAX_PARTICLES * 4),
-        integratorUniforms: uniformBuffer('flow-compPrm', FLOW_INTEGRATOR_LAYOUT.size),
-        camUniforms: uniformBuffer('flow-camBuf', FLOW_CAM_LAYOUT.size),
-        cubes: keyed('flow-field-cube', (_key, shape: FlowCubeShape): FlowCubeRecord => {
+        acc: storageBuffer(MAX_PARTICLES * 4),
+        integratorUniforms: uniformBuffer(FLOW_INTEGRATOR_LAYOUT.size),
+        camUniforms: uniformBuffer(FLOW_CAM_LAYOUT.size),
+        cubes: keyed((_key, shape: FlowCubeShape): FlowCubeRecord => {
           const { n, channels } = shape;
           return {
-            cube: textureSpec('flow-field-cube', {
+            cube: textureSpec({
               size: [n, n, n],
               dimension: '3d',
               format: gpuTextureFormatForChannels(channels),
@@ -68,7 +68,7 @@ export function createFlowFieldRenderer(
           };
         }),
         cubeSampler: samplerSpec('flow-field-cube', { magFilter: 'linear', minFilter: 'linear' }),
-        cubeModel: scratch('flow-field-cube-model', { floats: 16 }),
+        cubeModel: scratch({ floats: 16 }),
       },
     }),
   );

@@ -10,12 +10,12 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { isSurfaceTileBodyId } from '../../surfaceTiles/format/utils/isSurfaceTileBodyId';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawTerrainPickMarker } from '../render/draw/drawTerrainPickMarker';
 import { terrainPickUnderCursor } from '../present/terrainPickUnderCursor';
 
 export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'terrain-pick-marker',
 
     drawRenderers: () => ({ marker: runtime.terrainPickMarkerRenderer }),

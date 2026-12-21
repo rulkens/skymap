@@ -147,7 +147,7 @@ describe('label3DRenderer placement (WGSL/TS parity)', () => {
 
     // Decode the packed per-label storage record (real production CPU
     // code — see label3DRenderer.ts's byte table).
-    const storage = writes.get('label3d-storage')!;
+    const storage = writes.get('label3D.labels')!;
     const center: Vec3 = [storage[0]!, storage[1]!, storage[2]!];
     const radiusMpc = storage[3]!;
     const planeNormal: Vec3 = [storage[4]!, storage[5]!, storage[6]!];
@@ -157,7 +157,7 @@ describe('label3DRenderer placement (WGSL/TS parity)', () => {
     const repeatCount = new Uint32Array(storage.buffer, storage.byteOffset, storage.length)[17]!;
 
     // Decode the first packed glyph instance record.
-    const instances = writes.get('label3d-instances')!;
+    const instances = writes.get('label3D.instances')!;
     const localOffsetXAtlasPx = instances[0]!;
     const localOffsetYAtlasPx = instances[1]!;
     const repeatIndex = new Uint32Array(
@@ -340,7 +340,7 @@ describe('label3DRenderer colour target + blend', () => {
     // ctx.format-style call: pass a DIFFERENT format than the swap chain
     // would use, so a regression to a hard-coded format fails this test.
     const renderer = createLabel3DRenderer(device, 'rgba16float', FIXTURE_ATLASES);
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const target = Array.from(renderPipelines[0]!.fragment!.targets!)[0]!;

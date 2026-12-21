@@ -4,10 +4,10 @@
  * are grouped by stream, so a focus draws its stream's run alone.
  */
 
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { StellarStreamsRibbonPickRenderer } from '../@types/StellarStreamsRibbonPickRenderer';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from './uniforms/stellarStreamsRibbonPickUniforms';
@@ -20,13 +20,10 @@ export function createStellarStreamsRibbonPickRenderer(
     device,
     rendererDef({
       label: 'stellarStreamsRibbonPick',
-      specs: { ribbons: stellarStreamsRibbonPickPipeline() },
+      pipelines: { ribbons: stellarStreamsRibbonPickPipeline() },
       resources: {
-        uniforms: uniformBuffer(
-          'stellar-streams-ribbon-pick-uniforms',
-          STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size,
-        ),
-        segments: bufferSlot('stellar-streams-ribbon-segments', GPUBufferUsage.VERTEX),
+        uniforms: uniformBuffer(STELLAR_STREAMS_RIBBON_PICK_UNIFORMS.size),
+        segments: vertexBuffer({ resizable: true }),
       },
     }),
   );

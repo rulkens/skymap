@@ -20,7 +20,7 @@ export async function setBodyPlaceholderMap(
 ): Promise<void> {
   const mipPipeline = await renderPipeline(device, mipChainPipeline(bodyTextureFormat(kind)));
   const fresh = device.createTexture({
-    label: `${layers.spec.label}-placeholder-${kind}`,
+    label: `${layers.label}.placeholder.${kind}`,
     size: [rect.w, rect.h, 1],
     format: bodyTextureFormat(kind),
     mipLevelCount: mipLevelCount(rect.w, rect.h),

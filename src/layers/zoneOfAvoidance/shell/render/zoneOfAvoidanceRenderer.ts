@@ -23,9 +23,9 @@ export function createZoneOfAvoidanceRenderer(
     device,
     rendererDef({
       label: 'zoneOfAvoidance',
-      specs: { band: zoneOfAvoidanceBandPipeline(opts), pick: zoneOfAvoidancePickPipeline() },
+      pipelines: { band: zoneOfAvoidanceBandPipeline(opts), pick: zoneOfAvoidancePickPipeline() },
       resources: {
-        uniforms: uniformBuffer('zoneOfAvoidance-uniform-buffer', ZONE_OF_AVOIDANCE_UNIFORMS.size),
+        uniforms: uniformBuffer(ZONE_OF_AVOIDANCE_UNIFORMS.size),
       },
     }),
   );

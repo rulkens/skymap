@@ -4,8 +4,8 @@ import { keyed } from './keyed';
 import { scratch } from './scratch';
 
 /** Float scratches by capacity (the key is the capacity in floats, which is also the `make` argument), for a batch whose size is data-driven; none is freed, so a pool holds at most twice its largest batch. */
-export function scratchPool(label: string): KeyedSpec<FloatScratchRecord, number> {
-  return keyed(label, (key, floats: number) => ({
-    words: scratch(`${label}-${key}`, { floats }),
+export function scratchPool(): KeyedSpec<FloatScratchRecord, number> {
+  return keyed((key, floats: number) => ({
+    words: scratch({ floats }),
   }));
 }

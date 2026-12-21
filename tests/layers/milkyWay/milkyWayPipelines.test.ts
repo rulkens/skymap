@@ -26,7 +26,7 @@ const RENDERERS = [
 // The ISM, placement and bake renderers hold several entry points over disjoint binding
 // ranges, so only the fake's entry-point-aware layout check catches a spec whose layout
 // omits a binding its own kernel reaches.
-const specs = RENDERERS.flatMap((renderer) => Object.values(renderer.specs) as AnySpec[]);
+const specs = RENDERERS.flatMap((renderer) => Object.values(renderer.pipelines) as AnySpec[]);
 
 describe('Milky Way pipeline specs', () => {
   it('every spec materialises through the fake device, layout checked against its WGSL', async () => {

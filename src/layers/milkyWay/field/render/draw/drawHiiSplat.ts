@@ -1,3 +1,4 @@
+import type { Resourced } from '../../../../../@types/rendering/Resourced';
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
@@ -20,7 +21,7 @@ import { HII_YOUNG_LAYOUT } from '../layouts/hiiYoungLayout';
  */
 export const drawHiiSplat: DrawFn<
   GalaxyFieldDef,
-  [ism: Renderer<IsmMapDef>, textures: FieldFrameTextures, draw: HiiSplatDraw]
+  [ism: Resourced<IsmMapDef>, textures: FieldFrameTextures, draw: HiiSplatDraw]
 > = (pass, field, ism, textures, { id, first, count }) => {
   const { device, resources } = field;
   const volumeSampler = sampler(device, FIELD_VOLUME_SAMPLER);

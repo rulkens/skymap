@@ -3,6 +3,7 @@ import type { BufferSlot } from './BufferSlot';
 import type { Keyed } from './Keyed';
 import type { KeyedSpec } from './KeyedSpec';
 import type { MeshBuffers } from './MeshBuffers';
+import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { RegistrySpec } from './RegistrySpec';
 import type { ResourceSpec } from './ResourceSpec';
 import type { ScratchSpec } from './ScratchSpec';
@@ -15,9 +16,9 @@ export type GpuOf<S extends ResourceSpec> =
       ? Float32Array
       : S extends ScratchSpec<{ readonly bytes: number }>
         ? ArrayBuffer
-        : S extends { kind: 'meshBuffers' }
-          ? MeshBuffers
-          : S extends { kind: 'bufferSlot' }
+        : S extends MeshBuffersSpec<infer M>
+          ? MeshBuffers<M>
+          : S extends { readonly resizable: true }
             ? BufferSlot
             : S extends KeyedSpec<infer R, infer A>
               ? Keyed<R, A>

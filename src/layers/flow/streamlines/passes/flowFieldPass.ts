@@ -5,13 +5,13 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { FlowRuntime } from '../../@types/FlowRuntime';
 import { slotReady } from '../../../../services/loading/slotReady';
 import { drawFlowRibbons } from '../render/draw/drawFlowRibbons';
 
 export function flowFieldPass(runtime: FlowRuntime): ContentPass<'flow'> {
-  return defineContentPass({
+  return passDef({
     name: 'flow',
     fade: 'flow',
 

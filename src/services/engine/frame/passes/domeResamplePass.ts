@@ -5,9 +5,9 @@
  */
 
 import { drawDomeResample } from '../../../gpu/renderers/domeResample/render/draw/drawDomeResample';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 
-export const domeResamplePass = defineContentPass({
+export const domeResamplePass = passDef({
   name: 'dome-resample',
 
   drawRenderers: (state) => ({ dome: state.gpu.domeResampleRenderer }),

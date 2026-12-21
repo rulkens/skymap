@@ -69,7 +69,7 @@ const CLOUD = {
 async function draw(ctx: FrameView, state: EngineState, handed: number) {
   const device = fakeGpuDevice();
   const renderer = createFilamentRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   await uploadFilaments(renderer, CLOUD);
   const view = slabViewOf(ctx, COSMO);
   const { pass } = fakeRenderPass(device);

@@ -1,9 +1,9 @@
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import type { GalaxyCatalogRecord } from '../@types/GalaxyCatalogRecord';
 import type { GalaxyPointRenderer } from '../@types/GalaxyPointRenderer';
 import type { GalaxyPointPipelineOptions } from '../@types/GalaxyPointPipelineOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { keyed } from '../../../../services/gpu/resources/keyed';
 import { scratch } from '../../../../services/gpu/resources/scratch';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -31,18 +31,19 @@ export function createGalaxyPointRenderer(
   return createRenderer(
     device,
     rendererDef({
-      label: 'galaxy-points',
-      specs: { points: galaxyPointPipeline(opts) },
+      label: 'galaxyPoints',
+      pipelines: { points: galaxyPointPipeline(opts) },
       resources: {
         // One buffer per view slot: a sky-cubemap capture sweep draws several times (different
         // camera, one submit) and a recorded draw reads its buffer only at submit.
-        uniforms: uniformBuffer('points-uniform', bytes, VIEW_SLOT_COUNT),
+        uniforms: uniformBuffer(bytes, { slots: VIEW_SLOT_COUNT }),
         uploaded: keyed(
-          'points-catalogs',
           (id): GalaxyCatalogRecord => ({
-            vertex: bufferSlot(`points-vertex-buffer-${id}`, GPUBufferUsage.VERTEX),
-            fade: uniformBuffer(`points-fade-${id}`, GALAXY_FADE_UNIFORMS.size, VIEW_SLOT_COUNT),
-            source: uniformBuffer(`points-source-uniform-${id}`, GALAXY_SOURCE_LAYOUT.size),
+            vertex: vertexBuffer({ resizable: true }),
+            fade: uniformBuffer(GALAXY_FADE_UNIFORMS.size, {
+              slots: VIEW_SLOT_COUNT,
+            }),
+            source: uniformBuffer(GALAXY_SOURCE_LAYOUT.size),
           }),
         ),
       },

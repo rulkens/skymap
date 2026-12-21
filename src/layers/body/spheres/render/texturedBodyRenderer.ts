@@ -31,9 +31,9 @@ export function createTexturedBodyRenderer(
     device,
     rendererDef({
       label: 'texturedBody',
-      specs: { body: texturedBodyPipeline(opts) },
+      pipelines: { body: texturedBodyPipeline(opts) },
       resources: texturedBodyResources(
-        meshBuffers('texturedBody', [mesh.positions, mesh.uvs], mesh.indices),
+        meshBuffers({ positions: mesh.positions, uvs: mesh.uvs, indices: mesh.indices }),
       ),
     }),
   );

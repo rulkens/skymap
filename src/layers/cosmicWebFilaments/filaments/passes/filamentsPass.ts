@@ -7,7 +7,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawFilaments } from '../render/draw/drawFilaments';
 import type { CosmicWebFilamentsRuntime } from '../../@types/CosmicWebFilamentsRuntime';
 import { FILAMENT_LINE_HALFWIDTH_PX } from '../data/filamentLineHalfwidthPx';
@@ -21,7 +21,7 @@ export function filamentsPass(
   runtime: CosmicWebFilamentsRuntime,
 ): ContentPass<'cosmicWebFilaments'> {
   const entry = visibilityEntryOf(cosmicWebFilamentsVisibility, 'cosmicWebFilaments');
-  return defineContentPass({
+  return passDef({
     name: 'cosmic-web-filaments',
     fade: 'cosmicWebFilaments',
 

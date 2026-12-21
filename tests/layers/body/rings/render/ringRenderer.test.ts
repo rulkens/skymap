@@ -23,7 +23,7 @@ describe('createRingRenderer', () => {
   it('bakes the foreground profile: over blend, two-sided, depth read / no write', async () => {
     const device = fakeGpuDevice();
     const ring = createRingRenderer(device, OPTS);
-    await compiled(device, ...Object.values(ring.specs));
+    await compiled(device, ...Object.values(ring.pipelines));
     expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     const pipeline = device.calls.createRenderPipelineAsync[0]!;
     const target = Array.from(pipeline.fragment!.targets!)[0]!;
@@ -47,7 +47,7 @@ describe('drawRing', () => {
   it('writes the uniforms and records one indexed draw', async () => {
     const device = fakeGpuDevice();
     const ring = createRingRenderer(device, OPTS);
-    await compiled(device, ...Object.values(ring.specs));
+    await compiled(device, ...Object.values(ring.pipelines));
     const { pass, commands } = fakeRenderPass(device);
     drawRing(pass, ready(device, ring)!, {} as never);
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);

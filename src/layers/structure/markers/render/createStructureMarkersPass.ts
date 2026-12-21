@@ -1,5 +1,5 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawStructureMarkerPick } from './draw/drawStructureMarkerPick';
 import { drawStructureMarkers } from './draw/drawStructureMarkers';
 import type { StructureMarkersPassSpec } from '../@types/StructureMarkersPassSpec';
@@ -20,7 +20,7 @@ export function createStructureMarkersPass(
   // drops out once its own are all 0 (the other scale's rings may still be live).
   const live = (fade: Readonly<Record<string, number>>) => ids.some((id) => fade[id] !== 0);
 
-  return defineContentPass({
+  return passDef({
     name: spec.name,
     fade: 'structureRing',
 

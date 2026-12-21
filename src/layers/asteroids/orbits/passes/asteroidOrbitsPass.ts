@@ -9,7 +9,7 @@ import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import type { OrbitTrail } from '../../../../@types/rendering/orbitTrailRenderer/OrbitTrail';
 import type { OrbitTrailImpostorRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailImpostorRenderer';
 import type { OrbitTrailRenderer } from '../../../../services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawOrbitConics } from '../../../../services/engine/frame/drawOrbitConics';
 import { orbitImpostorRenderers } from '../../../../services/engine/frame/orbitImpostorRenderers';
 import { orbitTrailView } from '../../../../services/engine/frame/orbitTrailView';
@@ -20,7 +20,7 @@ import { selectedAsteroidRows } from '../../selection/utils/selectedAsteroidRows
 import { asteroidOrbitTrail } from '../utils/asteroidOrbitTrail';
 
 export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids'> {
-  return defineContentPass<
+  return passDef<
     'asteroids',
     { orbits: OrbitTrailRenderer; impostor?: OrbitTrailImpostorRenderer }
   >({

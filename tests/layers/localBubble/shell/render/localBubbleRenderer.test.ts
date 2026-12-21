@@ -22,7 +22,7 @@ const meshOf = (dtype: 'f16' | 'f32'): ShellMesh =>
 async function build() {
   const device = fakeGpuDevice();
   const renderer = createLocalBubbleRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return { device, renderer, bubble: ready(device, renderer)! };
 }
 

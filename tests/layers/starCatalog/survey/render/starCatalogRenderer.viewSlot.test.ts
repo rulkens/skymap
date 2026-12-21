@@ -87,7 +87,7 @@ describe('drawStarCutStream viewSlot isolation', () => {
     drawStarCutStream(pass, star, args(2));
 
     const cameraWrites = device.calls.writeBuffer.filter((w) =>
-      (w.buffer as { label?: string }).label?.startsWith('star-catalog-camera-uniform-'),
+      /^starCatalog\.(leaf|aggregate)Camera$/.test((w.buffer as { label?: string }).label ?? ''),
     );
     expect(cameraWrites.map((w) => w.offset)).toEqual([
       STAR_CAMERA_STRIDE_BYTES,
@@ -102,7 +102,7 @@ describe('drawStarCutStream viewSlot isolation', () => {
     drawStarCutStream(pass, star, args(0));
 
     const cameraWrites = device.calls.writeBuffer.filter((w) =>
-      (w.buffer as { label?: string }).label?.startsWith('star-catalog-camera-uniform-'),
+      /^starCatalog\.(leaf|aggregate)Camera$/.test((w.buffer as { label?: string }).label ?? ''),
     );
     expect(cameraWrites).toHaveLength(2);
     expect(cameraWrites[0]!.buffer).not.toBe(cameraWrites[1]!.buffer);

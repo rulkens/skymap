@@ -17,7 +17,7 @@ describe('createCubeFaceBlitRenderer', () => {
   it('rebuilds its bind group per draw around the given cube view and writes the basis before the draw', async () => {
     const device = fakeGpuDevice();
     const renderer = createCubeFaceBlitRenderer(device, { targetFormat: 'rgba16float' });
-    await compiled(device, ...Object.values(renderer.specs));
+    await compiled(device, ...Object.values(renderer.pipelines));
     const blit = ready(device, renderer)!;
     const basis: Mat3 = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const cubeA = { __view: 'a' } as unknown as GPUTextureView;

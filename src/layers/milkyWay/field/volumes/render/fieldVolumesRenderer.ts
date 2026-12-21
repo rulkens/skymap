@@ -18,13 +18,13 @@ export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRende
     device,
     rendererDef({
       label: 'fieldVolumes',
-      specs: {
+      pipelines: {
         dustNoiseBake: bakeVolumePipeline({ volume: 'dustNoise' }),
         warpNoiseBake: bakeVolumePipeline({ volume: 'warpNoise' }),
         starGrainBake: bakeVolumePipeline({ volume: 'starGrain' }),
       },
       resources: {
-        volumes: keyed('galaxy:fieldVolumes', (name) => ({
+        volumes: keyed((name) => ({
           texture: fieldVolumeTextureSpec(name as FieldVolumeName),
         })),
         volumeSampler: FIELD_VOLUME_SAMPLER,

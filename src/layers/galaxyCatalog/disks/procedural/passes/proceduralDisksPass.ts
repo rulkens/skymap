@@ -9,7 +9,7 @@
 import type { ContentPass } from '../../../../../@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../@types/engine/frame/SlabView';
-import { defineContentPass } from '../../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../../services/engine/frame/passDef';
 import type { GalaxyCatalogRuntime } from '../../../@types/GalaxyCatalogRuntime';
 import type { ProceduralDiskFrame } from '../@types/ProceduralDiskFrame';
 import { drawProceduralDiskPick } from '../render/draw/drawProceduralDiskPick';
@@ -25,7 +25,7 @@ export function proceduralDisksPass(runtime: GalaxyCatalogRuntime): ContentPass 
     pickCodeOf: runtime.pickCodes.pickCodeOf,
   });
 
-  return defineContentPass({
+  return passDef({
     name: 'procedural-disks',
 
     drawRenderers: () => ({ disks: runtime.proceduralDiskRenderer }),

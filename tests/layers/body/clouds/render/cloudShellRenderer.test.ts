@@ -21,7 +21,7 @@ describe('createCloudShellRenderer', () => {
   it('builds two shell pipelines identical except cullMode', async () => {
     const device = fakeGpuDevice();
     const shell = createCloudShellRenderer(device, OPTS);
-    await compiled(device, ...Object.values(shell.specs));
+    await compiled(device, ...Object.values(shell.pipelines));
     const pipelines = device.calls.createRenderPipelineAsync.filter(isShell);
     expect(pipelines).toHaveLength(2);
     const [outside, inside] = pipelines as [
@@ -38,7 +38,7 @@ describe('createCloudShellRenderer', () => {
   it('draws front-cull inside and back-cull outside, swapped in a mirrored view', async () => {
     const device = fakeGpuDevice();
     const shell = createCloudShellRenderer(device, OPTS);
-    await compiled(device, ...Object.values(shell.specs));
+    await compiled(device, ...Object.values(shell.pipelines));
     const view = ready(device, shell)!;
     const { pass, commands } = fakeRenderPass(device);
     const u = {} as never;

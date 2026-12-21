@@ -4,7 +4,7 @@ import type { RendererDef } from './RendererDef';
 declare const rendererBrand: unique symbol;
 
 /**
- * A renderer is a plain value: its `specs` and its materialised `resources`, nothing else.
+ * A renderer is a plain value: its `pipelines` (the specs, compiled later by `ready()`) and its materialised `resources`, nothing else.
  * Drawing, dispatching and uploading are free functions that take it; teardown is
  * `destroyRenderer`. Only `createRenderer` makes one (the brand), so a hand-built object
  * cannot be passed where a renderer is wanted.
@@ -12,7 +12,7 @@ declare const rendererBrand: unique symbol;
 export type Renderer<D extends RendererDef = RendererDef> = {
   readonly label: string;
   readonly device: GPUDevice;
-  readonly specs: D['specs'];
+  readonly pipelines: D['pipelines'];
   readonly resources: Materialized<D['resources']>;
   readonly [rendererBrand]: D;
 };

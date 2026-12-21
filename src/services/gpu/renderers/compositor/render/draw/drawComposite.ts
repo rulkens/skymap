@@ -39,8 +39,7 @@ const NO_FILM = {
  * (it only supplies `preserveAlpha`; the pipeline already baked the blend). With `tone` null
  * the source passes through untouched; a film `tone` needs the film variant's renderer. The
  * caller owns the pass and its timestampWrites. The bind group is rebuilt per draw because
- * `src` is recreated on resize. A renderer draws at most once a frame: it owns one uniform
- * buffer, and a second `writeBuffer` before submit would feed both draws the last write.
+ * `src` is recreated on resize.
  */
 export const drawComposite: DrawFn<
   CompositorDef,

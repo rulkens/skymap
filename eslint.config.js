@@ -66,7 +66,7 @@ const PIPELINE_AS_DATA_SELECTORS = [
     message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
   },
   {
-    selector: ":function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]",
+    selector: ':function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]',
     message: 'Layout specs are module-level consts (one source of entries per layout).',
   },
 ];
@@ -94,6 +94,30 @@ const PIPELINE_CALL_SELECTOR = {
     'CallExpression[callee.name=/^(pipeline|renderPipeline|computePipeline|computePipelineOf)$/]',
   message:
     'Declare the pipeline as a spec in render/pipelines/ and list it in the renderer def; a draw reads ready.pipelines. Only a render/jobs/ function may await a compile.',
+};
+
+// A renderer starts with its declared contents (`initial` on a resource); nothing writes after create.
+const INITIAL_CONTENTS_SELECTOR = {
+  selector:
+    'CallExpression[callee.property.name=/^(writeBuffer|writeTexture|copyExternalImageToTexture)$/]',
+  message:
+    'A renderer factory and a Layer create.ts write nothing: give the resource its contents (uniformBuffer/textureSpec `initial`, storageBuffer/vertexBuffer `initial`).',
+};
+
+// A buffer's use is its role kind (`storageBuffer`, `vertexBuffer`, ...) plus named flags, never raw usage bits.
+const RAW_BUFFER_USAGE_SELECTOR = {
+  selector: "MemberExpression[object.name='GPUBufferUsage']",
+  message:
+    "Name the buffer's use with its role kind and flags (storageBuffer/vertexBuffer/uniformBuffer/indexBuffer, { resizable, indirect, vertex, copySource }), not GPUBufferUsage bits.",
+};
+
+// A pass or compute row declares what it draws and computes the values; the GPU calls live in
+// the renderer's draw/, dispatch/ and encode/ functions.
+const ROW_GPU_CALL_SELECTOR = {
+  selector:
+    'CallExpression[callee.property.name=/^(beginComputePass|beginRenderPass|clearBuffer|setPipeline|setBindGroup|dispatchWorkgroups|dispatchWorkgroupsIndirect|draw|drawIndexed|drawIndirect|drawIndexedIndirect|write[A-Z]\\w*|copy[A-Z]\\w*)$/]',
+  message:
+    'A pass or compute row holds no GPU calls: compute the values in present/ and call a draw/, dispatch/ or encode/ function of the renderer.',
 };
 
 const plugins = {
@@ -136,7 +160,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: ":function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]",
+          selector: ':function CallExpression[callee.name=/^bindGroupLayout(Spec|Of)$/]',
           message: 'Layout specs are module-level consts (one source of entries per layout).',
         },
       ],
@@ -198,6 +222,40 @@ export default tseslint.config(
     files: ['src/**/render/jobs/**/*.ts', 'tools/scene-workbench/src/render/jobs/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, ...RESOURCE_SELECTORS],
+    },
+  },
+
+  // The factory file and the Layer's create.ts hold declarations only: no queue writes.
+  {
+    files: [
+      'src/**/*Renderer.ts',
+      'tools/scene-workbench/src/**/*Renderer.ts',
+      'src/layers/**/create.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...PIPELINE_AS_DATA_SELECTORS,
+        ...RESOURCE_SELECTORS,
+        PIPELINE_CALL_SELECTOR,
+        INITIAL_CONTENTS_SELECTOR,
+        RAW_BUFFER_USAGE_SELECTOR,
+      ],
+    },
+  },
+
+  // Rows hold no GPU calls. `no-restricted-syntax` replaces wholesale, so this repeats the
+  // sets the same files get from the blocks above.
+  {
+    files: ['src/**/passes/**/*.ts', 'src/**/computes/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...PIPELINE_AS_DATA_SELECTORS,
+        ...RESOURCE_SELECTORS,
+        PIPELINE_CALL_SELECTOR,
+        ROW_GPU_CALL_SELECTOR,
+      ],
     },
   },
 

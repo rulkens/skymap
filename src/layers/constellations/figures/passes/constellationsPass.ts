@@ -6,7 +6,7 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { drawConstellations } from '../render/draw/drawConstellations';
 import type { ConstellationsRuntime } from '../../@types/ConstellationsRuntime';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
@@ -19,7 +19,7 @@ import { constellationsVisibility } from '../../visibility';
 
 export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<'constellations'> {
   const entry = visibilityEntryOf(constellationsVisibility, 'constellations');
-  return defineContentPass({
+  return passDef({
     name: 'constellations',
     fade: 'constellations',
     drawRenderers: () => ({ figures: runtime.renderer }),

@@ -29,7 +29,7 @@ async function drawUniforms(
 ): Promise<Float32Array> {
   const device = fakeGpuDevice();
   const renderer = createLightTimeSpheresRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const { pass } = fakeRenderPass(device);
   drawLightTimeSpheres(pass, ready(device, renderer)!, CAM, camPos, frustum, {
     centre: CENTRE,

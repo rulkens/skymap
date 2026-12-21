@@ -35,7 +35,7 @@ const MESH = {
 async function opacityAt(focusBlend: number): Promise<number> {
   const device = fakeGpuDevice();
   const renderer = createLocalBubbleRenderer(device, { targetFormat: 'rgba16float' });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   await uploadLocalBubbleMesh(renderer, MESH);
   const runtime = { renderer, slot: { current: () => MESH } } as unknown as LocalBubbleRuntime;
   const ctx = { snapshot: { focusBlend, focusPickId: null } } as unknown as FrameView;

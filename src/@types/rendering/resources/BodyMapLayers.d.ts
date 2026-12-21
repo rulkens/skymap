@@ -8,6 +8,8 @@ import type { MapLayersSpec } from './MapLayersSpec';
  */
 export type BodyMapLayers = {
   readonly spec: MapLayersSpec;
+  /** The renderer's `<label>.<key>`; its textures are named under it. */
+  readonly label: string;
   readonly sampler: GPUSampler;
   readonly placeholders: Map<MapLayerKind, GPUTexture>;
   readonly committed: Map<MapLayerKind, GPUTexture>;

@@ -1,6 +1,6 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { BufferSlotSpec } from '../../../../../@types/rendering/resources/BufferSlotSpec';
+import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
 import type { ByteScratchSpec } from '../../../../../@types/rendering/resources/ByteScratchSpec';
 import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
@@ -17,7 +17,7 @@ export type SampledTrailDef = RendererDef<
     slots: UniformBufferSpec;
 
     /** The tracks' vertices; `uploadTrailGeometry` rewrites it when the tracks change and grows it as needed. */
-    geometry: BufferSlotSpec;
+    geometry: ResizableBufferSpec;
 
     /** Two head vertices per draw slot, rewritten by `drawSampledTrails` each draw. */
     heads: VertexBufferSpec;

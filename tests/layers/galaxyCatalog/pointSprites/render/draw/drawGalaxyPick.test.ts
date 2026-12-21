@@ -35,7 +35,7 @@ describe('drawGalaxyPick', () => {
   it('uploads one pick image (pickPass = 1) to its own buffer and draws every source it is given', async () => {
     const device = fakeGpuDevice();
     const pickRenderer = createGalaxyPickRenderer(device, { reversedZ: false });
-    await compiled(device, ...Object.values(pickRenderer.specs));
+    await compiled(device, ...Object.values(pickRenderer.pipelines));
     const pick = ready(device, pickRenderer)!;
     const { pass, commands } = fakeRenderPass(device);
     const buffer = (label: string) =>

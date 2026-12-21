@@ -1,5 +1,5 @@
 import { isBodyMapResident } from '../../textures/present/isBodyMapResident';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
@@ -31,7 +31,7 @@ import { drawBodyPickSphere } from '../../../../services/gpu/renderers/bodies/re
  * patch does yet.
  */
 export function earthPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'earth',
 
     drawRenderers: () => ({ earth: runtime.earthRenderer }),

@@ -6,7 +6,7 @@
  * and takes no pick: a sky band has no position for the focus sphere to test.
  */
 
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { ZoneOfAvoidanceRuntime } from '../../@types/ZoneOfAvoidanceRuntime';
 import { drawZoneOfAvoidance } from '../render/draw/drawZoneOfAvoidance';
@@ -20,7 +20,7 @@ export function zoneOfAvoidancePass(
   runtime: ZoneOfAvoidanceRuntime,
 ): ContentPass<'zoneOfAvoidance'> {
   const entry = visibilityEntryOf(zoneOfAvoidanceVisibility, 'zoneOfAvoidance');
-  return defineContentPass({
+  return passDef({
     name: 'zone-of-avoidance',
     fade: 'zoneOfAvoidance',
     drawRenderers: () => ({ band: runtime.renderer }),

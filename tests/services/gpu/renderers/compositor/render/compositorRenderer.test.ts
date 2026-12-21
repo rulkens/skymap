@@ -51,7 +51,7 @@ async function make(
   film = false,
 ) {
   const renderer = createCompositorRenderer(device, { blend, dstFormat, film });
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   return ready(device, renderer)!;
 }
 
@@ -241,6 +241,6 @@ async function variantDescriptor(
   device: ReturnType<typeof fakeGpuDevice>,
   renderer: CompositorRenderer,
 ) {
-  await compiled(device, renderer.specs.composite);
-  return pipelineLabelled(device, renderer.specs.composite.label!);
+  await compiled(device, renderer.pipelines.composite);
+  return pipelineLabelled(device, renderer.pipelines.composite.label!);
 }

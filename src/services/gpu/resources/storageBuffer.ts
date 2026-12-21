@@ -1,15 +1,20 @@
+import type { ResizableBufferSpec } from '../../../@types/rendering/resources/ResizableBufferSpec';
+import type { ResizableStorageOptions } from '../../../@types/rendering/resources/ResizableStorageOptions';
+import type { StorageBufferOptions } from '../../../@types/rendering/resources/StorageBufferOptions';
 import type { StorageBufferSpec } from '../../../@types/rendering/resources/StorageBufferSpec';
 
 /**
- * A fixed-size storage buffer a compute pass or a draw fills (particles, counters); `initial`
- * fills a static table, `extraUsage` adds flags such as INDIRECT. Pick `bufferSlot` instead when
- * the size is not known until the data arrives. Materialises to a `GPUBuffer` that never changes.
+ * A storage buffer a compute pass or a draw fills (particles, counters). Fixed: `bytes`, plus
+ * `initial` for a static table. Resizable: `{ resizable: true }` when the size arrives with the
+ * data. Either way the flags name other uses (`indirect`, `vertex`, `copySource`).
  */
+export function storageBuffer(bytes: number, options?: StorageBufferOptions): StorageBufferSpec;
+export function storageBuffer(options: ResizableStorageOptions): ResizableBufferSpec;
 export function storageBuffer(
-  label: string,
-  bytes: number,
-  initial?: ArrayBufferView,
-  extraUsage?: GPUBufferUsageFlags,
-): StorageBufferSpec {
-  return { kind: 'storageBuffer', label, bytes, initial, extraUsage };
+  first: number | ResizableStorageOptions,
+  options: StorageBufferOptions = {},
+): StorageBufferSpec | ResizableBufferSpec {
+  return typeof first === 'number'
+    ? { kind: 'storageBuffer', bytes: first, ...options }
+    : { kind: 'storageBuffer', ...first };
 }

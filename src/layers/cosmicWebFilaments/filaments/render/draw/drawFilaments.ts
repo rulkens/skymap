@@ -59,7 +59,7 @@ export const drawFilaments: DrawFn<
   pass.setBindGroup(0, cachedBindGroup(device, FILAMENT_LAYOUT, uniforms));
   pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
   pass.setIndexBuffer(quad.index, quad.indexFormat);
-  pass.setVertexBuffer(0, quad.vertex[0]!);
+  pass.setVertexBuffer(0, quad.positions);
   pass.setVertexBuffer(1, segments.current);
   pass.drawIndexed(quad.indexCount, segments.current.size / (FLOATS_PER_SEGMENT * 4));
 };

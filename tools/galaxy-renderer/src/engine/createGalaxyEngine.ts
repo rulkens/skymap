@@ -43,7 +43,7 @@ import { readTextureChannelSum } from './gpu/readTextureChannelSum';
 import { createOrbitCameraInput } from './camera/createOrbitCameraInput';
 import { createPassTimingWindows } from './timing/createPassTimingWindows';
 import { beginClearPass } from '../../../../src/services/gpu/lib/beginClearPass';
-import { encodeBloom } from '../../../../src/services/gpu/passes/encodeBloom';
+import { encodeBloom } from '../../../../src/services/gpu/renderers/bloom/render/encode/encodeBloom';
 import { toBloomPassInputs } from './post/toBloomPassInputs';
 import { createGradePipeline, GRADE_LAYOUT } from './post/createGradePipeline';
 import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -592,7 +592,8 @@ export async function createGalaxyEngine(
     }
     encodeBloom(
       enc,
-      toBloomPassInputs(bloom, targets, {
+      bloom,
+      toBloomPassInputs(targets, {
         threshold: render.bloomThreshold,
         strength: render.bloom,
         timestamps: timing.descriptorFor('bloom'),

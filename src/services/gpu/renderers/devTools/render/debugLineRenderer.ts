@@ -25,21 +25,14 @@ export function createDebugLineRenderer(
     device,
     rendererDef({
       label: 'debugLines',
-      specs: { lines: debugLinePipeline({ targetFormat }) },
+      pipelines: { lines: debugLinePipeline({ targetFormat }) },
       resources: {
-        uniforms: uniformBuffer('debug-line-uniforms', CAMERA_UNIFORM_BYTES),
-        corners: vertexBuffer(
-          'debug-line-corners',
-          UNIT_QUAD_STRIP_CORNERS.byteLength,
-          UNIT_QUAD_STRIP_CORNERS,
-        ),
-        chunk: scratch('debug-line-chunk', {
+        uniforms: uniformBuffer(CAMERA_UNIFORM_BYTES),
+        corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
+        chunk: scratch({
           floats: DEBUG_LINE_CHUNK_LINES * (DEBUG_LINE_INSTANCE_LAYOUT.arrayStride / 4),
         }),
-        instances: vertexBuffer(
-          'debug-line-instances',
-          DEBUG_LINE_MAX_LINES * DEBUG_LINE_INSTANCE_LAYOUT.arrayStride,
-        ),
+        instances: vertexBuffer(DEBUG_LINE_MAX_LINES * DEBUG_LINE_INSTANCE_LAYOUT.arrayStride),
       },
     }),
   );

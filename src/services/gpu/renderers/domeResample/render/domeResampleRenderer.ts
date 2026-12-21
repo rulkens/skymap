@@ -22,7 +22,7 @@ export function createDomeResampleRenderer(
     device,
     rendererDef({
       label: 'domeResample',
-      specs: {
+      pipelines: {
         colour: domeResamplePipeline({ targetFormat: opts.targetFormat }),
         occlusion: domeResampleOcclusionPipeline({ targetFormat: opts.occlusionFormat }),
       },

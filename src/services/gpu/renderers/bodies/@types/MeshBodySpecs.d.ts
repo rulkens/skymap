@@ -9,7 +9,7 @@ import type { UniformBufferSpec } from '../../../../../@types/rendering/resource
  * (`clearMesh`): a partial release would leave the body resident over dead buffers.
  */
 export type MeshBodySpecs = {
-  geometry: MeshBuffersSpec;
+  geometry: MeshBuffersSpec<'positions'>;
   /** Written immediately before this body's own draw: a shared buffer would let a later write decide this body's matrix. */
   uniforms: UniformBufferSpec;
   /** rgba16float, 6 layers, full mip chain; mip 0 is captured, 1.. are GGX-prefiltered. */

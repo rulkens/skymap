@@ -15,7 +15,7 @@ export function meshMapTextures(
       const { width, height } = asset[slot.field];
       return [
         slot.field,
-        textureSpec(`meshBody-${slot.field}-${id}`, {
+        textureSpec({
           size: [width, height, 1],
           format: slot.format,
           mipLevelCount: mipLevelCount(width, height),

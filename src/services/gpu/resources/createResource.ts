@@ -9,26 +9,32 @@ import { createScratch } from './createScratch';
 import { sampler } from './sampler';
 
 /** The one place a `ResourceSpec` becomes a GPU object; a new kind is a compile error here. */
-export function createResource<S extends ResourceSpec>(device: GPUDevice, spec: S): GpuOf<S>;
-export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
+export function createResource<S extends ResourceSpec>(
+  device: GPUDevice,
+  spec: S,
+  label: string,
+): GpuOf<S>;
+export function createResource(device: GPUDevice, spec: ResourceSpec, label: string): unknown {
   switch (spec.kind) {
     case 'uniformBuffer':
     case 'storageBuffer':
     case 'vertexBuffer':
+    case 'indexBuffer':
+      return 'resizable' in spec
+        ? createBufferSlot(spec, label)
+        : createBufferResource(device, spec, label);
     case 'readbackBuffer':
-      return createBufferResource(device, spec);
+      return createBufferResource(device, spec, label);
     case 'meshBuffers':
-      return createMeshBuffers(device, spec);
+      return createMeshBuffers(device, spec, label);
     case 'sampler':
       return sampler(device, spec);
     case 'mapLayers':
-      return createBodyMapLayers(device, spec);
+      return createBodyMapLayers(device, spec, label);
     case 'texture':
-      return createTextureResource(device, spec);
-    case 'bufferSlot':
-      return createBufferSlot(spec);
+      return createTextureResource(device, spec, label);
     case 'keyed':
-      return { spec, cache: new Map() };
+      return { spec, label, cache: new Map() };
     case 'scratch':
       return createScratch(spec);
     case 'registry':

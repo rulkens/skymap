@@ -11,9 +11,9 @@
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { drawLabels3D } from '../../../gpu/renderers/labels3d/render/draw/drawLabels3D';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 
-export const labelsWorldPass: ContentPass = defineContentPass({
+export const labelsWorldPass: ContentPass = passDef({
   name: 'labels-world',
 
   drawRenderers: (state) => ({ label3DRenderer: state.gpu.label3DRenderer }),

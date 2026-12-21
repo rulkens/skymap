@@ -6,7 +6,7 @@
  * their own targets, which `touched` never sees.
  */
 import type { ContentCompute } from '../../../../@types/engine/frame/ContentCompute';
-import { defineContentCompute } from '../../../../services/engine/frame/defineContentCompute';
+import { computeDef } from '../../../../services/engine/frame/computeDef';
 import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameContentPlanner';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from '../host/@types/FieldPlannerValue';
@@ -23,7 +23,7 @@ export function milkyWayFieldCompute(
   runtime: MilkyWayRuntime,
   planner: FrameContentPlanner<FieldPlannerValue>,
 ): ContentCompute<'milkyWayDisk'> {
-  return defineContentCompute({
+  return computeDef({
     name: MILKY_WAY_FIELD_COMPUTE_NAME,
     scope: 'perView',
     fade: 'milkyWayDisk',

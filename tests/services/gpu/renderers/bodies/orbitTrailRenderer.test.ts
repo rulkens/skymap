@@ -50,7 +50,7 @@ function noDepthFrame(view: GPUTextureView = mockDepthView()) {
 async function setup() {
   const device = fakeGpuDevice();
   const renderer = createOrbitTrailRenderer(device, 'rgba16float');
-  await compiled(device, ...Object.values(renderer.specs));
+  await compiled(device, ...Object.values(renderer.pipelines));
   const trails = ready(device, renderer)!;
   const newPass = (): { pass: GPURenderPassEncoder; record: FakePass } => {
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
@@ -71,7 +71,7 @@ describe('createOrbitTrailRenderer', () => {
       occluders: NO_OCCLUDERS,
       depth: noDepthFrame(),
     });
-    const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbit-trail-instance-vbo');
+    const buffers = device.calls.createBuffer.filter((b) => b.label === 'orbitTrails.instances');
     expect(buffers).toHaveLength(1);
     expect(buffers[0]!.size).toBe(ORBIT_TRAIL_INITIAL_TRAILS * INSTANCE_STRIDE);
     expect(INSTANCE_STRIDE).toBe(184);
@@ -116,13 +116,13 @@ describe('createOrbitTrailRenderer', () => {
 
   it('declares only the production ribbon; the overlay is its own renderer', async () => {
     const { device, renderer } = await setup();
-    expect(Object.keys(renderer.specs)).toEqual(['ribbon']);
+    expect(Object.keys(renderer.pipelines)).toEqual(['ribbon']);
     const [production] = device.calls.createRenderPipelineAsync;
     expect(device.calls.createRenderPipelineAsync).toHaveLength(1);
     expect(production!.vertex.entryPoint).toBe('vsRibbon');
     expect(production!.fragment!.entryPoint).toBe('fs');
     const impostor = createOrbitTrailImpostorRenderer(device, 'rgba16float');
-    await compiled(device, ...Object.values(impostor.specs));
+    await compiled(device, ...Object.values(impostor.pipelines));
     expect(device.calls.createRenderPipelineAsync.at(-1)!.fragment!.entryPoint).toBe(
       'fsImpostorRibbon',
     );
@@ -302,7 +302,7 @@ describe('createOrbitTrailRenderer', () => {
     // real geometry, not an independently-derived footprint.
     const { device, trails: renderer, newPass } = await setup();
     const impostor = createOrbitTrailImpostorRenderer(device, 'rgba16float');
-    await compiled(device, ...Object.values(impostor.specs));
+    await compiled(device, ...Object.values(impostor.pipelines));
     const overlay = ready(device, impostor)!;
     const instances = new Float32Array(10 * INSTANCE_FLOATS);
     const count = 7;

@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SampledTrailDraw } from '../../../gpu/renderers/bodies/@types/SampledTrailDraw';
-import { defineContentPass } from '../defineContentPass';
+import { passDef } from '../passDef';
 import { drawSampledTrails } from '../../../gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { uploadTrailGeometry } from '../../../gpu/renderers/bodies/render/uploadTrailGeometry';
 import { memoSampledTrails } from '../../../../utils/trails/memoSampledTrails';
@@ -25,7 +25,7 @@ import { trailDrawsAt } from '../../../../utils/trails/trailDrawsAt';
  * 1 km. Vertices and eye are both relative to the piece's centre body, so it rides
  * that body: a stay curves around its planet while the planet moves.
  */
-export const sampledTrailsPass = defineContentPass({
+export const sampledTrailsPass = passDef({
   name: 'sampled-trails',
 
   drawRenderers: (state) => ({ trails: state.gpu.sampledTrailRenderer }),

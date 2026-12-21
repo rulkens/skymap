@@ -29,15 +29,14 @@ export function createStarCutSource(
   const packed = packOctreeCutNodes(octree);
   const nodes = createResource(
     device,
-    storageBuffer(
-      `star-cut-nodes-${source}`,
-      starCutPoolRows(octree, slots) * CUT_NODE_WORDS * WORD_BYTES,
-    ),
+    storageBuffer(starCutPoolRows(octree, slots) * CUT_NODE_WORDS * WORD_BYTES),
+    `starCut.nodes[${source}]`,
   );
   device.queue.writeBuffer(nodes, 0, packed);
   const slotRows = createResource(
     device,
-    storageBuffer(`star-cut-slot-rows-${source}`, Math.max(1, slots) * WORD_BYTES),
+    storageBuffer(Math.max(1, slots) * WORD_BYTES),
+    `starCut.slotRows[${source}]`,
   );
   return {
     octree,

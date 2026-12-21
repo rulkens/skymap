@@ -7,13 +7,13 @@
  * uniform slot and head record, so two draws in one frame never share a pending write.
  */
 
+import { storageBuffer } from '../../../resources/storageBuffer';
 import type { SampledTrailRenderer } from '../@types/SampledTrailRenderer';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import VERTEX from '../../../shaders/bodies/sampledTrail/vertex.wesl?static';
 import { scratch } from '../../../resources/scratch';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { bufferSlot } from '../../../resources/bufferSlot';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../data/sampledTrailMaxDraws.constants';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../data/sampledTrailInitialVertices.constants';
@@ -30,29 +30,23 @@ export function createSampledTrailRenderer(
     device,
     rendererDef({
       label: 'sampledTrails',
-      specs: { trails: sampledTrailPipeline({ targetFormat }) },
+      pipelines: { trails: sampledTrailPipeline({ targetFormat }) },
       resources: {
-        occluders: uniformBuffer('sampled-trail-occluder-uniform', TRAIL_OCCLUSION_UNIFORMS.size),
-        slots: uniformBuffer(
-          'sampled-trail-uniform',
-          SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,
-        ),
-        geometry: bufferSlot(
-          'sampled-trail-vbo',
-          GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
-          SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
-        ),
-        heads: vertexBuffer(
-          'sampled-trail-head-vbo',
-          2 * SAMPLED_TRAIL_VERTEX_STRIDE * SAMPLED_TRAIL_MAX_DRAWS,
-        ),
-        headScratch: scratch('sampled-trail-head-scratch', {
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
+        slots: uniformBuffer(SAMPLED_TRAIL_SLOT_STRIDE * SAMPLED_TRAIL_MAX_DRAWS),
+        geometry: storageBuffer({
+          resizable: true,
+          initialBytes: SAMPLED_TRAIL_INITIAL_VERTICES * SAMPLED_TRAIL_VERTEX_STRIDE,
+          vertex: true,
+        }),
+        heads: vertexBuffer(2 * SAMPLED_TRAIL_VERTEX_STRIDE * SAMPLED_TRAIL_MAX_DRAWS),
+        headScratch: scratch({
           floats: (2 * SAMPLED_TRAIL_VERTEX_STRIDE) / 4,
         }),
-        eyeHiLo: scratch('sampled-trail-eye-hilo', { floats: 6 }),
-        eyeRel: scratch('sampled-trail-eye-rel', { bytes: 3 * Float64Array.BYTES_PER_ELEMENT }),
-        eyeMpc: scratch('sampled-trail-eye-mpc', { bytes: 3 * Float64Array.BYTES_PER_ELEMENT }),
-        fadeRelKm: scratch('sampled-trail-fade-rel-km', { floats: 3 }),
+        eyeHiLo: scratch({ floats: 6 }),
+        eyeRel: scratch({ bytes: 3 * Float64Array.BYTES_PER_ELEMENT }),
+        eyeMpc: scratch({ bytes: 3 * Float64Array.BYTES_PER_ELEMENT }),
+        fadeRelKm: scratch({ floats: 3 }),
       },
     }),
   );

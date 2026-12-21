@@ -24,13 +24,10 @@ export function createStarRenderer(device: GPUDevice, opts: StarRendererOptions)
     device,
     rendererDef({
       label: 'star',
-      specs: { sphere: starPipeline(opts) },
+      pipelines: { sphere: starPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer(
-          'star-uniform-buffer',
-          VERTEX.structs.TintedSphereUniforms.uniform.size,
-        ),
-        mesh: meshBuffers('star', [mesh.positions], mesh.indices),
+        uniforms: uniformBuffer(VERTEX.structs.TintedSphereUniforms.uniform.size),
+        mesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
       },
     }),
   );

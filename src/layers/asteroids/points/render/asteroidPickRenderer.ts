@@ -17,14 +17,11 @@ export function createAsteroidPickRenderer(device: GPUDevice): AsteroidPickRende
   return createRenderer(
     device,
     rendererDef({
-      label: 'asteroid-points-pick',
-      specs: { pick: ASTEROID_PICK_PIPELINE },
+      label: 'asteroidPointsPick',
+      pipelines: { pick: ASTEROID_PICK_PIPELINE },
       resources: {
-        uniforms: uniformBuffer('asteroid-points-pick-uniform', ASTEROID_UNIFORM_LAYOUT.size),
-        occluders: uniformBuffer(
-          'asteroid-points-pick-occluder-uniform',
-          TRAIL_OCCLUSION_UNIFORMS.size,
-        ),
+        uniforms: uniformBuffer(ASTEROID_UNIFORM_LAYOUT.size),
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
       },
     }),
   );

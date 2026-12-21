@@ -3,9 +3,9 @@
  * header uniforms and two one-record component buffers; the bigger memory lives with the ISM
  * and volume renderers and is filled by jobs when the field first shows.
  */
+import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { bufferSlot } from '../../../../services/gpu/resources/bufferSlot';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import type { GalaxyFieldRenderer } from '../@types/GalaxyFieldRenderer';
 import { FIELD_COMPONENT_FLOATS } from '../header/utils/packFieldUniforms';
@@ -28,7 +28,7 @@ export function createGalaxyFieldRenderer(
     device,
     rendererDef({
       label: 'galaxyField',
-      specs: {
+      pipelines: {
         fieldSplat: fieldSplatPipeline(hdrFormat),
         hiiYoung: hiiYoungPipeline(hdrFormat),
         hiiErosion: hiiErosionPipeline(hdrFormat),
@@ -38,21 +38,21 @@ export function createGalaxyFieldRenderer(
         dustPresent: dustPresentPipeline(hdrFormat),
       },
       resources: {
-        fieldUniforms: uniformBuffer('galaxy:fieldUniforms', FIELD_UNIFORMS.size),
-        hiiUniforms: uniformBuffer('galaxy:hiiUniforms', FIELD_UNIFORMS.size),
-        shellsUniforms: uniformBuffer('galaxy:hiiTierUniforms:shells', FIELD_UNIFORMS.size),
-        youngUniforms: uniformBuffer('galaxy:hiiTierUniforms:young', FIELD_UNIFORMS.size),
-        digUniforms: uniformBuffer('galaxy:hiiTierUniforms:dig', FIELD_UNIFORMS.size),
-        fieldComps: bufferSlot(
-          'galaxy:fieldComps',
-          GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-          FIELD_COMPONENT_FLOATS * 4,
-        ),
-        hiiComps: bufferSlot(
-          'galaxy:hiiComps',
-          GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-          FIELD_COMPONENT_FLOATS * 4,
-        ),
+        fieldUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        hiiUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        shellsUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        youngUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        digUniforms: uniformBuffer(FIELD_UNIFORMS.size),
+        fieldComps: storageBuffer({
+          resizable: true,
+          initialBytes: FIELD_COMPONENT_FLOATS * 4,
+          copySource: true,
+        }),
+        hiiComps: storageBuffer({
+          resizable: true,
+          initialBytes: FIELD_COMPONENT_FLOATS * 4,
+          copySource: true,
+        }),
         dustMapSampler: DUST_MAP_SAMPLER,
       },
     }),

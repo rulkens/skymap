@@ -1,5 +1,5 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { atmosphereEntry } from '../present/atmosphereEntry';
 import { drawsAtmosphere } from '../present/drawsAtmosphere';
@@ -15,7 +15,7 @@ import { sampledDepthBinding } from '../../../../services/engine/frame/sampledDe
  * `view.slab.frame.hostId`. Non-pickable (a translucent halo), so no `drawPick`.
  */
 export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
-  return defineContentPass({
+  return passDef({
     name: 'atmosphere-shell',
 
     drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),

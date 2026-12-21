@@ -26,16 +26,10 @@ export function createStarPointRenderer(
     device,
     rendererDef({
       label: 'starPoints',
-      specs: { points: starPointPipeline(opts) },
+      pipelines: { points: starPointPipeline(opts) },
       resources: {
-        uniforms: uniformBuffer(
-          'star-points-uniform',
-          VIEW_SLOT_COUNT * STAR_POINT_UNIFORM_STRIDE_BYTES,
-        ),
-        instances: vertexBuffer(
-          'star-points-instances',
-          VIEW_SLOT_COUNT * STAR_POINT_CAPACITY * STAR_POINT_STRIDE_BYTES,
-        ),
+        uniforms: uniformBuffer(VIEW_SLOT_COUNT * STAR_POINT_UNIFORM_STRIDE_BYTES),
+        instances: vertexBuffer(VIEW_SLOT_COUNT * STAR_POINT_CAPACITY * STAR_POINT_STRIDE_BYTES),
       },
     }),
   );

@@ -48,7 +48,7 @@ export function uploadTexturedMesh(
 
   const texture = createTextureResource(
     device,
-    textureSpec(`scene-workbench-mesh-atlas-${image.width}x${image.height}`, {
+    textureSpec({
       size: [image.width, image.height],
       format: 'rgba8unorm',
       // RENDER_ATTACHMENT looks surplus on a sampled-only texture; WebGPU
@@ -58,6 +58,7 @@ export function uploadTexturedMesh(
         GPUTextureUsage.COPY_DST |
         GPUTextureUsage.RENDER_ATTACHMENT,
     }),
+    `sceneWorkbench.meshAtlas[${image.width}x${image.height}]`,
   );
   device.queue.copyExternalImageToTexture({ source: image, flipY: false }, { texture }, [
     image.width,
