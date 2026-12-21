@@ -426,6 +426,43 @@ Owner ruling 2026-12-21: the dev tools convert too, and the lint scope extends t
 - the tool tests pass;
 - each tool loads in a real browser without WebGPU errors (`galaxy-renderer:probe`, plus a page load of mcpm, flow and scene workbench).
 
+### Task 19: Every pipeline compiles on first use
+
+Owner ruling 2026-12-21, ask GwEJ. Phone evidence, main preview vs branch preview, 3 interleaved cold boots: the splash buttons appeared at 4.2–4.5 s against main's 1.3–1.5 s. The cause is that `wireSlots` (bootstrap phase 3) dispatches `loading` only after `createLayers`, which awaits every layer's compiles: 116 Dawn worker tasks, 16.8 s of CPU across 7 threads. Removing the serial awaits would still leave the buttons at about 3.7 s. This supersedes the spec's and ADR 0018's "await at boot".
+
+**Contract:**
+
+1. **The materialiser counts compiles in flight.** `renderPipeline` and `computePipeline` increment a per-device count and decrement it when the compile settles, whether it succeeds or fails.
+   ```ts
+   export function compilesInFlight(device: GPUDevice): number; // packages/shared/src/services/gpu/pipelines/compilesInFlight.ts
+   ```
+2. **The engine holds settle and awake from one place.** `runFrame` (`state.layersLoading` and `layersAwake`, about line 258) reads `compilesInFlight(device) > 0` and stores it in a new `EngineState.pipelinesCompiling`. It keeps the loop ticking. `sceneUnsettledReasons` adds the reason `'pipelines compiling'`. No renderer votes for its own compile.
+3. **`lazyCompile(label, build)` loses `wake` and `pending`.** The loop stays awake while anything compiles, so a `get()` that starts a build mid-frame is picked up on a later frame. The "call `get()` in the planner" rule is retired: renderers call `get()` where they draw. The planner votes that existed only for a compile are deleted: surface tiles `pending`/`ensureCompiling`, `levelsPending`, and the label dome-mask vote if it was added. Votes that cover data loads stay.
+4. **Renderers hold `lazyCompile` handles and never await a compile.**
+   - A draw whose pipeline is not ready yet skips: `const p = h.get(); if (!p) return;`. A draw that needs several pipelines skips unless all are ready.
+   - A factory with nothing left to await becomes sync, and its callers drop the `await`.
+   - `Layer.create` keeps its async signature, because that is the Layer contract.
+   - Compute jobs that run on an event (generation, the Kepler solver, mip chains, prefilter) either hold a handle and skip until it is ready, or `await` the materialiser at job time when the job itself is already async. Either way the compile counts as in flight.
+5. **The compositor compiles each variant key on first use.** If it no longer needs `compositorVariants.ts` and its precompile, delete both, along with `rebuildOnSwapFormat` for the compositor row if that existed only to precompile.
+6. **Tools keep awaiting at setup.** They have no settle gate and are not on the phone's boot path.
+
+**Tests:**
+
+- `compilesInFlight counts a compile until it settles, including a failure`;
+- `the scene is unsettled while a pipeline compiles` (`sceneUnsettledReasons`, or a `runFrame` test on the fake device with a deferred compile);
+- update the existing `lazyCompile` tests to the new signature.
+
+Renderer tests assert that a draw is skipped before the compile lands and happens after it, where such a test exists today.
+
+**Done when:**
+
+- no `await renderPipeline` / `await computePipeline` remains on the path from `createLayers` to `wireSlots` (an `rg` over `src/layers/*/create.ts` and the factories they call);
+- typecheck, lint and the full test suite pass;
+- the shots at the default pose and at `#focus=body-earth` match;
+- phone, main preview vs branch preview, 3 interleaved cold boots: `ctaReady` is within 0.2 s of main's, and the longest freeze is under main's.
+
+**Docs:** in the spec, Decision and Materialiser say "first use", and the spec's "Rejected" list carries "await at boot" with the phone numbers above. ADR 0018 is edited in place (unmerged) in the same way.
+
 ## Definition of Done
 
 - [ ] `packages/shared/src/services/gpu/pipelines/` exists with `renderPipeline`, `computePipeline`,
