@@ -10,7 +10,7 @@ export function fontAtlasesAssetRow(
 ): AssetWiringRow {
   return {
     key: 'font-atlases',
-    slot: subsystems.fontAtlases as AssetWiringRow['slot'],
+    slot: subsystems.fontAtlases,
     req: () => undefined,
     demand: 'always',
     priority: -2,
