@@ -1,0 +1,69 @@
+/** sampledTrailRenderer: the track upload is keyed on the tracks array, and draw i takes slot i. */
+
+import { describe, expect, it } from 'vitest';
+import type { SampledTrail } from '../../../../../src/@types/rendering/sampledTrailRenderer/SampledTrail';
+import type { SampledTrailGeometry } from '../../../../../src/@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
+import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
+import { ready } from '../../../../../src/services/gpu/ready';
+import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride';
+import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
+import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
+import { uploadTrailGeometry } from '../../../../../src/services/gpu/renderers/bodies/render/uploadTrailGeometry';
+import { commandsNamed } from '../../../../helpers/gpu/fakePass';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+
+const piece = (): SampledTrailGeometry => ({
+  centreId: 'sun' as SceneBodyId,
+  tDays: new Float64Array(3),
+  relMpc: new Float64Array([0, 0, 0, 1, 0, 0, 2, 0, 0]),
+});
+const track = (): SampledTrail => ({ id: 'probe', whole: piece(), near: [] });
+
+async function setup() {
+  const device = fakeGpuDevice();
+  const renderer = createSampledTrailRenderer(device, 'rgba16float');
+  await compiled(device, ...Object.values(renderer.specs));
+  return { device, trails: ready(device, renderer)! };
+}
+
+const frame = {
+  vp: new Float32Array(16),
+  camPosMpc: [0, 0, 0] as const,
+  viewportPx: [100, 100] as const,
+  pxPerRad: 1,
+  occluders: { count: 0, spheresKm: new Float32Array(64) },
+  depth: { frame: null, view: {} as GPUTextureView },
+};
+
+describe('sampledTrailRenderer', () => {
+  it('uploads the track buffer once per tracks array', async () => {
+    const { device, trails } = await setup();
+    const tracks = [track()];
+    uploadTrailGeometry(trails, tracks);
+    uploadTrailGeometry(trails, tracks);
+    expect(device.calls.writeBuffer).toHaveLength(1);
+    uploadTrailGeometry(trails, [track()]);
+    expect(device.calls.writeBuffer).toHaveLength(2);
+  });
+
+  it('gives draw i uniform slot i', async () => {
+    const { device, trails } = await setup();
+    const tracks = [track()];
+    uploadTrailGeometry(trails, tracks);
+    const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
+    const one = {
+      piece: tracks[0]!.whole,
+      color: [1, 1, 1] as const,
+      opacity: 1,
+      segmentCount: 2,
+      centreMpc: [0, 0, 0] as const,
+      headMpc: null,
+      fadeMpc: [0, 0, 0] as const,
+      fadeRadiusMpc: 0,
+    };
+    drawSampledTrails(pass, trails, frame, [one, one]);
+    const groups = commandsNamed(device.calls.passes.at(-1)!.commands, 'setBindGroup');
+    expect(groups.map((c) => c.args[2])).toEqual([[0], [SAMPLED_TRAIL_SLOT_STRIDE]]);
+  });
+});

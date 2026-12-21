@@ -15,7 +15,7 @@ import { createDomeResampleRenderer } from '../../gpu/renderers/domeResample/dom
 import { createOcclusionMaskRenderer } from '../../gpu/renderers/occlusionMask/occlusionMaskRenderer';
 import { createBodyPickRenderer } from '../../gpu/renderers/bodies/bodyPickRenderer';
 import { createOrbitTrailRenderer } from '../../gpu/renderers/bodies/render/orbitTrailRenderer';
-import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/sampledTrailRenderer';
+import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/render/sampledTrailRenderer';
 import { SLAB_REVERSED_Z, NEAR0, COSMO } from '../frame/slabs';
 import { createFocusUniformBuffer } from '../../gpu/resources/createFocusUniformBuffer';
 import { createLabelRenderer } from '../../gpu/renderers/labels/render/labelRenderer';

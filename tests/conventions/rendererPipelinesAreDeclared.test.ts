@@ -54,7 +54,6 @@ const ALLOWLIST = new Set([
   'src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/bodyPickRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/meshBodyRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/bodies/sampledTrailRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/cubeFaceBlit/cubeFaceBlitRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/domeResample/domeResampleRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/letterbox/letterboxRenderer.ts', // rules 1,2,4
