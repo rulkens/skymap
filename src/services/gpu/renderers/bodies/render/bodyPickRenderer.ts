@@ -9,17 +9,16 @@ import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { meshBuffers } from '../../../resources/meshBuffers';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { vertexBuffer } from '../../../resources/vertexBuffer';
+import { registry } from '../../../resources/registry';
+import { scratch } from '../../../resources/scratch';
 import {
   BODY_SPHERE_RINGS,
   BODY_SPHERE_SEGMENTS,
 } from '../../../../../data/bodies/sphereTessellation';
 import { uvSphereMesh } from '../../../../../utils/math/uvSphereMesh';
-import { BODY_PICK_GLINT_STRIDE } from '../data/bodyPickGlintStride';
-import { BODY_PICK_MAX_POINT_CALLS } from '../data/bodyPickMaxPointCalls';
-import { BODY_PICK_MAX_POINTS } from '../data/bodyPickMaxPoints';
 import { BODY_PICK_MAX_SPHERE_DRAWS } from '../data/bodyPickMaxSphereDraws';
 import { BODY_PICK_SLOT_STRIDE } from '../data/bodyPickSlotStride';
+import { createBodyPickStaging } from '../utils/createBodyPickStaging';
 import { bodyPickGlintPipeline } from './pipelines/bodyPickGlintPipeline';
 import { bodyPickPointPipeline } from './pipelines/bodyPickPointPipeline';
 import { bodyPickSpherePipeline } from './pipelines/bodyPickSpherePipeline';
@@ -42,14 +41,8 @@ export function createBodyPickRenderer(device: GPUDevice, reversedZ: boolean): B
           'body-pick-sphere-uniform',
           BODY_PICK_MAX_SPHERE_DRAWS * BODY_PICK_SLOT_STRIDE,
         ),
-        pointUniforms: uniformBuffer(
-          'body-pick-point-uniform',
-          BODY_PICK_MAX_POINT_CALLS * BODY_PICK_SLOT_STRIDE,
-        ),
-        pointInstances: vertexBuffer(
-          'body-pick-point-instances',
-          BODY_PICK_MAX_POINT_CALLS * BODY_PICK_MAX_POINTS * BODY_PICK_GLINT_STRIDE,
-        ),
+        pointCalls: registry('body-pick-point-calls'),
+        staging: scratch('body-pick-staging', createBodyPickStaging),
       },
     }),
   );
