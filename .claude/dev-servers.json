@@ -3,7 +3,7 @@
     "servers": [
         {
             "id": "app",
-            "label": "Skymap",
+            "label": "CosmoMap",
             "icon": "app",
             "match": { "cmd": ["vite"] },
             "start": "/dev"

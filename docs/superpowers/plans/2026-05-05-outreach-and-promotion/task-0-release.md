@@ -13,9 +13,9 @@ Since v0.1.0, several user-visible features have shipped: deep-link `#focus=…`
 
 **Files:**
 
-- Modify: `/Users/rulkens/Development/js/skymap/package.json` — bump `"version"` from `"0.1.0"` to `"0.2.0"`.
-- Modify: `/Users/rulkens/Development/js/skymap/CITATION.cff` — bump `version:`, update `date-released:`, switch `doi:` from the v0.1.0 version-DOI to the concept DOI.
-- Modify: `/Users/rulkens/Development/js/skymap/README.md` — update the DOI badge URLs from the v0.1.0 version-DOI to the concept DOI.
+- Modify: `<repo>/package.json` — bump `"version"` from `"0.1.0"` to `"0.2.0"`.
+- Modify: `<repo>/CITATION.cff` — bump `version:`, update `date-released:`, switch `doi:` from the v0.1.0 version-DOI to the concept DOI.
+- Modify: `<repo>/README.md` — update the DOI badge URLs from the v0.1.0 version-DOI to the concept DOI.
 
 ### Step 0.1: Bump version in package.json + CITATION.cff
 
@@ -26,8 +26,8 @@ Since v0.1.0, several user-visible features have shipped: deep-link `#focus=…`
 - [x] **Verify:**
 
 ```bash
-grep -E '^[[:space:]]*"version"' /Users/rulkens/Development/js/skymap/package.json
-grep -E '^(version|date-released):' /Users/rulkens/Development/js/skymap/CITATION.cff
+grep -E '^[[:space:]]*"version"' <repo>/package.json
+grep -E '^(version|date-released):' <repo>/CITATION.cff
 ```
 
 Expected: `package.json` shows `"version": "0.2.0"`; `CITATION.cff` shows `version: 0.2.0` and the updated `date-released:` line.
@@ -51,13 +51,13 @@ Two paths, depending on your personal-access-token scopes (the v0.1.0 release wa
 
 ```bash
 gh release create v0.2.0 \
-  --title "skymap v0.2.0" \
+  --title "cosmomap v0.2.0" \
   --notes "$(cat <<'NOTES'
 ## What's new in v0.2.0
 
 - **Deep-link focus** — `#focus=m81`-style URLs fly the camera to any named galaxy on load; shareable links to specific galaxies now work.
 - **App.tsx hook refactor** — React state model cleaned up; camera, selection, and UI hooks are now properly separated (#15).
-- **R2 catalog distribution** — `.bin` catalog files served from `data.skymap.rulkens.com` (Cloudflare R2) instead of bundled in the Workers deploy; no per-file size cap, egress-free.
+- **R2 catalog distribution** — `.bin` catalog files served from `skymap-data.rulkens.com` (Cloudflare R2) instead of bundled in the Workers deploy; no per-file size cap, egress-free.
 - **HyperLEDA cache via R2** — `hyperleda_pa.csv.gz` downloadable from R2; contributors no longer need a 1-hour `npm run fetch-hyperleda` run before building with real orientation data.
 
 ## Cite this release
@@ -71,7 +71,7 @@ NOTES
 
 1. Open https://github.com/rulkens/skymap/releases/new.
 2. Select tag `v0.2.0` from the tag dropdown.
-3. Title: `skymap v0.2.0`.
+3. Title: `cosmomap v0.2.0`.
 4. Release notes: paste the bullet list from Path A above.
 5. Click "Publish release".
 
@@ -125,7 +125,7 @@ doi: 10.5281/zenodo.1228374974
 - [ ] **Verify:**
 
 ```bash
-grep -E '10\.5281/zenodo' /Users/rulkens/Development/js/skymap/README.md /Users/rulkens/Development/js/skymap/CITATION.cff
+grep -E '10\.5281/zenodo' <repo>/README.md <repo>/CITATION.cff
 ```
 
 Expected: every hit shows `1228374974`, none shows `20037028`.
@@ -135,7 +135,7 @@ Expected: every hit shows `1228374974`, none shows `20037028`.
 - [ ] **Commit:**
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 git add package.json CITATION.cff README.md
 git commit -m "$(cat <<'EOF'
 chore: bump to v0.2.0 and switch to concept DOI

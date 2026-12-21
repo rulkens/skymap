@@ -38,7 +38,7 @@ Flags: `--scenario <name>` (repeatable filter), `--frames N`, `--dpr 1|2`, `--ur
 `--tier small|medium|large`, `--compare-tiers`, `--sweep`, `--json`. `--compare-tiers` conflicts
 with `--tier` and `--sweep`.
 
-**`--json` needs `npm run -s`** — without `-s`, npm's `> skymap@… perf` banner pollutes stdout.
+**`--json` needs `npm run -s`** — without `-s`, npm's `> cosmomap@… perf` banner pollutes stdout.
 Progress goes to stderr in both modes, so stdout is pure JSON.
 
 ## Reading the report

@@ -1,6 +1,6 @@
 # Renderer conventions
 
-> **Audience.** You're adding a new GPU renderer to skymap, or modernising an existing one.
+> **Audience.** You're adding a new GPU renderer to CosmoMap, or modernising an existing one.
 > This doc pins the shape every renderer should follow so the next person reading the code
 > doesn't have to relearn a different factory signature and lifecycle convention per file.
 >

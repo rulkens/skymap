@@ -1,7 +1,7 @@
 # Scene Workbench
 
 A WebGPU dev tool that views baked LiDAR point clouds — the DHM/Punktsky
-scans fetched from Denmark's Datafordeler and reduced to skymap's own binary
+scans fetched from Denmark's Datafordeler and reduced to CosmoMap's own binary
 point format, one scene per real-world location.
 
 This is a sibling dev tool, like `tools/flow-workbench/` and
@@ -94,7 +94,7 @@ full port registry).
 
 ## Reconstruction toolchain
 
-`bake-mesh` shells out to two binaries that skymap does not vendor.
+`bake-mesh` shells out to two binaries that CosmoMap does not vendor.
 
 **COLMAP 4.2.0** — `brew install colmap`. The bottle is built "without GPU
 support", which costs nothing here: the bake calls COLMAP only as

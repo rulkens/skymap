@@ -4,7 +4,7 @@
 ([`specs/completed/2026-10-11-dome-remote-design.md`](../superpowers/specs/completed/2026-10-11-dome-remote-design.md),
 Out of scope), but the dev server still needs our data server for most of what it draws. The setup
 docs therefore tell a venue to load data from `data.cosmomap.org`
-(`packages/website/src/content/docs/guide/dome-setup.mdx`, "Run Skymap for a phone remote"). Found
+(`packages/website/src/content/docs/guide/dome-setup.mdx`, "Run CosmoMap for a phone remote"). Found
 while writing that page, 2026-11-03.
 
 **Offline.** `npm run fetch-data` (`tools/fetch/fetchPrebuiltData.ts`, module header) pulls only what

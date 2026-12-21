@@ -1,6 +1,6 @@
 # Comments — didactic, and budgeted
 
-> **Audience.** Anyone writing or reviewing skymap code — directly, in a plan, or
+> **Audience.** Anyone writing or reviewing CosmoMap code — directly, in a plan, or
 > as a dispatched implementer. This is the counter-pressure to "explain why".
 >
 > **Status.** Conventions doc — the Do/Don't lines are prescriptions. It exists

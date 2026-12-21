@@ -1,4 +1,4 @@
-# Skymap Backlog
+# CosmoMap Backlog
 
 Pickup-able work + surfaced issues. The git log is ground truth for _what shipped_; this file is ground truth for _what's next_. Shipped work is deleted from here and lives in `plans/completed/` + `specs/completed/`.
 

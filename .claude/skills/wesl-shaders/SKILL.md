@@ -1,11 +1,11 @@
 ---
 name: wesl-shaders
-description: Working with WESL (WebGPU Shading Extended Language) and Skymap's build-time linker (`weslStaticPlugin`, on the `wesl` library) — covers .wesl import syntax, parser quirks, shader-module debugging, and WGSL struct layout for shared CameraUniforms-style prefixes. **Use this skill whenever you're editing a .wesl file, debugging a "Invalid ShaderModule" or "unexpected token" error from Chrome's WGSL compiler, extending a shaders/lib/ directory, or wiring `weslStaticPlugin` into a Vite or Vitest config — even if the user doesn't explicitly mention WESL.** The gotchas in this skill are linker-level constraints that aren't documented upstream and silently produce broken or unlinked WGSL output.
+description: Working with WESL (WebGPU Shading Extended Language) and CosmoMap's build-time linker (`weslStaticPlugin`, on the `wesl` library) — covers .wesl import syntax, parser quirks, shader-module debugging, and WGSL struct layout for shared CameraUniforms-style prefixes. **Use this skill whenever you're editing a .wesl file, debugging a "Invalid ShaderModule" or "unexpected token" error from Chrome's WGSL compiler, extending a shaders/lib/ directory, or wiring `weslStaticPlugin` into a Vite or Vitest config — even if the user doesn't explicitly mention WESL.** The gotchas in this skill are linker-level constraints that aren't documented upstream and silently produce broken or unlinked WGSL output.
 ---
 
 # WESL shader gotchas
 
-These are the places the `wesl` linker (0.7.26) is stricter than the WESL spec suggests, plus the wiring Skymap needs. `?static` imports are linked at build time by `tools/utils/vite/weslStaticPlugin.ts`, which emits the WGSL as a JSON string (so backticks in shader comments are harmless). Re-test the linker gotchas on every `wesl` version bump.
+These are the places the `wesl` linker (0.7.26) is stricter than the WESL spec suggests, plus the wiring CosmoMap needs. `?static` imports are linked at build time by `tools/utils/vite/weslStaticPlugin.ts`, which emits the WGSL as a JSON string (so backticks in shader comments are harmless). Re-test the linker gotchas on every `wesl` version bump.
 
 Shaders live in `src/services/gpu/shaders/`, with the shared modules under `shaders/lib/`; the cross-references below all point into that tree.
 
@@ -20,7 +20,7 @@ Inside `.wesl` files, the import-path root is the literal string `package`, not 
 import package::lib::math::saturate;
 
 // Wrong — Chrome's WGSL parser will reject this with "module not found"
-import skymap::lib::math::saturate;
+import cosmomap::lib::math::saturate;
 ```
 
 The npm package name is reserved for cross-package imports if your project ever publishes a shader library. Single-project builds always use `package::`. Verified in `node_modules/wesl/dist/index.js` (the linker calls `fileToModulePath(rootModuleName, "package", false)`, hard-coding the literal).
@@ -76,7 +76,7 @@ Declaring `@builtin(position)` twice in one entry point (once on a member of the
 - **f32 denormal flush on Mpc-unit magnitudes**: squaring ~1e-19 Mpc (`normalize`, `dot`, `length`) drops below 1.18e-38, flushes to 0, and `inverseSqrt(0)` is NaN. Tell: a camera-anchored black disc that grows on descent. Rescale to body radii at the vertex; keep value² ≥ ~1e-37.
 - **Renormalize after `invModel`**: `invModel * vec4(dir, 0.0)` has magnitude 1/scale, so anything treating `t` as a distance (march step, per-step opacity, attenuation) goes wrong. `normalize(...)` after the transform; AABB hit tests alone are fine unnormalized.
 - **`layout: 'auto'` bind groups are not interchangeable**: two pipelines with `'auto'` on the same `@group(N)` get distinct layouts, and a bind group built for one fails validation on the other (a pick texture reads back all zeros). Share the `GPUBuffer`/sampler/view, build each bind group against the consumer's own `getBindGroupLayout(N)`, or use one explicit `GPUPipelineLayout`.
-- **CPU-side math is wgpu-matrix, not gl-matrix**: the `dst` argument is LAST and optional; `mat4.create()` returns ZEROS (use `mat4.identity()`); `invert` is `inverse`, `scaleAndAdd` is `addScaled`; `mat4d`/`vec3d` are Float64. wgpu `Vec3` is a `Float32Array` (indexing gives `number | undefined`); skymap's `@types/math` `Vec3`/`Mat4` are tuples, so use those where you index.
+- **CPU-side math is wgpu-matrix, not gl-matrix**: the `dst` argument is LAST and optional; `mat4.create()` returns ZEROS (use `mat4.identity()`); `invert` is `inverse`, `scaleAndAdd` is `addScaled`; `mat4d`/`vec3d` are Float64. wgpu `Vec3` is a `Float32Array` (indexing gives `number | undefined`); CosmoMap's `@types/math` `Vec3`/`Mat4` are tuples, so use those where you index.
 
 ## f32 accuracy
 
@@ -102,7 +102,7 @@ How to find and prove it:
 - **A shader move needs a hand sweep** of literals `npm run move-files` does not rewrite (it exits 1 on some, not all): `import package::…`, TS `?static` specifiers, `wesl.toml`, `vite.config.ts`, and bare directory literals in scraper/parity tests (no trailing slash, no filename).
 - **Tool shader symlinks go at the LEAF**: the galaxy-renderer tool's `wesl.toml` glob follows a symlinked dir but not a real subdir of one, so `tools/galaxy-renderer/src/engine/shaders/milkyWay/field/` is a real dir of per-file symlinks. The wrong shape fails "module not found" only at the tool's shader-link time, and tool-only trees are linked only by the tool's vite build, so both builds are gates.
 
-## Mitigations baked into skymap
+## Mitigations baked into CosmoMap
 
 - **shaderCompileLogger.ts** — every renderer routes `device.createShaderModule` through `createShaderModuleWithDevLog(device, code, label)`, which logs the linked WGSL alongside any compile-time error in dev mode. The linked output carries no sourcemap, so Chrome's error line numbers refer to the LINKED output, not your source `.wesl` files. Reading the linked output in the dev console is the only way to map "error at line 142" back to a source file. The helper is at `packages/shared/src/services/gpu/shaderCompileLogger.ts`; copy the pattern into other projects.
 
@@ -129,7 +129,7 @@ Each renderer's `Uniforms` struct embeds it as the first member (`cam: CameraUni
 
 The two reserved pad bytes (72–79) exist because WGSL requires 16-byte alignment before any `vec3<f32>` field. Don't put scalars there — that defeats the purpose. Instead, place renderer-specific scalars at offsets 88+ if you need to stay within an existing 16-byte slot, or accept a slightly larger struct.
 
-The CPU-side `Float32Array` write must match the WGSL struct byte-for-byte. Mismatch = silent garbage uniforms = visible-but-wrong rendering. Document the offset table in a docblock on the renderer's TS file (the skymap project does this for every uniform-bearing renderer).
+The CPU-side `Float32Array` write must match the WGSL struct byte-for-byte. Mismatch = silent garbage uniforms = visible-but-wrong rendering. Document the offset table in a docblock on the renderer's TS file (the CosmoMap project does this for every uniform-bearing renderer).
 
 ## TS ↔ WESL constant parity
 
@@ -139,7 +139,7 @@ The CPU-side `Float32Array` write must match the WGSL struct byte-for-byte. Mism
 const re = /const\s+(\w+)\s*:\s*(?:u32|f32)\s*=\s*([0-9]+(?:\.[0-9]+)?)[uf]?\s*;/g;
 ```
 
-Exemplar: skymap's `tests/services/gpu/shaders/constants.parity.test.ts`. It asserts both directions (each mirrored WESL constant equals its TS export, and no WESL constant lacks an asserted TS twin). The test, not the compiler, is what keeps the mirror from drifting.
+Exemplar: CosmoMap's `tests/services/gpu/shaders/constants.parity.test.ts`. It asserts both directions (each mirrored WESL constant equals its TS export, and no WESL constant lacks an asserted TS twin). The test, not the compiler, is what keeps the mirror from drifting.
 
 ## Versions pinned
 

@@ -3,7 +3,7 @@
 This directory holds two largely independent CF-4 products:
 
 - **Flow-field source** — Courtois 2025 *CF4++* ensemble (mean velocity +
-  mean density arrays), used by Skymap's flow-field builder to draw the
+  mean density arrays), used by CosmoMap's flow-field builder to draw the
   cosmic-web peculiar-velocity overlay.
 - **Local-volume distance table** — Tully 2023 *Cosmicflows-4* compilation
   (`table2.dat`), used to override galaxy positions inside 30 Mpc where
@@ -18,7 +18,7 @@ README and the `table2.dat.sha256` sidecar.
 ## Flow-field source (CF4++)
 
 Stores the intermediate `.npy` slices of the Courtois 2025 **CF4++**
-release that feed Skymap's animated **flow-field** layer — drifting /
+release that feed CosmoMap's animated **flow-field** layer — drifting /
 streamline ribbons that trace the CF4++ peculiar-velocity reconstruction
 over the galaxy field. Nothing in this part of the directory is committed
 to git; the runtime artefact (`flowfield.scfd`) lives on R2 and is pulled

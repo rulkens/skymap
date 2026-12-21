@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Start or stop the skymap Vite dev server in the current worktree. Use when the user types `/dev` or `/dev-stop`, or asks to "start the dev server", "spin up dev", "kill the dev server", or similar. Backgrounds `npm run dev` and reports the URL; reuses the running server if one exists in this session.
+description: Start or stop the CosmoMap Vite dev server in the current worktree. Use when the user types `/dev` or `/dev-stop`, or asks to "start the dev server", "spin up dev", "kill the dev server", or similar. Backgrounds `npm run dev` and reports the URL; reuses the running server if one exists in this session.
 ---
 
 This skill defines two slash commands for managing the Vite dev server in the
@@ -91,7 +91,7 @@ Start: `/dev` for the app and `/dev website` for the site.
 
 ## Anti-patterns
 
-- **Don't** write a `/tmp/skymap-dev-*.log` or `.claude/dev-pid` file. The
+- **Don't** write a `/tmp/cosmomap-dev-*.log` or `.claude/dev-pid` file. The
   harness's `BashOutput` is the log; the shell ID is the handle.
 - **Don't** add a `--port <N>` flag to `npm run dev`. Vite's auto-increment is
   what makes multiple worktrees coexist without coordination.

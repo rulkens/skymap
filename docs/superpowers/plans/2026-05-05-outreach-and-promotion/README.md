@@ -1,4 +1,4 @@
-# Skymap Outreach and Promotion Plan
+# CosmoMap Outreach and Promotion Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
@@ -6,7 +6,7 @@
 
 ## Goal
 
-Take skymap from a deployed-but-unknown personal project to a citable, discoverable, talked-about tool — without overclaiming. Ship the small artifacts that make the repo look credible to astronomers (DOI, screenshots, JOSS draft, releases), then surface it to the right communities (HN, Bluesky, Reddit), then warm-pitch the academic groups who would actually use it.
+Take CosmoMap from a deployed-but-unknown personal project to a citable, discoverable, talked-about tool — without overclaiming. Ship the small artifacts that make the repo look credible to astronomers (DOI, screenshots, JOSS draft, releases), then surface it to the right communities (HN, Bluesky, Reddit), then warm-pitch the academic groups who would actually use it.
 
 ## Architecture
 
@@ -30,9 +30,9 @@ plan:
    Same segment, same catalogs (2MRS + SDSS + HYG + JPL). Its *entire*
    visible footprint was **Product Hunt** (117 upvotes, #12 of day) +
    organic ed-tech blog pickup (outilstice.com). **No Reddit/HN thread.**
-   Skymap's footprint is the exact mirror — HN/Bluesky/Reddit done, PH +
+   CosmoMap's footprint is the exact mirror — HN/Bluesky/Reddit done, PH +
    ed-tech untouched. So the two highest-value new moves are the channels
-   a proven peer used and skymap skipped.
+   a proven peer used and CosmoMap skipped.
 
 **Net live campaign:**
 
@@ -57,7 +57,7 @@ plan:
 
 ## Voice
 
-Skymap is a personal didactic project that happens to be a useful tool. Outreach should match: "interactive WebGPU explorer documented didactically as a learning project; useful for X/Y/Z" — never "next-generation cosmology platform". Astronomers smell hype. The README's existing tone (honest, technical, with a learning-to-read-the-code angle) is the right register; copy that into every artifact.
+CosmoMap is a personal didactic project that happens to be a useful tool. Outreach should match: "interactive WebGPU explorer documented didactically as a learning project; useful for X/Y/Z" — never "next-generation cosmology platform". Astronomers smell hype. The README's existing tone (honest, technical, with a learning-to-read-the-code angle) is the right register; copy that into every artifact.
 
 ## Sequencing
 
@@ -134,7 +134,7 @@ Skymap is a personal didactic project that happens to be a useful tool. Outreach
   - Hero GIF: `file` + `ls -lh` + visual loop check
   - DOI: `curl -sI` returns 302 redirect
   - CITATION.cff: `grep` for non-TODO `doi:` line, GitHub sidebar widget renders BibTeX
-  - HyperLEDA R2 upload: `curl -sI https://data.skymap.rulkens.com/data/hyperleda_pa.csv.gz` returns 200
+  - HyperLEDA R2 upload: `curl -sI https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz` returns 200
   - JOSS paper: `wc -w` and citekey diff against bib
   - HN: HN Firebase API for score/comments
   - Bluesky/Reddit: visit profile, confirm thread is live and chained

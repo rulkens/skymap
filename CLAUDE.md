@@ -1,10 +1,10 @@
-# Skymap — Claude onboarding
+# CosmoMap — Claude onboarding
 
 Quick orientation for an AI agent picking up work here; it points at the deeper docs.
 
 ## Why this exists
 
-Skymap puts the measured universe in anyone's hands: students, teachers, planetarium
+CosmoMap puts the measured universe in anyone's hands: students, teachers, planetarium
 audiences, anyone curious. It is built to last, and every change is held to three tests:
 
 - **Can we keep building on it?** Leave each file clearer than you found it, and finish
@@ -38,7 +38,7 @@ The tree is self-describing; only what it doesn't show:
 - **Dev server stays running**: leave `npm run dev` up, don't kill it. Visual check: `npm run shot -- '<link>' --url <your server>`, look at it, then send shot + deep link as a dash check; the user keeps the verdict. Cloud container: `VITE_DATA_BASE_URL=https://data.cosmomap.org npm run dev` on port 5173, see [`tools/shot/README.md`](tools/shot/README.md).
 - **Before starting work**: check `docs/BACKLOG.md` and `docs/superpowers/plans/`; several plans in flight is normal, reuse and don't stomp.
 - **Substantial feature → a plan**, not inline code: `docs/superpowers/plans/YYYY-MM-DD-<feature>.md` written per [`plan-style.md`](docs/superpowers/conventions/plan-style.md) (contract code yes, implementation code no; overrides the `writing-plans` skill), executed subagent-driven under [`sdd-execution.md`](docs/superpowers/conventions/sdd-execution.md) with CI as the gate. Remove the matching backlog item in the same change; `/feature-done` gates the DoD and files plan + spec under `*/completed/`.
-- **Refactor the ground before building**: spec-sized features run the `refactor-ground` skill (skymap specifics: [`.claude/refactor-ground.md`](.claude/refactor-ground.md)) after brainstorming and **before the spec is written**; the spec carries a "Ground preparation" section. Prep refactors are their own commits, first; separate PR or not is an explicit ask every time.
+- **Refactor the ground before building**: spec-sized features run the `refactor-ground` skill (CosmoMap specifics: [`.claude/refactor-ground.md`](.claude/refactor-ground.md)) after brainstorming and **before the spec is written**; the spec carries a "Ground preparation" section. Prep refactors are their own commits, first; separate PR or not is an explicit ask every time.
 - **Backlog hygiene**: [`docs/BACKLOG.md`](docs/BACKLOG.md) lists only _unstarted_ work as short index lines (title, readiness tag, one clause, `→ [details]` to `docs/backlog/YYYY-MM-DD-<slug>.md`). Picking an item up deletes line **and** detail file; done items are deleted, never struck through.
 - **Test what can break**: "will it ever fail on a real bug nothing else catches?" — [`testing.md`](docs/superpowers/conventions/testing.md). The suite stays green.
 - **Fix a bug** → reproduce it as a failing test first.
@@ -86,7 +86,7 @@ npm run phone       # Android phone over USB: serve, open, shot, net, trace → 
 npm run capture-featured # palette-card + cosmic-structure thumbnails → tools/capture/README.md
 npm run capture-structures # structure thumbnails from DSS2 sky cutouts → tools/capture/README.md
 npm run structure-audit  # import matrix + structure/quality audits page → tools/structure-audit/README.md
-npm run desktop     # desktop app in dev: builds main + control page, opens it windowed as "Skymap" → docs/DESKTOP.md
+npm run desktop     # desktop app in dev: builds main + control page, opens it windowed as "CosmoMap" → docs/DESKTOP.md
 npm run brand -w packages/desktop  # icon set + dmg/installer bitmaps from the brand page (needs Playwright Chromium)
 npm run dist -w packages/desktop   # unsigned dmg + Windows installer into packages/desktop/release/
 ```

@@ -6,7 +6,7 @@ Investigated, not built. Follow-up PR after #647 lands.
 ## Ask
 
 Google Maps and Cesium animate a wheel notch instead of jumping, and a short
-drag that ends fast coasts a little after release. skymap does neither: a
+drag that ends fast coasts a little after release. CosmoMap does neither: a
 notch is applied whole in the frame it fired, and release stops the camera dead.
 
 ## Ruling context

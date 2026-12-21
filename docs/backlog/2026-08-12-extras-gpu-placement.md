@@ -28,7 +28,7 @@ tuning.
 ## Blast radius
 
 Dev-tool-only. `buildGalaxyFieldMixture`/extras are not reachable from the
-production skymap site — no production caller exists. Every task that took
+production CosmoMap site — no production caller exists. Every task that took
 this cut treated it as bounded and documented, matching a precedent already
 set by dust (Task 7): the map-dependent tiers need a central-only ISM
 map/orientation chain, and extras were never wired to get their own.

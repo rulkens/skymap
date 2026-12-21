@@ -8,7 +8,7 @@ absolute path per shot on stdout and everything else on stderr.
 
 ```bash
 npm run shot -- 'focus=body-saturn' --url http://localhost:5174   # against your dev server
-npm run shot -- 'https://skymap.example/?dome#focus=body-saturn&t=1' --url http://localhost:5174
+npm run shot -- 'https://cosmomap.example/?dome#focus=body-saturn&t=1' --url http://localhost:5174
 npm run shot -- 'focus=body-saturn'                               # starts its own dev server
 npm run shot -- 'focus=body-saturn' --build                       # production build + preview
 ```
@@ -49,12 +49,12 @@ An `--out` file ending in `.png` is written as PNG without `--png`; any other na
 
 ## Capture path
 
-Before shooting, the tool awaits `window.__cosmomap.settled()`. It resolves after two frames in a
+Before shooting, the tool awaits `window.__CosmoMap.settled()`. It resolves after two frames in a
 row with nothing left to wait for: no focus flight or frame turn, no asset loading (including one
 the destination only asks for once the camera nears it, such as a cosmic-web density cube), no
 Layer still streaming tiles, no fade or label animation, and no frame that threw (a throwing frame
 draws nothing, so the canvas would be blank). It never times out itself; `--timeout` is the
-deadline. `window.__cosmomap.unsettled()` lists what it still waits for. Auto-rotate and a playing
+deadline. `window.__CosmoMap.unsettled()` lists what it still waits for. Auto-rotate and a playing
 clock do not hold it back; a playing `clip` or `tour` is not waited for either.
 
 ### Page stability

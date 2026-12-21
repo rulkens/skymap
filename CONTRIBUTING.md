@@ -1,11 +1,11 @@
-# Contributing to skymap
+# Contributing to CosmoMap
 
-Thanks for your interest in skymap. This page is the way in: why the project exists, how
+Thanks for your interest in CosmoMap. This page is the way in: why the project exists, how
 to get running, and how changes land.
 
 ## Why this exists
 
-Skymap puts the measured universe in anyone's hands: students, teachers, planetarium
+CosmoMap puts the measured universe in anyone's hands: students, teachers, planetarium
 audiences, anyone curious. It is built to last, and every change is held to three tests:
 
 - **Can we keep building on it?** Leave each file clearer than you found it, and finish

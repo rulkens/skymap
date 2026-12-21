@@ -34,10 +34,10 @@ The original Task 2 called for uploading `hyperleda_pa.csv.gz` to the v0.1.0 Git
 
 **Files:**
 
-- Generate (one-time): `/Users/rulkens/Development/js/skymap/data/raw/hyperleda_pa.csv`
-- Generate (one-time): `/Users/rulkens/Development/js/skymap/data/raw/hyperleda_pa.csv.gz`
-- Modify: `/Users/rulkens/Development/js/skymap/tools/syncR2.ts` — add `hyperleda_pa.csv.gz` to `EXTRA_FILES` (already done in the infra commit that landed this plan edit).
-- Modify: `/Users/rulkens/Development/js/skymap/README.md` — replace the "run the fetcher for 1 hour" guidance with a `curl` from R2 (already done in the same infra commit).
+- Generate (one-time): `<repo>/data/raw/hyperleda_pa.csv`
+- Generate (one-time): `<repo>/data/raw/hyperleda_pa.csv.gz`
+- Modify: `<repo>/tools/syncR2.ts` — add `hyperleda_pa.csv.gz` to `EXTRA_FILES` (already done in the infra commit that landed this plan edit).
+- Modify: `<repo>/README.md` — replace the "run the fetcher for 1 hour" guidance with a `curl` from R2 (already done in the same infra commit).
 
 > **Status (2026-05-06):** `tools/syncR2.ts` and `README.md` edits have already landed on the `feat/outreach-r2-hyperleda-cache` branch. The CSV exists locally as a partial run (~52k rows / ~1.5M target). Steps 2.1 and 2.2 remain — the CSV needs a full re-fetch, then gzip. Step 2.4 (sync) follows.
 
@@ -48,9 +48,9 @@ The script is resumable — it reads the existing `hyperleda_pa.csv` and skips a
 - [ ] **Check whether the cache already exists locally and how complete it is:**
 
 ```bash
-ls -lh /Users/rulkens/Development/js/skymap/data/raw/hyperleda_pa.csv 2>/dev/null \
+ls -lh <repo>/data/raw/hyperleda_pa.csv 2>/dev/null \
   || echo "MISSING — need to run fetcher"
-wc -l /Users/rulkens/Development/js/skymap/data/raw/hyperleda_pa.csv 2>/dev/null
+wc -l <repo>/data/raw/hyperleda_pa.csv 2>/dev/null
 ```
 
 Expected when complete: line count near 1.5 million (one header + ~1.5 M data rows). A partial run will show a smaller count — run the fetcher to completion.
@@ -58,15 +58,15 @@ Expected when complete: line count near 1.5 million (one header + ~1.5 M data ro
 - [ ] **If missing or incomplete**, run the fetcher (~1 hour wall-clock; resumable):
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 npm run fetch-hyperleda
 ```
 
 - [ ] **Verify the CSV looks sane after the fetch completes:**
 
 ```bash
-wc -l /Users/rulkens/Development/js/skymap/data/raw/hyperleda_pa.csv
-head -3 /Users/rulkens/Development/js/skymap/data/raw/hyperleda_pa.csv
+wc -l <repo>/data/raw/hyperleda_pa.csv
+head -3 <repo>/data/raw/hyperleda_pa.csv
 ```
 
 Expected: ~1.5 M lines; first line is a header (`pgc,pa,logr25,logd25,e_logd25`) and subsequent lines parse as CSV.
@@ -78,7 +78,7 @@ Raw CSV at ~1.5 M rows is roughly 50–80 MB. Gzip compresses CSVs by 4–5×, t
 - [ ] **Compress:**
 
 ```bash
-cd /Users/rulkens/Development/js/skymap/data/raw
+cd <repo>/data/raw
 gzip -k -9 hyperleda_pa.csv
 ls -lh hyperleda_pa.csv hyperleda_pa.csv.gz
 ```
@@ -90,7 +90,7 @@ ls -lh hyperleda_pa.csv hyperleda_pa.csv.gz
 > **Already done** in the `feat/outreach-r2-hyperleda-cache` branch commit. Verify the entry is present:
 
 ```bash
-grep -A3 "hyperleda_pa.csv.gz" /Users/rulkens/Development/js/skymap/tools/syncR2.ts
+grep -A3 "hyperleda_pa.csv.gz" <repo>/tools/syncR2.ts
 ```
 
 Expected: the `EXTRA_FILES` array entry with `localPath: 'data/raw/hyperleda_pa.csv.gz'` and `r2Key: 'data/hyperleda_pa.csv.gz'` is visible.
@@ -102,7 +102,7 @@ Expected: the `EXTRA_FILES` array entry with `localPath: 'data/raw/hyperleda_pa.
 - [ ] **Run the sync:**
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 npm run sync-r2
 ```
 
@@ -120,13 +120,13 @@ Expected: `HTTP/1.1 200 OK` (R2 serves objects directly, no redirect), `Content-
 
 ```bash
 grep -n "skymap-data.rulkens.com/data/hyperleda_pa.csv.gz" \
-  /Users/rulkens/Development/js/skymap/README.md
+  <repo>/README.md
 ```
 
 Expected: at least 1 matching line in the "HyperLEDA orientation cache: download instead of fetching" block. The `npm run fetch-hyperleda` fallback path must also still be present:
 
 ```bash
-grep -n "fetch-hyperleda" /Users/rulkens/Development/js/skymap/README.md
+grep -n "fetch-hyperleda" <repo>/README.md
 ```
 
 Expected: the original fetch command is still there, with new text above it explaining the R2 download shortcut.

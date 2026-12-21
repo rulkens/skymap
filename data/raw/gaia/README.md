@@ -1,6 +1,6 @@
 # Gaia DR3 — star bin raw inputs
 
-The raw stellar inputs to skymap's Gaia star bin: the G<14 Gaia DR3 main
+The raw stellar inputs to CosmoMap's Gaia star bin: the G<14 Gaia DR3 main
 catalog (with Bailer-Jones distances joined), the GCNS 100 pc supplement,
 the Hipparcos-2 bright-star table, and the Hipparcos↔Gaia cross-match.
 

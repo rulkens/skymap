@@ -6,7 +6,7 @@
 | Licence      | CC BY 4.0 — attribute as **Ortofoto © GeoDanmark / Klimadatastyrelsen (CC BY 4.0)**                                    |
 | Upstream URL | `https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS`                                                     |
 | CRS          | EPSG:4326, WMS 1.3.0                                                                                                   |
-| Grid         | skymap's own equirect grid — `step = 360 / 2^z` on BOTH axes; `x0` at −180° east-positive, `y0` at +90° south-positive |
+| Grid         | CosmoMap's own equirect grid — `step = 360 / 2^z` on BOTH axes; `x0` at −180° east-positive, `y0` at +90° south-positive |
 
 Covers the z14–z19 rungs of the powers-of-ten Earth zoom, below EOX
 s2cloudless's z13 floor (9.55 m/px). See `data/raw/eox/README.md` for the band
@@ -14,7 +14,7 @@ this one extends.
 
 ## z19 only, bbox snapped to the z14 grid
 
-This harvest fetches **z19 tiles only**, requested directly on skymap's own
+This harvest fetches **z19 tiles only**, requested directly on CosmoMap's own
 grid via WMS `GetMap` (`BBOX` = the tile's own lon/lat bounds, `WIDTH=HEIGHT=512`)
 — coarser levels (z14–z18) are derived at bake time by the existing 2x2
 average, exactly as EOX's z8–z12 come from its own z13 harvest

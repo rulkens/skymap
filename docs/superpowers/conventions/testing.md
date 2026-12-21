@@ -1,6 +1,6 @@
 # Testing — what NOT to test
 
-> **Audience.** Anyone writing or reviewing a skymap test — directly, in a plan
+> **Audience.** Anyone writing or reviewing a CosmoMap test — directly, in a plan
 > (`superpowers:test-driven-development`), or as a dispatched implementer. This is
 > the counter-pressure to "write tests".
 >
@@ -50,7 +50,7 @@ visible in the `git diff` a human reviews.
 - **Do:** keep the **structural invariants** — `id === key`, non-empty `label`,
   no duplicate codes. Those catch real copy-paste bugs and don't break when the
   set legitimately grows. (A count lower-bound is only meaningful for a registry
-  assembled _dynamically_; none of skymap's are.)
+  assembled _dynamically_; none of CosmoMap's are.)
 
 ### No clamp-boundary tests
 
