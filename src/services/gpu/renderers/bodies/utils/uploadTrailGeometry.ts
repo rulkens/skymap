@@ -1,4 +1,4 @@
-import type { Ready } from '../../../../../@types/rendering/Ready';
+import type { Renderer } from '../../../../../@types/rendering/Renderer';
 import type { SampledTrail } from '../../../../../@types/rendering/sampledTrailRenderer/SampledTrail';
 import type { SampledTrailGeometry } from '../../../../../@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
 import type { SampledTrailDef } from '../@types/SampledTrailDef';
@@ -6,19 +6,21 @@ import { writeVertices } from '../../../../../utils/gpu/writeVertices';
 import { writeHiLoColumns } from '../../../../../utils/math/writeHiLoColumns';
 import { ensureBufferBytes } from '../../../resources/ensureBufferBytes';
 import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../render/layouts/sampledTrailVertexLayout';
+import { uploadedTrailGeometry } from './uploadedTrailGeometry';
 import type { TrailGeometryUpload } from '../@types/TrailGeometryUpload';
 
 /**
  * Puts every piece of `tracks` (the Sun trail and each planet stay, hi/lo split) in the renderer's
  * one track buffer, growing it to fit, and returns where each piece starts. While `tracks` is the
- * array this renderer last uploaded, nothing is uploaded and that result is returned.
+ * array this renderer last uploaded, nothing is uploaded and that result is returned. Needs
+ * only the renderer's buffers, so it runs at asset commit, before its pipelines compile.
  */
 export function uploadTrailGeometry(
-  trails: Ready<SampledTrailDef>,
+  trails: Pick<Renderer<SampledTrailDef>, 'device' | 'resources'>,
   tracks: readonly SampledTrail[],
 ): TrailGeometryUpload {
   const { device, resources } = trails;
-  const last = resources.geometry.uploaded as TrailGeometryUpload | null;
+  const last = uploadedTrailGeometry(trails);
   if (last?.tracks === tracks) return last;
 
   const pieces = tracks.flatMap((t) => [t.whole, ...t.near.map((n) => n.piece)]);

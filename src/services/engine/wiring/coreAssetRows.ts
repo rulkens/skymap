@@ -5,5 +5,5 @@ import { envBrdfAssetRow } from './envBrdfAssetRow';
 
 /** Core's own asset rows, composed ahead of the Layers' in `createLayers`. */
 export function coreAssetRows(state: Pick<EngineState, 'gpu'>): readonly AssetWiringRow[] {
-  return [envBrdfAssetRow(state.gpu), sampledTracksAssetRow()];
+  return [envBrdfAssetRow(state.gpu), sampledTracksAssetRow(state.gpu)];
 }

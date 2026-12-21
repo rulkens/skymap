@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SampledTracksAsset } from '../../../src/@types/scene/SampledTracksAsset';
 import { sampledTracksAssetRow } from '../../../src/services/bodies/sampledTracksAssetRow';
-import { committedSampledTrails } from '../../../src/services/bodies/committedSampledTrails';
+import { createSampledTrailRenderer } from '../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
+import { uploadedTrailGeometry } from '../../../src/services/gpu/renderers/bodies/utils/uploadedTrailGeometry';
+import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { trajectoryRegistry } from '../../../src/services/bodies/trajectoryRegistry';
 import { writeSampledTracks } from '../../../tools/utils/io/writeSampledTracks';
 import { SAMPLED_BODIES } from '../../../src/data/bodies/sampledBodies';
@@ -36,14 +38,16 @@ describe('sampledTracksAssetRow', () => {
       ),
     );
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const row = sampledTracksAssetRow();
+    const renderer = createSampledTrailRenderer(fakeGpuDevice(), 'rgba16float');
+    const row = sampledTracksAssetRow({ sampledTrailRenderer: renderer });
     await row.slot.load(undefined);
 
     const asset = row.slot.current() as SampledTracksAsset;
     expect(asset.tracks.map((t) => t.id)).toEqual([GOOD]);
     expect(trajectoryRegistry.get(GOOD)).toBe(asset.tracks[0]);
     expect(asset.trails.map((t) => t.id)).toEqual([GOOD]);
-    expect(committedSampledTrails(new Map([[row.key, row.slot]]))).toBe(asset.trails);
+    // The commit uploads the trails into the renderer, which the pass draws from.
+    expect(uploadedTrailGeometry(renderer)!.tracks).toBe(asset.trails);
     expect(warn).toHaveBeenCalledTimes(SAMPLED_BODIES.length - 1);
     warn.mockRestore();
   });

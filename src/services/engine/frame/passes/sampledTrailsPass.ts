@@ -2,8 +2,7 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SampledTrailDraw } from '../../../gpu/renderers/bodies/@types/SampledTrailDraw';
 import { passDef } from '../passDef';
 import { drawSampledTrails } from '../../../gpu/renderers/bodies/render/draw/drawSampledTrails';
-import { uploadTrailGeometry } from '../../../gpu/renderers/bodies/utils/uploadTrailGeometry';
-import { committedSampledTrails } from '../../../bodies/committedSampledTrails';
+import { uploadedTrailGeometry } from '../../../gpu/renderers/bodies/utils/uploadedTrailGeometry';
 import { bodyPresent } from '../../../../utils/scene/bodyPresent';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { sampledDepthBinding } from '../sampledDepthBinding';
@@ -16,8 +15,8 @@ import { trailDrawsAt } from '../../../../utils/trails/trailDrawsAt';
 /**
  * sampledTrailsPass — the trails of bodies on sampled tracks, additive into HDR beside
  * `orbitTrailsPass` (same NEAR0 step). No pass-level `fade`: each group carries its own show key.
- * The trails are built in a worker and committed by core's `sampledTracksAssetRow`; the first
- * frame after a commit uploads them (`uploadTrailGeometry` keys on the committed array), and
+ * The trails are built in a worker and uploaded to the renderer when core's
+ * `sampledTracksAssetRow` commits; before that the pass draws nothing, and
  * per frame `trailDrawsAt` picks each body's one trail (the Sun trail, or a planet
  * stay where the group's `nearPlanets` asks) and the head ends on the snapshot position.
  * The vp is rebased about the eye in f64 (as `near0SelectionRingPass` does) and the
@@ -41,8 +40,9 @@ export const sampledTrailsPass = passDef({
   draw(pass, view, ctx, state, { trails: renderer }) {
     const groups = state.sampledTrailGroups;
     const states = sceneBodyStates(state, ctx);
-    const trails = committedSampledTrails(state.slotsByKey);
-    const upload = uploadTrailGeometry(renderer, trails);
+    const upload = uploadedTrailGeometry(renderer);
+    if (upload === null) return;
+    const trails = upload.tracks;
     const draws: SampledTrailDraw[] = [];
 
     for (const group of groups) {

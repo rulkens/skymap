@@ -1,14 +1,16 @@
+import type { EngineGpuHandles } from '../../@types/engine/handles/EngineGpuHandles';
 import type { AssetWiringRow } from '../../@types/loading/AssetWiringRow';
 import type { SampledTrack } from '../../@types/scene/SampledTrack';
 import type { SampledTracksAsset } from '../../@types/scene/SampledTracksAsset';
 import { createAssetSlot } from '../../../packages/shared/src/services/loading/AssetSlot';
 import { dataUrl } from '../../../packages/shared/src/services/loading/fetchWithProgress';
 import { SAMPLED_BODIES } from '../../data/bodies/sampledBodies';
+import { uploadTrailGeometry } from '../gpu/renderers/bodies/utils/uploadTrailGeometry';
 import { runTask } from '../taskPool/runTask';
 import { parseSampledTracks } from './parseSampledTracks';
 import { trajectoryRegistry } from './trajectoryRegistry';
 
-/** Core's one row for the sampled tracks; `committedSampledTrails` reads its slot by this key. */
+/** Core's one row for the sampled tracks. */
 export const SAMPLED_TRACKS_KEY = 'sampled-tracks';
 
 async function fetchTrack(id: string, signal: AbortSignal): Promise<SampledTrack[]> {
@@ -27,10 +29,12 @@ async function fetchTrack(id: string, signal: AbortSignal): Promise<SampledTrack
  * Core's asset row for the sampled bodies' ephemeris tracks and the trails cut from them. Fetch
  * parses every track (a failed one warns and stays absent; the others load) and builds the trails
  * in a worker; commit puts the same track objects in `trajectoryRegistry`, which the per-frame
- * readers consult, and the pass draws the slot's trails. Demanded always, ranked behind every
- * Layer row: the tracks are small, and no first frame waits on them.
+ * readers consult, and uploads the trails to core's sampled-trail renderer, which the pass draws. Demanded always, ranked behind every
+ * other row: the tracks are small, and no first frame waits on them.
  */
-export function sampledTracksAssetRow(): AssetWiringRow {
+export function sampledTracksAssetRow(
+  gpu: Pick<EngineGpuHandles, 'sampledTrailRenderer'>,
+): AssetWiringRow {
   const ids = SAMPLED_BODIES.map((body) => body.id);
   return {
     key: SAMPLED_TRACKS_KEY,
@@ -40,12 +44,13 @@ export function sampledTracksAssetRow(): AssetWiringRow {
         const tracks = (await Promise.all(ids.map((id) => fetchTrack(id, signal)))).flat();
         return { tracks, trails: await runTask('sampledTrails', tracks, ids) };
       },
-      commit: async ({ tracks }) => {
+      commit: async ({ tracks, trails }) => {
         for (const track of tracks) trajectoryRegistry.set(track);
+        if (gpu.sampledTrailRenderer) uploadTrailGeometry(gpu.sampledTrailRenderer, trails);
       },
     }),
     req: () => undefined,
     demand: 'always',
-    priority: 1100,
+    priority: 91, // the last rung: nothing draws without it, and it tolerates a wait
   };
 }
