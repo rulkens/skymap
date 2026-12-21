@@ -158,12 +158,18 @@ function Viewport({ store, registerSagaContext }: ViewportProps): ReactNode {
     void initGpu(canvas, {
       requiredLimits: { maxStorageBufferBindingSize: Number.MAX_SAFE_INTEGER },
     })
-      .then((gpu) => {
+      .then(async (gpu) => {
+        if (disposed) return;
+        // Pipelines compile before the first frame: the loop below never starts one.
+        const [builtRenderers, builtOutline] = await Promise.all([
+          createSceneRenderers(gpu, gpu.format),
+          createOutlineOverlayRenderer(gpu, gpu.format),
+        ]);
         if (disposed) return;
         resources.gpu = gpu;
         cameraUniform = createSceneCameraUniform(gpu.device);
-        renderers = createSceneRenderers(gpu, gpu.format, cameraUniform.layout);
-        outlineOverlay = createOutlineOverlayRenderer(gpu, gpu.format, cameraUniform.layout);
+        renderers = builtRenderers;
+        outlineOverlay = builtOutline;
         void gpu.device.lost.then((info) => {
           // 'destroyed' is our own teardown, not a failure.
           if (disposed || info.reason === 'destroyed') return;

@@ -7,35 +7,22 @@
  * whatever order the assets draw in.
  */
 import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { POINTS_RECORD_BYTES } from '../../../scene-recon/pack/pointCloudFormat';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import type { LidarGpuAsset } from './renderResources';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import { POINTS_RECORD_BYTES } from '../../../scene-recon/pack/pointCloudFormat';
+import { SCENE_CAMERA_LAYOUT } from './sceneCameraUniform';
 import fsCode from './shaders/lidarPoint/fragment.wesl?static';
 import vsCode from './shaders/lidarPoint/vertex.wesl?static';
 
 const VERTICES_PER_POINT = 6; // lidarPoint/vertex.wesl's two-triangle quad
 
-export type LidarPointRenderer = {
-  draw(pass: GPURenderPassEncoder, assets: readonly LidarGpuAsset[]): void;
-};
-
-export function createLidarPointRenderer(
-  gpu: GpuContext,
-  targetFormat: GPUTextureFormat,
-  cameraLayout: GPUBindGroupLayout,
-): LidarPointRenderer {
-  const { device } = gpu;
-  const vsModule = createShaderModuleWithDevLog(device, vsCode.code, 'scene-lidar-point-vs');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode.code, 'scene-lidar-point-fs');
-
-  const pipeline = device.createRenderPipeline({
+function lidarPointPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+  return {
     label: 'scene-lidar-point',
-    layout: device.createPipelineLayout({
-      label: 'scene-lidar-point-layout',
-      bindGroupLayouts: [cameraLayout],
-    }),
+    layout: [SCENE_CAMERA_LAYOUT],
     vertex: {
-      module: vsModule,
+      module: vsCode,
       entryPoint: 'vs',
       buffers: [
         {
@@ -48,10 +35,21 @@ export function createLidarPointRenderer(
         },
       ],
     },
-    fragment: { module: fsModule, entryPoint: 'fs', targets: [{ format: targetFormat }] },
+    fragment: { module: fsCode, entryPoint: 'fs', targets: [{ format: targetFormat }] },
     primitive: { topology: 'triangle-list' },
     depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
-  });
+  };
+}
+
+export type LidarPointRenderer = {
+  draw(pass: GPURenderPassEncoder, assets: readonly LidarGpuAsset[]): void;
+};
+
+export async function createLidarPointRenderer(
+  gpu: GpuContext,
+  targetFormat: GPUTextureFormat,
+): Promise<LidarPointRenderer> {
+  const pipeline = await renderPipeline(gpu.device, lidarPointPipeline(targetFormat));
 
   return {
     draw(pass, assets): void {
