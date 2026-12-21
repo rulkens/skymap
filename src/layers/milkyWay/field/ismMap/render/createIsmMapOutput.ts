@@ -11,11 +11,15 @@ import { ISM_MAP_RINGS } from '../data/ismMapRings';
 import type { GalaxyIsmMapGridRadius } from '../@types/GalaxyIsmMapGridRadius';
 import { alignedBytesPerRow } from '../../../../../utils/gpu/alignedBytesPerRow';
 
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
 import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import {
+  CARTESIAN_BAKE_LAYOUT,
   CARTESIAN_BAKE_PIPELINE,
+  DUST_BLUR_LAYOUT,
   DUST_BLUR_PIPELINE,
+  ISM_MAP_PRESENT_LAYOUT,
   ismMapPresentPipeline,
 } from './ismMapOutputPipelines';
 import { ISM_MAP_AZ } from '../data/ismMapAz';
@@ -187,7 +191,7 @@ export async function createIsmMapOutput(
   // whichever runner's pack pass wrote `texture` last, this reads the same one.
   const presentBindGroup = device.createBindGroup({
     label: 'galaxy:ismMapPresentBG',
-    layout: presentPipe.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, ISM_MAP_PRESENT_LAYOUT),
     entries: [
       { binding: 0, resource: { buffer: deps.fieldUbo } },
       { binding: 1, resource: texture.createView() },
@@ -198,7 +202,7 @@ export async function createIsmMapOutput(
   });
   const dustBlurBindGroup = device.createBindGroup({
     label: 'galaxy:ismMapDustBlurBG',
-    layout: dustBlurPipe.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, DUST_BLUR_LAYOUT),
     entries: [
       { binding: 0, resource: texture.createView() },
       { binding: 1, resource: ismMapDustBlurTex.createView() },
@@ -207,7 +211,7 @@ export async function createIsmMapOutput(
   // Binding order mirrors ismMapCartesianBake.wesl's own @binding declarations.
   const cartesianBakeBindGroup = device.createBindGroup({
     label: 'galaxy:ismMapCartesianBakeBG',
-    layout: cartesianBakePipe.getBindGroupLayout(0),
+    layout: bindGroupLayout(device, CARTESIAN_BAKE_LAYOUT),
     entries: [
       { binding: 0, resource: texture.createView() },
       { binding: 1, resource: ismMapDustBlurTex.createView() },

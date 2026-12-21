@@ -7,8 +7,9 @@
  * `dispatchPlaceArmSpurCloud` rebuilds its bind group every call: the
  * per-spur records buffer is recreated whenever its byte size changes.
  */
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { PLACE_ARM_SPUR_CLOUD_PIPELINE } from './ismMapPlacePipelines';
+import { PLACE_ARM_SPUR_CLOUD_LAYOUT, PLACE_ARM_SPUR_CLOUD_PIPELINE } from './ismMapPlacePipelines';
 
 import {
   packPlaceArmSpurCloudParams,
@@ -109,7 +110,7 @@ export async function createIsmMapPlaceArmSpurCloud(
 
     const bindGroup = device.createBindGroup({
       label: 'galaxy:placeArmSpurCloudBG',
-      layout: pipeline.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, PLACE_ARM_SPUR_CLOUD_LAYOUT),
       entries: [
         { binding: 0, resource: { buffer: paramsBuffer } },
         { binding: 1, resource: { buffer: buf } },

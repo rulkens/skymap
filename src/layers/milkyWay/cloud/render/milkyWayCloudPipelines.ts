@@ -1,12 +1,12 @@
 /**
  * The cloud's two render pipelines as data. Stars and dust compile from two
- * DISJOINT WESL modules: `layout: 'auto'` derives a bind-group layout per
- * module, and a module shared by two pipelines with divergent stage
- * visibility fails the group-equivalent check. Neither declares
+ * disjoint WESL modules that declare the same one-uniform group. Neither declares
  * `depthStencil`: order-independent glow sharing targets with passes that
  * manage their own depth.
  */
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { GEN_RECORD_BYTES } from '../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
@@ -56,6 +56,11 @@ const DUST_INSTANCE_LAYOUT: GPUVertexBufferLayout = {
   ],
 };
 
+/** Both modules' io.wesl `Uniforms`, read by vertex and fragment; each pass binds its own buffer. */
+export const MILKY_WAY_CLOUD_LAYOUT = bindGroupLayoutSpec('milkyWayCloud-bgl', [
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
+]);
+
 function cloudPipeline(
   label: string,
   shader: ShaderSource,
@@ -65,7 +70,7 @@ function cloudPipeline(
 ): RenderPipelineSpec {
   return {
     label,
-    layout: 'auto', // pipeline-specific: each owns its bind group and uniform buffer
+    layout: [MILKY_WAY_CLOUD_LAYOUT],
     vertex: { module: shader, entryPoint: 'vs', buffers: [CORNER_LAYOUT, instanceLayout] },
     fragment: { module: shader, entryPoint: 'fs', targets: [{ format: targetFormat, blend }] },
     primitive: { topology: 'triangle-list' },

@@ -7,8 +7,9 @@
  * `dispatchPlaceDigVeil` rebuilds its bind group every call: the CDF prefix
  * buffer and `hiiComps` buffer can both change identity.
  */
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { computePipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { PLACE_DIG_VEIL_PIPELINE } from './ismMapPlacePipelines';
+import { PLACE_DIG_VEIL_LAYOUT, PLACE_DIG_VEIL_PIPELINE } from './ismMapPlacePipelines';
 
 import {
   packPlaceDigVeilParams,
@@ -69,7 +70,7 @@ export async function createIsmMapPlaceDigVeil(device: GPUDevice): Promise<IsmMa
     device.queue.writeBuffer(paramsBuffer, 0, packPlaceDigVeilParams(toUniformInput(input)));
     const bindGroup = device.createBindGroup({
       label: 'galaxy:placeDigVeilBG',
-      layout: pipeline.getBindGroupLayout(0),
+      layout: bindGroupLayout(device, PLACE_DIG_VEIL_LAYOUT),
       entries: [
         { binding: 0, resource: { buffer: paramsBuffer } },
         { binding: 1, resource: { buffer: input.prefixBuffer } },
