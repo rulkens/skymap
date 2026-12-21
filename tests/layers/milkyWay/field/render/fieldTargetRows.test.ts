@@ -10,8 +10,8 @@ import type { RenderTargetSpec } from '../../../../../src/@types/engine/frame/Re
 import { DUST_TRANSMIT_ROW_ID } from '../../../../../src/layers/milkyWay/field/data/dustTransmitRow';
 import { FIELD_TARGET_ROWS } from '../../../../../src/layers/milkyWay/field/render/fieldTargetRows';
 import { fieldTargetRowId } from '../../../../../src/layers/milkyWay/field/utils/fieldTargetRowId';
-import { parseWgslStructFields } from '../../../../../tools/utils/wgsl/parseWgslStructFields';
-import { readShaderSource } from '../../../../../tools/utils/wgsl/readShaderSource';
+import { weslStructLayouts } from '../../../../../tools/utils/wesl/weslStructLayouts';
+import FRAGMENT from '../../../../../src/services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
 
 // Every divisor distinct, so only the dust map's own can match it.
 const state = {
@@ -36,10 +36,8 @@ describe('FIELD_TARGET_ROWS', () => {
   });
 
   it('gives the dust transmit row one layer per output of its fragment stage', () => {
-    const outputs = parseWgslStructFields(
-      readShaderSource('src/services/gpu/shaders/milkyWay/field/dustTransmit/io.wesl'),
-      'DustTransmitLayers',
-    );
-    expect(rowOf(DUST_TRANSMIT_ROW_ID).layers).toBe(outputs.length);
+    // Stage IO is not a bound struct, so the shader's `structs` omits it; lay the linked source out.
+    const outputs = weslStructLayouts(FRAGMENT.code).DustTransmitLayers!.uniform!.fields;
+    expect(rowOf(DUST_TRANSMIT_ROW_ID).layers).toBe(Object.keys(outputs).length);
   });
 });

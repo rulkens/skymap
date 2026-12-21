@@ -1,10 +1,3 @@
-/**
- * FIELD_TARGET_ROWS — one `mw-field-*` render-target row per app field target,
- * sized by the live divisor and held only while the field part draws, so the
- * `'v1'` renderer allocates nothing for the field. The field passes
- * clear these themselves: a compute's writes are invisible to `touched`. The
- * dust transmit row rides the dust map's divisor, so the two stay one size.
- */
 import type { AppFieldTargetId } from '../@types/AppFieldTargetId';
 import type { RenderTargetSpec } from '../../../../@types/engine/frame/RenderTargetSpec';
 import { HDR_TARGET_FORMAT } from '../../../../data/renderTargetFormats';
@@ -29,6 +22,13 @@ const row = (
   ...(layers === undefined ? {} : { layers }),
 });
 
+/**
+ * one `mw-field-*` render-target row per app field target,
+ * sized by the live divisor and held only while the field part draws, so the
+ * `'v1'` renderer allocates nothing for the field. The field passes
+ * clear these themselves: a compute's writes are invisible to `touched`. The
+ * dust transmit row rides the dust map's divisor, so the two stay one size.
+ */
 export const FIELD_TARGET_ROWS: readonly RenderTargetSpec[] = [
   ...APP_FIELD_TARGET_IDS.map((id) =>
     row(fieldTargetRowId(id), id === 'dustMap' ? DUST_MAP_FORMAT : HDR_TARGET_FORMAT, id),

@@ -8,7 +8,6 @@ import { ZERO_FOCUS } from '../../../src/services/engine/subsystems/recedingFocu
 import { planOctreeChunks } from '../../../src/utils/octree/planOctreeChunks';
 import { starCatalogPlanner } from '../../../src/layers/starCatalog/frame';
 import type { StarCatalogRuntime } from '../../../src/layers/starCatalog/@types/StarCatalogRuntime';
-import type { StarCutInputs } from '../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import type { OctreeChunkStream } from '../../../src/@types/octree/OctreeChunkStream';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -61,17 +60,11 @@ function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): 
     chunks: [],
     chunkCount: 0,
   } as unknown as Octree<StarColumns>;
-  let cut: StarCutInputs | null = null;
   return {
     chunkStreams: new Map(stream ? [['gaiaStars', stream]] : []),
-    renderer: {
-      loadedCatalogs: () =>
-        (loaded ? [{ source: 'gaiaStars', octree: catalog }] : [])[Symbol.iterator](),
-      setFrameCut: vi.fn((c: StarCutInputs | null) => {
-        cut = c;
-      }),
-      getFrameCut: () => cut,
-    },
+    renderer: {},
+    surveys: new Map(loaded ? [['gaiaStars', { octree: catalog }]] : []),
+    frameCut: { inputs: null, recut: true, captured: false },
     catalogs: new Map([
       ['gaiaStars', { committed: () => ({ req: { source: 'gaiaStars', tier: 'medium' } }) }],
     ]),
@@ -104,7 +97,7 @@ describe('starCatalogPlanner', () => {
     const runtime = makeRuntime(true);
     const planner = starCatalogPlanner(runtime);
     planner.plan(SNAPSHOT, [makeView(camAtPc(MID_BAND_PC), 0)], frameState(), ALL_ON);
-    expect(runtime.renderer.getFrameCut()?.cut.sources).toHaveLength(1);
+    expect(runtime.frameCut.inputs?.cut.sources).toHaveLength(1);
 
     const empty = makeRuntime(false);
     const vote = starCatalogPlanner(empty).plan(
@@ -113,7 +106,7 @@ describe('starCatalogPlanner', () => {
       frameState(),
       ALL_ON,
     );
-    expect(empty.renderer.getFrameCut()).toBeNull();
+    expect(empty.frameCut.inputs).toBeNull();
     expect(vote.awake).toBe(false);
   });
 
@@ -141,7 +134,7 @@ describe('starCatalogPlanner', () => {
     const planner = starCatalogPlanner(runtime);
     const recut = (x: number, t: number) => {
       planner.plan(SNAPSHOT, [makeView(camAtPc(x), t)], frameState(), ALL_ON);
-      return vi.mocked(runtime.renderer.setFrameCut).mock.calls.at(-1)![1];
+      return runtime.frameCut.recut;
     };
 
     expect(recut(MID_BAND_PC, 0)).toBe(true);

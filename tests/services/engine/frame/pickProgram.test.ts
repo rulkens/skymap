@@ -1,3 +1,4 @@
+import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * pickProgram — the parallel per-slab pick program over the content-layer
  * registry.
@@ -35,6 +36,8 @@ import {
   PICK_SENTINEL_OFFSET,
   SELECTION_SOURCE_SHIFT,
 } from '../../../../src/data/selectionEncoding';
+import { trivialPipelineSpec } from '../../../helpers/gpu/trivialPipelineSpec';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { makeSlab } from '../../../fixtures/makeSlab';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
@@ -100,14 +103,17 @@ function makeContentPass(opts: {
   slab: number | 'body';
   enabled: boolean;
   pickEnabled?: boolean;
+  pickRenderers?: ContentPass['pickRenderers'];
   pickTarget?: 'overlay';
   drawPick?: ContentPass['drawPick'];
 }): ContentPass {
   return {
     name: borrowedName(opts.slab),
+    drawRenderers: () => ({}),
     enabled: () => opts.enabled,
     draw: vi.fn(),
     ...(opts.pickEnabled !== undefined ? { pickEnabled: () => opts.pickEnabled } : {}),
+    pickRenderers: opts.pickRenderers ?? (() => ({})),
     ...(opts.pickTarget !== undefined ? { pickTarget: opts.pickTarget } : {}),
     ...(opts.drawPick ? { drawPick: opts.drawPick } : {}),
   } as ContentPass;
@@ -130,6 +136,8 @@ function makeDevice(
   }> = [];
   const passDescriptors: Array<Record<string, unknown>> = [];
   const copyOrigins: Array<{ x: number; y: number; z: number }> = [];
+  const landCompiles: (() => void)[] = [];
+  const failCompiles: (() => void)[] = [];
   let commandEncoderCount = 0;
   let copyCount = 0;
 
@@ -189,9 +197,22 @@ function makeDevice(
       };
     }),
     queue: { submit: vi.fn() },
+    // Pipeline creation for `pickRenderers`: stubs, with the compile held until a test lands it.
+    createShaderModule: vi.fn(() => ({ getCompilationInfo: async () => ({ messages: [] }) })),
+    createBindGroupLayout: vi.fn(() => ({})),
+    createPipelineLayout: vi.fn(() => ({})),
+    createRenderPipelineAsync: vi.fn(
+      () =>
+        new Promise<object>((resolve, reject) => {
+          landCompiles.push(() => resolve({}));
+          failCompiles.push(() => reject(new Error('compile failed')));
+        }),
+    ),
   };
 
   return {
+    landCompiles: () => landCompiles.splice(0).forEach((land) => land()),
+    failCompiles: () => failCompiles.splice(0).forEach((fail) => fail()),
     device: device as unknown as GPUDevice,
     createTextureCalls,
     passDescriptors,
@@ -290,6 +311,71 @@ describe('createPickProgram', () => {
 
     await program.pick(10, 10);
     expect(callLog).toEqual(['a', 'd']);
+  });
+
+  it('pick holds while a pick pipeline compiles, then resolves against it', async () => {
+    const { device, landCompiles } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const spec = trivialPipelineSpec('pick-row');
+    const drawPick = vi.fn();
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [
+        makeContentPass({
+          slab: COSMO,
+          enabled: true,
+          drawPick,
+          pickRenderers: () => ({
+            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+          }),
+        }),
+      ],
+    });
+
+    // Compiling: the pick is held (not resolved as a miss, which would deselect).
+    let settled = false;
+    const held = program.pick(10, 10).then((hit) => {
+      settled = true;
+      return hit;
+    });
+    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(settled).toBe(false);
+    expect(drawPick).not.toHaveBeenCalled();
+
+    landCompiles();
+    await held;
+    expect(drawPick).toHaveBeenCalledTimes(1);
+  });
+
+  it('pick resolves as a miss, not a hold, when the pick pipeline failed to compile', async () => {
+    const { device, failCompiles } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spec = trivialPipelineSpec('pick-row-failed');
+    const drawPick = vi.fn();
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [
+        makeContentPass({
+          slab: COSMO,
+          enabled: true,
+          drawPick,
+          pickRenderers: () => ({
+            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+          }),
+        }),
+      ],
+    });
+
+    const held = program.pick(10, 10);
+    failCompiles();
+    expect(await held).toBeNull();
+    expect(drawPick).not.toHaveBeenCalled();
   });
 
   it('admits a layer whose pickEnabled widens its enabled gate (pick set ⊃ draw set)', async () => {
@@ -1030,64 +1116,6 @@ describe('createPickProgram', () => {
       expect(await program.pick(10, 10)).toEqual({ sourceCode: 9, localIdx: 3 });
       expect(callLog).toEqual(['caption', 'body', 'near0']);
     });
-  });
-
-  it('calls bodyPickRenderer.beginSubmit() ONCE per pick(), before any pass is recorded', async () => {
-    // The pick-clobber regression: a submit now spans multiple passes (one per
-    // body-m slab row). `beginSubmit()` must reset the sphere/point slot
-    // cursors exactly once, before the FIRST drawPick of the submit — not once
-    // per pass (that reset the cursor mid-submit and collapsed every sphere
-    // pick onto the last row's bytes; see bodyPickRenderer's module header).
-    const { device } = makeDevice();
-    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
-
-    const callLog: string[] = [];
-    const beginSubmit = vi.fn(() => callLog.push('beginSubmit'));
-    const passes = [
-      makeContentPass({
-        slab: 'body',
-        enabled: true,
-        drawPick: () => callLog.push('drawPick'),
-      }),
-    ];
-    const state = {
-      gpu: {
-        timingService: { descriptorFor: vi.fn(() => undefined) },
-        bodyPickRenderer: { beginSubmit },
-      },
-    } as unknown as EngineState;
-    const program = createPickProgram({ device, canvas: CANVAS, state, passes });
-
-    await program.pick(10, 10);
-    expect(beginSubmit).toHaveBeenCalledTimes(1);
-    // beginSubmit precedes BOTH body-m row draws (two rows this submit).
-    expect(callLog).toEqual(['beginSubmit', 'drawPick', 'drawPick']);
-  });
-
-  it('renderForDebug also calls bodyPickRenderer.beginSubmit() once, before recording', () => {
-    const { device } = makeDevice();
-    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
-
-    const callLog: string[] = [];
-    const beginSubmit = vi.fn(() => callLog.push('beginSubmit'));
-    const passes = [
-      makeContentPass({
-        slab: 'body',
-        enabled: true,
-        drawPick: () => callLog.push('drawPick'),
-      }),
-    ];
-    const state = {
-      gpu: {
-        timingService: { descriptorFor: vi.fn(() => undefined) },
-        bodyPickRenderer: { beginSubmit },
-      },
-    } as unknown as EngineState;
-    const program = createPickProgram({ device, canvas: CANVAS, state, passes });
-
-    program.renderForDebug();
-    expect(beginSubmit).toHaveBeenCalledTimes(1);
-    expect(callLog).toEqual(['beginSubmit', 'drawPick', 'drawPick']);
   });
 
   it('returns null when the engine is not ready to pick', async () => {

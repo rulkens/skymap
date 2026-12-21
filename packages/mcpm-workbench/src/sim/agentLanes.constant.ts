@@ -1,7 +1,6 @@
 import type { AgentLane } from '../../@types/sim/AgentLane';
 
-// io.wesl slot order: lane i binds at @binding(3 + i); dispatchSlots.parity.test.ts checks it, because
-// a swapped pair would bind x as y without any validation error.
+// Lane order is the seeding order; a bind group names each lane by its WGSL variable.
 export const AGENT_LANES: readonly AgentLane[] = [
   { buffer: 'agentX', seeded: 'x' },
   { buffer: 'agentY', seeded: 'y' },

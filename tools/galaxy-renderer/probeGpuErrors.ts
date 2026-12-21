@@ -41,7 +41,7 @@ import { discLightScaleLength } from '../../src/layers/milkyWay/field/mixture/ut
 import { buildHiiShellsAndYoungWithSegments } from '../../src/layers/milkyWay/field/starFormation/utils/buildHiiShellsAndYoungWithSegments';
 import { computePlaceDustBudget } from '../../src/layers/milkyWay/field/placement/utils/computePlaceDustBudget';
 import { computeDigVeilBudget } from '../../src/layers/milkyWay/field/placement/utils/computeDigVeilBudget';
-import { FIELD_COMPONENT_FLOATS } from '../../src/layers/milkyWay/field/header/render/packFieldUniforms';
+import { FIELD_COMPONENT_FLOATS } from '../../src/layers/milkyWay/field/header/utils/packFieldUniforms';
 import { armColor } from '../../src/layers/milkyWay/field/arms/utils/armColor';
 import { armFadeEnvelope } from '../../src/layers/milkyWay/field/arms/utils/armFadeEnvelope';
 import { armExcessSurfaceShape } from '../../src/layers/milkyWay/field/arms/utils/armExcessSurfaceShape';

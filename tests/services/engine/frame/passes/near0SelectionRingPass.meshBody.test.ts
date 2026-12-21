@@ -7,6 +7,8 @@
  * path and not the other fails here.
  */
 
+import { createMeshShadowLedger } from '../../../../../src/utils/meshBodies/createMeshShadowLedger';
+import { fakeMeshBodyRenderer } from '../../../../helpers/gpu/fakeMeshBodyRenderer';
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
 import { describe, it, expect, vi } from 'vitest';
 import { missionMeshesPass } from '../../../../../src/layers/missions/craft/passes/missionMeshesPass';
@@ -42,6 +44,26 @@ import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { missionsPickCode } from '../../../../support/layerPickCodes';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
 import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
+
+vi.mock(
+  '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
+  () => ({
+    // The spy renderer keeps the old method shape; forward the data call to it.
+    drawSelectionRing: (
+      pass: unknown,
+      ring: { draw: (...a: unknown[]) => void },
+      ...rest: unknown[]
+    ) => ring.draw(pass, ...rest),
+  }),
+);
+
+const meshDraw = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawMeshBody', () => ({
+  // Record the draw as (pass, id, mvp): the ring's alignment is read off the matrix.
+  drawMeshBody: (pass: unknown, _meshes: unknown, id: string, uniforms: { mvp: Float32Array }) =>
+    meshDraw(pass, id, uniforms.mvp),
+}));
 
 installAppSelectionKinds();
 
@@ -138,15 +160,17 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     radiusMpc: footprintRadiusMpc(bodyDriverGeometry(bodyId)),
     driver: bodyDriverGeometry(bodyId),
   } as SelectionRowBase;
-  const meshDraw = vi.fn();
+  meshDraw.mockClear();
   const ringDraw = vi.fn();
   const state = {
     gpu: {
-      meshBodyRenderer: { hasMesh: () => true, draw: meshDraw, shadowOf: () => null },
+      meshBodyRenderer: fakeMeshBodyRenderer(),
+      envBrdfLut: {},
       selectionRingRenderer: { draw: ringDraw },
     },
     selectionRows: { select: row, focus: row, hover: null },
     settings: { galaxyCatalogs: { sizePx: 2 }, debug: { meshAmbient: 0 } },
+    meshShadows: createMeshShadowLedger(),
   } as unknown as EngineState;
 
   const hostRow = slabs.findIndex((s) => s.frame.kind === 'body-m' && s.frame.hostId === 'earth');
@@ -155,8 +179,11 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     slabViewOf(ctx, hostRow),
     ctx,
     state,
+    { meshes: state.gpu.meshBodyRenderer! as never },
   );
-  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state);
+  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {
+    selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+  });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;
   const ringCall = ringDraw.mock.calls[0];

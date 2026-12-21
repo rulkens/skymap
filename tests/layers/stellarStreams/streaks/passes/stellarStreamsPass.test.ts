@@ -1,4 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { ready } from '../../../../../src/services/gpu/ready';
+import { createStellarStreamsRibbonPickRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer';
+import { uploadStellarStreamRibbons } from '../../../../../src/layers/stellarStreams/streaks/render/jobs/uploadStellarStreamRibbons';
+import { GD_1, SAGITTARIUS } from '../../fixtures/streamMeta';
 
 import { stellarStreamsPass } from '../../../../../src/layers/stellarStreams/streaks/passes/stellarStreamsPass';
 import { initialState } from '../../../../../src/layers/stellarStreams/state/stellarStreams/initialState';
@@ -21,30 +28,39 @@ const ctxOf = (focusPickId: number | null) =>
     snapshot: { focusPickId, focusBlend: focusPickId === null ? 0 : 1 },
   }) as unknown as FrameView;
 
-function pickedStream(focusPickId: number | null): number | undefined {
-  const ribbonPick = { draw: vi.fn() };
+/** The focused-stream run the pick drew: [vertexCount, instanceCount, firstVertex, firstInstance]. */
+async function pickedDraw(focusPickId: number | null): Promise<readonly number[] | undefined> {
+  const device = fakeGpuDevice();
+  const ribbonPick = createStellarStreamsRibbonPickRenderer(device);
+  await compiled(device, ...Object.values(ribbonPick.pipelines));
+  const meta = [SAGITTARIUS, GD_1];
+  await uploadStellarStreamRibbons(ribbonPick, meta);
   const runtime = {
     ribbonPick,
     pickCode: PICK_CODE,
-    meta: () => null,
+    meta: () => meta,
   } as unknown as StellarStreamsRuntime;
+  const { pass, commands } = fakeRenderPass(device);
   stellarStreamsPass(runtime).drawPick!(
-    {} as GPURenderPassEncoder,
+    pass,
     VIEW,
     ctxOf(focusPickId),
     STATE,
+    {
+      ribbons: ready(device, ribbonPick)!,
+    },
     1,
   );
-  return ribbonPick.draw.mock.calls[0]?.[5];
+  return commandsNamed(commands, 'draw')[0]?.args as number[] | undefined;
 }
 
 describe('stellarStreamsPass picking', () => {
-  it('stamps every ribbon at rest, and only the focused stream’s under its focus', () => {
-    expect(pickedStream(null)).toBe(-1);
-    expect(pickedStream(packPickWord(PICK_CODE, 4))).toBe(4);
+  it('stamps every ribbon at rest, and only the focused stream’s under its focus', async () => {
+    expect(await pickedDraw(null)).toEqual([4, 3, 0, 0]);
+    expect(await pickedDraw(packPickWord(PICK_CODE, 1))).toEqual([4, 1, 0, 2]);
   });
 
-  it('stamps none while another kind’s focus recedes the streams', () => {
-    expect(pickedStream(packPickWord(PICK_CODE + 1, 4))).toBeUndefined();
+  it('stamps none while another kind’s focus recedes the streams', async () => {
+    expect(await pickedDraw(packPickWord(PICK_CODE + 1, 1))).toBeUndefined();
   });
 });

@@ -28,7 +28,7 @@
 // shared by every invocation. Re-deriving them per thread from a hash would
 // be both wasteful and wrong (some depend on a serial draw sequence that only
 // makes sense computed once). Those are packed into 'GenUniforms' (see
-// packGenerationUniforms.ts / generationUboLayout.ts) and read here directly.
+// generationUniformValues.ts / generationUniformsLayout.ts) and read here directly.
 // Rule of thumb: per-STAR randomness comes from the hash; per-GALAXY values
 // come from the UBO.
 //
@@ -53,12 +53,10 @@ const PI: f32 = 3.14159265358979323846;
 // the precision loss is in the f32(u32) cast of the hash word itself.
 const INV_2POW32: f32 = 1.0 / 4294967296.0;
 
-// GenUniforms — mirrors GENERATION_UBO (generationUboLayout.ts) field-for-
-// field, declaration order == byte-layout order. Each scalar 'group' packs
-// four-per-vec4 with its trailing lanes as explicit '_pad' fields, so the
-// WGSL struct's own alignment rules reproduce the packer's byte offsets
-// exactly (total 1648 bytes). Never reorder or renumber; append only, to
-// match the layout file's own contract.
+// GenUniforms — the generation UBO. Its byte layout is computed from THIS struct
+// (generationUniformsLayout.ts), and generationUniformValues.ts names every
+// field, so a rename or reorder here is a type error there, never a silent
+// lane shift. Scalar groups pad to a vec4 with explicit '_pad' fields.
 struct GenUniforms {
   // scale group (6 scalars + 2 pad)
   outerRadius: f32,
@@ -282,7 +280,7 @@ fn valueNoise3(position: vec3<f32>, seed: u32) -> f32 {
 // the 2.3x-frequency detail layer is half-weighted and the sum is normalised
 // by 1.5 (1 + 0.5) to stay roughly in [0, 1). Both octaves read
 // gen.noiseSeed (the dust field's decorrelated seed) and gen.noiseFreq
-// ('nfreq' = 2.4 * dustNoiseScale / outerRadius, per 'packGenerationUniforms').
+// ('nfreq' = 2.4 * dustNoiseScale / outerRadius, per 'generationUniformValues').
 fn dustNoiseAt(position: vec3<f32>) -> f32 {
   let frequency = gen.noiseFreq;
   let base = valueNoise3(vec3<f32>(position.x * frequency, position.y * frequency * 0.5, position.z * frequency), gen.noiseSeed);

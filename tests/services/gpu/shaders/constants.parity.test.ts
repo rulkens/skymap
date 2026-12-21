@@ -23,7 +23,7 @@ import { DUST_SURVIVAL_FLOOR_FRAC } from '../../../../src/layers/milkyWay/field/
 import { ISM_MAP_WORKGROUP_SIZE } from '../../../../src/layers/milkyWay/field/ismMap/data/ismMapWorkgroupSize';
 import { SPLAT_CUT_SIGMA } from '../../../../src/layers/milkyWay/field/starFormation/utils/youngStarChain';
 import { ISM_MAP_AMBIENT_DUST } from '../../../../src/layers/milkyWay/field/ismMap/data/ismMapAmbientDust';
-import { ISM_MAP_FLUID_EVENT_STRIDE } from '../../../../src/layers/milkyWay/field/ismMap/render/packIsmMapFluidEvents';
+import { ISM_MAP_FLUID_EVENT_STRIDE } from '../../../../src/layers/milkyWay/field/ismMap/utils/packIsmMapFluidEvents';
 import { BODY_AMBIENT_LIGHT } from '../../../../src/data/bodies/bodyAmbientLight';
 import { EARTH_SURFACE_PARAMS } from '../../../../src/layers/body/surfaceTiles/format/data/earthSurfaceParams';
 import {

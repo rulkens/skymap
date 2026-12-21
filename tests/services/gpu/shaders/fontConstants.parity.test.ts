@@ -33,16 +33,16 @@ function extractDistanceRangePx(linkedSource: string, label: string): number {
 
 describe('labels vertex shaders ↔ ATLAS_FONT_SIZE parity', () => {
   it('labels/vertex.wesl ATLAS_EM_PX matches ATLAS_FONT_SIZE', () => {
-    expect(extractAtlasEmPx(vertexLinked, 'labels/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
+    expect(extractAtlasEmPx(vertexLinked.code, 'labels/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
   });
 
   it('labels3d/vertex.wesl ATLAS_EM_PX matches ATLAS_FONT_SIZE', () => {
-    expect(extractAtlasEmPx(vertex3dLinked, 'labels3d/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
+    expect(extractAtlasEmPx(vertex3dLinked.code, 'labels3d/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
   });
 });
 
 describe('labels/vertex.wesl ↔ DISTANCE_RANGE_PX parity', () => {
   it('labels/vertex.wesl DISTANCE_RANGE_PX matches DISTANCE_RANGE_PX', () => {
-    expect(extractDistanceRangePx(vertexLinked, 'labels/vertex.wesl')).toBe(DISTANCE_RANGE_PX);
+    expect(extractDistanceRangePx(vertexLinked.code, 'labels/vertex.wesl')).toBe(DISTANCE_RANGE_PX);
   });
 });

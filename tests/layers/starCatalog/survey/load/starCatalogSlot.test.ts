@@ -22,14 +22,14 @@ vi.mock('../../../../../src/layers/starCatalog/survey/load/starCatalogFetcher', 
 const POOL_CAP = 256;
 
 function setup(override: { value: number | null }) {
-  const upload = vi.fn<StarCatalogRenderer['upload']>((_s, _o, slots) => {
+  const upload = vi.fn((_s: unknown, _o: unknown, slots: number) => {
     if (slots > POOL_CAP) throw new Error(`only ${POOL_CAP} slots fit`);
     return 0;
   });
-  const release = vi.fn<StarCatalogRenderer['release']>();
+  const release = vi.fn();
   const chunkStreams = new Map<StarCatalogId, OctreeChunkStream<StarColumns>>();
   const host = {
-    renderer: { upload, release } as unknown as StarCatalogRenderer,
+    renderer: { upload, release, uploadChunk: vi.fn(), evictChunk: vi.fn() },
     chunkStreams,
     requestRender: () => {},
   };

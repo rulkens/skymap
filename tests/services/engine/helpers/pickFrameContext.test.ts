@@ -61,7 +61,15 @@ function makeState(
   return {
     booted: overrides.booted ?? true,
     viewRig: overrides.viewRig ?? 'mono',
-    gpu: { galaxyPointRenderer, renderTargets, galaxyPickRenderer, compositor },
+    gpu: {
+      galaxyPointRenderer,
+      renderTargets,
+      galaxyPickRenderer,
+      compositorTonemap: compositor,
+      compositorFilm: compositor,
+      compositorOver: compositor,
+      compositorCopy: compositor,
+    },
     subsystems: {
       texturedDisks,
       recedingFocus: {

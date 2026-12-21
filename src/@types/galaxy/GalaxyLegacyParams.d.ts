@@ -1,6 +1,6 @@
 /**
  * GalaxyLegacyParams — the knobs only v1 (the sprite generator) reads:
- * `packGenerationUniforms` and the carve/budget helpers under
+ * `generationUniformValues` and the carve/budget helpers under
  * `galaxyGenerator/v1/`. Dies with v1/ (see
  * `docs/research/milky-way/goal-and-history.md`). Every field optional;
  * defaults are applied at the point of use, unchanged from `GalaxyParams`.

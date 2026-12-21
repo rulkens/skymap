@@ -1,13 +1,13 @@
-/**
- * PERF_SLIDER_GROUPS — the PERFORMANCE section's `render.*` sliders, grouped
- * by the render target or tier each knob drives. The Sprites group is not
- * here: its two sliders sit on `lod` and `render.aggregateDivisor` and are
- * written out in `PerfSection`.
- */
 import type { PerfSliderGroup } from '../../@types/data/PerfSliderGroup';
 
 const roundedCount = (v: number): string => String(Math.round(v));
 
+/**
+ * the PERFORMANCE section's `render.*` sliders, grouped
+ * by the render target or tier each knob drives. The Sprites group is not
+ * here: its two sliders sit on `lod` and `render.aggregateDivisor` and are
+ * written out in `PerfSection`.
+ */
 export const PERF_SLIDER_GROUPS: readonly PerfSliderGroup[] = [
   {
     title: 'Analytic field',

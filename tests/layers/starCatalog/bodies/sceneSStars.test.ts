@@ -26,7 +26,7 @@ const NO_SKY: PaletteSkyContext = { hereOpen: false, host: asSceneBodyId('earth'
 /** The seeded star arms read no store data, so an empty fixture suffices — the
  *  star row needs no survey catalog to resolve a seed. */
 const resolver = selectionResolverOver({ byId: () => null, byCategory: () => [] }, undefined, {
-  renderer: { loadedCatalogs: () => [][Symbol.iterator]() },
+  surveys: new Map(),
 } as unknown as StarRowFixture);
 
 describe('SCENE_S_STARS', () => {

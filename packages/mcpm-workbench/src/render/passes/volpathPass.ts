@@ -13,10 +13,18 @@ import { reducedTraceSize } from '../reducedTraceSize';
 import { specializeGridElement } from '../../sim/specializeGridElement';
 import { uploadPaletteLut } from '../uploadPaletteLut';
 import { writeMcpmCamera } from '../camera/writeMcpmCamera';
-import vertexWgsl from '../../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
+import { bindGroup } from '../../../../shared/src/services/gpu/pipelines/bindGroup';
+import { computePipeline } from '../../../../shared/src/services/gpu/pipelines/computePipeline';
+import { renderPipeline } from '../../../../shared/src/services/gpu/pipelines/renderPipeline';
+import { TRACE_UPSAMPLE_LAYOUT, traceUpsamplePipeline } from '../traceUpsamplePipeline';
+import {
+  VOLPATH_BLIT_LAYOUT,
+  VOLPATH_FRAME_LAYOUT,
+  VOLPATH_SCENE_LAYOUT,
+  volpathBlitPipeline,
+  volpathTracePipeline,
+} from './volpathPipelines';
 import volpathWgsl from '../../../../../src/services/gpu/shaders/mcpm/volpath.wesl?static';
-import volpathBlitWgsl from '../../../../../src/services/gpu/shaders/mcpm/volpathBlit.wesl?static';
-import traceUpsampleWgsl from '../../../../../src/services/gpu/shaders/mcpm/traceUpsample.wesl?static';
 import { MCPM_CAMERA_BYTES } from '../camera/mcpmCameraBytes.constant';
 import type { McpmCameraView } from '../../../@types/render/camera/McpmCameraView';
 
@@ -84,102 +92,31 @@ const MIN_SIGMA_T = 1e-4;
 const MIN_TRACE_MAX = 1e-6;
 const MAX_ANISOTROPY = 0.99;
 
-export function createVolpathPass(opts: {
+export async function createVolpathPass(opts: {
   readonly device: GPUDevice;
   readonly targetFormat: GPUTextureFormat;
   readonly blend: GPUBlendState;
-  readonly makeShader: (code: string, label: string) => GPUShaderModule;
   readonly source: TraceSource;
-}): VolpathPass {
+}): Promise<VolpathPass> {
   const { device, source } = opts;
 
-  const traceModule = opts.makeShader(
-    specializeGridElement(volpathWgsl, source.element),
-    'mcpm-volpath',
-  );
-  const vertexModule = opts.makeShader(vertexWgsl, 'mcpm-volpath-vertex');
-  const blitModule = opts.makeShader(volpathBlitWgsl, 'mcpm-volpath-blit');
-  const upsampleModule = opts.makeShader(traceUpsampleWgsl, 'mcpm-volpath-upsample');
-
-  const frameLayout = device.createBindGroupLayout({
-    label: 'mcpm-volpath-frame-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-    ],
-  });
-  const sceneLayout = device.createBindGroupLayout({
-    label: 'mcpm-volpath-scene-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
-      { binding: 1, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
-      { binding: 2, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
-    ],
-  });
-  const blitLayout = device.createBindGroupLayout({
-    label: 'mcpm-volpath-blit-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
-    ],
-  });
-  // divisor > 1 only: the private reduced texture's own layout, mirroring RenderGraph's
-  // traceUpsampleLayout — a bilinear sampler wants a texture binding, and the blit's
-  // storage buffer can't be sampled directly.
-  const upsampleLayout = device.createBindGroupLayout({
-    label: 'mcpm-volpath-upsample-layout',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    ],
-  });
-
-  const tracePipeline = device.createComputePipeline({
-    label: 'mcpm-volpath',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-volpath-layout',
-      bindGroupLayouts: [frameLayout, sceneLayout],
-    }),
-    compute: { module: traceModule, entryPoint: 'cs' },
-  });
-  const blitPipeline = device.createRenderPipeline({
-    label: 'mcpm-volpath-blit',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-volpath-blit-layout',
-      bindGroupLayouts: [blitLayout],
-    }),
-    vertex: { module: vertexModule, entryPoint: 'vs' },
-    fragment: {
-      module: blitModule,
-      entryPoint: 'fs',
-      targets: [
-        {
-          format: opts.targetFormat,
-          // LAYER_BLEND, taken as an argument like targetFormat.
-          blend: opts.blend,
-        },
-      ],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
-  // Built eagerly, like blitPipeline above: it needs no accumulator to compile, so a
-  // broken traceUpsample.wesl link fails at construction rather than the first time the
+  // Built eagerly: the upsample needs no accumulator to compile, so a broken
+  // traceUpsample.wesl link fails at construction rather than the first time the
   // divisor slider crosses 1.
-  const upsamplePipeline = device.createRenderPipeline({
-    label: 'mcpm-volpath-upsample',
-    layout: device.createPipelineLayout({
-      label: 'mcpm-volpath-upsample-layout',
-      bindGroupLayouts: [upsampleLayout],
-    }),
-    vertex: { module: vertexModule, entryPoint: 'vs' },
-    fragment: {
-      module: upsampleModule,
-      entryPoint: 'fs',
-      targets: [{ format: opts.targetFormat, blend: opts.blend }],
-    },
-    primitive: { topology: 'triangle-list' },
-  });
+  const [tracePipeline, blitPipeline, upsamplePipeline] = await Promise.all([
+    computePipeline(
+      device,
+      volpathTracePipeline({
+        label: volpathWgsl.label,
+        code: specializeGridElement(volpathWgsl.code, source.element),
+      }),
+    ),
+    renderPipeline(device, volpathBlitPipeline(opts.targetFormat, opts.blend)),
+    renderPipeline(
+      device,
+      traceUpsamplePipeline('mcpm-volpath-upsample', opts.targetFormat, opts.blend),
+    ),
+  ]);
   const upsampleSampler = device.createSampler({
     label: 'mcpm-volpath-upsample-sampler',
     magFilter: 'linear',
@@ -221,14 +158,10 @@ export function createVolpathPass(opts: {
     addressModeV: 'clamp-to-edge',
   });
 
-  const sceneBindGroup = device.createBindGroup({
-    label: 'mcpm-volpath-scene',
-    layout: sceneLayout,
-    entries: [
-      { binding: 0, resource: { buffer: source.traceBuffer } },
-      { binding: 1, resource: palette.createView() },
-      { binding: 2, resource: paletteSampler },
-    ],
+  const sceneBindGroup = bindGroup(device, VOLPATH_SCENE_LAYOUT, {
+    traceGrid: source.traceBuffer,
+    palette,
+    paletteSampler,
   });
 
   let curWidth = 0;
@@ -262,22 +195,14 @@ export function createVolpathPass(opts: {
       // worse than no samples.
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
-    frameBindGroup = device.createBindGroup({
-      label: 'mcpm-volpath-frame',
-      layout: frameLayout,
-      entries: [
-        { binding: 0, resource: { buffer: camBuffer } },
-        { binding: 1, resource: { buffer: paramsBuffer } },
-        { binding: 2, resource: { buffer: accumBuffer } },
-      ],
+    frameBindGroup = bindGroup(device, VOLPATH_FRAME_LAYOUT, {
+      cam: camBuffer,
+      params: paramsBuffer,
+      accum: accumBuffer,
     });
-    blitBindGroup = device.createBindGroup({
-      label: 'mcpm-volpath-blit',
-      layout: blitLayout,
-      entries: [
-        { binding: 0, resource: { buffer: blitBuffer } },
-        { binding: 1, resource: { buffer: accumBuffer } },
-      ],
+    blitBindGroup = bindGroup(device, VOLPATH_BLIT_LAYOUT, {
+      blit: blitBuffer,
+      accum: accumBuffer,
     });
     // A fresh buffer holds whatever the driver left there, and .a is read as a count.
     pendingClear = true;
@@ -307,13 +232,9 @@ export function createVolpathPass(opts: {
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
     reducedTexView = reducedTex.createView();
-    upsampleBindGroup = device.createBindGroup({
-      label: 'mcpm-volpath-upsample',
-      layout: upsampleLayout,
-      entries: [
-        { binding: 0, resource: reducedTexView },
-        { binding: 1, resource: upsampleSampler },
-      ],
+    upsampleBindGroup = bindGroup(device, TRACE_UPSAMPLE_LAYOUT, {
+      reduced: reducedTexView,
+      reducedSampler: upsampleSampler,
     });
   }
 

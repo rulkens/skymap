@@ -123,9 +123,8 @@ describe('watchSelectionRowsSaga', () => {
     // The starCatalog Layer's slice of the composed resolver, read LIVE like
     // `galaxies` above so the deferral case can land the bin mid-test.
     const stars = {
-      renderer: {
-        loadedCatalogs: () =>
-          (starCatalog ? [{ source: 'gaiaStars', octree: starCatalog }] : [])[Symbol.iterator](),
+      get surveys() {
+        return new Map(starCatalog ? [['gaiaStars', { octree: starCatalog }]] : []);
       },
     } as unknown as StarRowFixture;
     sagaMiddleware.run(watchSelectionRowsSaga);

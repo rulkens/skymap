@@ -1,26 +1,7 @@
-/**
- * milkyWayPass — the Milky Way cloud's DUST pass, plus its pick aspect, at
- * the galactic centre (`MILKY_WAY_CENTER_WORLD`).
- *
- * Dust stays here, full-res in HDR — its per-channel transmittance has to
- * land on the real cosmological accumulation; the ADDITIVE star pass lives in
- * `milkyWayAggregatePass` (see that layer's header). `enabled` is the
- * `cloud` part over `isMilkyWayCloudLive`, the rule the aggregate
- * producer and its upsample consumer share.
- *
- * Slab is NEAR0, not COSMO: COSMO's near plane (10 kpc) would slice the
- * disc's ~9.5 kpc near edge mid-crossfade with the approach fade. NEAR0's
- * adaptive far plane can pull inside the disc's far edge on a deep descent,
- * so both vertex stages clamp clip-z just inside it (safe — both passes are
- * depthless).
- *
- * Drawn FIRST in the (hdr, NEAR0) group, after the whole (hdr, COSMO) group
- * and after `milkyWayUpsamplePass`: dust must darken the cosmological
- * accumulation and the cloud's own upsampled starlight, but not the
- * near-field starfield between the camera and the dust.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawMilkyWayPick } from '../../picking/render/draw/drawMilkyWayPick';
+import { drawMilkyWayCloudDust } from '../render/draw/drawMilkyWayCloudDust';
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import { deriveMilkyWayCloudAlpha } from '../present/deriveMilkyWayCloudAlpha';
 import { milkyWayCamPosModel } from '../render/milkyWayCamPosModel';
@@ -49,14 +30,38 @@ import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
  */
 const MILKY_WAY_PICK_MIN_DISTANCE_MPC = 0.0271;
 
+/**
+ * the Milky Way cloud's DUST pass, plus its pick aspect, at
+ * the galactic centre (`MILKY_WAY_CENTER_WORLD`).
+ *
+ * Dust stays here, full-res in HDR — its per-channel transmittance has to
+ * land on the real cosmological accumulation; the ADDITIVE star pass lives in
+ * `milkyWayAggregatePass` (see that layer's header). `enabled` is the
+ * `cloud` part over `isMilkyWayCloudLive`, the rule the aggregate
+ * producer and its upsample consumer share.
+ *
+ * Slab is NEAR0, not COSMO: COSMO's near plane (10 kpc) would slice the
+ * disc's ~9.5 kpc near edge mid-crossfade with the approach fade. NEAR0's
+ * adaptive far plane can pull inside the disc's far edge on a deep descent,
+ * so both vertex stages clamp clip-z just inside it (safe — both passes are
+ * depthless).
+ *
+ * Drawn FIRST in the (hdr, NEAR0) group, after the whole (hdr, COSMO) group
+ * and after `milkyWayUpsamplePass`: dust must darken the cosmological
+ * accumulation and the cloud's own upsampled starlight, but not the
+ * near-field starfield between the camera and the dust.
+ */
 export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
-  return {
+  return passDef({
     name: 'milky-way',
     fade: 'milkyWayDisk',
 
     enabled: (state, ctx, _view, fade) =>
       selectMilkyWayParts(state.settings.milkyWay).cloud &&
       isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
+
+    drawRenderers: () => ({ cloud: runtime.cloudRenderer }),
+    pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
     // Composed over the alpha, NOT over `enabled`: the impostor picks in every
     // renderer mode, so the disc stays clickable when the dust is off. It is
@@ -68,11 +73,11 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
       return camDistMpc >= MILKY_WAY_PICK_MIN_DISTANCE_MPC;
     },
 
-    draw(pass, view, ctx, state, fade) {
+    draw(pass, view, ctx, state, { cloud }, fade) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
-      if (fadeAlpha === null) return;
+      if (fadeAlpha === null || runtime.cloud.buffers === null) return;
 
-      runtime.cloudRenderer.drawDust(pass, {
+      drawMilkyWayCloudDust(pass, cloud, {
         vp: view.vp,
         // Full-res into HDR — canvas viewport is the target viewport.
         viewportPx: view.viewportPx,
@@ -86,7 +91,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
         // only the model scale and fade out of the shared uniform struct, but it
         // packs the whole struct, so the values still have to be present.
         tuning: state.settings.milkyWay.cloud,
-        buffers: runtime.cloud.buffers(),
+        buffers: runtime.cloud.buffers,
       });
     },
 
@@ -94,14 +99,14 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     // galactic centre; self-binds its @group(0) pick camera like every other
     // pickable row. Visibility isn't re-checked here — `pickEnabled` above
     // already gates the pick program's call into this row.
-    drawPick(pass, view, ctx) {
-      runtime.pickRenderer.pickMilkyWay(
-        pass,
-        view.vp,
-        view.viewportPx,
-        view.camPos,
-        ctx.drawPxPerRad,
-      );
+    drawPick(pass, view, ctx, _state, { pick }) {
+      drawMilkyWayPick(pass, pick, {
+        viewProj: view.vp,
+        viewportPx: view.viewportPx,
+        camPosWorld: view.camPos,
+        pxPerRad: ctx.drawPxPerRad,
+        pickCode: runtime.pickCode,
+      });
     },
-  };
+  });
 }

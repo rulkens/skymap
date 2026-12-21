@@ -1,30 +1,9 @@
-// milkyWay/field/io.wesl — byte-layout contract (comments.md budget
-// exception): the offset authority for the CPU packer's header
-// (packFieldUniforms.ts). The ANALYTIC Milky Way field is a Gaussian mixture
+// milkyWay/field/io.wesl — the field's uniform header. The ANALYTIC Milky Way field is a Gaussian mixture
 // whose line integral is evaluated per fragment, one instanced quad per
 // component. Its own struct, deliberately NOT the sprite tier's: nothing here
 // is a billboard, and the per-fragment RAY this pass needs has no home there.
 //
-// HEADER (uniform, binding 0), its bytes rewritten every frame:
-//
-//   offset 0   : eye: vec4      (xyz eye in the galaxy frame, w exposure)
-//   offset 16  : camRight: vec4 (galaxy-frame camera basis, w cutFloor)
-//   offset 32  : camUp: vec4
-//   offset 48  : camFwd: vec4   (into the screen)
-//   offset 64  : frustum: vec4  (tanLeft, tanRight, tanDown, tanUp), signed
-//   offset 80  : counts: vec4   (emissionCount, dustOffset, dustCount, primaryCount)
-//   offset 96  : counts2: vec4  (spurCloudStart, dustMapHeightPx, targetWidthPx, targetHeightPx)
-//   offset 112 : dustExtinction: vec4 (A_lambda/A_V per channel, w unused)
-//   offset 128 : dustNoise: vec4 (tileUnits, amplitude, cloudOffset, contrastExp)
-//   offset 144 : dustSlices: vec4 (t1, t2, t3, unused)
-//   offset 160 : debugView: vec4 (dustViewIntensity, ismMapViewIntensity, orientationViewIntensity, galaxyWeight)
-//   offset 176 : ismMapChannels: vec4 (gasWeight, recentSfWeight, activityWeight, dustWeight)
-//   offset 192 : bubbleView: vec4 (intensity, ismMapSeedingWeight, ismMapSeedingCap, ismMapSeedingGlobalMean)
-//   offset 208 : dustDetail: vec4 (strength, hiiTextureScale, hiiTextureContrast, starGrainFeatureScale)
-//   offset 224 : dustCarve: vec4 (carve, sharpness, stretch, spurCloudEnd)
-//   offset 240 : youngStars: vec4 (contrastGamma, invMeanNorm, nearFadeStart, nearFadeEnd)
-//   offset 256 : perf: vec4 (starGrainMean, starGrainWarpAmp, armCloudStart, armCloudEnd)
-//   total: 272 bytes.
+// HEADER (uniform, binding 0), its bytes rewritten every frame.
 //
 // The ray comes from a camera BASIS plus the four frustum tangents rather
 // than an inverse view-projection: no matrix inverse and no depth-convention

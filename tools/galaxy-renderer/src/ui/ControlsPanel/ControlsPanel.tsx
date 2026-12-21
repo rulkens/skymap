@@ -627,7 +627,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
         <FadeSection readout={fade} />
 
         {/* Saturation, vignette, and the gamma encode have NO app counterpart.
-            They drive the tool-only `grade.wesl` trailer, which is skipped
+            They drive the tool-only `grade/` trailer, which is skipped
             entirely while all three sit at the identity defaults shown here —
             so out of the box this tool's image is the app's image. They stay
             available because matching reference astrophotography sometimes

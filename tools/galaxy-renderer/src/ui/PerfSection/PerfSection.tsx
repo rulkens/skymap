@@ -1,9 +1,3 @@
-/**
- * PerfSection — the PERFORMANCE (LOD) knobs, clustered by the render target or
- * tier each one drives: sprites (the `lod` bag and the star target), then the
- * `PERF_SLIDER_GROUPS` table (analytic field, dust, HII).
- * The copy payload lists every knob flat, whatever its group.
- */
 import type { ReactNode } from 'react';
 import type { RenderSettings } from '../../../@types/engine/RenderSettings';
 import type { PerfSliderSpec } from '../../../@types/data/PerfSliderSpec';
@@ -16,6 +10,12 @@ import CollapsibleSection from '../../../../../src/components/common/Collapsible
 import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import SliderGroup from '../../../../../src/components/common/SliderGroup/SliderGroup';
 
+/**
+ * the PERFORMANCE (LOD) knobs, clustered by the render target or
+ * tier each one drives: sprites (the `lod` bag and the star target), then the
+ * `PERF_SLIDER_GROUPS` table (analytic field, dust, HII).
+ * The copy payload lists every knob flat, whatever its group.
+ */
 function PerfSection(): ReactNode {
   const dispatch = useAppDispatch();
   const render = useAppSelector((state) => state.render);

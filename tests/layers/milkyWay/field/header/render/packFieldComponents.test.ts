@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FIELD_COMPONENT_FLOATS,
   packFieldComponents,
-} from '../../../../../../src/layers/milkyWay/field/header/render/packFieldUniforms';
+} from '../../../../../../src/layers/milkyWay/field/header/utils/packFieldUniforms';
 import type { GalaxyFieldComponent } from '../../../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldComponent';
 
 const BASE: GalaxyFieldComponent = {

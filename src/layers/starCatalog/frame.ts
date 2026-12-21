@@ -1,14 +1,3 @@
-/**
- * starCatalogPlanner — the Layer's once-per-frame CPU row: reduce the frame to
- * the GPU cut's inputs, set them on the renderer for `star-cut` to encode and
- * every pass to draw (capture faces read it too), and plan each octree
- * source's chunks (every fourth frame; a moving cut re-cuts every other). The cut and its LOD fades live on the GPU, so the wake vote
- * is a timer: the fades can still be moving for `NODE_FADE_MS` after the cut
- * last moved past a slack, or a chunk landed or left; it also holds while a
- * chunk is in flight. `settling: false` always: a capture face draws its own
- * fade-less cut.
- */
-
 import type { FrameContentPlanner } from '../../@types/engine/frame/FrameContentPlanner';
 import type { FrameView } from '../../@types/engine/frame/FrameView';
 import type { PassState } from '../../@types/engine/frame/PassState';
@@ -25,8 +14,19 @@ import { starCutInputs } from './octreeCut/render/starCutInputs';
 import { sameOctreeCut } from '../../utils/octree/sameOctreeCut';
 import { resizeStarPools } from './survey/load/resizeStarPools';
 import { planOctreeChunks } from '../../utils/octree/planOctreeChunks';
+import { loadedStarCatalogs } from './survey/utils/loadedStarCatalogs';
 import type { StarColumns } from './survey/@types/StarColumns';
 
+/**
+ * the Layer's once-per-frame CPU row: reduce the frame to
+ * the GPU cut's inputs, set them on the renderer for `star-cut` to encode and
+ * every pass to draw (capture faces read it too), and plan each octree
+ * source's chunks (every fourth frame; a moving cut re-cuts every other). The cut and its LOD fades live on the GPU, so the wake vote
+ * is a timer: the fades can still be moving for `NODE_FADE_MS` after the cut
+ * last moved past a slack, or a chunk landed or left; it also holds while a
+ * chunk is in flight. `settling: false` always: a capture face draws its own
+ * fade-less cut.
+ */
 export function starCatalogPlanner(
   runtime: StarCatalogRuntime,
 ): Extract<FrameContentPlanner<void, 'starCatalog'>, { scope: 'once' }> {
@@ -72,7 +72,7 @@ export function starCatalogPlanner(
       else {
         const streams: { stream: OctreeChunkStream<StarColumns>; octree: Octree<StarColumns> }[] =
           [];
-        for (const { source, octree } of runtime.renderer.loadedCatalogs()) {
+        for (const { source, octree } of loadedStarCatalogs(runtime.surveys)) {
           const stream = runtime.chunkStreams.get(source);
           if (stream === undefined || !inputs.cut.sources.some((s) => s.source === source)) {
             continue;
@@ -126,7 +126,10 @@ export function starCatalogPlanner(
       const hidden = views.every((view) => viewBehindABody(state, view, NEAR0));
       const recut = !hidden && !(moving && recutLast);
       recutLast = recut;
-      runtime.renderer.setFrameCut(inputs, recut);
+      // Six capture faces share one capture cut, submitted by the first to draw.
+      runtime.frameCut.inputs = inputs;
+      runtime.frameCut.recut = recut;
+      runtime.frameCut.captured = false;
       const awake = inputs !== null && (nowMs - changedAtMs < NODE_FADE_MS || inFlight > 0);
       return { value: undefined, awake, settling: false, loading: false };
     },

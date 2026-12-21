@@ -1,3 +1,12 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import type { BodyRuntime } from '../../@types/BodyRuntime';
+import { atmosphereEntry } from '../present/atmosphereEntry';
+import { drawsAtmosphere } from '../present/drawsAtmosphere';
+import { drawAtmosphereShell } from '../render/draw/drawAtmosphereShell';
+import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
+import { sampledDepthBinding } from '../../../../services/engine/frame/sampledDepthBinding';
+
 /**
  * atmosphereShellPass — the in-scatter atmosphere: a proxy sphere at the atmosphere-TOP
  * radius in the depth-bearing `foreground:0` target, OUTSIDE the shell only. A camera it
@@ -5,17 +14,11 @@
  * in-scatter doubles. Expanded to one step per body-m row, so `enabled`/`draw` run PER BODY on
  * `view.slab.frame.hostId`. Non-pickable (a translucent halo), so no `drawPick`.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { BodyRuntime } from '../../@types/BodyRuntime';
-import { atmosphereEntry } from '../present/atmosphereEntry';
-import { drawsAtmosphere } from '../present/drawsAtmosphere';
-import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
-import { sampledDepthBinding } from '../../../../services/engine/frame/sampledDepthBinding';
-
 export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return passDef({
     name: 'atmosphere-shell',
+
+    drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -25,14 +28,15 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { atmosphere }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const entry = atmosphereEntry(bodyId, ctx, state);
       if (entry === null) return;
       // Every ray the fragment classifies ends at the depth this row's opaque passes stamped.
-      runtime.atmosphereShellRenderer.draw(
+      drawAtmosphereShell(
         pass,
+        atmosphere,
         entry.body.id,
         atmosphereShellUniforms(entry, view.slab, ctx, state),
         {
@@ -43,5 +47,5 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
         },
       );
     },
-  };
+  });
 }

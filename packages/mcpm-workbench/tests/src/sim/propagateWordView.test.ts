@@ -9,12 +9,12 @@ import propagateSource from '../../../../../src/services/gpu/shaders/mcpm/propag
 
 describe('linked propagate.wesl', () => {
   it('binds deposit and trace only as atomic words', () => {
-    expect(propagateSource).toMatch(
+    expect(propagateSource.code).toMatch(
       /@binding\(0\)\s*var<storage,\s*read_write>\s*depositWords\s*:\s*array<atomic<u32>>/,
     );
-    expect(propagateSource).toMatch(
+    expect(propagateSource.code).toMatch(
       /@binding\(2\)\s*var<storage,\s*read_write>\s*traceWords\s*:\s*array<atomic<u32>>/,
     );
-    expect(propagateSource).not.toContain('GridElem');
+    expect(propagateSource.code).not.toContain('GridElem');
   });
 });

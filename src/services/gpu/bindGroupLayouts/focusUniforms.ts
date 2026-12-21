@@ -1,16 +1,10 @@
+import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../shaders/galaxyCatalog/points/vertex.wesl?static';
+import FRAGMENT from '../shaders/galaxyCatalog/points/colorFragment.wesl?static';
+
 /**
- * focusUniforms — bind-group layout for the FocusUniforms binding (focus mode).
- *
- * One spec; WebGPU accepts any layout with equal entries, the const keeps them
- * single-sourced. Every focus-aware pipeline lists it (points @group(3), impostor
- * disks @group(1), the pick pipeline), so the one shared focus bind group binds in all.
- *
- * VERTEX-stage (unlike fragment-stage FadeUniforms): the focus alpha folds into the
- * per-vertex intensity (points) or a forwarded per-instance `focusDim` (disks).
+ * FocusUniforms (focus mode) at the points' `@group(3)`. Every focus-aware pipeline lists this
+ * object (the impostor disks bind it at group 1), so the one shared focus bind group binds in all.
+ * Vertex-only: the focus alpha folds into the per-vertex intensity.
  */
-
-import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-
-export const FOCUS_UNIFORMS_LAYOUT = bindGroupLayoutSpec('focusUniforms-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-]);
+export const FOCUS_UNIFORMS_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 3);

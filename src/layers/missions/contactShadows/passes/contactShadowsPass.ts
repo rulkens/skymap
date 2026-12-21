@@ -1,23 +1,24 @@
-/**
- * contactShadowsPass — each seated craft's baked contact shadow (the rovers), projected
- * as a box decal onto whatever the row's depth holds (the terrain). It reads
- * the depth its step declared (`view.sampledDepth`), and only when its OWN row
- * wrote it — a `{ sample }` step's passes never see a stranger's terrain.
- * Poses as in `drawMeshBodiesOnRow`.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { MESH_ASSETS } from '../../../../data/bodies/meshAssets.generated';
 import { composeContactDecalMatrices } from '../utils/composeContactDecalMatrices';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { packContactShadowUniforms } from '../render/packContactShadowUniforms';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawMeshContactShadow } from '../../../../services/gpu/renderers/bodies/render/draw/drawMeshContactShadow';
 import { bodyStateInHostFrame } from '../../../../utils/scene/bodyStateInHostFrame';
 import { drawableMeshBodies } from '../../../../services/engine/frame/drawableMeshBodies';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
 import { MISSION_CRAFT_IDS } from '../../craft/present/missionCraftIds';
 
-export const contactShadowsPass: ContentPass = {
+/**
+ * each seated craft's baked contact shadow (the rovers), projected
+ * as a box decal onto whatever the row's depth holds (the terrain). It reads
+ * the depth its step declared (`view.sampledDepth`), and only when its OWN row
+ * wrote it — a `{ sample }` step's passes never see a stranger's terrain.
+ * Poses as in `drawMeshBodiesOnRow`.
+ */
+export const contactShadowsPass: ContentPass = passDef({
   name: 'contact-shadows',
+  drawRenderers: (state) => ({ meshes: state.gpu.meshBodyRenderer }),
 
   // Gates on the step's own row before the mesh scan: a `{ sample }` step
   // that runs before anything has cleared its source, or that samples a
@@ -31,9 +32,8 @@ export const contactShadowsPass: ContentPass = {
     );
   },
 
-  draw(pass, view, ctx, state) {
-    const renderer = state.gpu.meshBodyRenderer;
-    if (renderer === null || view.slab.frame.kind !== 'body-m') return;
+  draw(pass, view, ctx, state, { meshes }) {
+    if (view.slab.frame.kind !== 'body-m') return;
     const hostId = view.slab.frame.hostId;
     const bodyStates = sceneBodyStates(state, ctx);
     const hostState = bodyStates.get(hostId);
@@ -53,12 +53,13 @@ export const contactShadowsPass: ContentPass = {
         rotM,
         decal,
       );
-      renderer.drawContactShadow(
+      drawMeshContactShadow(
         pass,
+        meshes,
         body.id,
-        packContactShadowUniforms(narrowMat4(boxToClip), narrowMat4(clipToBox)),
+        { boxToClip: narrowMat4(boxToClip), clipToBox: narrowMat4(clipToBox) },
         depthView,
       );
     }
   },
-};
+});

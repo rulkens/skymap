@@ -33,7 +33,7 @@ export const ROADMAP: readonly RoadmapGroup[] = [
         text: 'A second way of drawing the Milky Way, from a model of its light and dust, beside the cloud of points the app draws today. The model and its renderer are written; the app does not draw it yet.',
         state: 'in progress',
         backlog: 'Milky Way v2 field: the last millisecond',
-        built: 'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts',
+        built: 'src/layers/milkyWay/field/render/galaxyFieldRenderer.ts',
       },
       {
         id: 'galaxy-impostors',

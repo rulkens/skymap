@@ -8,6 +8,13 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
+vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { UpsampleDef } from '../../../../../src/@types/rendering/UpsampleDef';
+
 import { starAggregateUpsamplePass } from '../../../../../src/layers/starCatalog/survey/passes/starAggregateUpsamplePass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
@@ -57,13 +64,8 @@ function makeCatalog(): Octree<StarColumns> {
 }
 
 function makeRuntime(upsample: unknown): StarCatalogRuntime {
-  const loaded = [{ source: 'gaiaStars', octree: makeCatalog() }];
-  const renderer = {
-    upload: vi.fn(),
-    loadedCatalogs: vi.fn(() => loaded[Symbol.iterator]()),
-    draw: vi.fn(),
-  };
-  return { renderer, aggregateUpsample: upsample } as unknown as StarCatalogRuntime;
+  const surveys = new Map([['gaiaStars', { octree: makeCatalog() }]]);
+  return { surveys, aggregateUpsample: upsample } as unknown as StarCatalogRuntime;
 }
 
 // The pass reads no engine state: its enable rides the handed value.
@@ -72,14 +74,19 @@ const PASS_STATE = {} as unknown as PassState;
 const inBand: Vec3 = [0, 0, 1_000 * PC_TO_MPC];
 
 describe('starAggregateUpsamplePass', () => {
-  it('calls starAggregateUpsample.draw with the HDR pass and the offscreen view', () => {
+  it('draws the upsample with the HDR pass and the offscreen view', () => {
     const offscreenView = {} as GPUTextureView;
-    const drawSpy = vi.fn();
-    const runtime = makeRuntime({ draw: drawSpy, destroy: vi.fn() });
+    const upsample = { label: 'ready-upsample' } as unknown as Ready<UpsampleDef>;
+    const runtime = makeRuntime({ label: 'upsample' });
     const pass = starAggregateUpsamplePass(runtime);
-    pass.draw!(PASS_STUB, VIEW_STUB, makeCtx(offscreenView, inBand), PASS_STATE, ALL_ON);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect(drawSpy.mock.calls[0]![0]).toBe(PASS_STUB);
-    expect(drawSpy.mock.calls[0]![1]).toBe(offscreenView);
+    pass.draw!(
+      PASS_STUB,
+      VIEW_STUB,
+      makeCtx(offscreenView, inBand),
+      PASS_STATE,
+      { upsample },
+      ALL_ON,
+    );
+    expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, offscreenView);
   });
 });

@@ -42,8 +42,7 @@ const TAU_ROOT3: f32 = 15.749609945722418;
 const DIG_VEIL_POP_COMPLEX: u32 = 0x44494743u; // "DIGC"
 const DIG_VEIL_POP_CHILD: u32 = 0x44494763u; // "DIGc"
 
-// PlaceDigVeilParams — SSoT for packPlaceDigVeilParams.ts. u32 fields travel
-// as REAL u32s (placeDust.wesl's own precedent): 'seed' can exceed f32's
+// PlaceDigVeilParams — u32 fields are REAL u32s: 'seed' can exceed f32's
 // 24-bit exact-integer range.
 struct PlaceDigVeilParams {
   seed: u32,

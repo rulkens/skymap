@@ -27,7 +27,7 @@ import { FLOATS_PER_VIEW } from '../../../../services/gpu/octree/octreeCutLayout
  * sees.
  */
 export function starCutInputs(
-  runtime: Pick<StarCatalogRuntime, 'renderer' | 'catalogs'>,
+  runtime: Pick<StarCatalogRuntime, 'surveys' | 'catalogs'>,
   settings: StarCatalogSettings,
   fade: Readonly<Record<StarCatalogId, number>>,
   views: readonly FrameView[],

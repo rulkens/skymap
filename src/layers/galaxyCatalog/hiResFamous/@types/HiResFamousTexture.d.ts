@@ -25,9 +25,7 @@
  *   - a `dimension: '2d-array'` GPUTextureView (needed for the WGSL
  *     `texture_2d_array<f32>` binding to resolve)
  *
- * Does NOT own the bind-group layout: per `feedback_webgpu_auto_layout_trap`,
- * auto-derived BGLs are pipeline-specific, so BGL ownership lives in
- * `texturedDiskRenderer.ts` where the consuming pipeline is built.
+ * Does NOT own the bind-group layout: that lives in `texturedDiskLayout.ts`.
  */
 export type HiResFamousTexture = {
   /** Creates the underlying GPUTexture. Must be called once before

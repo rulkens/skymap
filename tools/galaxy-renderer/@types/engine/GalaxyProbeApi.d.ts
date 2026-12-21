@@ -1,19 +1,16 @@
-/**
- * GalaxyProbeApi — every debug/validation entry point `probeGpuErrors.ts`
- * reaches; no production caller touches `handle.probe`, so that separation
- * is structural rather than per-method comments. `createGalaxyFieldRenderer`
- * owns `peekRecords`, the four placement readbacks, and the live
- * counts/reservations `peekRecords`' caller derives its own offset/count
- * from; `createGalaxyEngine.ts` spreads those straight off `field.probe` and
- * adds the device/texture-bound readbacks (arm-ridge sample, ISM-map
- * dust-CDF-scan sample, the rendered-flux sums, ring means) that can't live
- * inside the field renderer.
- */
-
 import type { FieldSliceCounts } from '../../../../src/layers/milkyWay/field/@types/FieldSliceCounts';
 import type { HiiSegment } from '../../../../src/layers/milkyWay/field/starFormation/@types/HiiSegment';
 import type { GalaxyFieldMixtureResult } from '../../../../src/layers/milkyWay/field/mixture/@types/GalaxyFieldMixtureResult';
 
+/**
+ * every debug/validation entry point `probeGpuErrors.ts`
+ * reaches; no production caller touches `handle.probe`, so that separation
+ * is structural rather than per-method comments. `createFieldProbe` owns
+ * `peekRecords`, the four placement readbacks, the ring means and the live
+ * counts/reservations; `createGalaxyEngine.ts` spreads those and adds the
+ * device/texture-bound readbacks (arm-ridge sample, ISM-map dust-CDF-scan
+ * sample, the rendered-flux sums) that need the engine's targets.
+ */
 export type GalaxyProbeApi = {
   // Live production state — NOT copies — that `peekRecords`' caller reads to
   // derive its own (offset, count): `fieldCounts.emission`/`.dust` locate
@@ -38,7 +35,7 @@ export type GalaxyProbeApi = {
   peekRecords(buffer: 'field' | 'hii', offset: number, count: number): Promise<Float32Array>;
 
   // Debug-only: diffs `ringReduce.wesl`'s GPU ring means (via
-  // `createIsmMapReadbacks.ts`'s `requestRingMeans`) against
+  // `readbackRingMeans`) against
   // `ismMapRingMeans.ts`'s CPU loop over `getIsmMapData()`.
   requestRingMeansReadback(): Promise<Float32Array>;
   // Debug-only: numeric-validation exception (`createArmRidgeDebugSample.ts`)
