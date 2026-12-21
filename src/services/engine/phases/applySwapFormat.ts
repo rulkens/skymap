@@ -10,6 +10,7 @@
  */
 
 import { buildSwapRenderers } from './buildSwapRenderers';
+import { disposeHandle } from '../gpuHandles/disposeHandle';
 
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { GpuHandleKey } from '../../../@types/engine/handles/GpuHandleKey';
@@ -37,7 +38,7 @@ export async function applySwapFormat(
 
   // destroy() nulls uiCtx: the context and rows this build would replace are gone.
   if (state.desiredSwapFormat !== desired || state.gpu.uiCtx === null) {
-    for (const handle of built.values()) handle.destroy();
+    for (const handle of built.values()) disposeHandle(handle);
     return;
   }
   const { device, context } = state.gpu.uiCtx;
@@ -50,7 +51,8 @@ export async function applySwapFormat(
   renderTargets.setSwapFormat(desired);
   const gpu = state.gpu as Record<GpuHandleKey, Disposable | null>;
   for (const [key, handle] of built) {
-    gpu[key]?.destroy();
+    const old = gpu[key];
+    if (old) disposeHandle(old);
     gpu[key] = handle;
   }
   // context.configure() replaces the drawing buffer; neither trigger
