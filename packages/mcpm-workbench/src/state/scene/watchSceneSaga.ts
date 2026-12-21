@@ -20,7 +20,6 @@ import {
 } from 'typed-redux-saga';
 
 import { initGpu } from '../../../../shared/src/services/gpu/device';
-import { shaderModule } from '../../../../shared/src/services/gpu/pipelines/shaderModule';
 import { hasUrlGate } from '../../../../shared/src/utils/url/hasUrlGate';
 import { deriveAgentWeights } from '../../catalog/weights/deriveAgentWeights';
 import { deriveGridBox } from '../../grid/deriveGridBox';
@@ -54,12 +53,6 @@ import { watchDeviceLoss } from './watchDeviceLoss';
 
 // Same shape as Viewport's old acquireGpu — the propagate kernel's compute
 // limits, requested here since this is now the one call site.
-// The render passes still take a module factory; the materialiser's cache backs it.
-const makeShaderFor =
-  (device: GPUDevice) =>
-  (code: string, label: string): GPUShaderModule =>
-    shaderModule(device, { code, label });
-
 const GPU_REQUEST_OPTIONS = {
   requiredFeatures: ['shader-f16'] as const,
   requiredLimits: {
@@ -112,6 +105,9 @@ function* buildScene() {
   // read live from inside `acceptBuiltHarness`'s promise continuation, which is
   // the only code that still runs if `takeLatest` cancels this generator.
   const cancellation = { aborted: false };
+  // Published to `resources` only once attached (the frame driver draws any published graph,
+  // and draws throw before attach); until then a cancel must dispose it from here.
+  const building: { graph?: { dispose: () => void } } = {};
   try {
     disposeScene(resources);
     // disposeScene just destroyed the packed-preview buffer; without this the toggle
@@ -140,7 +136,7 @@ function* buildScene() {
     const { createRenderGraph } = yield* call(() => import('../../render/RenderGraph'));
 
     if (points.count === 0) {
-      resources.graph = createRenderGraph(gpu.device, gpu.format, makeShaderFor(gpu.device));
+      resources.graph = yield* call(() => createRenderGraph(gpu.device, gpu.format));
       yield* put(
         setCatalogStatusMessage(
           'no catalog points — enable a source or pick a tier that carries one',
@@ -182,20 +178,19 @@ function* buildScene() {
     yield* put(resetStepCount());
     yield* put(resetHistogram());
 
-    const graph = createRenderGraph(
-      harness.gpu.device,
-      harness.gpu.format,
-      makeShaderFor(harness.gpu.device),
-    );
+    const graph = yield* call(() => createRenderGraph(harness.gpu.device, harness.gpu.format));
+    building.graph = graph;
     const traceSource = {
       traceBuffer: harness.traceBuffer,
       box,
       element: harness.element,
       paletteId: s.view.raymarch.paletteId,
     };
-    graph.attachTrace(traceSource);
-    graph.attachVolpath({ ...traceSource, paletteId: s.view.pathTracer.paletteId });
-    graph.attachAgents(harness.agents, harness.overlayAgents, box);
+    yield* call(() => graph.attachTrace(traceSource));
+    yield* call(() =>
+      graph.attachVolpath({ ...traceSource, paletteId: s.view.pathTracer.paletteId }),
+    );
+    yield* call(() => graph.attachAgents(harness.agents, harness.overlayAgents, box));
     resources.graph = graph;
     if (hasUrlGate('probe')) (window as unknown as ProbeReadyWindow).__mcpmProbeReady = true;
   } catch (err) {
@@ -208,6 +203,7 @@ function* buildScene() {
     // `createMcpmHarness` result (unreachable here — that's its job). No-op on a clean finish.
     if (yield* cancelled()) {
       cancellation.aborted = true;
+      if (building.graph !== resources.graph) building.graph?.dispose();
       disposeScene(resources);
     }
   }
