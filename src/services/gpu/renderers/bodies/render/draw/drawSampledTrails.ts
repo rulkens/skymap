@@ -34,7 +34,7 @@ export const drawSampledTrails: DrawFn<
   const { vp, camPosMpc, viewportPx, pxPerRad, occluders, depth } = frame;
 
   uploadTrailOcclusion(device, resources.occluders, occluders, depth.frame, viewportPx);
-  // A bind group holding a destroyed depth view is a validation error: `cachedBindGroup` keys on the view, so a reallocation makes a new group.
+  // A bind group holding a destroyed depth view is a validation error: `bindGroup` keys on the view, so a reallocation makes a new group.
   const group = bindGroup(device, SAMPLED_TRAIL_LAYOUT, {
     occ: resources.occluders,
     sceneDepth: depth.view,

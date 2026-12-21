@@ -7,7 +7,7 @@ import { lutTexture } from '../render/textures/lutTexture';
 /**
  * Called once per frame with the live tier's sky-view LUT texel size. Re-makes every baked
  * body's sky-view LUT at that size (and marks it unbaked) when it differs; a bind group over the
- * old texture is never reused, since `cachedBindGroup` keys on the texture.
+ * old texture is never reused, since `bindGroup` keys on the texture.
  */
 export function resizeSkyViewLuts(
   atmosphere: Resourced<AtmosphereDef>,

@@ -32,7 +32,7 @@ export const drawOrbitTrails: DrawFn<OrbitTrailDef, [args: OrbitTrailDrawArgs]> 
   writeVertices(device, buffer, layout, columns, count);
   uploadTrailOcclusion(device, resources.occluders, occluders, depth.frame, viewportPx);
 
-  // `cachedBindGroup` keys on the depth view: a group holding a destroyed texture is a validation error, on iOS a silently dropped frame.
+  // `bindGroup` keys on the depth view: a group holding a destroyed texture is a validation error, on iOS a silently dropped frame.
   pass.setBindGroup(
     0,
     bindGroup(device, ORBIT_TRAIL_LAYOUT, { occ: resources.occluders, sceneDepth: depth.view }),

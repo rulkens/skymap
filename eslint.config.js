@@ -189,33 +189,11 @@ export default tseslint.config(
   {
     files: ['src/services/gpu/**/*.{ts,tsx}', 'src/utils/gpu/**/*.{ts,tsx}'],
     ignores: [
-      'src/services/gpu/resources/cachedBindGroup.ts',
+      'src/services/gpu/resources/bindGroup.ts',
       'packages/shared/src/services/gpu/pipelines/**',
     ],
     rules: {
       'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, BIND_GROUP_SELECTOR],
-    },
-  },
-
-  // `cachedBindGroup` is `bindGroup`'s cache: a caller binds by WGSL variable name, never by position.
-  // The scene workbench's shaders sit outside wesl.toml (no generated `bindings`), so it keeps
-  // positional layouts and is not covered.
-  {
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/services/gpu/resources/bindGroup.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/cachedBindGroup'],
-              message:
-                'Bind with bindGroup(device, LAYOUT, { name: resource }); cachedBindGroup is its internal cache.',
-            },
-          ],
-        },
-      ],
     },
   },
 
