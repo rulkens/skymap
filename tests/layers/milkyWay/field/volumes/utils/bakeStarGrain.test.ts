@@ -27,8 +27,12 @@ describe('bakeStarGrain', () => {
       submit(buffers);
     };
 
+    expect(starGrainTexture(created)).toBeUndefined();
     bakeStarGrain(volumes, 2);
     expect(order).toEqual(['submit', 'destroy']);
+    // The contrast is the params uniform's first lane.
+    const written = device.calls.writeBuffer.at(-1)!;
+    expect([...(written.data as Float32Array)]).toEqual([2, 0, 0, 0]);
     expect(created.resources.starGrainScratch.cache.size).toBe(0);
     const texture = starGrainTexture(created);
     expect(texture).toBeDefined();

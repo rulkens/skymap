@@ -1,5 +1,5 @@
 // hiiSplat/starGrain.wesl — the YOUNG STARS point grain: three octaves of the
-// baked point volume (encodeStarGrainBake.ts), each read at the mip level its
+// baked point volume (bakeStarGrain.ts), each read at the mip level its
 // screen footprint asks for.
 
 import package::milkyWay::field::io::uniforms;

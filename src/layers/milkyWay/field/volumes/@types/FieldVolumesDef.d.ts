@@ -1,7 +1,6 @@
 import type { ComputePipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
-import type { SamplerSpec } from '../../../../../@types/rendering/resources/SamplerSpec';
 import type { StorageBufferSpec } from '../../../../../@types/rendering/resources/StorageBufferSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
 import type { TextureSpec } from '../../../../../@types/rendering/resources/TextureSpec';
@@ -30,6 +29,5 @@ export type FieldVolumesDef = RendererDef<
       packed: StorageBufferSpec;
       params: UniformBufferSpec;
     }>;
-    volumeSampler: SamplerSpec;
   }
 >;

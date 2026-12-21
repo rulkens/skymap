@@ -49,7 +49,7 @@ The field is five renderers (ADR 0018), each a value with free functions over it
 | `render/` (field draw) | the splat, HII and dust pipelines, the five header uniforms     | `render/draw/`, `render/encode/`                                         |
 | `ismMap/`              | the fluid, blur, tensor and ring-mean kernels; the ISM textures | `render/dispatch/`, `render/jobs/` readbacks                             |
 | `placement/`           | the CDF scans and the four placement kernels                    | `render/dispatch/`, `render/jobs/` readbacks                             |
-| `volumes/`             | the noise volumes and the mipped star grain                     | `render/jobs/bakeFieldNoiseVolumes`, `render/encode/encodeStarGrainBake` |
+| `volumes/`             | the noise volumes and the mipped star grain                     | `render/jobs/bakeFieldNoiseVolumes`, `utils/bakeStarGrain` |
 | `overlay/` (tool only) | the ISM, orientation and bubble debug views                     | `render/draw/drawFieldOverlay`                                           |
 
 The ISM textures, the scan buffers and the noise volumes are `keyed` resources, allocated on

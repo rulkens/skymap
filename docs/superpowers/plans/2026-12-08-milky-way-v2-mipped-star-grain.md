@@ -34,7 +34,7 @@ On the parked branch the arm speckle became smooth wisps and the tier read 11–
   `stages/utils/{syncField,fieldStageContext}.ts`, `field/utils/fieldFrameTextures.ts`,
   `field/header/@types/FieldHeaderInput.d.ts`, `fieldPerfKnockouts.ts`, `tools/galaxy-renderer/README.md`
 - Created, under `src/layers/milkyWay/field/volumes/`: `data/starGrainVolume.constants.ts`,
-  `render/{encode/encodeStarGrainBake,dispatch/dispatchStarGrain*,layouts,pipelines,textures}`,
+  `render/{dispatch/dispatchStarGrain*,layouts,pipelines,textures}`,
   `utils/{bakeStarGrain,starGrainTexture,starGrainScratch,starGrainGroups,starGrainLevelView}.ts`;
   shaders `starGrainBake.wesl`, `starGrainMips.wesl`
 - Owner-requested workbench refactor: `tools/galaxy-renderer/src/ui/RenderSliderGroups`, the

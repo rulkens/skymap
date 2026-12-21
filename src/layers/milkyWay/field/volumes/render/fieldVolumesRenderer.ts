@@ -3,7 +3,6 @@ import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
 import { keyed } from '../../../../../services/gpu/resources/keyed';
 import type { FieldVolumeName } from '../@types/FieldVolumeName';
-import { FIELD_VOLUME_SAMPLER } from './samplers/fieldVolumeSampler';
 import { fieldVolumeTextureSpec } from './textures/fieldVolumeTextureSpec';
 import { bakeVolumePipeline } from './pipelines/bakeVolumePipeline';
 import { starGrainDownsamplePipeline } from './pipelines/starGrainDownsamplePipeline';
@@ -37,7 +36,6 @@ export function createFieldVolumesRenderer(device: GPUDevice): FieldVolumesRende
         volumes: keyed((name) => ({
           texture: fieldVolumeTextureSpec(name as FieldVolumeName),
         })),
-        volumeSampler: FIELD_VOLUME_SAMPLER,
         starGrain: keyed(() => ({ texture: STAR_GRAIN_TEXTURE })),
         starGrainScratch: keyed(() => ({
           levels: STAR_GRAIN_LEVELS_TEXTURE,
