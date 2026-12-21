@@ -9,6 +9,7 @@ import type { AsteroidsRuntime } from './@types/AsteroidsRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createAsteroidsSlot } from './catalog/load/asteroidsSlot';
 import { createAsteroidKeplerSolver } from './kepler/render/asteroidKeplerSolver';
+import { createAsteroidPickRenderer } from './points/render/asteroidPickRenderer';
 import { createAsteroidPointRenderer } from './points/render/asteroidPointRenderer';
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/orbitTrailRenderer';
 import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?worker';
@@ -16,12 +17,10 @@ import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.worker?wo
 export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<AsteroidsRuntime> {
   const pickCode = deps.pickCode('asteroid');
   const solver = createAsteroidKeplerSolver(deps.ctx.device);
-  const renderer = createAsteroidPointRenderer({
-    device: deps.ctx.device,
+  const renderer = createAsteroidPointRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
-    pickCode,
-    solver,
   });
+  const pickRenderer = createAsteroidPickRenderer(deps.ctx.device);
   const orbitRenderer = createOrbitTrailRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const slot = createAsteroidsSlot(AsteroidCatalogWorker, solver);
   slot.subscribe((state) => {
@@ -32,6 +31,7 @@ export async function create(deps: LayerCoreDeps<AsteroidsFacts>): Promise<Aster
     slot,
     solver,
     renderer,
+    pickRenderer,
     orbitRenderer,
     pickCode,
   };

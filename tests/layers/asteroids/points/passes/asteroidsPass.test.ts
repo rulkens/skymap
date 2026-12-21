@@ -15,7 +15,9 @@ const ALL_ON = { nearEarth: 1, mainBelt: 1, hilda: 1, jupiterTrojan: 1 };
 const MID_WINDOW = (ASTEROID_WINDOW.startJd + ASTEROID_WINDOW.endJd) / 2;
 
 function enabledAt(simDays: number, rows: AsteroidKeplerRows | null = {} as AsteroidKeplerRows) {
-  const pass = asteroidsPass({ solver: { rows: () => rows } } as unknown as AsteroidsRuntime);
+  const pass = asteroidsPass({
+    solver: { resources: { rows: new Map(rows === null ? [] : [['rows', rows]]) } },
+  } as unknown as AsteroidsRuntime);
   const ctx = { snapshot: { simDays } } as FrameView;
   return pass.enabled({} as PassState, ctx, {} as SlabView, ALL_ON);
 }

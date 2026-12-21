@@ -4,6 +4,7 @@ import { createBodyMapLayers } from './createBodyMapLayers';
 import { createBufferResource } from './createBufferResource';
 import { createMeshBuffers } from './createMeshBuffers';
 import { createTextureResource } from './createTextureResource';
+import { createUniformRing } from './createUniformRing';
 import { sampler } from './sampler';
 
 /** The one place a `ResourceSpec` becomes a GPU object; a new kind is a compile error here. */
@@ -22,5 +23,11 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       return createBodyMapLayers(device, spec);
     case 'texture':
       return createTextureResource(device, spec);
+    case 'scratch':
+      return new Float32Array(spec.bytes / 4);
+    case 'registry':
+      return new Map();
+    case 'uniformRing':
+      return createUniformRing(device, spec);
   }
 }

@@ -1,9 +1,12 @@
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
+import type { RegistrySpec } from './RegistrySpec';
 import type { SamplerSpec } from './SamplerSpec';
+import type { ScratchSpec } from './ScratchSpec';
 import type { StorageBufferSpec } from './StorageBufferSpec';
 import type { TextureSpec } from './TextureSpec';
 import type { UniformBufferSpec } from './UniformBufferSpec';
+import type { UniformRingSpec } from './UniformRingSpec';
 import type { VertexBufferSpec } from './VertexBufferSpec';
 
 /** Every GPU resource a renderer can declare. Closed: a new kind needs a materialiser and a `GpuOf` row. */
@@ -14,4 +17,7 @@ export type ResourceSpec =
   | MeshBuffersSpec
   | SamplerSpec
   | MapLayersSpec
-  | TextureSpec;
+  | TextureSpec
+  | RegistrySpec
+  | UniformRingSpec
+  | ScratchSpec;

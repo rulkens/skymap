@@ -14,6 +14,8 @@ import {
   dataUrl,
   fetchWithProgress,
 } from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
+import { clearAsteroidRows } from '../../kepler/render/jobs/clearAsteroidRows';
+import { uploadAsteroidRows } from '../../kepler/render/jobs/uploadAsteroidRows';
 import { runDisposableWorker } from '../../../../utils/worker/runDisposableWorker';
 import { ASTEROID_CATALOG_PATHS } from '../../../../data/asteroids/asteroidCatalogPaths';
 import { parseAsteroidDiameters } from './parseAsteroidDiameters';
@@ -52,8 +54,8 @@ export function createAsteroidsSlot(
       return { catalog, names, diameters };
     },
     commit: async ({ catalog }) => {
-      solver.upload(catalog);
+      await uploadAsteroidRows(solver, catalog);
     },
-    onRelease: () => solver.clear(),
+    onRelease: () => void clearAsteroidRows(solver),
   });
 }

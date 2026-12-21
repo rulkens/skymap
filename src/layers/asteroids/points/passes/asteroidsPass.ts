@@ -6,6 +6,7 @@
  * The pick stamps the overlay target with the far placeholder for depth, as satellites do.
  */
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { AsteroidsRuntime } from '../../@types/AsteroidsRuntime';
 import type { SlabView } from '../../../../@types/engine/frame/SlabView';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -18,8 +19,15 @@ import { sampledDepthBinding } from '../../../../services/engine/frame/sampledDe
 import { sceneOccluderSpheres } from '../../../../services/engine/frame/sceneOccluderSpheres';
 import { near0OverlayClipScale } from '../../../../services/engine/frame/near0OverlayClipScale';
 import { near0OverlayVpF32 } from '../../../../services/engine/frame/near0OverlayVpF32';
-import { SELECTION_NONE_SENTINEL } from '../../../../data/selectionEncoding';
+import {
+  PICK_SENTINEL_OFFSET,
+  SELECTION_NONE_SENTINEL,
+  packSelection,
+} from '../../../../data/selectionEncoding';
 import { asteroidWindowFade } from '../../kepler/utils/asteroidWindowFade';
+import { asteroidKeplerRows } from '../../kepler/utils/asteroidKeplerRows';
+import { drawAsteroidPick } from '../render/draw/drawAsteroidPick';
+import { drawAsteroidPoints } from '../render/draw/drawAsteroidPoints';
 import { asteroidsDrawn } from '../../kepler/utils/asteroidsDrawn';
 import { asteroidHelioAu } from '../../kepler/utils/asteroidHelioAu';
 import { asteroidSunFromCamAu } from '../../kepler/utils/asteroidSunFromCamAu';
@@ -83,32 +91,44 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
     };
   };
 
-  return {
+  return defineContentPass({
     name: 'asteroids',
     fade: 'asteroids',
 
-    drawRenderers: () => ({ renderer: runtime.renderer }),
+    drawRenderers: () => ({ points: runtime.renderer }),
 
-    pickRenderers: () => ({ pick: runtime.renderer.pick }),
+    pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
     enabled(_state, ctx, _view, fade) {
-      return runtime.solver.rows() !== null && asteroidsDrawn(fade, ctx.snapshot.simDays);
+      return (
+        asteroidKeplerRows(runtime.solver) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays)
+      );
     },
 
-    draw(pass, view, ctx, state, _renderers, fade) {
+    draw(pass, view, ctx, state, { points }, fade) {
       const depth = sampledDepthBinding(
         view.sampledDepth,
         ctx.bodyPose,
         ctx.snapshot.renderTargets,
       );
-      runtime.renderer.draw(pass, frameOf(view, ctx, state, fade, depth));
+      const rows = asteroidKeplerRows(runtime.solver);
+      if (rows === null) return;
+      drawAsteroidPoints(pass, points, rows, frameOf(view, ctx, state, fade, depth));
     },
 
     pickTarget: 'overlay',
 
-    drawPick(pass, view, ctx, state, _renderers, fade) {
+    drawPick(pass, view, ctx, state, { pick }, fade) {
       const depth = { frame: null, view: ctx.snapshot.renderTargets.farDepthView() };
-      runtime.renderer.drawPick(pass, frameOf(view, ctx, state, fade, depth));
+      const rows = asteroidKeplerRows(runtime.solver);
+      if (rows === null) return;
+      drawAsteroidPick(
+        pass,
+        pick,
+        rows,
+        frameOf(view, ctx, state, fade, depth),
+        packSelection(runtime.pickCode, PICK_SENTINEL_OFFSET),
+      );
     },
-  };
+  });
 }

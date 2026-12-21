@@ -19,7 +19,6 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
 // Wave 2 of plan Task 21 empties this list; wave 3 deletes it.
 const ALLOWLIST = new Set([
-  'src/layers/asteroids/points/render/asteroidPointRenderer.ts', // rules 1,2,4
   'src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', // rules 1,2,4
   'src/layers/body/atmosphere/render/aerialPerspectiveRenderer.ts', // rules 1,2,4
   'src/layers/body/atmosphere/render/atmosphereShellRenderer.ts', // rules 1,2,4
