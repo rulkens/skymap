@@ -8,7 +8,6 @@ import { createAsteroidPickRenderer } from './points/render/asteroidPickRenderer
 import { createAsteroidPointRenderer } from './points/render/asteroidPointRenderer';
 import { createOrbitTrailImpostorRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailImpostorRenderer';
 import { createOrbitTrailRenderer } from '../../services/gpu/renderers/bodies/render/orbitTrailRenderer';
-import AsteroidCatalogWorker from './catalog/load/parseAsteroidCatalog.task?worker';
 
 /**
  * the Kepler solver, the dot renderer that reads its rows, the orbit renderer, then the slot; the demand loop
