@@ -46,7 +46,8 @@ const rig = {
 } as unknown as FieldRig;
 const fieldState = (): FieldState =>
   ({
-    model: {},
+    computeModel: () => ({}),
+    model: null,
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },

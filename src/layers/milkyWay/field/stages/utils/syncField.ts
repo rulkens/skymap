@@ -43,6 +43,7 @@ export function syncField(
   const placement = ready(device, rig.placement);
   if (state.input?.tuning !== tuning) {
     state.input = { tuning, value: fieldMixtureInputOf(tuning) };
+    state.model = state.computeModel(state.input.value);
   }
   const input = state.input.value;
   // Only a moved grid invalidates the CPU copy: content one rebuild stale over the same grid is kept.

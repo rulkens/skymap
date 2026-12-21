@@ -5,6 +5,7 @@ import type { FieldHostTuning } from '../../host/@types/FieldHostTuning';
 import type { GalaxyFieldMixtureInput } from '../../mixture/@types/GalaxyFieldMixtureInput';
 import type { FieldStageLedger } from './FieldStageLedger';
 import type { GalaxyFieldModel } from '../../@types/GalaxyFieldModel';
+import type { GalaxyFieldModelGraph } from '../../@types/GalaxyFieldModelGraph';
 
 /**
  * The field's app facts, held on the Milky Way runtime beside its renderers: which stage rows
@@ -12,7 +13,10 @@ import type { GalaxyFieldModel } from '../../@types/GalaxyFieldModel';
  * memoised off it. The GPU facts (what is resident, what is baked) are never mirrored here.
  */
 export type FieldState = {
-  readonly model: GalaxyFieldModel;
+  /** The memoised model builder; `syncField` runs it whenever the mixture input changes. */
+  readonly computeModel: GalaxyFieldModelGraph;
+  /** The model of the input `syncField` last settled on; null before the first sync. */
+  model: GalaxyFieldModel | null;
   readonly ledger: FieldStageLedger;
   /** True between the field's on edge and its off edge; the edge itself is the trigger for allocation and release. */
   active: boolean;

@@ -12,13 +12,9 @@ export function planField(
   targetIds: readonly FieldTargetId[],
   eye: Readonly<Vec3>,
 ): FieldFramePlan {
-  const input = state.input?.value;
-  if (!input) throw new Error('planField: the field has not synced yet');
-  return planFieldFrame(
-    state.model.hiiPack.get(input).segments,
-    targetIds,
-    eye,
-    tuning.geometry.outerRadius,
-    { gone: tuning.render.youngDiscFadeGone, full: tuning.render.youngDiscFadeFull },
-  );
+  if (!state.model) throw new Error('planField: the field has not synced yet');
+  return planFieldFrame(state.model.hiiPack.segments, targetIds, eye, tuning.geometry.outerRadius, {
+    gone: tuning.render.youngDiscFadeGone,
+    full: tuning.render.youngDiscFadeFull,
+  });
 }

@@ -16,7 +16,7 @@ import { youngStarsFor } from './youngStarsFor';
 /**
  * One view's field: the derived lanes and headers, the frame's bind groups, then the passes. The
  * app's compute row and the tool's frame both call it, so they draw the same picture. Reads the
- * model through the input the last `syncField` settled on; the caller has checked
+ * model the last `syncField` settled on; the caller has checked
  * `fieldDrawable`, so the three volumes are baked.
  */
 export function encodeField(
@@ -28,13 +28,12 @@ export function encodeField(
 ): void {
   const { field, ism } = renderers;
   const { tuning, plan, camera, targets } = args;
-  const input = state.input?.value;
-  if (!input) throw new Error('encodeField: the field has not synced yet');
   const { model } = state;
-  const fieldCounts = model.fieldPack.get(input).counts;
-  const hiiPack = model.hiiPack.get(input);
-  const dustHeaderLanes = model.dustHeaderLanes.get(input);
-  const central = model.centralField.get(input);
+  if (!model) throw new Error('encodeField: the field has not synced yet');
+  const fieldCounts = model.fieldPack.counts;
+  const hiiPack = model.hiiPack;
+  const dustHeaderLanes = model.dustHeaderLanes;
+  const central = model.centralField;
   const sizeOf = (target: {
     readonly sizePx: { readonly width: number; readonly height: number };
   }): [number, number] => [target.sizePx.width, target.sizePx.height];

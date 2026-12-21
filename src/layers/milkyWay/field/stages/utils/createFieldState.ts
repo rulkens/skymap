@@ -13,7 +13,8 @@ import { createGalaxyFieldModel } from '../../subsystems/createGalaxyFieldModel'
  */
 export function createFieldState(ism: IsmMapRenderer, requestRender: () => void): FieldState {
   return {
-    model: createGalaxyFieldModel(),
+    computeModel: createGalaxyFieldModel(),
+    model: null,
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
