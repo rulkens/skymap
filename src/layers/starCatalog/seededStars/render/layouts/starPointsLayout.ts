@@ -1,6 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
+import FRAGMENT from '../../../../../services/gpu/shaders/bodies/starPoints/fragment.wesl?static';
 
-export const STAR_POINTS_LAYOUT = bindGroupLayoutSpec('star-points-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
+export const STAR_POINTS_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

@@ -6,12 +6,9 @@
 
 import MIP_BLIT from '../shaders/lib/mipBlit.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 
-export const MIP_BLIT_LAYOUT = bindGroupLayoutSpec('mipBlit-bgl', [
-  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-]);
+export const MIP_BLIT_LAYOUT = bindGroupLayoutOf(MIP_BLIT, 0);
 
 /** The colour target is the texture being filled, so the format is the texture's own. */
 export function mipChainPipeline(format: GPUTextureFormat): RenderPipelineSpec {

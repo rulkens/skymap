@@ -1,10 +1,14 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VS from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/vertex.wesl?static';
+import FS from '../../../../../services/gpu/shaders/milkyWay/field/dustPresent/fragment.wesl?static';
+import DUSTTRANSMIT_VS from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/vertex.wesl?static';
+import DUSTTRANSMIT_FS from '../../../../../services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
 
-const FS = GPUShaderStage.FRAGMENT;
-
-/** Dust transmit and present both read the dust map by `textureLoad` under a fragment-only uniform. */
-export const DUST_MAP_READER_LAYOUT = bindGroupLayoutSpec('galaxy-dust-map-reader-bgl', [
-  bufferEntry(0, FS, 'uniform'),
-  { binding: 2, visibility: FS, texture: { sampleType: 'unfilterable-float' } },
-]);
+export const DUST_MAP_READER_LAYOUT = bindGroupLayoutOf(
+  [VS, FS, DUSTTRANSMIT_VS, DUSTTRANSMIT_FS],
+  0,
+  {
+    // 32-bit float: not filterable, read by textureLoad only.
+    dustMapTex: { sampleType: 'unfilterable-float' },
+  },
+);

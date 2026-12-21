@@ -1,7 +1,7 @@
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { sampler } from '../../../../../services/gpu/resources/sampler';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import type { IsmMapDef } from '../../ismMap/@types/IsmMapDef';
@@ -19,19 +19,17 @@ export const drawFieldDustMap: DrawFn<
   pass.setPipeline(field.pipelines.dustMap);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      DUST_MAP_LAYOUT,
-      resources.fieldUniforms,
-      ensureBufferBytes(device, resources.fieldComps, 0),
-      ism.resources.mapGrid,
-      resources.dustMapSampler,
-      textures.cartesian,
-      textures.dustNoise,
-      sampler(device, FIELD_VOLUME_SAMPLER),
+    bindGroup(device, DUST_MAP_LAYOUT, {
+      uniforms: resources.fieldUniforms,
+      comps: ensureBufferBytes(device, resources.fieldComps, 0),
+      grid: ism.resources.mapGrid,
+      ismCartesianSmp: resources.dustMapSampler,
+      ismCartesianTex: textures.cartesian,
+      dustNoiseTex: textures.dustNoise,
+      dustNoiseSmp: sampler(device, FIELD_VOLUME_SAMPLER),
       // The Larson renorm scale: only dustMap/fragment imports it.
-      ism.resources.dustRenorm,
-    ),
+      dustRenorm: ism.resources.dustRenorm,
+    }),
   );
   pass.draw(6, count);
 };

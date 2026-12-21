@@ -10,7 +10,7 @@
  * @module
  */
 
-import { cachedBindGroup } from '../resources/cachedBindGroup';
+import { bindGroup } from '../resources/bindGroup';
 import { MIP_BLIT_LAYOUT } from './mipChainPipelines';
 
 /**
@@ -67,7 +67,7 @@ export function generateMipChain(
       mipLevelCount: 1,
     });
 
-    const bindGroup = cachedBindGroup(device, MIP_BLIT_LAYOUT, srcView, sampler);
+    const group = bindGroup(device, MIP_BLIT_LAYOUT, { srcTex: srcView, srcSamp: sampler });
 
     const pass = encoder.beginRenderPass({
       label: `mipBlit-pass-${level}`,
@@ -83,7 +83,7 @@ export function generateMipChain(
       ],
     });
     pass.setPipeline(pipeline);
-    pass.setBindGroup(0, bindGroup);
+    pass.setBindGroup(0, group);
     pass.draw(3, 1, 0, 0);
     pass.end();
   }

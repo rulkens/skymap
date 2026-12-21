@@ -4,24 +4,15 @@
 
 import PREFILTER_CUBE from '../shaders/prefilterCube/prefilterCube.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
 
 /** `PrefilterParams` in the shader: face u32, roughness f32, sampleCount u32, pad. */
 export const PREFILTER_PARAMS_BYTES = 16;
 
-export const PREFILTER_CUBE_LAYOUT = bindGroupLayoutSpec('prefilterCube-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.FRAGMENT,
-    texture: { sampleType: 'float', viewDimension: 'cube' },
-  },
-  { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-  {
-    binding: 2,
-    visibility: GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: PREFILTER_PARAMS_BYTES },
-  },
-]);
+export const PREFILTER_CUBE_LAYOUT = bindGroupLayoutOf(PREFILTER_CUBE, 0, {
+  // One buffer holds every mip and face's params; each pass binds its slice by offset.
+  params: { hasDynamicOffset: true },
+});
 
 /** The mesh probe cube's format: the one cube `prefilterCubeGgx` ever filters. */
 export const PROBE_FORMAT: GPUTextureFormat = 'rgba16float';

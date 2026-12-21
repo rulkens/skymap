@@ -68,16 +68,17 @@ function entryOf(row: NamedWeslBinding, override: LooseBindingOverride) {
  */
 export function bindGroupLayoutOf<
   const T extends BoundShader | readonly BoundShader[],
-  G extends ShaderGroups<T>,
+  const G extends number,
 >(
   shader: T,
-  group: G,
+  group: G & ShaderGroups<T>,
   overrides: BindingOverrides<GroupBindings<NoInfer<T>, NoInfer<G>>> = {},
 ): NamedBindGroupLayout<GroupBindings<T, G>> {
   const shaders: readonly BoundShader[] = 'label' in shader ? [shader] : shader;
+  const index: number = group as G;
   const byBinding = new Map<number, NamedWeslBinding>();
   for (const { label, bindings } of shaders) {
-    for (const [name, row] of Object.entries((bindings as WeslBindings)[group as number] ?? {})) {
+    for (const [name, row] of Object.entries((bindings as WeslBindings)[index] ?? {})) {
       const seen = byBinding.get(row.binding);
       if (seen && seen.name !== name) {
         throw new Error(

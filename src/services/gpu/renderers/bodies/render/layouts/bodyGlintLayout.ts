@@ -1,6 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/bodies/bodyGlint/vertex.wesl?static';
+import FRAGMENT from '../../../../shaders/bodies/bodyGlint/fragment.wesl?static';
 
-export const BODY_GLINT_LAYOUT = bindGroupLayoutSpec('body-glints-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
-]);
+export const BODY_GLINT_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 0);

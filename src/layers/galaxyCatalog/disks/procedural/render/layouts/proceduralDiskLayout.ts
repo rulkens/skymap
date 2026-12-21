@@ -1,7 +1,6 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
+import PICK_FRAGMENT from '../../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/pickFragment.wesl?static';
+import FRAGMENT from '../../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
 
-/** `@group(0)` of the visual and pick pipelines: the camera uniforms. VERTEX | FRAGMENT though only the vertex stage reads them, so both pipelines share one layout. */
-export const PROCEDURAL_DISK_LAYOUT = bindGroupLayoutSpec('proceduralDisks-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const PROCEDURAL_DISK_LAYOUT = bindGroupLayoutOf([VERTEX, PICK_FRAGMENT, FRAGMENT], 0);

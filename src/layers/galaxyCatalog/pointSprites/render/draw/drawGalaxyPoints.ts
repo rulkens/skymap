@@ -9,7 +9,7 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { GALAXY_CATALOG_SOURCES } from '../../../sources/galaxyCatalogSources';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { UNIFORM_SLOT_STRIDE } from '../../../../../services/gpu/resources/uniformSlotStride';
 import { GALAXY_POINT_UNIFORM_LAYOUT } from '../uniforms/galaxyPointUniforms';
 import { galaxyCatalogCount } from '../../utils/galaxyCatalogCount';
@@ -36,11 +36,9 @@ export const drawGalaxyPoints: DrawFn<
   pass.setPipeline(pipelines.points);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      GALAXY_POINT_LAYOUT,
-      sizedBufferBinding(uniforms, GALAXY_POINT_UNIFORM_LAYOUT.size, offset),
-    ),
+    bindGroup(device, GALAXY_POINT_LAYOUT, {
+      uniforms: sizedBufferBinding(uniforms, GALAXY_POINT_UNIFORM_LAYOUT.size, offset),
+    }),
   );
   // @group(3): the engine's shared focus group, written once per frame; bound once, not per source.
   pass.setBindGroup(3, settings.focusBindGroup);
@@ -60,13 +58,11 @@ export const drawGalaxyPoints: DrawFn<
     );
     pass.setBindGroup(
       1,
-      cachedBindGroup(
-        device,
-        FADE_UNIFORMS_LAYOUT,
-        sizedBufferBinding(catalog.fade, GALAXY_FADE_UNIFORMS.size, offset),
-      ),
+      bindGroup(device, FADE_UNIFORMS_LAYOUT, {
+        fade: sizedBufferBinding(catalog.fade, GALAXY_FADE_UNIFORMS.size, offset),
+      }),
     );
-    pass.setBindGroup(2, cachedBindGroup(device, SOURCE_UNIFORMS_LAYOUT, catalog.source));
+    pass.setBindGroup(2, bindGroup(device, SOURCE_UNIFORMS_LAYOUT, { source: catalog.source }));
     pass.setVertexBuffer(0, vertexBuffer);
     pass.draw(3, galaxyCatalogCount(vertexBuffer));
   }

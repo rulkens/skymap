@@ -1,5 +1,5 @@
 import type { DispatchFn } from '../../../../../@types/rendering/DispatchFn';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import { FROXEL_DIMS } from '../../data/froxelVolume';
 import { FROXEL_BAKE_WORKGROUP_SIZE } from '../../data/lutSizes.constants';
@@ -23,18 +23,16 @@ export const dispatchAerialBake: DispatchFn<AtmosphereDef, [bodyId: string]> = (
   // apply must unproject identical rays or the volume is read along a ray it was never marched down.
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      AERIAL_BAKE_LAYOUT,
-      body.scattering,
-      body.skyViewParams,
-      body.transmittanceLut,
-      body.multiScatterLut,
-      resources.sampler,
-      body.shell,
-      resources.froxelInScatter,
-      resources.froxelTransmittance,
-    ),
+    bindGroup(device, AERIAL_BAKE_LAYOUT, {
+      params: body.scattering,
+      view: body.skyViewParams,
+      transmittanceLut: body.transmittanceLut,
+      multiScatterLut: body.multiScatterLut,
+      lutSamp: resources.sampler,
+      uniforms: body.shell,
+      outInScatter: resources.froxelInScatter,
+      outTransmittance: resources.froxelTransmittance,
+    }),
   );
   pass.dispatchWorkgroups(
     Math.ceil(FROXEL_DIMS.x / FROXEL_BAKE_WORKGROUP_SIZE),

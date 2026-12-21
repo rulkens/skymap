@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { IsmMapDef } from '../../@types/IsmMapDef';
@@ -17,7 +17,7 @@ export const dispatchIsmMapOutput: DispatchFn<IsmMapDef, []> = (pass, ism) => {
   const dustBlur = ismTexture(ism, 'dustBlur').createView();
 
   pass.setPipeline(pipelines.dustBlur);
-  pass.setBindGroup(0, cachedBindGroup(device, DUST_BLUR_LAYOUT, map, dustBlur));
+  pass.setBindGroup(0, bindGroup(device, DUST_BLUR_LAYOUT, { srcTex: map, dstTex: dustBlur }));
   pass.dispatchWorkgroups(
     ISM_MAP_AZ / ISM_MAP_DUST_BLUR_FACTOR / 8,
     ISM_MAP_RINGS / ISM_MAP_DUST_BLUR_FACTOR / 8,
@@ -26,15 +26,13 @@ export const dispatchIsmMapOutput: DispatchFn<IsmMapDef, []> = (pass, ism) => {
   pass.setPipeline(pipelines.cartesianBake);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      CARTESIAN_BAKE_LAYOUT,
-      map,
-      dustBlur,
-      resources.mapSampler,
-      resources.mapGrid,
-      ismTexture(ism, 'cartesian'),
-    ),
+    bindGroup(device, CARTESIAN_BAKE_LAYOUT, {
+      srcTex: map,
+      blurTex: dustBlur,
+      smp: resources.mapSampler,
+      grid: resources.mapGrid,
+      dst: ismTexture(ism, 'cartesian'),
+    }),
   );
   pass.dispatchWorkgroups(ISM_MAP_CARTESIAN_SIZE / 16, ISM_MAP_CARTESIAN_SIZE / 16);
 };

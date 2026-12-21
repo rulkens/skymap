@@ -7,7 +7,7 @@ import { SAMPLED_TRAIL_WIDTH_PX } from '../../../../../../data/bodies/sampledTra
 import { SCALE_UNITS } from '../../../../../../data/scaleUnits';
 import { writeHiLoVertex } from '../../../../../../utils/math/writeHiLoVertex';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { SAMPLED_TRAIL_MAX_DRAWS } from '../../data/sampledTrailMaxDraws.constants';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../data/sampledTrailSlotStride.constants';
@@ -33,13 +33,11 @@ export const drawSampledTrails: DrawFn<
 
   uploadTrailOcclusion(device, resources.occluders, occluders, depth.frame, viewportPx);
   // A bind group holding a destroyed depth view is a validation error: `cachedBindGroup` keys on the view, so a reallocation makes a new group.
-  const group = cachedBindGroup(
-    device,
-    SAMPLED_TRAIL_LAYOUT,
-    resources.occluders,
-    depth.view,
-    sizedBufferBinding(resources.slots, VERTEX.structs.TrailUniforms.uniform.size),
-  );
+  const group = bindGroup(device, SAMPLED_TRAIL_LAYOUT, {
+    occ: resources.occluders,
+    sceneDepth: depth.view,
+    uniforms: sizedBufferBinding(resources.slots, VERTEX.structs.TrailUniforms.uniform.size),
+  });
   pass.setPipeline(pipelines.trails);
   const eyeMpc = new Float64Array(resources.eyeMpc);
   const eyeRel = new Float64Array(resources.eyeRel);

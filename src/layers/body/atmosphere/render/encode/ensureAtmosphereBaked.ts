@@ -10,7 +10,7 @@ import {
   TRANSMITTANCE_LUT_SIZE,
 } from '../../data/lutSizes.constants';
 import { scatteringParamsValues } from '../../utils/scatteringParamsValues';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { MULTI_SCATTER_LAYOUT } from '../layouts/multiScatterLayout';
 import { TRANSMITTANCE_LAYOUT } from '../layouts/transmittanceLayout';
 
@@ -46,7 +46,10 @@ export const ensureAtmosphereBaked: EncodeFn<AtmosphereDef, [bodyId: string]> = 
   transmittancePass.setPipeline(pipelines.transmittance);
   transmittancePass.setBindGroup(
     0,
-    cachedBindGroup(device, TRANSMITTANCE_LAYOUT, body.scattering, body.transmittanceLut),
+    bindGroup(device, TRANSMITTANCE_LAYOUT, {
+      params: body.scattering,
+      outTex: body.transmittanceLut,
+    }),
   );
   transmittancePass.dispatchWorkgroups(
     Math.ceil(TRANSMITTANCE_LUT_SIZE[0] / LUT_WORKGROUP_SIZE),
@@ -59,14 +62,12 @@ export const ensureAtmosphereBaked: EncodeFn<AtmosphereDef, [bodyId: string]> = 
   multiScatterPass.setPipeline(pipelines.multiScatter);
   multiScatterPass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      MULTI_SCATTER_LAYOUT,
-      body.scattering,
-      body.transmittanceLut,
-      resources.sampler,
-      body.multiScatterLut,
-    ),
+    bindGroup(device, MULTI_SCATTER_LAYOUT, {
+      params: body.scattering,
+      transmittanceLut: body.transmittanceLut,
+      lutSamp: resources.sampler,
+      outTex: body.multiScatterLut,
+    }),
   );
   multiScatterPass.dispatchWorkgroups(MULTI_SCATTER_LUT_SIZE[0], MULTI_SCATTER_LUT_SIZE[1]);
   multiScatterPass.end();

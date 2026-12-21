@@ -11,7 +11,7 @@ import { meshShadowLightFromMesh } from '../../../../../../utils/meshBodies/mesh
 import { meshShadowNeedsRender } from '../../../../../../utils/meshBodies/meshShadowNeedsRender';
 import { narrowMat4 } from '../../../../../../utils/math/narrowMat4';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import { MESH_SHADOW_DEPTH_UNIFORMS } from '../uniforms/meshShadowDepthUniforms';
@@ -110,7 +110,7 @@ export const encodeMeshShadows: EncodeFn<
         }),
     });
     pass.setPipeline(pipelines.shadow);
-    pass.setBindGroup(0, cachedBindGroup(device, MESH_SHADOW_LAYOUT, matrix));
+    pass.setBindGroup(0, bindGroup(device, MESH_SHADOW_LAYOUT, { uniforms: matrix }));
     pass.setVertexBuffer(0, res.geometry.vertex[0]!);
     pass.setIndexBuffer(res.geometry.index, res.geometry.indexFormat);
     pass.drawIndexed(res.geometry.indexCount);

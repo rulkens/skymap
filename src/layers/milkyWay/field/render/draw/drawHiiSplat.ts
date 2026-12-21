@@ -1,7 +1,7 @@
 import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Renderer } from '../../../../../@types/rendering/Renderer';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { sampler } from '../../../../../services/gpu/resources/sampler';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import { HII_TARGET_PIPELINE } from '../../data/hiiTierDraw.constants';
@@ -31,56 +31,50 @@ export const drawHiiSplat: DrawFn<
   if (id === 'extras') {
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        HII_EXTRAS_LAYOUT,
-        resources.hiiUniforms,
-        hii,
-        mapGrid,
-        dustMapSampler,
-        textures.cartesian,
-        textures.dustNoise,
-        volumeSampler,
-        dustMapSampler,
-        textures.dustTransmit,
-        textures.starGrain,
-        volumeSampler,
-        textures.warpNoise,
-        volumeSampler,
-      ),
+      bindGroup(device, HII_EXTRAS_LAYOUT, {
+        uniforms: resources.hiiUniforms,
+        comps: hii,
+        grid: mapGrid,
+        ismCartesianSmp: dustMapSampler,
+        ismCartesianTex: textures.cartesian,
+        dustNoiseTex: textures.dustNoise,
+        dustNoiseSmp: volumeSampler,
+        dustTransmitSmp: dustMapSampler,
+        dustTransmitTex: textures.dustTransmit,
+        starGrainTex: textures.starGrain,
+        starGrainSmp: volumeSampler,
+        warpNoiseTex: textures.warpNoise,
+        warpNoiseSmp: volumeSampler,
+      }),
     );
   } else if (id === 'young') {
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        HII_YOUNG_LAYOUT,
-        resources.youngUniforms,
-        hii,
-        mapGrid,
-        dustMapSampler,
-        textures.cartesian,
-        dustMapSampler,
-        textures.dustTransmit,
-        textures.starGrain,
-        volumeSampler,
-        textures.warpNoise,
-        volumeSampler,
-      ),
+      bindGroup(device, HII_YOUNG_LAYOUT, {
+        uniforms: resources.youngUniforms,
+        comps: hii,
+        grid: mapGrid,
+        ismCartesianSmp: dustMapSampler,
+        ismCartesianTex: textures.cartesian,
+        dustTransmitSmp: dustMapSampler,
+        dustTransmitTex: textures.dustTransmit,
+        starGrainTex: textures.starGrain,
+        starGrainSmp: volumeSampler,
+        warpNoiseTex: textures.warpNoise,
+        warpNoiseSmp: volumeSampler,
+      }),
     );
   } else {
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        HII_EROSION_LAYOUT,
-        id === 'shells' ? resources.shellsUniforms : resources.digUniforms,
-        hii,
-        textures.dustNoise,
-        volumeSampler,
-        dustMapSampler,
-        textures.dustTransmit,
-      ),
+      bindGroup(device, HII_EROSION_LAYOUT, {
+        uniforms: id === 'shells' ? resources.shellsUniforms : resources.digUniforms,
+        comps: hii,
+        dustNoiseTex: textures.dustNoise,
+        dustNoiseSmp: volumeSampler,
+        dustTransmitSmp: dustMapSampler,
+        dustTransmitTex: textures.dustTransmit,
+      }),
     );
   }
   pass.draw(6, count, 0, first);

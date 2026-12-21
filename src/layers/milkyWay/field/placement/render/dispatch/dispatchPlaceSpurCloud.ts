@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
@@ -57,14 +57,12 @@ export const dispatchPlaceSpurCloud: DispatchFn<
   pass.setPipeline(pipelines.placeSpurCloud);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      PLACE_ARM_SPUR_CLOUD_LAYOUT,
-      resources.spurParams,
-      records,
-      input.fieldCompsBuffer,
-      resources.spurFlux,
-    ),
+    bindGroup(device, PLACE_ARM_SPUR_CLOUD_LAYOUT, {
+      params: resources.spurParams,
+      spurRecords: records,
+      comps: input.fieldCompsBuffer,
+      fluxWeightOut: resources.spurFlux,
+    }),
   );
   pass.dispatchWorkgroups(Math.ceil(input.count / WORKGROUP_SIZE));
 };

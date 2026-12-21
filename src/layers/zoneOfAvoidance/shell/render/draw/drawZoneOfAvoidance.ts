@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTuning';
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
 import type { ZoneOfAvoidanceShell } from '../../@types/ZoneOfAvoidanceShell';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { WHOLE_CANVAS_NDC } from '../../data/zoneOfAvoidanceWholeCanvas.constants';
 import { writeZoneOfAvoidanceUniforms } from '../../utils/writeZoneOfAvoidanceUniforms';
 import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';
@@ -38,6 +38,9 @@ export const drawZoneOfAvoidance: DrawFn<
     0,
   );
   pass.setPipeline(pipelines.band);
-  pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
+  pass.setBindGroup(
+    0,
+    bindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, { uniforms: resources.uniforms }),
+  );
   pass.draw(6, 1);
 };

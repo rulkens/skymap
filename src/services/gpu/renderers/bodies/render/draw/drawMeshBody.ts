@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import type { MeshBodyUniformValues } from '../../@types/MeshBodyUniformValues';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { MESH_BODY_UNIFORMS } from '../uniforms/meshBodyUniforms';
 import { drawMesh } from '../../../../resources/drawMesh';
 import { textureView } from '../../../../resources/textureView';
@@ -35,36 +35,30 @@ export const drawMeshBody: DrawFn<
   pass.setPipeline(pipelines.body);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      MESH_BODY_LAYOUT,
-      res.uniforms,
-      res.albedo,
-      res.metalRough,
-      res.normalMap,
-      textureView(res.probeCube, { dimension: 'cube' }),
-    ),
+    bindGroup(device, MESH_BODY_LAYOUT, {
+      uniforms: res.uniforms,
+      albedoTexture: res.albedo,
+      metalRoughTexture: res.metalRough,
+      normalTexture: res.normalMap,
+      probeTexture: textureView(res.probeCube, { dimension: 'cube' }),
+    }),
   );
   pass.setBindGroup(
     1,
-    cachedBindGroup(
-      device,
-      MESH_GLOBAL_LAYOUT,
-      resources.bodySampler,
+    bindGroup(device, MESH_GLOBAL_LAYOUT, {
+      meshSampler: resources.bodySampler,
       envBrdfLut,
-      resources.lutSampler,
-    ),
+      lutSampler: resources.lutSampler,
+    }),
   );
   // Off the ground the stand-in is bound: every rect is zero there and the lookup reads nothing.
   pass.setBindGroup(
     2,
-    cachedBindGroup(
-      device,
-      MESH_HORIZON_LAYOUT,
-      horizonAtlas ?? resources.horizonStandIn,
-      meshShadowMapView(ensureMeshShadowMap(mesh)),
-      resources.shadowSampler,
-    ),
+    bindGroup(device, MESH_HORIZON_LAYOUT, {
+      horizonAtlas: horizonAtlas ?? resources.horizonStandIn,
+      shadowMap: meshShadowMapView(ensureMeshShadowMap(mesh)),
+      shadowSampler: resources.shadowSampler,
+    }),
   );
   drawMesh(pass, res.geometry);
 };

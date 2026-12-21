@@ -1,6 +1,6 @@
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { UpsampleDef } from '../../../../../../@types/rendering/UpsampleDef';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { UPSAMPLE_LAYOUT } from '../layouts/upsampleLayout';
 
@@ -16,6 +16,9 @@ export const drawUpsample: DrawFn<UpsampleDef, [srcView: GPUTextureView]> = (
   drawFullscreen(
     pass,
     pipelines.upsample,
-    cachedBindGroup(device, UPSAMPLE_LAYOUT, srcView, resources.sampler),
+    bindGroup(device, UPSAMPLE_LAYOUT, {
+      offscreenTex: srcView,
+      offscreenSampler: resources.sampler,
+    }),
   );
 };

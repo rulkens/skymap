@@ -3,7 +3,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
 import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../../@types/StructureMarkerDescriptor';
 import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -59,11 +59,14 @@ export const drawStructureMarkers: DrawFn<
     viewportPx,
     pxPerRad,
   });
-  pass.setBindGroup(0, cachedBindGroup(device, MARKER_CAMERA_LAYOUT, camera));
-  pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, fade));
+  pass.setBindGroup(0, bindGroup(device, MARKER_CAMERA_LAYOUT, { camera }));
+  pass.setBindGroup(1, bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade }));
 
   const run = (cat: (typeof batch.categories)[number]) => {
-    pass.setBindGroup(2, cachedBindGroup(device, MARKER_SOURCE_LAYOUT, resources[`source-${cat}`]));
+    pass.setBindGroup(
+      2,
+      bindGroup(device, MARKER_SOURCE_LAYOUT, { source: resources[`source-${cat}`] }),
+    );
     pass.setVertexBuffer(0, buffer, batch.offsets[cat] * MARKER_INSTANCE_BYTES);
     pass.draw(6, batch.counts[cat], 0, 0);
   };

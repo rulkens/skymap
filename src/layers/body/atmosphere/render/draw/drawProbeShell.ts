@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { AtmosphereUniformValues } from '../../@types/AtmosphereUniformValues';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -37,17 +37,15 @@ export const drawProbeShell: DrawFn<
   drawShellMesh(
     pass,
     resources.mesh,
-    cachedBindGroup(
-      device,
-      SHELL_LAYOUT,
-      body.probeShell,
-      resources.sampler,
-      body.skyViewLut,
-      body.transmittanceLut,
-      resources.rings.cache.get(bodyId)?.strip ?? resources.placeholderRing,
-      farDepthView,
-      body.probeDepthFrame,
-    ),
+    bindGroup(device, SHELL_LAYOUT, {
+      uniforms: body.probeShell,
+      lutSamp: resources.sampler,
+      skyViewLut: body.skyViewLut,
+      transmittanceLut: body.transmittanceLut,
+      ringTexture: resources.rings.cache.get(bodyId)?.strip ?? resources.placeholderRing,
+      sceneDepth: farDepthView,
+      depthFrame: body.probeDepthFrame,
+    }),
     [pipelines.probeShellMultiply, pipelines.probeShellAdd],
   );
 };

@@ -11,7 +11,7 @@ import {
 } from '../../../../../../data/labels/labelHighlightWhiten';
 import { LABEL_TEXT_PX } from '../../../../../../data/labels/labelTextPx';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { texture2dArrayView } from '../../../../resources/texture2dArrayView';
 import {
   OCCLUSION_COVERAGE_GROUP_INDEX,
@@ -55,7 +55,7 @@ export const drawLabels: DrawFn<
   if (scene?.kind === 'mask') {
     pass.setBindGroup(
       OCCLUSION_COVERAGE_GROUP_INDEX,
-      cachedBindGroup(device, LABEL_OCCLUSION_MASK_LAYOUT, scene.maskView),
+      bindGroup(device, LABEL_OCCLUSION_MASK_LAYOUT, { occlusionMaskTex: scene.maskView }),
     );
     leaders = pipelines.maskLeaders;
     glyphs = pipelines.maskGlyphs;
@@ -72,15 +72,13 @@ export const drawLabels: DrawFn<
   pass.setPipeline(leaders);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      LABEL_LAYOUT,
-      resources.uniforms,
-      resources.records,
-      texture2dArrayView(resources.atlas),
-      resources.sampler,
-      resources.styles,
-    ),
+    bindGroup(device, LABEL_LAYOUT, {
+      recordUniforms: resources.uniforms,
+      records: resources.records,
+      atlas: texture2dArrayView(resources.atlas),
+      atlasSampler: resources.sampler,
+      styles: resources.styles,
+    }),
   );
   pass.setVertexBuffer(0, resources.corners);
   pass.draw(4, records.count, 0, 0);

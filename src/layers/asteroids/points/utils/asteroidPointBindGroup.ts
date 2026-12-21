@@ -1,5 +1,5 @@
 import type { AsteroidKeplerRows } from '../../kepler/@types/AsteroidKeplerRows';
-import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
 import { ASTEROID_POINTS_LAYOUT } from '../render/layouts/asteroidPointsLayout';
 
 /** The group over the renderer's own buffers, `depthView` and the solver's `rows`; rebuilt when any of them is replaced. */
@@ -10,15 +10,13 @@ export function asteroidPointBindGroup(
   depthView: GPUTextureView,
   rows: AsteroidKeplerRows,
 ): GPUBindGroup {
-  return cachedBindGroup(
-    device,
-    ASTEROID_POINTS_LAYOUT,
-    occluders,
-    depthView,
-    uniforms,
-    rows.visible,
-    rows.visibleTags,
-    rows.elementsA,
-    rows.extra,
-  );
+  return bindGroup(device, ASTEROID_POINTS_LAYOUT, {
+    occ: occluders,
+    sceneDepth: depthView,
+    params: uniforms,
+    visible: rows.visible,
+    visibleTags: rows.visibleTags,
+    elementsA: rows.elementsA,
+    extra: rows.extra,
+  });
 }

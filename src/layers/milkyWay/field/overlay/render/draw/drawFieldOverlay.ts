@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { Renderer } from '../../../../../../@types/rendering/Renderer';
@@ -27,15 +27,13 @@ export const drawFieldOverlay: DrawFn<
     pass.setPipeline(pipelines.ismMapPresent);
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        ISM_MAP_PRESENT_LAYOUT,
-        fieldUniforms,
-        ismTexture(ism, 'map'),
-        mapSampler,
-        mapGrid,
+      bindGroup(device, ISM_MAP_PRESENT_LAYOUT, {
+        uniforms: fieldUniforms,
+        ismMapTex: ismTexture(ism, 'map'),
+        ismMapSmp: mapSampler,
+        grid: mapGrid,
         ringMeans,
-      ),
+      }),
     );
     pass.draw(3);
   }
@@ -43,14 +41,12 @@ export const drawFieldOverlay: DrawFn<
     pass.setPipeline(pipelines.orientationPresent);
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        ORIENTATION_PRESENT_LAYOUT,
-        fieldUniforms,
-        ismTexture(ism, 'orientation'),
-        mapSampler,
-        mapGrid,
-      ),
+      bindGroup(device, ORIENTATION_PRESENT_LAYOUT, {
+        uniforms: fieldUniforms,
+        orientationTex: ismTexture(ism, 'orientation'),
+        orientationSmp: mapSampler,
+        grid: mapGrid,
+      }),
     );
     pass.draw(3);
   }
@@ -58,7 +54,7 @@ export const drawFieldOverlay: DrawFn<
   // SF-event catalog is a second star-formation model, not another lens on the generator.
   if (overlays.bubbles) {
     pass.setPipeline(pipelines.bubblePresent);
-    pass.setBindGroup(0, cachedBindGroup(device, BUBBLE_PRESENT_LAYOUT, fieldUniforms));
+    pass.setBindGroup(0, bindGroup(device, BUBBLE_PRESENT_LAYOUT, { uniforms: fieldUniforms }));
     pass.setVertexBuffer(0, overlays.bubbles.buf);
     pass.draw(6, overlays.bubbles.count);
   }

@@ -1,14 +1,8 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/placeDust.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-export const PLACE_DUST_LAYOUT = bindGroupLayoutSpec('ism-map-place-dust-bgl', [
-  bufferEntry(0, CS, 'uniform'),
-  bufferEntry(1, CS, 'read-only-storage'),
-  bufferEntry(2, CS, 'read-only-storage'),
-  { binding: 3, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-  { binding: 4, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-  bufferEntry(5, CS, 'storage'),
-  bufferEntry(6, CS, 'storage'),
-]);
+export const PLACE_DUST_LAYOUT = bindGroupLayoutOf(SHADER, 0, {
+  // 32-bit float: not filterable, read by textureLoad only.
+  ismMapTex: { sampleType: 'unfilterable-float' },
+  orientationTex: { sampleType: 'unfilterable-float' },
+});

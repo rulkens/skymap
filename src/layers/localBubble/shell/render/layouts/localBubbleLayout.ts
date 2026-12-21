@@ -1,6 +1,4 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHELL from '../../../../../services/gpu/shaders/localBubble/shell.wesl?static';
 
-export const LOCAL_BUBBLE_LAYOUT = bindGroupLayoutSpec('local-bubble-bgl-uniforms', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const LOCAL_BUBBLE_LAYOUT = bindGroupLayoutOf(SHELL, 0);

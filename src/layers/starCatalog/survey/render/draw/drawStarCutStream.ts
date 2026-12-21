@@ -1,6 +1,6 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import { AGG_DRAW_BYTE_OFFSET } from '../../../../../services/gpu/octree/octreeCutLayout';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
@@ -51,11 +51,9 @@ export const drawStarCutStream: DrawFn<StarCatalogDef, [args: StarCatalogCutDraw
   pass.setPipeline(knee ? pipelines.kneed : pipelines.linear);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      STAR_CAMERA_LAYOUT,
-      sizedBufferBinding(camera, STAR_UNIFORMS.size, offset),
-    ),
+    bindGroup(device, STAR_CAMERA_LAYOUT, {
+      uniforms: sizedBufferBinding(camera, STAR_UNIFORMS.size, offset),
+    }),
   );
   pass.setBindGroup(1, state.drawBindGroups[args.stream]);
   pass.setBindGroup(2, entry.recordsBindGroup);

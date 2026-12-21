@@ -1,5 +1,5 @@
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { GalaxyFieldDef } from '../../@types/GalaxyFieldDef';
 import type { FieldFrameTextures } from '../@types/FieldFrameTextures';
 import { DUST_MAP_READER_LAYOUT } from '../layouts/dustMapReaderLayout';
@@ -13,12 +13,10 @@ export const drawFieldDustPresent: DrawFn<GalaxyFieldDef, [textures: FieldFrameT
   pass.setPipeline(field.pipelines.dustPresent);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      field.device,
-      DUST_MAP_READER_LAYOUT,
-      field.resources.fieldUniforms,
-      textures.dustMap,
-    ),
+    bindGroup(field.device, DUST_MAP_READER_LAYOUT, {
+      uniforms: field.resources.fieldUniforms,
+      dustMapTex: textures.dustMap,
+    }),
   );
   pass.draw(3);
 };

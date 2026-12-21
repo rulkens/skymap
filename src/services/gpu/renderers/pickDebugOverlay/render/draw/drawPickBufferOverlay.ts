@@ -1,6 +1,6 @@
 import type { PickDebugOverlayDef } from '../../../../../../@types/rendering/PickDebugOverlayDef';
 import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
 import { PICK_DEBUG_OVERLAY_LAYOUT } from '../layouts/pickDebugOverlayLayout';
 
@@ -18,6 +18,6 @@ export const drawPickBufferOverlay: DrawFn<
   drawFullscreen(
     pass,
     pipelines.overlay,
-    cachedBindGroup(device, PICK_DEBUG_OVERLAY_LAYOUT, pickView, resources.dimCode),
+    bindGroup(device, PICK_DEBUG_OVERLAY_LAYOUT, { pickTex: pickView, dimCode: resources.dimCode }),
   );
 };

@@ -7,7 +7,7 @@ import type { ZoneOfAvoidanceTuning } from '../../../@types/ZoneOfAvoidanceTunin
 import type { ZoneOfAvoidanceDef } from '../../@types/ZoneOfAvoidanceDef';
 import type { ZoneOfAvoidanceShell } from '../../@types/ZoneOfAvoidanceShell';
 import { packPickWord } from '../../../../../data/selectionEncoding';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { pickWindowNdc } from '../../../../../utils/gpu/pickWindowNdc';
 import { writeZoneOfAvoidanceUniforms } from '../../utils/writeZoneOfAvoidanceUniforms';
 import { ZONE_OF_AVOIDANCE_LAYOUT } from '../layouts/zoneOfAvoidanceLayout';
@@ -43,6 +43,9 @@ export const drawZoneOfAvoidancePick: DrawFn<
     packPickWord(pickCode, 0),
   );
   pass.setPipeline(pipelines.pick);
-  pass.setBindGroup(0, cachedBindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, resources.uniforms));
+  pass.setBindGroup(
+    0,
+    bindGroup(device, ZONE_OF_AVOIDANCE_LAYOUT, { uniforms: resources.uniforms }),
+  );
   pass.draw(6, 1);
 };

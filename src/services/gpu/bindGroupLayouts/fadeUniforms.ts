@@ -1,17 +1,9 @@
+import { bindGroupLayoutOf } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../shaders/constellations/vertex.wesl?static';
+import FRAGMENT from '../shaders/constellations/fragment.wesl?static';
+
 /**
- * fadeUniforms — the universal @group(1) FadeUniforms bind-group layout.
- *
- * One spec; WebGPU accepts any layout with equal entries, the const keeps them
- * single-sourced. A bind group built from `bindGroupLayout(device, FADE_UNIFORMS_LAYOUT)`
- * is valid in every pipeline that lists the spec.
- *
- * Fragment-only: points, filaments, volumes and labels multiply opacity into
- * fragment alpha; no consumer reads it in the vertex stage.
+ * The universal `@group(1)` FadeUniforms layout: every fade-aware pipeline lists this one object,
+ * so a single bind group binds in all of them. Fragment-only: opacity multiplies fragment alpha.
  */
-
-import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
-
-export const FADE_UNIFORMS_LAYOUT = bindGroupLayoutSpec('fadeUniforms-bgl', [
-  bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const FADE_UNIFORMS_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT], 1);

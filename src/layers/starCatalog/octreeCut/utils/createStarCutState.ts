@@ -1,7 +1,7 @@
 import type { OctreeCutState } from '../@types/OctreeCutState';
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { OctreeDrawStream } from '../@types/OctreeDrawStream';
-import { cachedBindGroup } from '../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
 import { createResource } from '../../../../services/gpu/resources/createResource';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
@@ -55,15 +55,19 @@ export function createStarCutState(
   );
 
   const drawBindGroup = (stream: OctreeDrawStream, list: GPUBuffer): GPUBindGroup =>
-    cachedBindGroup(device, STAR_CUT_DRAW_LAYOUT, uniforms, nodes, opacity, list, streams[stream]);
+    bindGroup(device, STAR_CUT_DRAW_LAYOUT, {
+      cut: uniforms,
+      cutNodes: nodes,
+      cutOpacity: opacity,
+      cutList: list,
+      cutStream: streams[stream],
+    });
   return {
     buffers: [opacity, leafList, aggList, draws, hist, uniforms],
     uniforms,
     opacity,
     draws,
-    computeBindGroup: cachedBindGroup(
-      device,
-      STAR_CUT_COMPUTE_LAYOUT,
+    computeBindGroup: bindGroup(device, STAR_CUT_COMPUTE_LAYOUT, {
       uniforms,
       nodes,
       opacity,
@@ -72,7 +76,7 @@ export function createStarCutState(
       draws,
       hist,
       slotRows,
-    ),
+    }),
     drawBindGroups: {
       leaf: drawBindGroup('leaf', leafList),
       aggregate: drawBindGroup('aggregate', aggList),

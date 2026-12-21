@@ -1,12 +1,7 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidPack.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-export const FLUID_PACK_LAYOUT = bindGroupLayoutSpec('ism-map-fluid-pack-bgl', [
-  { binding: 0, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-  {
-    binding: 1,
-    visibility: CS,
-    storageTexture: { access: 'write-only', format: 'rgba16float', viewDimension: '2d' },
-  },
-]);
+export const FLUID_PACK_LAYOUT = bindGroupLayoutOf(SHADER, 0, {
+  // 32-bit float: not filterable, read by textureLoad only.
+  srcTex: { sampleType: 'unfilterable-float' },
+});

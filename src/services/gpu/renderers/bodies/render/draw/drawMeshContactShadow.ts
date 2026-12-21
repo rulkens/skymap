@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import type { ContactShadowUniformValues } from '../../@types/ContactShadowUniformValues';
 import type { MeshBodyDef } from '../../@types/MeshBodyDef';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { CONTACT_SHADOW_UNIFORMS } from '../uniforms/contactShadowUniforms';
 import { MESH_CONTACT_VERTEX_COUNT } from '../../data/meshContactVertexCount.constants';
 import { MESH_CONTACT_LAYOUT } from '../layouts/meshContactLayout';
@@ -23,14 +23,12 @@ export const drawMeshContactShadow: DrawFn<
   pass.setPipeline(pipelines.contact);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      MESH_CONTACT_LAYOUT,
-      contact.uniforms,
-      contact.mask,
-      resources.lutSampler,
-      depthView,
-    ),
+    bindGroup(device, MESH_CONTACT_LAYOUT, {
+      uniforms: contact.uniforms,
+      contactTexture: contact.mask,
+      contactSampler: resources.lutSampler,
+      sceneDepth: depthView,
+    }),
   );
   pass.draw(MESH_CONTACT_VERTEX_COUNT);
 };

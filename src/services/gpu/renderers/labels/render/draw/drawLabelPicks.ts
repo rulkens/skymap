@@ -5,7 +5,7 @@ import type { LabelPickDef } from '../../@types/LabelPickDef';
 import PICK from '../../../../shaders/labels/pick.wesl?static';
 import { LABEL_RECORD_CAPACITY } from '../../../../../../data/labels/labelRecordCapacity';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { LABEL_PICK_INSTANCE_STRIDE } from '../../data/labelPickInstanceStride.constants';
 import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
 
@@ -46,7 +46,7 @@ export const drawLabelPicks: DrawFn<
   device.queue.writeBuffer(resources.instances, 0, f32);
 
   pass.setPipeline(pipelines.pick);
-  pass.setBindGroup(0, cachedBindGroup(device, LABEL_PICK_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, bindGroup(device, LABEL_PICK_LAYOUT, { uniforms: resources.uniforms }));
   pass.setVertexBuffer(0, resources.instances);
   // Six vertices per quad (lib/billboard's quadCorner triangle list).
   pass.draw(6, n);

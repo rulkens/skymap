@@ -18,7 +18,7 @@
  * `lib/focusUniforms.wesl`.
  */
 
-import { cachedBindGroup } from './cachedBindGroup';
+import { bindGroup } from './bindGroup';
 import { FOCUS_UNIFORMS_LAYOUT } from '../bindGroupLayouts/focusUniforms';
 import type { FocusUniformsValue } from '../../../@types/rendering/FocusUniformsValue';
 import type { FocusUniformBuffer } from '../../../@types/rendering/FocusUniformBuffer';
@@ -33,7 +33,7 @@ export function createFocusUniformBuffer(device: GPUDevice, label = 'focus'): Fo
     size: FOCUS_UNIFORM_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const bindGroup = cachedBindGroup(device, FOCUS_UNIFORMS_LAYOUT, buffer);
+  const group = bindGroup(device, FOCUS_UNIFORMS_LAYOUT, { focus: buffer });
 
   // Reusable scratch: f32 for centre/radius/blend/inner. Pad words [6..7] stay zero.
   const scratch = new ArrayBuffer(FOCUS_UNIFORM_BYTES);
@@ -50,7 +50,7 @@ export function createFocusUniformBuffer(device: GPUDevice, label = 'focus'): Fo
   }
 
   return {
-    bindGroup,
+    bindGroup: group,
     write,
     destroy(): void {
       buffer.destroy();

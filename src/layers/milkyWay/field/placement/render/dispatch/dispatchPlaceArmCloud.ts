@@ -1,4 +1,4 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
 import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { ensureBufferBytes } from '../../../../../../services/gpu/resources/ensureBufferBytes';
@@ -79,16 +79,14 @@ export const dispatchPlaceArmCloud: DispatchFn<
   pass.setBindGroup(
     0,
     // The records buffer is also bound as the shader's dead `array<f32>` pass-through at 4.
-    cachedBindGroup(
-      device,
-      PLACE_ARM_CLOUD_LAYOUT,
-      resources.armParams,
-      records,
-      input.orientationTexture,
-      input.fieldCompsBuffer,
-      records,
-      resources.armFlux,
-    ),
+    bindGroup(device, PLACE_ARM_CLOUD_LAYOUT, {
+      params: resources.armParams,
+      armRecords: records,
+      passThroughOrientationTex: input.orientationTexture,
+      comps: input.fieldCompsBuffer,
+      passThroughPrefixBuf: records,
+      fluxWeightOut: resources.armFlux,
+    }),
   );
   pass.dispatchWorkgroups(Math.ceil(input.count / WORKGROUP_SIZE));
 };

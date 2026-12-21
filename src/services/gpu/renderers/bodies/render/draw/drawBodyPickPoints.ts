@@ -3,7 +3,7 @@ import type { BodyPointPickArgs } from '../../../../../../@types/rendering/bodyP
 import type { BodyPickDef } from '../../@types/BodyPickDef';
 import STAR_POINT_PICK from '../../../../shaders/bodies/starPointPick.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { sizedBufferBinding } from '../../../../resources/sizedBufferBinding';
 import { BODY_PICK_GLINT_STRIDE } from '../../data/bodyPickGlintStride.constants';
 import { BODY_PICK_POINT_STRIDE } from '../../data/bodyPickPointStride.constants';
@@ -54,7 +54,9 @@ export const drawBodyPickPoints: DrawFn<BodyPickDef, [args: BodyPointPickArgs]> 
   pass.setPipeline(glintPoints !== null ? pipelines.glints : pipelines.points);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, BODY_PICK_POINT_LAYOUT, sizedBufferBinding(call.uniforms, CAMERA.size)),
+    bindGroup(device, BODY_PICK_POINT_LAYOUT, {
+      camera: sizedBufferBinding(call.uniforms, CAMERA.size),
+    }),
     [0],
   );
   pass.setVertexBuffer(0, instances);

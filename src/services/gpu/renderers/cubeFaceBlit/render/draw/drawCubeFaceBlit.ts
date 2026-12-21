@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../../@types/rendering/DrawFn';
 import BLIT from '../../../../shaders/cubeFaceBlit/cubeFaceBlit.wesl?static';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { drawFullscreen } from '../../../../resources/drawFullscreen';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { CUBE_FACE_BLIT_LAYOUT } from '../layouts/cubeFaceBlitLayout';
 
 /**
@@ -20,6 +20,10 @@ export const drawCubeFaceBlit: DrawFn<
   drawFullscreen(
     pass,
     pipelines.blit,
-    cachedBindGroup(device, CUBE_FACE_BLIT_LAYOUT, resources.uniforms, cube, resources.sampler),
+    bindGroup(device, CUBE_FACE_BLIT_LAYOUT, {
+      blit: resources.uniforms,
+      skyCube: cube,
+      skySampler: resources.sampler,
+    }),
   );
 };

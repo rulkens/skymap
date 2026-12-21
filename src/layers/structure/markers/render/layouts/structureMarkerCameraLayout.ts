@@ -1,6 +1,6 @@
-import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import HALO from '../../../../../services/gpu/shaders/structureMarker/halo.wesl?static';
+import RING from '../../../../../services/gpu/shaders/structureMarker/ring.wesl?static';
+import RING_PICK from '../../../../../services/gpu/shaders/structureMarker/ringPick.wesl?static';
 
-export const MARKER_CAMERA_LAYOUT = bindGroupLayoutSpec('structure-marker-camera-bgl', [
-  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
-]);
+export const MARKER_CAMERA_LAYOUT = bindGroupLayoutOf([HALO, RING, RING_PICK], 0);

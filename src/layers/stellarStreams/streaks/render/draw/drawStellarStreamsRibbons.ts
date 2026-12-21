@@ -2,7 +2,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import { packPickWord } from '../../../../../data/selectionEncoding';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { StellarStreamMeta } from '../../../catalog/@types/StellarStreamMeta';
 import type { StellarStreamsRibbonPickDef } from '../../@types/StellarStreamsRibbonPickDef';
 import { STELLAR_STREAMS_PICK_MIN_ACROSS_PX } from '../../data/stellarStreamsPickMinAcrossPx.constants';
@@ -49,6 +49,6 @@ export const drawStellarStreamsRibbons: DrawFn<
 
   pass.setPipeline(pipelines.ribbons);
   pass.setVertexBuffer(0, segments.current);
-  pass.setBindGroup(0, cachedBindGroup(device, STELLAR_STREAMS_RIBBON_PICK_LAYOUT, uniforms));
+  pass.setBindGroup(0, bindGroup(device, STELLAR_STREAMS_RIBBON_PICK_LAYOUT, { uniforms }));
   pass.draw(4, run.count, 0, run.first);
 };

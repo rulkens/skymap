@@ -1,10 +1,8 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../../../../shaders/domeResample/vertex.wesl?static';
+import FRAGMENT_OCCLUSION from '../../../../shaders/domeResample/fragmentOcclusion.wesl?static';
 
-// The masks are a 32-bit float texture: unfilterable, read by `textureLoad` alone.
-export const DOME_RESAMPLE_OCCLUSION_LAYOUT = bindGroupLayoutSpec('domeResample-occlusion-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.FRAGMENT,
-    texture: { sampleType: 'unfilterable-float', viewDimension: '2d-array' },
-  },
-]);
+export const DOME_RESAMPLE_OCCLUSION_LAYOUT = bindGroupLayoutOf([VERTEX, FRAGMENT_OCCLUSION], 0, {
+  // 32-bit float: not filterable, read by textureLoad only.
+  faceMasks: { sampleType: 'unfilterable-float' },
+});

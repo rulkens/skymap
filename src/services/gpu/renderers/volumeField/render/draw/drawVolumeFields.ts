@@ -5,7 +5,7 @@ import type { VolumeFieldDef } from '../../@types/VolumeFieldDef';
 import type { VolumeLevelsDef } from '../../@types/VolumeLevelsDef';
 import { resourcesFor } from '../../../../resources/resourcesFor';
 import { textureView } from '../../../../resources/textureView';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { sampler } from '../../../../resources/sampler';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
 import { JITTER_INDEX_WRAP } from '../../data/jitterIndexWrap.constants';
@@ -100,35 +100,29 @@ export const drawVolumeFields: DrawFn<
     pass.setPipeline(s.showLevels && levels ? levels.pipelines[march] : pipelines[march]);
     pass.setBindGroup(
       0,
-      cachedBindGroup(
-        device,
-        VOLUME_FIELD_LAYOUT,
-        own.uniforms,
-        e.volume.texture,
+      bindGroup(device, VOLUME_FIELD_LAYOUT, {
+        uniforms: own.uniforms,
+        volume: e.volume.texture,
         volumeSampler,
-        volumePaletteLut(field, s.paletteId),
+        palette: volumePaletteLut(field, s.paletteId),
         paletteSampler,
-        resources.jitterMask,
-      ),
+        jitterMask: resources.jitterMask,
+      }),
     );
-    pass.setBindGroup(1, cachedBindGroup(device, FADE_UNIFORMS_LAYOUT, own.fade));
+    pass.setBindGroup(1, bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade: own.fade }));
     pass.setBindGroup(
       2,
       bound && e.region
-        ? cachedBindGroup(
-            device,
-            VOLUME_REGION_LAYOUT,
-            bound.uniforms,
-            textureView(e.region, {}),
+        ? bindGroup(device, VOLUME_REGION_LAYOUT, {
+            region: bound.uniforms,
+            regionTex: textureView(e.region, {}),
             regionSampler,
-          )
-        : cachedBindGroup(
-            device,
-            VOLUME_REGION_LAYOUT,
-            resources.placeholderUniforms,
-            resources.placeholderTexture,
+          })
+        : bindGroup(device, VOLUME_REGION_LAYOUT, {
+            region: resources.placeholderUniforms,
+            regionTex: resources.placeholderTexture,
             regionSampler,
-          ),
+          }),
     );
     pass.drawIndexed(cube.indexCount);
   }

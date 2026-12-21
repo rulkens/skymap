@@ -4,7 +4,7 @@ import type { OrbitTrailDrawArgs } from '../../@types/OrbitTrailDrawArgs';
 import { RIBBON_SEGMENTS } from '../../../../../../data/bodies/orbitTrailConstants';
 import { ORBIT_TRAIL_INSTANCE_FLOATS } from '../../data/orbitTrailInstanceFloats.constants';
 import { ORBIT_TRAIL_VIEWPORT_FLOAT } from '../../data/orbitTrailViewportFloat.constants';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { uploadTrailOcclusion } from '../../uploadTrailOcclusion';
 import { ensureBufferBytes } from '../../../../resources/ensureBufferBytes';
 import { ORBIT_TRAIL_INSTANCE_STRIDE } from '../../data/orbitTrailInstanceStride.constants';
@@ -46,7 +46,7 @@ export const drawOrbitTrails: DrawFn<OrbitTrailDef, [args: OrbitTrailDrawArgs]> 
   // `cachedBindGroup` keys on the depth view: a group holding a destroyed texture is a validation error, on iOS a silently dropped frame.
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, ORBIT_TRAIL_LAYOUT, resources.occluders, depth.view),
+    bindGroup(device, ORBIT_TRAIL_LAYOUT, { occ: resources.occluders, sceneDepth: depth.view }),
   );
   pass.setVertexBuffer(0, buffer);
   pass.setPipeline(pipelines.ribbon);

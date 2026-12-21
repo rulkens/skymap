@@ -1,17 +1,9 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/ismMapFluidStep.wesl?static';
 
-const CS = GPUShaderStage.COMPUTE;
-
-export const FLUID_STEP_LAYOUT = bindGroupLayoutSpec('ism-map-fluid-step-bgl', [
-  bufferEntry(0, CS, 'uniform'),
-  { binding: 1, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-  {
-    binding: 2,
-    visibility: CS,
-    storageTexture: { access: 'write-only', format: 'rgba16float', viewDimension: '2d' },
-  },
-  bufferEntry(3, CS, 'uniform'),
-  { binding: 4, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-  { binding: 5, visibility: CS, texture: { sampleType: 'unfilterable-float' } },
-]);
+export const FLUID_STEP_LAYOUT = bindGroupLayoutOf(SHADER, 0, {
+  // 32-bit float: not filterable, read by textureLoad only.
+  prevTex: { sampleType: 'unfilterable-float' },
+  velocityTex: { sampleType: 'unfilterable-float' },
+  starsVelocityTex: { sampleType: 'unfilterable-float' },
+});

@@ -4,7 +4,7 @@ import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
 import type { FlowSettings } from '../../../@types/FlowSettings';
 import type { FlowFieldDef } from '../../@types/FlowFieldDef';
 import type { FlowSim } from '../../@types/FlowSim';
-import { cachedBindGroup } from '../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { TRAIL, RIBBON_WIDTH } from '../../data/flowFieldConstants';
 import { FLOW_CAM_LAYOUT } from '../uniforms/flowUniforms';
@@ -41,13 +41,11 @@ export const drawFlowRibbons: DrawFn<
   pass.setPipeline(pipelines.ribbon);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      FLOW_RENDER_LAYOUT,
-      resources.camUniforms,
-      resources.trail,
-      resources.part,
-    ),
+    bindGroup(device, FLOW_RENDER_LAYOUT, {
+      cam: resources.camUniforms,
+      trail: resources.trail,
+      parts: resources.part,
+    }),
   );
   pass.draw(2 * TRAIL, f.count);
 };

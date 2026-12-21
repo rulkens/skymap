@@ -973,7 +973,7 @@ declare module '*/selectionRing/vertex.wesl?static' {
 
 declare module '*/starAggregateUpsample/fragment.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
-  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: {  }; readonly bindings: { readonly 0: { readonly aggregateTex: { readonly binding: 0; readonly kind: "texture"; readonly viewDimension: "2d"; readonly sampleType: "float"; readonly multisampled: false }; readonly aggregateSampler: { readonly binding: 1; readonly kind: "sampler"; readonly type: "filtering" } } } };
+  const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: {  }; readonly bindings: { readonly 0: { readonly offscreenTex: { readonly binding: 0; readonly kind: "texture"; readonly viewDimension: "2d"; readonly sampleType: "float"; readonly multisampled: false }; readonly offscreenSampler: { readonly binding: 1; readonly kind: "sampler"; readonly type: "filtering" } } } };
   export default shader;
 }
 

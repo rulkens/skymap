@@ -5,7 +5,7 @@ import type { DebugLineDef } from '../../@types/DebugLineDef';
 import VERTEX from '../../../../shaders/debugLines/vertex.wesl?static';
 import { DEBUG_LINE_INSTANCE_LAYOUT } from '../../../../lib/debugLineInstanceLayout';
 import { writeUniformBuffer } from '../../../../../../utils/gpu/writeUniformBuffer';
-import { cachedBindGroup } from '../../../../resources/cachedBindGroup';
+import { bindGroup } from '../../../../resources/bindGroup';
 import { DEBUG_LINE_CHUNK_LINES } from '../../data/debugLineChunkLines.constants';
 import { DEBUG_LINE_MAX_LINES } from '../../data/debugLineMaxLines.constants';
 import { DEBUG_LINE_LAYOUT } from '../layouts/debugLineLayout';
@@ -49,7 +49,7 @@ export const drawDebugLines: DrawFn<
   });
 
   pass.setPipeline(pipelines.lines);
-  pass.setBindGroup(0, cachedBindGroup(device, DEBUG_LINE_LAYOUT, resources.uniforms));
+  pass.setBindGroup(0, bindGroup(device, DEBUG_LINE_LAYOUT, { uniforms: resources.uniforms }));
   pass.setVertexBuffer(0, resources.corners);
   pass.setVertexBuffer(1, resources.instances);
   pass.draw(4, count, 0, 0);
