@@ -114,7 +114,7 @@ function row(
   demand: DemandFn,
   opts: { release?: DemandFn; req?: AssetWiringRow['req'] } = {},
 ): AssetWiringRow {
-  const req = opts.req ?? ((tier) => ({ source: key, tier }));
+  const req = opts.req ?? (({ tier }) => ({ source: key, tier }));
   // `priority` is required on the row type but irrelevant to the edges under
   // test here (fetch order is the queue's concern), so every stub row shares 0.
   return { key, slot, req, demand: stubDemand(demand, opts.release), priority: 0 };
@@ -329,6 +329,31 @@ describe('evaluateRows — drift edge', () => {
     expect(slot.release).not.toHaveBeenCalled();
   });
 
+  it('a row whose req reads a settings value reloads in place when that value changes, and not otherwise', () => {
+    const slot = stubSlot('ready', { quality: 1 });
+    let last: unknown = { quality: 1 };
+    slot.lastRequest = () => last;
+    slot.load.mockImplementation((req: unknown) => {
+      last = req;
+    });
+    const state = makeState(new Map([['sdss', slot]]));
+    const settings = state.settings as unknown as { quality: number };
+    settings.quality = 1;
+    const rows = [
+      row(slot, 'sdss', () => true, {
+        req: ({ settings: s }) => ({ quality: (s as unknown as { quality: number }).quality }),
+      }),
+    ];
+    evaluateRows(state, rows);
+    expect(slot.load).not.toHaveBeenCalled();
+    settings.quality = 2;
+    evaluateRows(state, rows);
+    expect(slot.load).toHaveBeenCalledTimes(1);
+    expect(slot.load).toHaveBeenCalledWith({ quality: 2 });
+    evaluateRows(state, rows);
+    expect(slot.load).toHaveBeenCalledTimes(1);
+  });
+
   it('an errored slot whose request drifted is re-loaded', () => {
     // A slot that gave up at the old request is not stuck: the new request is a
     // different fetch, so the edge is not gated on `ready`.
@@ -400,7 +425,7 @@ describe('evaluateRows — drift edge', () => {
     const state = makeState(new Map([['sdss', slot]]), queue);
     const rows = [
       row(slot, 'sdss', () => true, {
-        req: (tier) => galaxyCatalogRequest('sdss', tier),
+        req: ({ tier }) => galaxyCatalogRequest('sdss', tier),
       }),
     ];
 
@@ -433,7 +458,7 @@ describe('evaluateRows — body textures at a stale tier', () => {
   const earthRow = (slot: AssetSlot<unknown, unknown>): AssetWiringRow => ({
     key: 'earth:surface',
     slot,
-    req: (tier) => ({ bodyId: 'earth', kind: 'surface', tier: clampTier(tier, 'large') }),
+    req: ({ tier }) => ({ bodyId: 'earth', kind: 'surface', tier: clampTier(tier, 'large') }),
     demand: stubDemand(() => true),
     priority: 0,
   });
@@ -441,7 +466,7 @@ describe('evaluateRows — body textures at a stale tier', () => {
   const uranusRow = (slot: AssetSlot<unknown, unknown>): AssetWiringRow => ({
     key: 'uranus:surface',
     slot,
-    req: (tier) => ({ bodyId: 'uranus', kind: 'surface', tier: clampTier(tier, 'small') }),
+    req: ({ tier }) => ({ bodyId: 'uranus', kind: 'surface', tier: clampTier(tier, 'small') }),
     demand: stubDemand(() => true),
     priority: 0,
   });

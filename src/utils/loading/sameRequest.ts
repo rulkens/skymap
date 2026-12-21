@@ -1,5 +1,5 @@
 /**
- * Two `AssetWiringRow.req` values that name the same fetch. `req(tier)` allocates a
+ * Two `AssetWiringRow.req` values that name the same fetch. `req(ctx)` allocates a
  * fresh object per call, so identity is never the answer; a FALSE result is a
  * per-frame reload, so a nested object value (compared by identity here) would
  * storm — `assetWiringRequestShape.test.ts` is what keeps every row flat.

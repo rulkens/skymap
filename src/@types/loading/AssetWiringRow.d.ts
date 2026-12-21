@@ -9,7 +9,7 @@
 import type { AssetKey } from './AssetKey';
 import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AssetDemand } from './AssetDemand';
-import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
+import type { AssetReqCtx } from './AssetReqCtx';
 import type { VisibilityAddress } from '../animation/VisibilityAddress';
 
 export type AssetWiringRow<T = unknown, R = unknown, Key extends AssetKey = AssetKey> = {
@@ -20,8 +20,8 @@ export type AssetWiringRow<T = unknown, R = unknown, Key extends AssetKey = Asse
    * `reevaluateDemand` owns when a slot loads.
    */
   slot: AssetSlot<T, R>;
-  /** Build the request from the current tier (void/empty for tier-agnostic). */
-  req: (tier: Tier) => R;
+  /** Build the request from the tier and settings (void/empty for neither). */
+  req: (ctx: AssetReqCtx) => R;
   /** When the slot loads and releases, read by `evaluateAssetDemand`. */
   demand: AssetDemand;
   /**
