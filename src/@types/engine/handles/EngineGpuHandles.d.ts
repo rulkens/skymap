@@ -26,9 +26,6 @@ import type { LetterboxRenderer } from '../../rendering/LetterboxRenderer';
 import type { BodyPickRenderer } from '../../rendering/bodyPickRenderer/BodyPickRenderer';
 import type { OrbitTrailRenderer } from '../../rendering/orbitTrailRenderer/OrbitTrailRenderer';
 import type { SampledTrailRenderer } from '../../rendering/sampledTrailRenderer/SampledTrailRenderer';
-import type { FadeUniformsBgl } from '../../rendering/FadeUniformsBgl';
-import type { SourceUniformsBgl } from '../../rendering/SourceUniformsBgl';
-import type { FocusUniformsBgl } from '../../rendering/FocusUniformsBgl';
 import type { FocusUniformBuffer } from '../../rendering/FocusUniformBuffer';
 import type { Compositor } from '../../rendering/Compositor';
 import type { LoadedFontAtlases } from '../../rendering/LoadedFontAtlases';
@@ -44,23 +41,8 @@ export type EngineGpuHandles = {
    */
   pickProgram: PickProgram | null;
   /**
-   * Canonical FadeUniforms bind-group layout (@group(1)), shared by every fading
-   * pipeline.
-   */
-  fadeBgl: FadeUniformsBgl | null;
-  /**
-   * Canonical SourceUniforms bind-group layout (@group(2), points only), shared by the
-   * visual and pick point renderers.
-   */
-  sourceBgl: SourceUniformsBgl | null;
-  /**
-   * Canonical FocusUniforms bind-group layout, shared by every pipeline rendering the
-   * focus dim (points @group(3), impostor disks @group(1), the pick pass).
-   */
-  focusBgl: FocusUniformsBgl | null;
-  /**
    * The single shared focus uniform (buffer + bind group + packer), written
-   * once per frame in `renderFrame`. Its bind group is built against `focusBgl` and
+   * once per frame in `renderFrame`. Its bind group is built against `FOCUS_UNIFORMS_LAYOUT` and
    * bound at each pipeline's own group slot; the pick pass binds the same buffer so non-
    * members of a focused structure are not hit-testable.
    */
@@ -87,9 +69,9 @@ export type EngineGpuHandles = {
   fontAtlases: LoadedFontAtlases | null;
   /**
    * The split-sum environment BRDF (`public/lut/envBrdf.bin`), uploaded once at boot as
-   * a `meshBodyRenderer` construction input. Not a `GPU_HANDLE_ROWS` row (a row's
-   * `construct` is synchronous; this arrives from a fetch), but a GPU resource, so
-   * `destroy()` releases it.
+   * a `meshBodyRenderer` construction input. Not a `GPU_HANDLE_ROWS` row (it is a
+   * fetched input the rows read through `deps`), but a GPU resource, so `destroy()`
+   * releases it.
    */
   envBrdfLut: GPUTexture | null;
   /**

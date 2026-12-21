@@ -32,9 +32,6 @@ import pickFsCode from '../../../../services/gpu/shaders/galaxyCatalog/points/pi
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { PickSourceDraw } from '../@types/PickSourceDraw';
 import type { GalaxyPickRenderer } from '../@types/GalaxyPickRenderer';
-import type { FadeUniformsBgl } from '../../../../@types/rendering/FadeUniformsBgl';
-import type { SourceUniformsBgl } from '../../../../@types/rendering/SourceUniformsBgl';
-import type { FocusUniformsBgl } from '../../../../@types/rendering/FocusUniformsBgl';
 import { createDummyFadeBindGroup } from '../../../../services/gpu/lib/dummyFade';
 import {
   POINT_STRIDE,
@@ -43,6 +40,10 @@ import {
 } from './galaxyPointVertexLayout';
 import { createShaderModuleWithDevLog } from '../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
+import { FOCUS_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/focusUniforms';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -63,9 +64,6 @@ import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
  */
 export function createGalaxyPickRenderer(
   device: GPUDevice,
-  fadeBgl: FadeUniformsBgl,
-  sourceBgl: SourceUniformsBgl,
-  focusBgl: FocusUniformsBgl,
   focusBindGroup: GPUBindGroup,
   reversedZ: boolean,
 ): GalaxyPickRenderer {
@@ -89,9 +87,9 @@ export function createGalaxyPickRenderer(
           },
         ],
       }),
-      fadeBgl,
-      sourceBgl,
-      focusBgl,
+      bindGroupLayout(device, FADE_UNIFORMS_LAYOUT),
+      bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT),
+      bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT),
     ],
   });
 
@@ -100,7 +98,6 @@ export function createGalaxyPickRenderer(
   // dummy buffer keeps the bind group valid.
   const { buffer: dummyFadeBuffer, bindGroup: dummyFadeBindGroup } = createDummyFadeBindGroup(
     device,
-    fadeBgl,
     'pick',
   );
 
@@ -213,7 +210,7 @@ export function createGalaxyPickRenderer(
       if (!sourceBindGroup) {
         sourceBindGroup = device.createBindGroup({
           label: `pick-source-${src.source}`,
-          layout: sourceBgl,
+          layout: bindGroupLayout(device, SOURCE_UNIFORMS_LAYOUT),
           entries: [{ binding: 0, resource: { buffer: src.sourceBuffer } }],
         });
         sourceBindGroupCache.set(src.sourceBuffer, sourceBindGroup);

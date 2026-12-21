@@ -13,7 +13,7 @@ import { createBlackHoleLensingRenderer } from './lensing/render/blackHoleLensin
 import { SGR_A_STAR_ENTRY } from './sources/sgrAStar';
 import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
 
-export function create(deps: LayerCoreDeps): BlackHolesRuntime {
+export async function create(deps: LayerCoreDeps): Promise<BlackHolesRuntime> {
   return {
     lensRenderer: createBlackHoleLensingRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     markerRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),

@@ -22,16 +22,11 @@ import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHost
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
 import { APP_FIELD_TARGET_IDS } from './field/data/appFieldTargetIds';
 
-export function create(deps: LayerCoreDeps): MilkyWayRuntime {
+export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const pickCode = deps.pickCode(MILKY_WAY_ENTRY.id);
   return {
     pickCode,
-    pickRenderer: createMilkyWayPickRenderer(
-      deps.ctx,
-      deps.fadeBgl,
-      SLAB_REVERSED_Z[NEAR0]!,
-      pickCode,
-    ),
+    pickRenderer: createMilkyWayPickRenderer(deps.ctx, SLAB_REVERSED_Z[NEAR0]!, pickCode),
     // Generates nothing yet: `milkyWayPlanner` reconciles it on the live setting
     // the first frame v1 draws.
     cloud: createMilkyWayCloud(deps.ctx.device),

@@ -48,7 +48,7 @@ export type InstancedQuadRenderer = {
     camPosWorld?: Readonly<Vec3>;
     pxPerRad: number;
     /** Shared focus bind group, bound at `@group(1)`. Built once by
-     *  the engine against the canonical focusBgl and written once per frame;
+     *  the engine against FOCUS_UNIFORMS_LAYOUT and written once per frame;
      *  the same group serves every impostor pipeline. */
     focusBindGroup: GPUBindGroup;
     /**

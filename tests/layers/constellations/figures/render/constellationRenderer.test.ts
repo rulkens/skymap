@@ -10,7 +10,6 @@ import {
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { ConstellationsArtifact } from '../../../../../src/layers/constellations/figures/@types/ConstellationsArtifact';
-import type { FadeUniformsBgl } from '../../../../../src/@types/rendering/FadeUniformsBgl';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /** Minimal GPUDevice mock — same shape as the filamentRenderer test. */
@@ -31,8 +30,6 @@ function mockDevice(renderPipelines?: GPURenderPipelineDescriptor[]): GPUDevice 
   } as unknown as GPUDevice;
 }
 
-const mockFadeBgl = {} as unknown as FadeUniformsBgl;
-
 function oneSegmentArtifact(): ConstellationsArtifact {
   return {
     version: 1,
@@ -48,14 +45,14 @@ function oneSegmentArtifact(): ConstellationsArtifact {
 
 describe('createConstellationRenderer.hasData', () => {
   it('is false before upload, true after a non-empty artifact', () => {
-    const renderer = createConstellationRenderer(mockDevice(), 'rgba16float', mockFadeBgl);
+    const renderer = createConstellationRenderer(mockDevice(), 'rgba16float');
     expect(renderer.hasData()).toBe(false);
     renderer.upload(oneSegmentArtifact());
     expect(renderer.hasData()).toBe(true);
   });
 
   it('stays false when the uploaded artifact has zero segments', () => {
-    const renderer = createConstellationRenderer(mockDevice(), 'rgba16float', mockFadeBgl);
+    const renderer = createConstellationRenderer(mockDevice(), 'rgba16float');
     renderer.upload({ version: 1, constellations: [] });
     expect(renderer.hasData()).toBe(false);
   });
@@ -64,7 +61,7 @@ describe('createConstellationRenderer.hasData', () => {
 describe('createConstellationRenderer.clear', () => {
   it('frees the instance buffer once, stops drawing, and draws again after a re-upload', () => {
     const device = mockDevice();
-    const renderer = createConstellationRenderer(device, 'rgba16float', mockFadeBgl);
+    const renderer = createConstellationRenderer(device, 'rgba16float');
     const created = (device.createBuffer as ReturnType<typeof vi.fn>).mock.results;
     const instanceBuffers = () =>
       created
@@ -132,7 +129,7 @@ describe('createConstellationRenderer.draw camera-relative write', () => {
       queue: { writeBuffer },
     } as unknown as GPUDevice;
 
-    const renderer = createConstellationRenderer(device, 'rgba16float', mockFadeBgl);
+    const renderer = createConstellationRenderer(device, 'rgba16float');
     renderer.upload(oneSegmentArtifact()); // aPc [1,2,3] mag 0.5, bPc [4,5,6] mag 1.5
 
     const pass = {

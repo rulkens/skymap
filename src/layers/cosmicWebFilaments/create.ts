@@ -11,7 +11,7 @@ import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createFilamentRenderer } from './filaments/render/filamentRenderer';
 import { createFilamentSlot } from './filaments/load/filamentSlot';
 
-export function create(deps: LayerCoreDeps): CosmicWebFilamentsRuntime {
-  const renderer = createFilamentRenderer(deps.ctx.device, HDR_TARGET_FORMAT, deps.fadeBgl);
+export async function create(deps: LayerCoreDeps): Promise<CosmicWebFilamentsRuntime> {
+  const renderer = createFilamentRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   return { renderer, slot: createFilamentSlot(renderer) };
 }

@@ -7,7 +7,7 @@
  * The survey point pipeline (`galaxyPointRenderer.ts`) was the candidate for
  * reuse — it already draws additive soft dots into the same rgba16float
  * target. But its factory signature threads three engine bind-group
- * layouts (`fadeBgl` / `sourceBgl` / `focusBgl`), its upload path runs a
+ * layouts (fade, source and focus uniforms), its upload path runs a
  * `GalaxyCatalog` through an off-thread worker bake into a 52-byte
  * 13-slot instance layout, and its vertex stage carries Malmquist gating,
  * per-source depth fade, crossfade bands and pick-identity packing. A

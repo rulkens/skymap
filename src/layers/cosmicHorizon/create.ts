@@ -6,7 +6,7 @@ import type { CosmicHorizonRuntime } from './@types/CosmicHorizonRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createHorizonShellRenderer } from './horizon/render/horizonShellRenderer';
 
-export function create(deps: LayerCoreDeps): CosmicHorizonRuntime {
+export async function create(deps: LayerCoreDeps): Promise<CosmicHorizonRuntime> {
   return {
     renderer: createHorizonShellRenderer({
       device: deps.ctx.device,

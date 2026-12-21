@@ -15,7 +15,7 @@ import { createStellarStreamsSlot } from './catalog/load/stellarStreamsSlot';
 import { createStellarStreamsRenderer } from './streaks/render/stellarStreamsRenderer';
 import { createStellarStreamsRibbonPickRenderer } from './streaks/render/stellarStreamsRibbonPickRenderer';
 
-export function create(deps: LayerCoreDeps): StellarStreamsRuntime {
+export async function create(deps: LayerCoreDeps): Promise<StellarStreamsRuntime> {
   const pickCode = deps.pickCode('stream');
   const renderer = createStellarStreamsRenderer(deps.ctx.device, HDR_TARGET_FORMAT);
   const ribbonPick = createStellarStreamsRibbonPickRenderer(deps.ctx.device, pickCode);

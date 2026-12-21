@@ -38,12 +38,12 @@ function stubbedRows(onDestroy: (key: GpuHandleKey) => void): GpuHandleRow[] {
 }
 
 describe('GPU_HANDLE_ROWS — construct/destroy round-trip', () => {
-  it('destroys every one of the 44 rows exactly once', () => {
+  it('destroys every one of the 44 rows exactly once', async () => {
     const destroyCounts = new Map<GpuHandleKey, number>();
     const rows = stubbedRows((key) => destroyCounts.set(key, (destroyCounts.get(key) ?? 0) + 1));
     const state = makeState();
 
-    constructGpuHandles(rows, state, deps);
+    await constructGpuHandles(rows, state, deps);
     destroyGpuHandles(rows, state);
 
     for (const row of GPU_HANDLE_ROWS) {
@@ -61,12 +61,12 @@ describe('GPU_HANDLE_ROWS — construct/destroy round-trip', () => {
     expect(new Set(GPU_HANDLE_ROWS.map((row) => row.key)).size).toBe(GPU_HANDLE_ROWS.length);
   });
 
-  it('destroys focusUniform last, strictly after the wireInput-phase rows', () => {
+  it('destroys focusUniform last, strictly after the wireInput-phase rows', async () => {
     const order: GpuHandleKey[] = [];
     const rows = stubbedRows((key) => order.push(key));
     const state = makeState();
 
-    constructGpuHandles(rows, state, deps);
+    await constructGpuHandles(rows, state, deps);
     destroyGpuHandles(rows, state);
 
     // A Layer's pick renderer captures focusUniform's bind group at

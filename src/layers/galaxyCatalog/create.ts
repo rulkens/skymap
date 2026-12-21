@@ -34,7 +34,9 @@ import { galaxySourceCanLoad } from './records/load/galaxySourceCanLoad';
 import { galaxyRecordBridge } from './selection/present/galaxyRecordBridge';
 import { catalogPickCodes } from '../../utils/picking/catalogPickCodes';
 
-export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRuntime {
+export async function create(
+  deps: LayerCoreDeps<GalaxyCatalogFacts>,
+): Promise<GalaxyCatalogRuntime> {
   const device = deps.ctx.device;
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>();
   const records = new Map<GalaxyCatalogId, GalaxyRecordSource>();
@@ -50,21 +52,19 @@ export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRu
     device,
     pickCodeOf: pickCodes.pickCodeOf,
     targetFormat: HDR_TARGET_FORMAT,
-    fadeBgl: deps.fadeBgl,
-    sourceBgl: deps.sourceBgl,
-    focusBgl: deps.focusBgl,
   });
 
-  const texturedDiskRenderer = createTexturedDiskRenderer(
-    { device, context: deps.ctx.context, targetFormat: HDR_TARGET_FORMAT, canvas: deps.ctx.canvas },
-    deps.focusBgl,
-  );
+  const texturedDiskRenderer = createTexturedDiskRenderer({
+    device,
+    context: deps.ctx.context,
+    targetFormat: HDR_TARGET_FORMAT,
+    canvas: deps.ctx.canvas,
+  });
   const proceduralDiskRenderer = createProceduralDiskRenderer({
     device,
     context: deps.ctx.context,
     targetFormat: HDR_TARGET_FORMAT,
     canvas: deps.ctx.canvas,
-    focusBgl: deps.focusBgl,
     reversedZ: SLAB_REVERSED_Z[COSMO]!,
     pickCodeOf: pickCodes.pickCodeOf,
   });
@@ -73,9 +73,6 @@ export function create(deps: LayerCoreDeps<GalaxyCatalogFacts>): GalaxyCatalogRu
   // destroys the focus uniform after every Layer (D8).
   const pickRenderer = createGalaxyPickRenderer(
     device,
-    deps.fadeBgl,
-    deps.sourceBgl,
-    deps.focusBgl,
     deps.focusUniform.bindGroup,
     SLAB_REVERSED_Z[COSMO]!,
   );

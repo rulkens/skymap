@@ -67,6 +67,8 @@ import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec
 import { createShaderModuleWithDevLog } from '../../../../../../packages/shared/src/services/gpu/shaderCompileLogger';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
+import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/focusUniforms';
 
 /**
  * Per-instance vertex layout shared by all three consumers: four
@@ -118,7 +120,6 @@ export function createInstancedQuadRenderer(
     capacity,
     blend,
     targetFormat,
-    focusBgl,
     uniformVisibility = GPUShaderStage.VERTEX,
     viewSlotCount = 1,
   } = config;
@@ -149,7 +150,7 @@ export function createInstancedQuadRenderer(
       { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
     );
   }
-  const bindGroupLayout = device.createBindGroupLayout({
+  const uniformsLayout = device.createBindGroupLayout({
     label: `${label}-bgl`,
     entries: atlasEntries,
   });
@@ -180,7 +181,7 @@ export function createInstancedQuadRenderer(
       // pipeline (which carries fade@1 + source@2 and so parks focus at
       // @group(3)), the impostor pipelines have no intervening groups, so
       // focus sits at the first free slot.
-      bindGroupLayouts: [bindGroupLayout, focusBgl],
+      bindGroupLayouts: [uniformsLayout, bindGroupLayout(device, FOCUS_UNIFORMS_LAYOUT)],
     }),
     vertex: {
       module: vsModule,
@@ -259,7 +260,7 @@ export function createInstancedQuadRenderer(
     for (let slot = 0; slot < viewSlotCount; slot++) {
       bindGroups[slot] = device.createBindGroup({
         label: slot === 0 ? `${label}-bg` : `${label}-bg-slot${slot}`,
-        layout: bindGroupLayout,
+        layout: uniformsLayout,
         entries: [{ binding: 0, resource: { buffer: uniformBuffers[slot]! } }],
       });
     }
@@ -316,7 +317,7 @@ export function createInstancedQuadRenderer(
       }
       bindGroups[slot] = device.createBindGroup({
         label: slot === 0 ? `${label}-bg` : `${label}-bg-slot${slot}`,
-        layout: bindGroupLayout,
+        layout: uniformsLayout,
         entries,
       });
     }
@@ -343,7 +344,7 @@ export function createInstancedQuadRenderer(
     camPosWorld?: Readonly<Vec3>;
     pxPerRad: number;
     /** Shared focus bind group (bound at @group(1)). Built once by
-     *  the engine against the canonical focusBgl; the same group serves
+     *  the engine against FOCUS_UNIFORMS_LAYOUT; the same group serves
      *  every impostor pipeline. */
     focusBindGroup: GPUBindGroup;
     /** Which @group(0) copy this call targets. Defaults to 0 — see

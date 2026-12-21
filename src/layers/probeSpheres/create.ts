@@ -5,7 +5,7 @@ import type { ProbeSpheresRuntime } from './@types/ProbeSpheresRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
 
-export function create(deps: LayerCoreDeps): ProbeSpheresRuntime {
+export async function create(deps: LayerCoreDeps): Promise<ProbeSpheresRuntime> {
   return {
     glintRenderer: createBodyGlintRenderer(deps.ctx.device, HDR_TARGET_FORMAT),
     meshBodies: deps.meshBodies,

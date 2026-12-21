@@ -41,7 +41,6 @@ import type { DiskInstance } from '../@types/DiskInstance';
 import type { TexturedDiskRenderer } from '../@types/TexturedDiskRenderer';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
-import type { FocusUniformsBgl } from '../../../../../@types/rendering/FocusUniformsBgl';
 import vsCode from '../../../../../services/gpu/shaders/galaxyCatalog/texturedDisks/vertex.wesl?static';
 import fsCode from '../../../../../services/gpu/shaders/galaxyCatalog/texturedDisks/fragment.wesl?static';
 import {
@@ -62,16 +61,11 @@ type Init = {
   canvas: HTMLCanvasElement;
 };
 
-export function createTexturedDiskRenderer(
-  init: Init,
-  focusBgl: FocusUniformsBgl,
-  maxInstances = 256,
-): TexturedDiskRenderer {
+export function createTexturedDiskRenderer(init: Init, maxInstances = 256): TexturedDiskRenderer {
   const inner = createInstancedQuadRenderer(init.device, {
     label: 'disk',
     vertexSource: vsCode,
     fragmentSource: fsCode,
-    focusBgl,
     // 'hiResArray: true' makes the shared factory append @binding(3,4)
     // (texture_2d_array + sampler) to the BGL so the fragment shader's
     // hi-res sample matches the pipeline layout. The bind group only
