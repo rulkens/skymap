@@ -1,7 +1,9 @@
 import type { VertexLayout } from '../../../packages/shared/src/@types/rendering/pipelines/VertexLayout';
-import { stageVertices } from './stageVertices';
 import { uploadVertices } from './uploadVertices';
 import { writeInstances } from './writeInstances';
+
+// One staging per layout: `queue.writeBuffer` copies at the call, so callers share it safely.
+const stagingByLayout = new WeakMap<object, Float32Array>();
 
 /**
  * Packs `count` records into `buffer` from one column per input of `layout` (`components` numbers
@@ -16,7 +18,12 @@ export function writeVertices<Fields extends string>(
   count: number,
   firstVertex = 0,
 ): void {
-  const staging = stageVertices(layout, count);
+  const words = (count * layout.arrayStride) >> 2;
+  let staging = stagingByLayout.get(layout);
+  if (staging === undefined || staging.length < words) {
+    staging = new Float32Array(words);
+    stagingByLayout.set(layout, staging);
+  }
   // The columns' type is `Fields`-generic here; `VertexLayout` ties them to the record's fields.
   writeInstances(layout.record, staging, columns as never, count);
   uploadVertices(device, buffer, layout, staging, count, firstVertex);

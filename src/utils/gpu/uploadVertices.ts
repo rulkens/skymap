@@ -1,6 +1,6 @@
 import type { VertexLayout } from '../../../packages/shared/src/@types/rendering/pipelines/VertexLayout';
 
-/** Uploads the first `count` records of `staging` (from `stageVertices`) to record `firstVertex` of `buffer`, which must already hold them. */
+/** Uploads the first `count` records of `staging` (a renderer's declared records array) to record `firstVertex` of `buffer`, which must already hold them. */
 export function uploadVertices(
   device: GPUDevice,
   buffer: GPUBuffer,

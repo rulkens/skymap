@@ -37,8 +37,8 @@ export const drawStructureMarkers: DrawFn<
   ]
 > = (pass, markers, batch, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
   const { device, pipelines, resources } = markers;
-  const { instances, camera, fade } = resources;
-  const staging = packStructureMarkers(batch, descriptors, camPos);
+  const { instances, camera, fade, columns } = resources;
+  const staging = packStructureMarkers(device, columns, batch, descriptors, camPos);
   if (batch.total === 0) return;
 
   const buffer = ensureBufferBytes(device, instances, batch.total * LAYOUT.arrayStride);

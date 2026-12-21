@@ -2,18 +2,22 @@ import type { StructureMarkerBatch } from '../@types/StructureMarkerBatch';
 import type { StructureMarkerDescriptor } from '../@types/StructureMarkerDescriptor';
 import type { StructureId } from '../../../../@types/data/structure/StructureId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { stageVertices } from '../../../../utils/gpu/stageVertices';
+import type { ColumnPool } from '../../../../@types/rendering/resources/ColumnPool';
+import type { StructureMarkerRecordColumns } from '../@types/StructureMarkerRecordColumns';
+import { columnsFor } from '../../../../services/gpu/resources/columnsFor';
 import { MARKER_VERTEX_BUFFERS } from '../render/layouts/structureMarkerVertexLayout';
 
 const LAYOUT = MARKER_VERTEX_BUFFERS[0];
 
 /**
- * Partition `descriptors` by category into the shared vertex staging, returned (order kept within a
- * category, growing it to fit: truncating would drop whole categories and desync the pick index), packed
+ * Partition `descriptors` by category into the pool's records array, returned (order kept within a
+ * category, growing the pool to fit: truncating would drop whole categories and desync the pick index), packed
  * relative to `camPos`. Positions subtract in f64 BEFORE the f32 write narrows them, or a
  * nearby marker would quantise onto a coarse grid.
  */
 export function packStructureMarkers(
+  device: GPUDevice,
+  pool: ColumnPool<StructureMarkerRecordColumns>,
   batch: StructureMarkerBatch,
   descriptors: readonly StructureMarkerDescriptor[],
   camPos: Readonly<Vec3>,
@@ -31,7 +35,7 @@ export function packStructureMarkers(
     offsets[c] = acc;
     acc += counts[c];
   }
-  const staging = stageVertices(LAYOUT, acc);
+  const staging = columnsFor(device, pool, acc).records;
   const stride = LAYOUT.arrayStride >> 2;
   const { fields } = LAYOUT.record;
   const positionAt = fields.positionAndRadius!.offset >> 2;

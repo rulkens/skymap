@@ -9,7 +9,6 @@ import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.con
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { STAR_POINT_CAPACITY } from '../../data/starPointCapacity.constants';
 import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../../data/starPointUniformStrideBytes.constants';
-import { stageVertices } from '../../../../../utils/gpu/stageVertices';
 import { uploadVertices } from '../../../../../utils/gpu/uploadVertices';
 import { STAR_POINTS_INSTANCE_LAYOUT } from '../layouts/starPointsInstanceLayout';
 import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
@@ -39,7 +38,7 @@ export const drawStarPoints: DrawFn<
   const instanceOffset = viewSlot * STAR_POINT_CAPACITY * instance.arrayStride;
 
   // f64 to f32 narrowing is deliberate: the caller hands positions in already camera-relative.
-  const staging = stageVertices(instance, stars.length);
+  const staging = resources.records;
   const stride = instance.arrayStride >> 2;
   const { fields } = instance.record;
   const positionAt = fields.position!.offset >> 2;
