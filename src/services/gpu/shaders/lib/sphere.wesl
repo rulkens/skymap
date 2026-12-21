@@ -1,9 +1,8 @@
 // lib/sphere.wesl — shared sphere uniform layouts + local-to-clip helper.
 //
-// Byte-layout contract: the CPU writes each struct through `writeUniforms` over the
-// layout computed from this file, so the tables below document, not define, offsets.
-// A vec3 is 16-byte aligned, so its 4-byte tail is filled with a REAL field where
-// one is listed.
+// The CPU writes each struct through `writeUniforms` over the layout computed from
+// this file (`npm run wesl-types` after a field change). A vec3 is 16-byte aligned,
+// so its 4-byte tail is filled with a REAL field where one is declared.
 
 struct SphereUniforms {
   mvp: mat4x4<f32>,
@@ -14,11 +13,6 @@ struct SphereUniforms {
 // Star renderer. A second struct rather than a colour field on SphereUniforms:
 // Earth binds a 64-byte buffer, and iOS rejects a struct larger than its 80-byte
 // buffer, so a new field must never grow this past 80.
-//
-//   offset  0..63: mvp     (mat4x4<f32>, column-major)
-//   offset 64..75: tint    (vec3<f32>, linear RGB for the rgba16float HDR target)
-//   offset 76..79: opacity (f32, straight alpha for the OVER blend)
-//   total: 80 bytes (20 f32s).
 
 struct TintedSphereUniforms {
   mvp: mat4x4<f32>,
@@ -33,19 +27,6 @@ struct TintedSphereUniforms {
 // identity. `camPosLocal` is in the body's local frame (same as `sunDirLocal`) for
 // the view-dependent Minnaert mu. `camAltitudeSq` and `vpCamRelLocal` are the
 // contact-range depth pair, see `lib/analyticSphere.wesl`'s depth section.
-//
-//   offset  0..63:   mvp            (mat4x4<f32>, column-major)
-//   offset 64..75:   sunDirLocal    (vec3<f32>)
-//   offset 76..79:   sunAngularRadiusRad (f32, the horizon shadow's penumbra)
-//   offset 80..83:   ringInnerRatio (f32, ring inner / planet radius)
-//   offset 84..87:   ringOuterRatio (f32, ring outer / planet radius; 0 = none)
-//   offset 88..91:   limbStrength   (f32, Minnaert blend; 0 = plain Lambert)
-//   offset 92..95:   limbExponent   (f32, Minnaert k; 1 = plain Lambert)
-//   offset 96..107:  camPosLocal    (vec3<f32>)
-//   offset 108..111: camAltitudeSq  (f32)
-//   offset 112..175: vpCamRelLocal  (mat4x4<f32>)
-//   offset 176..191: horizonRect    (vec4<f32>, `lib/horizonLookup.wesl`'s rect; zero = no map)
-//   total: 192 bytes (48 f32s). Packer: `layers/body/spheres/render/packTexturedBodyUniforms.ts`.
 
 struct TexturedBodyUniforms {
   mvp: mat4x4<f32>,
@@ -69,13 +50,6 @@ struct TexturedBodyUniforms {
 // `camPosLocal` is in that same frame and gates the albedo floor: a ring point in
 // FRONT of the planet's disc keeps its lit brightness. `innerRatio` punches the
 // hole per draw and normalizes the strip u, so one geometry serves any ring.
-//
-//   offset  0..63: mvp               (mat4x4<f32>, column-major)
-//   offset 64..75: sunDirLocal       (vec3<f32>)
-//   offset 76..79: planetRadiusRatio (f32, planet radius / ring OUTER radius)
-//   offset 80..91: camPosLocal       (vec3<f32>, planet-radius units)
-//   offset 92..95: innerRatio        (f32, ring inner / ring OUTER radius)
-//   total: 96 bytes (24 f32s). Packer: `layers/body/rings/render/packRingUniforms.ts`.
 
 struct RingUniforms {
   mvp: mat4x4<f32>,
@@ -93,21 +67,6 @@ struct RingUniforms {
 // `lib/pbr.wesl`; the fragment reads the uniform, not the const.
 // `cloudShellRadius` is the unit-sphere radius of the shell the surface shadow
 // fragment intersects.
-//
-//   offset   0..63:  mvp                 (mat4x4<f32>, column-major)
-//   offset  64..75:  sunDirLocal         (vec3<f32>)
-//   offset  76..79:  roughnessBase       (f32)
-//   offset  80..91:  camPosLocal         (vec3<f32>)
-//   offset  92..95:  f0                  (f32)
-//   offset  96..99:  sunIrradiance       (f32)
-//   offset 100..103: cloudShadowStrength (f32)
-//   offset 104..107: cloudShellRadius    (f32)
-//   offset 108..111: ambientLight        (f32, night-side floor)
-//   offset 112..115: oceanRoughness      (f32, open-water GGX roughness)
-//   offset 116..119: sunAngularRadiusRad (f32, the horizon shadow's penumbra)
-//   offset 120..127: _pad1, _pad2        (f32, zeroed, align the vec4)
-//   offset 128..143: horizonRect         (vec4<f32>, `lib/horizonLookup.wesl`'s rect; zero = no map)
-//   total: 144 bytes (36 f32s). Written by `drawEarth`.
 
 struct EarthSurfaceUniforms {
   mvp: mat4x4<f32>,
@@ -135,14 +94,6 @@ struct EarthSurfaceUniforms {
 // ambient floor (and so the night side) untouched. `ambientLight` is likewise
 // `EARTH_SURFACE_PARAMS.ambientLight`, so the deck dims in lockstep with the
 // ground. `cloudOpacity` comes from `CLOUD_SHELL_PARAMS.opacity`.
-//
-//   offset  0..63: mvp           (mat4x4<f32>, column-major)
-//   offset 64..75: sunDirLocal   (vec3<f32>)
-//   offset 76..79: cloudOpacity  (f32, coverage-to-alpha multiplier)
-//   offset 80..83: sunIrradiance (f32)
-//   offset 84..87: ambientLight  (f32)
-//   offset 88..95: _pad1, _pad2  (f32 x2)
-//   total: 96 bytes (24 f32s). Packer: `layers/body/clouds/render/packCloudShellUniforms.ts`.
 
 struct CloudShellUniforms {
   mvp: mat4x4<f32>,
@@ -165,18 +116,6 @@ struct CloudShellUniforms {
 // the shell's local frame; it is packed for every body, inside or outside. The
 // ring ratios are in atmosphere-top units; `ringOuterRatio == 0` is the no-ring
 // sentinel.
-//
-//   offset   0..63:  mvp            (mat4x4<f32>, column-major)
-//   offset  64..75:  sunDirLocal    (vec3<f32>)
-//   offset  76..79:  bottomRadius   (f32)
-//   offset  80..91:  camPosLocal    (vec3<f32>)
-//   offset  92..95:  daylight       (f32, 0..1, 'daylightWeight')
-//   offset  96..99:  exposure       (f32, in-scatter intensity scale)
-//   offset 100..103: ringInnerRatio (f32)
-//   offset 104..107: ringOuterRatio (f32)
-//   offset 108..111: froxelSliceKm  (f32, aerial froxel slice depth)
-//   offset 112..175: invMvp         (mat4x4<f32>)
-//   total: 176 bytes (44 f32s). Written via `writeUniforms` (`atmosphereShellUniforms`).
 
 struct AtmosphereUniforms {
   mvp: mat4x4<f32>,

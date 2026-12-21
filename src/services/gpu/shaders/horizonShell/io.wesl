@@ -32,12 +32,7 @@
 // GIGAPARSECS where it's ~900, comfortably precise.  Ray directions are
 // unitless; only 'cameraPosGpc' and 'radiusGpc' carry the unit choice.
 
-// ── Uniforms layout (64 bytes) ─────────────────────────────────────
-//
-//   offset 0  : rayAxis       (vec3<f32>) + tanHalfY    (f32)
-//   offset 16 : camRight      (vec3<f32>) + tanHalfX    (f32)
-//   offset 32 : camUp         (vec3<f32>) + radiusGpc   (f32)
-//   offset 48 : cameraPosGpc  (vec3<f32>) + fadeAlpha   (f32)
+// ── Uniforms ────────────────────────────────────────────────────────
 //
 // 'fadeAlpha' is the pass's handed fade (the switch times the reach band in
 // layers/cosmicHorizon/visibility.ts): 0 when the camera is too close for the

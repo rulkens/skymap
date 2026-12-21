@@ -1,5 +1,4 @@
-// lib/camera.wesl — byte-layout contract (exceeds the usual header budget on
-// that basis): shared camera uniform layout + projection helpers.
+// lib/camera.wesl — shared camera uniform layout + projection helpers.
 //
 // Every renderer that touches world space ends up writing the same
 // half-dozen lines: 'u.viewProj * vec4<f32>(p, 1.0)' to land in clip
@@ -41,16 +40,7 @@
 //
 // What IS universal across the camera-consuming renderers (everything
 // except 'toneMap', which is a fullscreen pass without world-space
-// math) is the prefix:
-//
-//   offset 0:  mat4x4<f32> viewProj   (64 B)
-//   offset 64: vec2<f32>   viewportPx (8 B)
-//   offset 72: f32         pxPerRad   (4 B; the view's focal term)
-//   offset 76: f32         _pad0      (4 B; reserves the 16-B-align
-//                                       slot used by every renderer
-//                                       between 'viewport' and the
-//                                       next vec3-aligned member).
-//   total: 80 bytes.
+// math) is the prefix: viewProj, viewportPx, and one pad slot.
 //
 // 'cameraPos' is therefore NOT in CameraUniforms; the helpers that
 // need it ('worldEyeDepth') take it as an explicit 'vec3<f32>'
@@ -98,8 +88,8 @@ struct CameraOnlyUniforms {
   cam: CameraUniforms,
 };
 
-// The prefix plus the camera's world position and the pixels-per-radian factor, at
-// offsets 80 and 92 (96 bytes): what a billboard needs to derive its apparent size.
+// The prefix plus the camera's world position and the pixels-per-radian factor: what a
+// billboard needs to derive its apparent size.
 struct CameraPosUniforms {
   cam: CameraUniforms,
   camPosWorld: vec3<f32>,

@@ -2,14 +2,6 @@
 // fragment (a body shadowing itself) and the surface tiles (a site body's shadow on the ground),
 // so rover and ground agree texel for texel. A layer's clip is orthographic over the caster's
 // bounding sphere: xy in [-1, 1], depth 0..1 from the sunward pole (not reversed-Z).
-//
-// Ground casters' byte layout (uniform address space), packed by 'packMeshShadowCasters.ts':
-//   offset   0..255: lightFromEye (array<mat4x4<f32>, 4> -- 'MESH_SHADOW_GROUND_CASTERS')
-//   offset 256..271: slots        (vec4<i32> -- each caster's layer)
-//   offset 272..275: count        (i32 -- casters in use; 0 skips the loop)
-//   offset 276..279: depthBiasTexels    (f32 -- 'MeshShadowFilter', unpacked: a nested struct
-//   offset 280..283: filterRadiusTexels (f32    would need 16-byte alignment in a uniform)
-//   offset 284..287: filterSide         (i32)
 
 struct MeshShadowCasters {
   lightFromEye: array<mat4x4<f32>, 4>,

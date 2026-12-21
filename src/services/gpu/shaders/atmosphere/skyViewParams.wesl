@@ -13,11 +13,6 @@
 // construction-written 'ScatteringParams' buffer, so Earth's Settings sliders
 // can tune them live: this buffer is repacked every frame from the current
 // settings values.
-//
-//   offset 0..3 : viewHeightKm      (f32 — camera radius from planet centre, km)
-//   offset 4..7 : sunZenithCos      (f32 — cos angle between local up and the sun)
-//   offset 8..11: twilightSoftness  (f32 — night-limb sun-fade width in mu)
-//   offset 12..15: twilightIntensity (f32 — brightness gain on the twilight band)
 struct SkyViewParams {
   viewHeightKm: f32,
   sunZenithCos: f32,

@@ -1,5 +1,4 @@
-// meshBody/io.wesl — header exceeds the budget on purpose: it carries the byte
-// layout. Uniform + inter-stage declarations for the lit triangle-mesh body
+// meshBody/io.wesl — uniform + inter-stage declarations for the lit triangle-mesh body
 // renderer.
 //
 // FRAME CONTRACT: 'camPosLocal' (metres, relative to this body's centre) and
@@ -15,36 +14,6 @@
 // stages is structurally impossible, and it is the module's ONLY
 // '@builtin(position)'-bearing struct -- a second one links fine and is rejected
 // at 'createShaderModule' (the runtime-only landmine).
-//
-// ## Byte layout (uniform address space) -- 304 bytes, 76 words
-//
-//   offset   0..63:  mvp                 (mat4x4<f32>, column-major)
-//   offset  64..75:  sunDirLocal         (vec3<f32> -- 16-byte aligned)
-//   offset  76..79:  sunVisibleFraction  (f32 -- fills the vec3's 4th slot, the
-//                                         'RingUniforms.planetRadiusRatio' trick)
-//   offset  80..127: model               (mat3x3<f32> -- 3 columns x 16 bytes)
-//   offset 128..139: camPosLocal         (vec3<f32> -- 16-byte aligned)
-//   offset 140..143: sinSunAngularRadius (f32 -- fills camPosLocal's 4th slot;
-//                                         R_sun / d from the body)
-//   offset 144..147: ambient             (f32 -- uniform fill, a fraction of
-//                                         sunlight; 0 outside site shots)
-//   offset 148..151: metallicFactor      (f32 -- glTF factors that multiply the
-//   offset 152..155: roughnessFactor     (f32    baked maps; 1 leaves a mesh as baked)
-//   offset 156..159: padding to baseColorFactor's 16-byte alignment
-//   offset 160..171: baseColorFactor     (vec3<f32> -- linear RGB)
-//   offset 172..175: padding to horizonRect's 16-byte alignment
-//   offset 176..191: horizonRect         (vec4<f32> -- the host tile's horizon post
-//                                         rect; zero for any body not on the ground)
-//   offset 192..203: horizonUp           (vec3<f32> -- the anchor's up, host axes)
-//   offset 204..207: padding to horizonUv's 8-byte alignment
-//   offset 208..215: horizonUv           (vec2<f32> -- the anchor's uv in that tile)
-//   offset 216..219: shadowSlot          (i32 -- the body's sun shadow layer; -1 reads lit)
-//   offset 220..223: shadowNormalOffsetM (f32 -- the receiver's step off its surface, metres)
-//   offset 224..287: lightFromLocal      (mat4x4<f32> -- 'localPos' to that layer's clip)
-//   offset 288..291: shadowDepthBiasTexels     (f32 -- the fields of 'MeshShadowFilter'
-//   offset 292..295: shadowFilterRadiusTexels  (f32    (lib/meshShadow.wesl), unpacked)
-//   offset 296..299: shadowFilterSide          (i32)
-//   offset 300..303: struct padding to a 16-byte multiple
 
 struct MeshBodyUniforms {
   mvp: mat4x4<f32>,
