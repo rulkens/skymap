@@ -7,15 +7,17 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { atmosphereEntry } from '../present/atmosphereEntry';
+import { drawAerialPerspective } from '../render/draw/drawAerialPerspective';
 import { drawsAtmosphere } from '../present/drawsAtmosphere';
 
 export function aerialPerspectivePass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'aerial-perspective',
 
-    drawRenderers: () => ({ aerialApply: runtime.atmosphereShellRenderer.facets.aerialApply }),
+    drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -25,16 +27,12 @@ export function aerialPerspectivePass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { atmosphere }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const entry = atmosphereEntry(bodyId, ctx, state);
       if (entry === null) return;
-      runtime.atmosphereShellRenderer.drawAerialPerspective(
-        pass,
-        entry.body.id,
-        view.sampledDepth!.view,
-      );
+      drawAerialPerspective(pass, atmosphere, entry.body.id, view.sampledDepth!.view);
     },
-  };
+  });
 }

@@ -12,6 +12,7 @@ import { createBodyTextureSlots } from '../../../../../src/layers/body/textures/
 import { useFetchMock } from '../../../../setup/fetchMock';
 import { setBodyMap } from '../../../../../src/services/gpu/resources/setBodyMap';
 import { clearBodyMap } from '../../../../../src/services/gpu/resources/clearBodyMap';
+import { setAtmosphereRingTexture } from '../../../../../src/layers/body/atmosphere/utils/bundle/setAtmosphereRingTexture';
 import type { BodyTextureSinks } from '../../../../../src/layers/body/textures/@types/BodyTextureSinks';
 
 const fetch = useFetchMock();
@@ -21,6 +22,9 @@ vi.mock('../../../../../src/services/gpu/resources/setBodyMap', () => ({ setBody
 vi.mock('../../../../../src/services/gpu/resources/clearBodyMap', () => ({
   clearBodyMap: vi.fn(),
 }));
+vi.mock('../../../../../src/layers/body/atmosphere/utils/bundle/setAtmosphereRingTexture', () => ({
+  setAtmosphereRingTexture: vi.fn(),
+}));
 const EARTH = { device: {}, resources: { maps: {} } };
 
 function makeSinks() {
@@ -29,7 +33,7 @@ function makeSinks() {
     cloudShellRenderer: { setTexture: vi.fn(), clearTexture: vi.fn() },
     texturedBodyRenderer: { setMap: vi.fn(), clearMap: vi.fn(), setRingTexture: vi.fn() },
     ringRenderer: { setTexture: vi.fn() },
-    atmosphereShellRenderer: { setRingTexture: vi.fn() },
+    atmosphereRenderer: {},
   };
 }
 
@@ -150,8 +154,12 @@ describe('createBodyTextureSlots', () => {
     expect(sinks.texturedBodyRenderer.setRingTexture).toHaveBeenCalledTimes(1);
     expect(sinks.texturedBodyRenderer.setRingTexture).toHaveBeenCalledWith('saturn', bitmap);
     expect(sinks.ringRenderer.setTexture).toHaveBeenCalledWith(bitmap);
-    expect(sinks.atmosphereShellRenderer.setRingTexture).toHaveBeenCalledTimes(1);
-    expect(sinks.atmosphereShellRenderer.setRingTexture).toHaveBeenCalledWith('saturn', bitmap);
+    expect(setAtmosphereRingTexture).toHaveBeenCalledTimes(1);
+    expect(setAtmosphereRingTexture).toHaveBeenCalledWith(
+      sinks.atmosphereRenderer,
+      'saturn',
+      bitmap,
+    );
     expect(sinks.texturedBodyRenderer.setMap).not.toHaveBeenCalled();
     expect(setBodyMap).not.toHaveBeenCalled();
   });

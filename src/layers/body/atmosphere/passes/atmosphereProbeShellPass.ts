@@ -7,16 +7,18 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import { atmosphereEntry } from '../present/atmosphereEntry';
 import { drawsAtmosphere } from '../present/drawsAtmosphere';
+import { drawProbeShell } from '../render/draw/drawProbeShell';
 import { atmosphereShellUniforms } from '../present/atmosphereShellUniforms';
 
 export function atmosphereProbeShellPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'atmosphere-probe-shell',
 
-    drawRenderers: () => ({ probeShell: runtime.atmosphereShellRenderer.facets.probeShell }),
+    drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -26,18 +28,19 @@ export function atmosphereProbeShellPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { atmosphere }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const entry = atmosphereEntry(bodyId, ctx, state);
       if (entry === null) return;
-      runtime.atmosphereShellRenderer.drawProbeShell(
+      drawProbeShell(
         pass,
+        atmosphere,
         entry.body.id,
-        atmosphereShellUniforms(entry, view.slab, ctx, state),
+        atmosphereShellUniforms(atmosphere, entry, view.slab, ctx, state),
         ctx.snapshot.renderTargets.farDepthView(),
         view.viewportPx,
       );
     },
-  };
+  });
 }

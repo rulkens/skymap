@@ -13,6 +13,7 @@ import { hostBodyId } from '../present/hostBodyId';
 import { bodyTextureSlotKey } from './bodyTextureSlotKey';
 import { isTexturedBodyKey } from '../present/isTexturedBodyKey';
 import { clearBodyMap } from '../../../../services/gpu/resources/clearBodyMap';
+import { setAtmosphereRingTexture } from '../../atmosphere/utils/bundle/setAtmosphereRingTexture';
 import { setBodyMap } from '../../../../services/gpu/resources/setBodyMap';
 import { closeBitmap } from '../../../../utils/gpu/closeBitmap';
 
@@ -46,7 +47,7 @@ async function commitBodyTexture(
     // occlusion (binding 4, so its over-blend can't darken a ring in front of it).
     sinks.texturedBodyRenderer.setRingTexture(hostBodyId(entry.bodyId), bitmap);
     sinks.ringRenderer.setTexture(bitmap);
-    sinks.atmosphereShellRenderer.setRingTexture(hostBodyId(entry.bodyId), bitmap);
+    setAtmosphereRingTexture(sinks.atmosphereRenderer, hostBodyId(entry.bodyId), bitmap);
   }
 }
 

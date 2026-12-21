@@ -195,7 +195,7 @@ struct CloudShellUniforms {
 //   offset 104..107: ringOuterRatio (f32)
 //   offset 108..111: froxelSliceKm  (f32, aerial froxel slice depth)
 //   offset 112..175: invMvp         (mat4x4<f32>)
-//   total: 176 bytes (44 f32s). Packer: `layers/body/atmosphere/render/packAtmosphereUniforms.ts`.
+//   total: 176 bytes (44 f32s). Written via `writeUniforms` (`atmosphereShellUniforms`).
 
 struct AtmosphereUniforms {
   mvp: mat4x4<f32>,

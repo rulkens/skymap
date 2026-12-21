@@ -12,13 +12,18 @@ import { mat4d } from 'wgpu-matrix';
 import { FROXEL_SLICE_KM } from '../data/froxelVolume';
 import { SCENE_RINGS } from '../../../../data/bodies/sceneRings';
 import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/composeBodySlabMvp';
-import { packAtmosphereUniforms } from '../render/packAtmosphereUniforms';
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { AtmosphereDef } from '../@types/AtmosphereDef';
+import { ATMOSPHERE_UNIFORMS_LAYOUT } from '../data/atmosphereStructLayouts';
+import { writeUniforms } from '../../../../utils/gpu/writeUniforms';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { daylightWeight } from '../utils/daylightWeight';
 import { scatteringColumnAbove } from '../utils/scatteringColumnAbove';
 import { sunZenithCos } from '../utils/sunZenithCos';
 
+/** Writes the record into the renderer's scratch and returns it: copy it (`writeBuffer`) before the next call. */
 export function atmosphereShellUniforms(
+  atmosphere: Renderer<AtmosphereDef>,
   entry: AtmosphereDrawEntry,
   slab: Slab,
   ctx: FrameView,
@@ -50,16 +55,18 @@ export function atmosphereShellUniforms(
   const ringInnerRatio = ring === undefined ? 0 : ring.innerRadiusKm / params.atmosphereTopKm;
   const ringOuterRatio = ring === undefined ? 0 : ring.outerRadiusKm / params.atmosphereTopKm;
 
-  return packAtmosphereUniforms(
-    narrowMat4(mvp),
-    narrowMat4(invMvp),
-    sunLocal,
-    camLocal,
+  const scratch = atmosphere.resources.uniformScratch;
+  writeUniforms(ATMOSPHERE_UNIFORMS_LAYOUT, scratch, {
+    mvp: narrowMat4(mvp),
+    sunDirLocal: sunLocal,
     bottomRadius,
+    camPosLocal: camLocal,
+    daylight,
     exposure,
     ringInnerRatio,
     ringOuterRatio,
-    FROXEL_SLICE_KM,
-    daylight,
-  );
+    froxelSliceKm: FROXEL_SLICE_KM,
+    invMvp: narrowMat4(invMvp),
+  });
+  return scratch;
 }

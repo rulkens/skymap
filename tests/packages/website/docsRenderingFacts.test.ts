@@ -15,7 +15,7 @@ const grouped = (n: number): string => n.toLocaleString('en');
 
 const LOD = 'src/layers/galaxyCatalog/lod/data/galaxyLodBands.ts';
 const TILES = 'src/layers/body/surfaceTiles/format/data/surfaceTileParams.ts';
-const SHELL = 'src/layers/body/atmosphere/render/atmosphereShellRenderer.ts';
+const SHELL = 'src/layers/body/atmosphere/data/lutSizes.ts';
 const SLABS = 'src/services/engine/frame/slabs.ts';
 const STARS = 'src/data/octree/octreeFormat.ts';
 // One megaparsec in metres, to the figures a rounded sentence needs.

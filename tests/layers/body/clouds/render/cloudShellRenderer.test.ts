@@ -9,7 +9,7 @@ import { CLOUD_SHELL_UNIFORM_FLOATS } from '../../../../../src/layers/body/cloud
  * The shell is a CLOSED sphere: `cullMode: 'back'` culls every triangle once the camera moves
  * inside it, with no fallback (spec §5c). Pinned: a second, front-cull pipeline sharing every other
  * pipeline state, selected by `draw`'s `inside` argument (the discriminant shape of
- * `atmosphereShellRenderer`'s inside/outside pair).
+ * `atmosphereRenderer`'s inside/outside pair).
  */
 
 const isShell = (d: GPURenderPipelineDescriptor) => d.label?.startsWith('cloudShell-pipeline');

@@ -30,6 +30,8 @@ export function ready<T extends Renderer | LegacyRenderer>(
   const pipelines: Record<string, GPURenderPipeline | GPUComputePipeline | null> = {};
   let allReady = true;
   for (const [name, spec] of Object.entries(renderer.specs)) {
+    // An optional spec a device does not need (`undefined`) declares no pipeline.
+    if (spec === undefined) continue;
     pipelines[name] = compilePipeline(device, spec).value;
     if (pipelines[name] === null) allReady = false;
   }

@@ -1,6 +1,7 @@
 import type { MapLayersSpec } from './MapLayersSpec';
 import type { MeshBuffersSpec } from './MeshBuffersSpec';
 import type { SamplerSpec } from './SamplerSpec';
+import type { StateSpec } from './StateSpec';
 import type { StorageBufferSpec } from './StorageBufferSpec';
 import type { TextureSpec } from './TextureSpec';
 import type { UniformBufferSpec } from './UniformBufferSpec';
@@ -14,4 +15,5 @@ export type ResourceSpec =
   | MeshBuffersSpec
   | SamplerSpec
   | MapLayersSpec
-  | TextureSpec;
+  | TextureSpec
+  | StateSpec;

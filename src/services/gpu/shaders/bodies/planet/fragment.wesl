@@ -4,7 +4,7 @@
 // fragment casts a ray from the camera through its own proxy position and
 // intersects the analytic unit sphere; the normal and the depth come from that
 // hit. So the silhouette is a pixel-exact circle at the SAME radius the
-// atmosphere shell rays against ('bottomRadius' in 'packAtmosphereUniforms'),
+// atmosphere shell rays against ('bottomRadius' in 'atmosphereShellUniforms'),
 // not a 48-gon inscribed 0.2-0.4% inside it whose sliver leaks background along
 // the limb where the glow is brightest. The sphere maths -- and why the depth
 // carries no reversed-Z flip -- live in 'lib/analyticSphere.wesl'.

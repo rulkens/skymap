@@ -21,8 +21,6 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 const ALLOWLIST = new Set([
   'src/layers/asteroids/points/render/asteroidPointRenderer.ts', // rules 1,2,4
   'src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', // rules 1,2,4
-  'src/layers/body/atmosphere/render/aerialPerspectiveRenderer.ts', // rules 1,2,4
-  'src/layers/body/atmosphere/render/atmosphereShellRenderer.ts', // rules 1,2,4
   'src/layers/body/clouds/render/cloudShellRenderer.ts', // rules 1,2,4
   'src/layers/body/rings/render/ringRenderer.ts', // rules 1,2,4
   'src/layers/body/spheres/render/planetRenderer.ts', // rules 1,2,4

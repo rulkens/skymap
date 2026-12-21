@@ -20,8 +20,8 @@ import { createTexturedBodyRenderer } from './spheres/render/texturedBodyRendere
 import { createPlanetRenderer } from './spheres/render/planetRenderer';
 import { createRingRenderer } from './rings/render/ringRenderer';
 import { createCloudShellRenderer } from './clouds/render/cloudShellRenderer';
-import { createAtmosphereShellRenderer } from './atmosphere/render/atmosphereShellRenderer';
-import { ATMOSPHERE_PARAMS } from './atmosphere/data/atmosphereParams';
+import { createAtmosphereRenderer } from './atmosphere/render/atmosphereRenderer';
+import { bakeAtmosphereLuts } from './atmosphere/render/jobs/bakeAtmosphereLuts';
 import { createBodyTextureSlots } from './textures/load/bodyTextureSlots';
 import { createBodyTextureAtlasSlot } from './textures/load/bodyTextureAtlasSlot';
 import { createSurfaceTileStream } from './surfaceTiles/stream/subsystems/surfaceTileStream';
@@ -86,11 +86,10 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
     reversedZ,
   );
   // Awaited at create: the atmosphere's startup LUT bake runs here.
-  const atmosphereShellRenderer = await createAtmosphereShellRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    ATMOSPHERE_PARAMS,
-  );
+  const atmosphereRenderer = createAtmosphereRenderer(device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
+  await bakeAtmosphereLuts(atmosphereRenderer);
   const bodyGlintRenderer = createBodyGlintRenderer(device, HDR_TARGET_FORMAT);
   const renderers = {
     earthRenderer,
@@ -100,7 +99,7 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
     planetRenderer,
     ringRenderer,
     cloudShellRenderer,
-    atmosphereShellRenderer,
+    atmosphereRenderer,
     bodyGlintRenderer,
   };
   return {
