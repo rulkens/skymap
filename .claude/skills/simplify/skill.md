@@ -12,7 +12,7 @@ strands braided + the un-braided shape); `/code-review` finds _correctness_ bugs
 skill _applies_ one un-braiding, in skymap's idiom, leaving the suite green. The
 vocabulary and the un-braided shapes live in
 `docs/superpowers/conventions/simplicity.md` (Rich Hickey, _Simple Made Easy_, applied to
-skymap) and `docs/superpowers/conventions/renderers.md` — this skill is the _how_, those
+skymap) and `.claude/rules/renderers.md` — this skill is the _how_, those
 are the _what_.
 
 The unit of work is **one coherent un-braiding** — a single root-cause braid and the
