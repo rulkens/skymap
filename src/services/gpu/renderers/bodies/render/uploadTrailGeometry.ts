@@ -2,9 +2,10 @@ import type { Ready } from '../../../../../@types/rendering/Ready';
 import type { SampledTrail } from '../../../../../@types/rendering/sampledTrailRenderer/SampledTrail';
 import type { SampledTrailGeometry } from '../../../../../@types/rendering/sampledTrailRenderer/SampledTrailGeometry';
 import type { SampledTrailDef } from '../@types/SampledTrailDef';
-import { writeHiLoVertex } from '../../../../../utils/math/writeHiLoVertex';
+import { writeVertices } from '../../../../../utils/gpu/writeVertices';
+import { writeHiLoColumns } from '../../../../../utils/math/writeHiLoColumns';
 import { ensureBufferBytes } from '../../../resources/ensureBufferBytes';
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../data/sampledTrailVertexStride.constants';
+import { SAMPLED_TRAIL_VERTEX_LAYOUT } from './layouts/sampledTrailVertexLayout';
 import type { TrailGeometryUpload } from '../@types/TrailGeometryUpload';
 
 /**
@@ -24,15 +25,17 @@ export function uploadTrailGeometry(
   const pieces = tracks.flatMap((t) => [t.whole, ...t.near.map((n) => n.piece)]);
   const firstVertex = new Map<SampledTrailGeometry, number>();
   const total = pieces.reduce((sum, p) => sum + p.relMpc.length / 3, 0);
-  const data = new Float32Array(total * 6);
+  const aHi = new Float32Array(total * 3);
+  const aLo = new Float32Array(total * 3);
   let at = 0;
   for (const piece of pieces) {
     const n = piece.relMpc.length / 3;
     firstVertex.set(piece, at);
-    for (let i = 0; i < n; i++) writeHiLoVertex(piece.relMpc, 3 * i, data, 6 * (at + i));
+    for (let i = 0; i < n; i++) writeHiLoColumns(piece.relMpc, 3 * i, aHi, aLo, at + i);
     at += n;
   }
-  const buffer = ensureBufferBytes(device, resources.geometry, total * SAMPLED_TRAIL_VERTEX_STRIDE);
-  if (total > 0) device.queue.writeBuffer(buffer, 0, data);
+  const layout = SAMPLED_TRAIL_VERTEX_LAYOUT[0];
+  const buffer = ensureBufferBytes(device, resources.geometry, total * layout.arrayStride);
+  if (total > 0) writeVertices(device, buffer, layout, { aHi, aLo }, total);
   return { tracks, firstVertex };
 }

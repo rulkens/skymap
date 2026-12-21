@@ -6,7 +6,7 @@ import type { SampledTrailGeometry } from '../../../../../src/@types/rendering/s
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { SAMPLED_TRAIL_INITIAL_VERTICES } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailInitialVertices.constants';
-import { SAMPLED_TRAIL_VERTEX_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailVertexStride.constants';
+import { SAMPLED_TRAIL_VERTEX_LAYOUT } from '../../../../../src/services/gpu/renderers/bodies/render/layouts/sampledTrailVertexLayout';
 import { SAMPLED_TRAIL_SLOT_STRIDE } from '../../../../../src/services/gpu/renderers/bodies/data/sampledTrailSlotStride.constants';
 import { drawSampledTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawSampledTrails';
 import { createSampledTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/sampledTrailRenderer';
@@ -64,7 +64,7 @@ describe('sampledTrailRenderer', () => {
     const tracks = [long];
     const upload = uploadTrailGeometry(trails, tracks, null);
     const buffer = trails.resources.geometry.current!;
-    expect(buffer.size).toBeGreaterThanOrEqual(vertices * SAMPLED_TRAIL_VERTEX_STRIDE);
+    expect(buffer.size).toBeGreaterThanOrEqual(vertices * SAMPLED_TRAIL_VERTEX_LAYOUT[0].arrayStride);
     const write = device.calls.writeBuffer.at(-1)!;
     expect(write.buffer).toBe(buffer);
     expect((write.data as Float32Array).length).toBe(vertices * 6);

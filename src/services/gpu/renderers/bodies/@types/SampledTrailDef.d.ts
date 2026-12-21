@@ -22,11 +22,15 @@ export type SampledTrailDef = RendererDef<
     /** Two head vertices per draw slot, rewritten by `drawSampledTrails` each draw. */
     heads: VertexBufferSpec;
 
-    /** CPU image of one head record, packed per draw before the `heads` upload. */
-    headScratch: FloatScratchSpec;
+    /** Head record columns (two vertices: the piece's last sample, then the live head), refilled per draw before the `heads` upload. */
+    headHi: FloatScratchSpec;
+    /** The remainder half of the head record columns. */
+    headLo: FloatScratchSpec;
 
     /** The eye split into f32 hi and lo halves, refilled per draw. */
-    eyeHiLo: FloatScratchSpec;
+    eyeHi: FloatScratchSpec;
+    /** The remainder half of the eye. */
+    eyeLo: FloatScratchSpec;
     /** Three f64 (read as a Float64Array): the eye relative to a draw's centre. */
     eyeRel: ByteScratchSpec;
     /** Three f64: the camera in Mpc. */
