@@ -1,5 +1,9 @@
 import type { AuroraRenderer } from '../@types/AuroraRenderer';
 import type { AuroraRendererOptions } from '../@types/AuroraRendererOptions';
+import {
+  BLUE_NOISE_MASK_SIZE,
+  BLUE_NOISE_MASK_SLICES,
+} from '../../../../data/volume/blueNoiseMask';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
@@ -66,6 +70,11 @@ export function createAuroraRenderer(
           size: [...TRANSMITTANCE_LUT_SIZE],
           format: 'rgba16float',
           usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+        }),
+        jitterMask: textureSpec({
+          size: [BLUE_NOISE_MASK_SIZE, BLUE_NOISE_MASK_SIZE * BLUE_NOISE_MASK_SLICES],
+          format: 'r8unorm',
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         }),
         bandTable: storageBuffer(bandTable.byteLength, { initial: bandTable }),
       },

@@ -35,14 +35,20 @@ export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
 
     enabled(state, ctx) {
       // Without the baked band there is nothing to march, and the target need not be cleared.
-      return runtime.band.current !== null && sceneBodyStates(state, ctx).has(SCENE_EARTH.id);
+      // Before the mask lands a march shows the zero mask's step grid; a mask the loader gave
+      // up on draws unjittered rather than keeping the aurora off for the session.
+      const mask = runtime.jitterMaskSlot.state().kind;
+      return (
+        (mask === 'ready' || mask === 'error') &&
+        runtime.band.current !== null &&
+        sceneBodyStates(state, ctx).has(SCENE_EARTH.id)
+      );
     },
 
     draw(pass, view, ctx, state, { aurora }, fade) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id);
-      const jitterMask = state.gpu.jitterMask;
       const band = runtime.band.current;
-      if (earth === undefined || jitterMask === null || band === null) return;
+      if (earth === undefined || band === null) return;
       const eye = view.camPos;
       const toBodyFixed = (world: ArrayLike<number>, scale: number): Vec3 => {
         const turn: Readonly<Mat3> = earth.orientation;
@@ -102,7 +108,6 @@ export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
       };
       drawAurora(pass, aurora, auroraUniformValues(frame, band, runtime.ovalFrames), {
         sceneDepth: depth.view,
-        jitterMask,
         band,
       });
     },

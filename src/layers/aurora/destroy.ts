@@ -7,6 +7,7 @@ import type { AuroraRuntime } from './@types/AuroraRuntime';
  */
 export function destroy(runtime: AuroraRuntime): void {
   runtime.bandSlot.release();
+  runtime.jitterMaskSlot.release();
   destroyRenderer(runtime.preview);
   destroyRenderer(runtime.renderer);
   destroyRenderer(runtime.bandBake);

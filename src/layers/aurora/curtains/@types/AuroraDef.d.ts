@@ -23,6 +23,8 @@ export type AuroraDef = RendererDef<
     profiles: TextureSpec;
     /** Earth's atmosphere transmittance, rgba16float; `bakeEarthTransmittance` fills it. */
     transmittanceLut: TextureSpec;
+    /** r8unorm, BLUE_NOISE_MASK_SIZE wide, slices stacked vertically; the mask slot fills it. */
+    jitterMask: TextureSpec;
     /** `OvalBandTable.table`. */
     bandTable: StorageBufferSpec;
   }

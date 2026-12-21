@@ -15,6 +15,8 @@ import type { OvalFrame } from '../oval/@types/OvalFrame';
 export type AuroraRuntime = {
   readonly renderer: AuroraRenderer;
   readonly bandBake: BandBakeRenderer;
+  /** Fills the renderer's blue-noise mask; the march waits for it. */
+  readonly jitterMaskSlot: AssetSlot<ArrayBuffer, void>;
   readonly bandSlot: AssetSlot<BandSeed, BandBakeParams>;
   /** The band `bandSlot` baked last, null before the first bake and after a release. */
   readonly band: BandHolder;

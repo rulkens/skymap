@@ -31,7 +31,7 @@ export const drawAurora: DrawFn<AuroraDef, [values: AuroraUniformValues, bound: 
       profileTex: resources.profiles,
       lutSampler: sampler(device, AURORA_LUT_SAMPLER),
       transmittanceLut: resources.transmittanceLut,
-      jitterMask: bound.jitterMask,
+      jitterMask: resources.jitterMask,
       bandTable: resources.bandTable,
       bandField: bound.band.field,
       bandFootprint: bound.band.footprint,

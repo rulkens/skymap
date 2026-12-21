@@ -2,6 +2,7 @@ import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { AuroraFacts } from './@types/AuroraFacts';
 import type { AuroraRuntime } from './@types/AuroraRuntime';
 import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
+import { createJitterMaskSlot } from '../../services/loading/createJitterMaskSlot';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import type { BandHolder } from './band/@types/BandHolder';
 import { createAuroraBandSlot } from './band/load/createAuroraBandSlot';
@@ -18,8 +19,8 @@ import { meanBandActivity } from './oval/utils/meanBandActivity';
 import { ovalBandTable } from './oval/utils/ovalBandTable';
 
 /**
- * create — the curtain raymarcher with its two tables filled, the slot that bakes its band
- * pattern on the GPU, the additive upsample and the band's debug preview; every draw goes into
+ * create — the curtain raymarcher with its two tables filled, the slot that fills its jitter
+ * mask, the slot that bakes its band pattern on the GPU, the additive upsample and the band's debug preview; every draw goes into
  * the HDR format. The slot's progress is published as facts so the debug panel can show a bake
  * running.
  */
@@ -48,6 +49,11 @@ export async function create(deps: LayerCoreDeps<AuroraFacts>): Promise<AuroraRu
   return {
     renderer,
     bandBake,
+    jitterMaskSlot: createJitterMaskSlot(
+      device,
+      renderer.resources.jitterMask,
+      'aurora-jitter-mask',
+    ),
     bandSlot,
     band,
     bandParams: () => deps.settings().aurora.band,
