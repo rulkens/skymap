@@ -13,6 +13,8 @@ export type ProceduralDiskDef = RendererDef<
   { disk: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Disk instance records; `uploadProceduralInstances` grows it and rewrites it each draw. */
     instances: BufferSlotSpec;
     /** The instance records are packed here before upload; see `scratchPool`. */
     packed: KeyedSpec<FloatScratchRecord>;

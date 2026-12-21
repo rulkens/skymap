@@ -12,6 +12,8 @@ export type BodyPickDef = RendererDef<
   { sphere: RenderPipelineSpec; points: RenderPipelineSpec; glints: RenderPipelineSpec },
   {
     sphereMesh: MeshBuffersSpec;
+
+    /** One 256-byte slot per sphere pick draw of a submit, written by `drawBodyPickSphere`. */
     sphereUniforms: UniformBufferSpec;
     /** One record per point-pick call of a submit, keyed by its slot and made by `bodyPickPointCall`; no call cap. */
     pointCalls: KeyedSpec<BodyPickPointCallRecord>;

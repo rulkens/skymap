@@ -9,8 +9,12 @@ export type FilamentDef = RendererDef<
   { ridges: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Fade opacity block (`@group(1)`); `drawFilaments` writes it each draw. */
     fade: UniformBufferSpec;
     quad: MeshBuffersSpec;
+
+    /** Ridge segment instances; replaced when a cloud commits, rewritten each draw camera-relative. */
     segments: BufferSlotSpec;
   }
 >;

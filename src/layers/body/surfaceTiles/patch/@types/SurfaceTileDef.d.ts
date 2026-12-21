@@ -20,13 +20,21 @@ export type SurfaceTileDef = RendererDef<
   },
   {
     uniforms: UniformBufferSpec;
+
+    /** Per-tile patch records; `drawSurfaceTiles` rewrites it each draw and `ensureBufferBytes` grows it past the initial capacity. */
     patches: BufferSlotSpec;
     indices: MeshBuffersSpec;
     baseSampler: SamplerSpec;
     atlasSampler: SamplerSpec;
+
+    /** 1x1 texture bound while a body has no horizon atlas, so the shared layout stays complete. */
     horizonStandIn: TextureSpec;
+
+    /** Mesh shadow casters of the frame, written by `drawSurfaceTiles` each draw. */
     meshShadowCasters: UniformBufferSpec;
     meshShadowSampler: SamplerSpec;
+
+    /** Depth stand-in bound while no mesh casts a shadow, so the shared layout stays complete. */
     meshShadowStandIn: TextureSpec;
   }
 >;

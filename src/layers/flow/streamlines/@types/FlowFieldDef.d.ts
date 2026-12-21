@@ -21,10 +21,19 @@ export type FlowFieldDef = RendererDef<
     ribbon: RenderPipelineSpec;
   },
   {
+    /** Particle xyz + age, shared by both modes; written by the seed and advect computes. */
     part: StorageBufferSpec;
+
+    /** A ring of (xyz, speed) per particle for the ribbon; written by the advect and streamline computes. */
     trail: StorageBufferSpec;
+
+    /** Advect's carried distance per particle; written and read by the advect compute. */
     acc: StorageBufferSpec;
+
+    /** Integrator parameters, written each step by `encodeFlow` and read by the computes. */
     integratorUniforms: UniformBufferSpec;
+
+    /** Ribbon camera block, written each draw by `drawFlowRibbons`. */
     camUniforms: UniformBufferSpec;
     /** The committed cube's texture, keyed by its shape (`flowCubeKey`); empty until `uploadFlowField`. */
     cubes: KeyedSpec<FlowCubeRecord>;

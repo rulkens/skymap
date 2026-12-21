@@ -21,6 +21,8 @@ export type MeshBodyDef = RendererDef<
     bodySampler: SamplerSpec;
     lutSampler: SamplerSpec;
     shadowSampler: SamplerSpec;
+
+    /** 1x1 texture bound off the ground, where every horizon rect is zero and the lookup reads nothing. */
     horizonStandIn: TextureSpec;
     meshes: RegistrySpec<string, MeshResources>;
     shadow: StateSpec<MeshShadowState>;

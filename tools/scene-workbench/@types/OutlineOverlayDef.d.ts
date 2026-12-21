@@ -8,9 +8,16 @@ import type { KeyedSpec } from '../../../src/@types/rendering/resources/KeyedSpe
 export type OutlineOverlayDef = RendererDef<
   { edge: RenderPipelineSpec; handle: RenderPipelineSpec },
   {
+    /** Edge line-list vertices; replaced as the outline changes. */
     edges: BufferSlotSpec;
+
+    /** Packing pool for `edges`, by capacity. */
     edgeFloats: KeyedSpec<FloatScratchRecord>;
+
+    /** One instance per outline corner; replaced as the outline changes. */
     corners: BufferSlotSpec;
+
+    /** Packing pool for `corners`, by capacity. */
     cornerFloats: KeyedSpec<FloatScratchRecord>;
   }
 >;

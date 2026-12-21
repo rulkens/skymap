@@ -12,6 +12,8 @@ export type BlackHoleLensingDef = RendererDef<
   { lens: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Deflection LUT, uploaded once at creation from `buildSchwarzschildDeflectionLut`; never rewritten. */
     lutTexture: TextureSpec;
     sampler: SamplerSpec;
   }

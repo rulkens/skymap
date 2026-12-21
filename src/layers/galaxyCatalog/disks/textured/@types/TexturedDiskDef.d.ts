@@ -15,6 +15,8 @@ export type TexturedDiskDef = RendererDef<
   {
     uniforms: UniformBufferSpec;
     instances: VertexBufferSpec;
+
+    /** CPU image of the instance records, packed by `drawTexturedDisks` then uploaded to `instances` each draw. */
     instanceScratch: FloatScratchSpec;
     atlasSampler: SamplerSpec;
     hiResSampler: SamplerSpec;

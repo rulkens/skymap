@@ -8,6 +8,8 @@ export type StellarStreamsRibbonPickDef = RendererDef<
   { ribbons: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Ribbon segment records; replaced when a stream meta commits, empty before. */
     segments: BufferSlotSpec;
   }
 >;

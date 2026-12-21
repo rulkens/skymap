@@ -11,8 +11,13 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
 export type StellarStreamsDef = RendererDef<
   { streaks: RenderPipelineSpec },
   {
+    /** Uniform block of the streak look; one buffer per look, since two writes before a submit keep only the last. */
     streakUniforms: UniformBufferSpec;
+
+    /** Uniform block of the haze look; see `streakUniforms`. */
     hazeUniforms: UniformBufferSpec;
+
+    /** Particle records; replaced when a payload commits, empty before. */
     particles: BufferSlotSpec;
   }
 >;

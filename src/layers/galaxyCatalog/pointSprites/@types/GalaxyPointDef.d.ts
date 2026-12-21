@@ -9,6 +9,8 @@ export type GalaxyPointDef = RendererDef<
   { points: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** One vertex buffer, fade block and source block per loaded catalog id; `uploadGalaxyCatalog` fills it, `unloadGalaxyCatalog` frees an entry. */
     uploaded: KeyedSpec<GalaxyCatalogRecord>;
   }
 >;

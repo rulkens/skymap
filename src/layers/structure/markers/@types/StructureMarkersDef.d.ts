@@ -13,8 +13,14 @@ export type StructureMarkersDef = RendererDef<
   { halo: RenderPipelineSpec; ring: RenderPipelineSpec; ringPick: RenderPipelineSpec },
   {
     camera: UniformBufferSpec;
+
+    /** The pick's own camera block, so it never reads the draw's last visual pose. */
     pickCamera: UniformBufferSpec;
+
+    /** Zeroed stand-in for the fade group the pipeline layout reserves; never written. */
     fade: UniformBufferSpec;
+
+    /** Marker instances; `drawStructureMarkers` grows and rewrites it each draw. */
     instances: BufferSlotSpec;
   } & StructureMarkerSourceSpecs
 >;

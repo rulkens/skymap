@@ -5,5 +5,9 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
 /** The asteroid pick stamp: its own uniform and occluder buffers, so a pick never rewrites the frame's. */
 export type AsteroidPickDef = RendererDef<
   { pick: RenderPipelineSpec },
-  { uniforms: UniformBufferSpec; occluders: UniformBufferSpec }
+  {
+    uniforms: UniformBufferSpec;
+    /** Trail-occlusion block, written by `uploadTrailOcclusion` each draw so dots hide behind drawn trails. */
+    occluders: UniformBufferSpec;
+  }
 >;

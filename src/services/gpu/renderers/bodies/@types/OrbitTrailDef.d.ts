@@ -6,5 +6,10 @@ import type { UniformBufferSpec } from '../../../../../@types/rendering/resource
 /** The orbit-trail renderer's definition: the ribbon, the occluder uniform, a growing instance buffer. */
 export type OrbitTrailDef = RendererDef<
   { ribbon: RenderPipelineSpec },
-  { occluders: UniformBufferSpec; instances: BufferSlotSpec }
+  {
+    /** Trail-occlusion block, written by `uploadTrailOcclusion` each draw. */
+    occluders: UniformBufferSpec;
+    /** Trail instance records; `drawOrbitTrails` grows and rewrites it each draw. */
+    instances: BufferSlotSpec;
+  }
 >;

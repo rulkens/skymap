@@ -5,5 +5,9 @@ import type { UniformBufferSpec } from '../../../../@types/rendering/resources/U
 /** The satellite pick stamp: its own uniform and occluder buffers, so a pick never rewrites the frame's. */
 export type SatellitePickDef = RendererDef<
   { pick: RenderPipelineSpec },
-  { uniforms: UniformBufferSpec; occluders: UniformBufferSpec }
+  {
+    uniforms: UniformBufferSpec;
+    /** Trail-occlusion block, written by `uploadTrailOcclusion` each draw. */
+    occluders: UniformBufferSpec;
+  }
 >;

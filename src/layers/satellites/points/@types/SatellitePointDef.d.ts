@@ -12,8 +12,14 @@ export type SatellitePointDef = RendererDef<
   { dots: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Trail-occlusion block, written by `uploadTrailOcclusion` each draw. */
     occluders: UniformBufferSpec;
+
+    /** The GPU profile table (colour, area, glint gain per code); `writeSatelliteProfiles` rewrites it when the colours change. */
     profiles: UniformBufferSpec;
+
+    /** The sweep's satellite records; `uploadSatelliteSweep` replaces it with each sweep, `clearSatelliteSweep` empties it. */
     instances: BufferSlotSpec;
   }
 >;

@@ -9,8 +9,12 @@ export type ConstellationDef = RendererDef<
   { lines: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Fade opacity block (`@group(1)`); `drawConstellations` writes it each draw. */
     fade: UniformBufferSpec;
     quad: MeshBuffersSpec;
+
+    /** Line-segment instances; replaced when a constellation artifact commits, rewritten each draw with camera-relative positions. */
     instances: BufferSlotSpec;
   }
 >;

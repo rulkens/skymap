@@ -11,8 +11,14 @@ export type LocalBubbleDef = RendererDef<
   { f16: RenderPipelineSpec; f32: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+
+    /** Shell vertex positions; filled when a mesh commits, empty before. */
     positions: BufferSlotSpec;
+
+    /** Shell vertex normals; filled with `positions` when a mesh commits. */
     normals: BufferSlotSpec;
+
+    /** Shell triangle indices; filled with `positions` when a mesh commits. */
     indices: BufferSlotSpec;
   }
 >;
