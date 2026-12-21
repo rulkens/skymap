@@ -15,6 +15,7 @@ import {
   LABEL_RECORD_CAPACITY,
 } from '../../../data/labels/labelRecordCapacity';
 import { VIEW_RIGS } from '../../../data/rendering/viewRigs';
+import { uploadLabelRecords } from '../../gpu/renderers/labels/utils/uploadLabelRecords';
 import { createLabelRecords } from '../../../utils/labels/createLabelRecords';
 import type { LabelAddress } from '../../../@types/animation/LabelAddress';
 import { encodeLabelSource } from '../../../utils/labels/encodeLabelSource';
@@ -86,7 +87,7 @@ export function runLabelDirector(state: EngineState, ctx: FrameView, slab: numbe
   for (const stage of LABEL_STAGES) stage(records, frame, inputs);
 
   const renderer = slab === COSMO ? state.gpu.labelRendererCosmo : state.gpu.labelRendererNear;
-  renderer?.set(records);
+  if (renderer) uploadLabelRecords(renderer, records);
   // A renderer built later uploads everything, so the range is spent either way.
   records.dirtyFrom = records.dirtyTo;
   director.view = { projection, hoveredPick, selectedPick };

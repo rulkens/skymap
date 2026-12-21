@@ -16,7 +16,7 @@ function makeStub() {
   return { destroy: vi.fn() };
 }
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub()),
 }));
 vi.mock('../../../../src/services/gpu/renderers/devTools/render/debugLineRenderer', () => ({

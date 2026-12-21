@@ -83,11 +83,11 @@ vi.mock('../../../../src/services/gpu/renderers/labels3d/label3DRenderer', () =>
   createLabel3DRenderer: vi.fn(() => makeStub('label3DRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub('labelRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelPickRenderer', () => ({
   createLabelPickRenderer: vi.fn(() => makeStub('labelPickRenderer')),
 }));
 

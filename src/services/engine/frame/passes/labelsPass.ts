@@ -8,27 +8,22 @@
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { LabelsPassRow } from '../../../../@types/engine/frame/LabelsPassRow';
+import { drawLabelPicks } from '../../../gpu/renderers/labels/render/draw/drawLabelPicks';
+import { drawLabels } from '../../../gpu/renderers/labels/render/draw/drawLabels';
+import { defineContentPass } from '../defineContentPass';
 import { overlaySceneOcclusion } from '../overlaySceneOcclusion';
 import { shownLabelRecords } from '../../labels/shownLabelRecords';
 import { recordPickQuads } from '../../../../utils/labels/recordPickQuads';
 import { hasClickableRecord } from '../../../../utils/labels/hasClickableRecord';
 
 export function labelsPass(row: LabelsPassRow): ContentPass {
-  return {
+  return defineContentPass({
     name: row.name,
     pickTarget: row.pickTarget,
 
-    // The mask pair serves only the dome; every other view reads the sampled body depth.
-    // `plain` is the fallback of a frame with no occlusion yet.
-    drawRenderers(state, view) {
-      const renderer = state.gpu[row.renderer];
-      return {
-        renderer,
-        occlusion: view.sampledColour === undefined ? renderer?.occlude : renderer?.mask,
-      };
-    },
+    drawRenderers: (state) => ({ labels: state.gpu[row.renderer] }),
 
-    pickRenderers: (state) => ({ pick: state.gpu[row.pickRenderer] }),
+    pickRenderers: (state) => ({ picks: state.gpu[row.pickRenderer] }),
 
     enabled(state, _ctx, _view) {
       return state.gpu[row.renderer] !== null && shownLabelRecords(state, row.slab) !== null;
@@ -42,27 +37,26 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
       return shown !== null && hasClickableRecord(shown.records, shown.frame);
     },
 
-    draw(pass, view, ctx, state) {
-      const renderer = state.gpu[row.renderer];
+    draw(pass, view, ctx, state, { labels }) {
       const shown = shownLabelRecords(state, row.slab);
-      if (renderer === null || shown === null) return;
+      if (shown === null) return;
       // The joint the renderer binds: the coverage alpha AND the sampled depth the captions
       // clip their glyphs against.
-      renderer.draw(pass, shown.view, overlaySceneOcclusion(ctx, view));
+      drawLabels(pass, labels, shown.records, shown.view, overlaySceneOcclusion(ctx, view));
     },
 
     // Grace-padded ink boxes stamped with the SAME packed id the subject's own geometry pick
     // writes, so a label click and a subject click resolve to one selection. Scene occlusion
     // is deliberately NOT reproduced: an occluded label stays clickable, the safe direction.
-    drawPick(pass, view, _ctx, state) {
-      const pickRenderer = state.gpu[row.pickRenderer];
+    drawPick(pass, view, _ctx, state, { picks }) {
       const shown = shownLabelRecords(state, row.slab);
-      if (pickRenderer === null || shown === null) return;
-      pickRenderer.draw(
+      if (shown === null) return;
+      drawLabelPicks(
         pass,
+        picks,
         recordPickQuads(shown.records, shown.frame, shown.view.projection.pxScale),
         view.window,
       );
     },
-  };
+  });
 }

@@ -17,7 +17,7 @@ export function createBufferResource(
     size: spec.bytes,
     usage: USAGE[spec.kind],
   });
-  if (spec.kind === 'vertexBuffer' && spec.initial) {
+  if ('initial' in spec && spec.initial) {
     device.queue.writeBuffer(buffer, 0, spec.initial as GPUAllowSharedBufferSource);
   }
   return buffer;

@@ -58,8 +58,6 @@ const ALLOWLIST = new Set([
   'src/services/gpu/renderers/bodies/sampledTrailRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/cubeFaceBlit/cubeFaceBlitRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/domeResample/domeResampleRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/labels/labelPickRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/labels/labelRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/labels3d/label3DRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/letterbox/letterboxRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/occlusionMask/occlusionMaskRenderer.ts', // rules 1,2,4

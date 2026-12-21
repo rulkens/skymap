@@ -18,8 +18,8 @@ import { createOrbitTrailRenderer } from '../../gpu/renderers/bodies/orbitTrailR
 import { createSampledTrailRenderer } from '../../gpu/renderers/bodies/sampledTrailRenderer';
 import { SLAB_REVERSED_Z, NEAR0, COSMO } from '../frame/slabs';
 import { createFocusUniformBuffer } from '../../gpu/resources/createFocusUniformBuffer';
-import { createLabelRenderer } from '../../gpu/renderers/labels/labelRenderer';
-import { createLabelPickRenderer } from '../../gpu/renderers/labels/labelPickRenderer';
+import { createLabelRenderer } from '../../gpu/renderers/labels/render/labelRenderer';
+import { createLabelPickRenderer } from '../../gpu/renderers/labels/render/labelPickRenderer';
 import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/label3DRenderer';
 import { createDebugLineRenderer } from '../../gpu/renderers/devTools/render/debugLineRenderer';
 import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/letterboxRenderer';
@@ -71,7 +71,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'labelRendererCosmo',
     rebuildOnSwapFormat: true,
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabelRenderer(deps.ctx, {
+      createLabelRenderer(deps.ctx.device, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
       }),
@@ -104,7 +104,7 @@ export const GPU_HANDLE_ROWS = [
     key: 'labelRendererNear',
     rebuildOnSwapFormat: true,
     construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
-      createLabelRenderer(deps.ctx, {
+      createLabelRenderer(deps.ctx.device, {
         targetFormat: deps.ctx.format,
         atlases: deps.fontAtlases,
       }),
