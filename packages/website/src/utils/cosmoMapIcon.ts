@@ -1,5 +1,5 @@
 /**
- * The Skymap icon as a standalone SVG file: the Void mark on a navy-to-black tile. The favicon, the
+ * The CosmoMap icon as a standalone SVG file: the Void mark on a navy-to-black tile. The favicon, the
  * apple-touch-icon, the press kit and the desktop app's icons are all drawn from here.
  * Landmine: the drop shadow is its own shape under the tile. An SVG filter on the tile itself runs in
  * linearRGB in Chromium and librsvg and bands the dark navy into teal steps.

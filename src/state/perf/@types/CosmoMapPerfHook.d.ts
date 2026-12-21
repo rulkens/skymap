@@ -1,5 +1,5 @@
 /**
- * SkymapPerfHook — the shape of `window.__cosmomapPerf`, the ONLY seam the
+ * CosmoMapPerfHook — the shape of `window.__cosmomapPerf`, the ONLY seam the
  * Playwright perf harness talks through.
  *
  * Like the recorder hook, the perf harness drives the app from outside the page

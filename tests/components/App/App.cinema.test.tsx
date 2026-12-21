@@ -101,7 +101,7 @@ function renderApp(store: Store): ReturnType<typeof render> {
 // contract under test is DOM existence, not accessibility-tree visibility.
 const HUD_SELECTORS: readonly string[] = [
   '[aria-label="Search galaxies, stars, planets, and clusters"]', // SearchTrigger
-  '[aria-label="About skymap"]', // AboutPill
+  '[aria-label="About CosmoMap"]', // AboutPill
   '[aria-label="Navigation cheatsheet"]', // NavigationPanel
   '[aria-label="Scale reference"]', // ScaleBar
 ];

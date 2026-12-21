@@ -4,8 +4,8 @@ import { recall } from './recall';
 import { remember } from './remember';
 
 // Whether the overlay is on, kept per tab; the mode is kept per browser, in localStorage, so it outlives the tab.
-const ON_KEY = 'skymap-feedback-on';
-const MODE_KEY = 'skymap-overlay-mode';
+const ON_KEY = 'cosmomap-feedback-on';
+const MODE_KEY = 'cosmomap-overlay-mode';
 
 /** Puts `item` first in `list`, so the newest registration is asked first; returns the way to take it out again. */
 function register<T>(list: T[], item: T): () => void {

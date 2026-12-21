@@ -1,7 +1,7 @@
 /**
  * tooltips.tsx — glossary content for InfoCard's InfoTip icons.
  *
- * Skymap is an outreach tool, so every tip is written to teach a curious
+ * CosmoMap is an outreach tool, so every tip is written to teach a curious
  * non-astronomer something true and memorable — the *why* behind the number,
  * with a concrete anchor to hold onto (the Sun's magnitude, a parsec in
  * light-years, the full Moon's brightness) — not just to define the jargon.

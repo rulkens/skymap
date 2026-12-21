@@ -79,7 +79,7 @@ const HOT_TINT_F32 = 28; // byte 112
 export function createFilamentRenderer(
   device: GPUDevice,
   /**
-   * The colour-attachment format the pipeline writes into.  In skymap
+   * The colour-attachment format the pipeline writes into.  In cosmomap
    * this is the HDR offscreen target (`rgba16float`).  Filaments
    * accumulate additively into the same float buffer the points/quads/disks
    * write, then the tone-map pass compresses everything onto the swap chain.

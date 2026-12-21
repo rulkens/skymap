@@ -2,7 +2,7 @@
  * The credits and data pages print the licence record through a few small
  * functions, and the landing pages' footer restates nine of its entries in
  * its own words. A function that dropped a word of an acknowledgement, set
- * skymap's own string apart as a holder's, or a footer row left behind when
+ * cosmomap's own string apart as a holder's, or a footer row left behind when
  * its entry's terms changed, would publish a credit the holder did not ask
  * for; none of that shows up as a build error.
  */
@@ -73,7 +73,7 @@ describe('liftQuotes', () => {
     expect(lifted('eox')[0]).toMatch(/^EOxCloudless https:\/\/cloudless\.eox\.at by EOX/);
   });
 
-  it('sets apart the string skymap itself prints, after “Ours:”', () => {
+  it('sets apart the string cosmomap itself prints, after “Ours:”', () => {
     expect(lifted('mola')).toEqual([
       'MOLA 463 m DEM: NASA/GSFC MGS MOLA team, USGS Astrogeology (public domain).',
     ]);
@@ -93,7 +93,7 @@ describe('liftQuotes', () => {
     );
   });
 
-  it('never sets apart a string in code marks: skymap’s own manifest line for Gale is not a holder’s words', () => {
+  it('never sets apart a string in code marks: cosmomap’s own manifest line for Gale is not a holder’s words', () => {
     expect(lifted('hirise-gale').join(' ')).not.toMatch(/78-quad/);
     expect(lifted('hirise-gale')).toHaveLength(1);
   });

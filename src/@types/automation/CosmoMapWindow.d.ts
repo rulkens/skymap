@@ -1,5 +1,5 @@
 /**
- * SkymapWindow — `Window` widened with the optional `__cosmomap` slot the base
+ * CosmoMapWindow — `Window` widened with the optional `__cosmomap` slot the base
  * hook installer writes. A named intersection, not a global `interface Window`
  * augmentation, for the same reason as `PerfWindow`.
  */

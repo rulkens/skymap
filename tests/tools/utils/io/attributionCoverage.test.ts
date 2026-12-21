@@ -33,7 +33,7 @@ const REQUIRED_LABELS = [
   'Use',
   'Attribution',
   'Upstream',
-  'Enters skymap',
+  'Enters CosmoMap',
   'Modified',
   'Checked',
 ];

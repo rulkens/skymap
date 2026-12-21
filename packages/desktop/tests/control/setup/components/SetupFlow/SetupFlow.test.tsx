@@ -29,7 +29,7 @@ const railStep = (name: string) =>
 describe('SetupFlow', () => {
   it('opens on Welcome and walks the steps in order, Back retracing them', async () => {
     await firstRun();
-    expect(title()).toHaveAccessibleName('Skymap');
+    expect(title()).toHaveAccessibleName('CosmoMap');
     press('Start setup');
     expect(title()).toHaveTextContent('Pick your setup');
     press('Next');

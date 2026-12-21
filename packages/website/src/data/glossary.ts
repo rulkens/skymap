@@ -1,13 +1,13 @@
 import type { GlossaryTerm } from '../@types/GlossaryTerm';
 import { HONESTY_BINS } from './honestyBins';
 
-const SOURCES = { label: 'The sources, in The science behind Skymap', path: '/science/#sources' };
+const SOURCES = { label: 'The sources, in The science behind CosmoMap', path: '/science/#sources' };
 const BINS = {
-  label: 'Measured, derived, drawn, in The science behind Skymap',
+  label: 'Measured, derived, drawn, in The science behind CosmoMap',
   path: '/science/#bins',
 };
 const SIMPLE = {
-  label: 'Known simplifications, in The science behind Skymap',
+  label: 'Known simplifications, in The science behind CosmoMap',
   path: '/science/#simplifications',
 };
 const SETTINGS = { label: 'All settings', path: '/docs/reference/settings/' };

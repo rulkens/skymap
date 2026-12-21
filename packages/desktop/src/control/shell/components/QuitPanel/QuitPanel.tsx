@@ -12,7 +12,7 @@ function QuitPanel({ onQuit }: QuitPanelProps): ReactNode {
     <section className={styles.root} aria-label="Quit">
       <div className={chrome.row}>
         <button type="button" className={chrome.button} onClick={onQuit}>
-          Quit Skymap
+          Quit CosmoMap
         </button>
         <p className={chrome.dim}>
           Open this window again: <kbd className={chrome.mono}>{controlShortcutText()}</kbd>

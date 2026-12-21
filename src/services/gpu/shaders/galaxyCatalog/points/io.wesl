@@ -38,7 +38,7 @@
 // WESL has no global state — a binding declaration like
 // '@group(0) @binding(0) var<uniform> uniforms: Uniforms' is a module-local
 // declaration, not an exportable symbol. Importing 'uniforms' across modules
-// is not supported. The skymap project's lib/ files prove the same
+// is not supported. The cosmomap project's lib/ files prove the same
 // point: 'lib/camera.wesl' exposes 'CameraUniforms' + 'worldToClip'
 // but the binding '@group(0) @binding(0) var<uniform> uniforms' is declared
 // fresh in every renderer that uses it. We follow that pattern here:

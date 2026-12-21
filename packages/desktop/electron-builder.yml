@@ -22,7 +22,7 @@ extraResources:
 mac:
   target: dmg
 dmg:
-  title: Skymap
+  title: CosmoMap
   # The mounted disk's own icon; unset, it would be the app icon.
   icon: volume.icns
   artifactName: ${productName}-${version}-mac.${ext}
@@ -47,7 +47,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: Skymap
-  uninstallDisplayName: Skymap
+  shortcutName: CosmoMap
+  uninstallDisplayName: CosmoMap
   include: installer/installer.nsh
 publish: null

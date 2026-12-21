@@ -25,7 +25,7 @@ export const FOOTER_GROUPS: NavGroup[] = [
     items: [
       { label: 'Science', path: '/science/', icon: 'science' },
       { label: 'Credits', path: '/docs/credits/', icon: 'credits' },
-      { label: 'Cite Skymap', path: '/docs/cite/', icon: 'cite' },
+      { label: 'Cite CosmoMap', path: '/docs/cite/', icon: 'cite' },
     ],
   },
   {

@@ -1,5 +1,5 @@
 /**
- * SkymapRecorderHook — the shape of `window.__cosmomapRecorder`, the ONLY seam
+ * CosmoMapRecorderHook — the shape of `window.__cosmomapRecorder`, the ONLY seam
  * the Playwright recorder harness talks through.
  *
  * The harness drives the app from outside the page (`page.evaluate` +

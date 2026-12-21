@@ -88,7 +88,7 @@ export function createConstellationRenderer(
   device: GPUDevice,
   /**
    * The colour-attachment format the pipeline writes into — the HDR offscreen
-   * (`rgba16float`) in skymap, so the additive figure lines accumulate into the
+   * (`rgba16float`) in cosmomap, so the additive figure lines accumulate into the
    * same float buffer the stars/galaxies write and ride the shared tone-map.
    * Passed explicitly (never read off a swap-chain `format`).
    */

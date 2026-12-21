@@ -7,7 +7,7 @@ import { validFor } from './validFor';
 /** A new install CA that may sign leaves but no further CAs. */
 export async function issueCa(): Promise<PemPair> {
   // A per-install suffix tells two installs' CAs apart on a tablet that trusts both.
-  const commonName = `Skymap local CA ${randomBytes(4).toString('hex')}`;
+  const commonName = `CosmoMap local CA ${randomBytes(4).toString('hex')}`;
   const pems = await generate([{ name: 'commonName', value: commonName }], {
     ...validFor(CA_DAYS),
     keyType: 'ec',

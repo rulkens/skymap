@@ -1,5 +1,5 @@
 /**
- * installSkymapHook — publishes `window.__cosmomap`, the hook every Playwright
+ * installCosmoMapHook — publishes `window.__cosmomap`, the hook every Playwright
  * tool waits on. Always installed (no URL gate); `ready` is lazy so a normal
  * visit never subscribes to the store for it.
  */

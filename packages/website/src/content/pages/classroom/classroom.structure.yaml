@@ -1,4 +1,4 @@
-job: "How do I use Skymap in a lesson, and which link do I give my pupils?"
+job: "How do I use CosmoMap in a lesson, and which link do I give my pupils?"
 sections:
   - heading: "Questions with a view"
     job: "Which question and link can I give my pupils today?"
@@ -18,9 +18,9 @@ sections:
       - heading: "Some dark gaps hold few galaxies; others are sky the survey missed. How could you tell them apart?"
         job: "Opens the cosmic web."
       - heading: "The mapped part has two fans. What on the sky stops a survey from seeing in between?"
-        job: "Opens everything Skymap has mapped."
+        job: "Opens everything CosmoMap has mapped."
   - heading: "A lesson in 45 minutes"
-    job: "How do I run a whole lesson with Skymap?"
+    job: "How do I run a whole lesson with CosmoMap?"
     parts:
       - heading: "Notice and wonder"
         job: "How do I open a lesson on questions the pupils ask themselves?"

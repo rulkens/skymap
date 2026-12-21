@@ -12,17 +12,17 @@ const press = (p: Partial<Press>): Press => ({
   meta: false,
   ...p,
 });
-const skymap = CONTROL_BINDINGS.skymap;
+const cosmomap = CONTROL_BINDINGS.cosmomap;
 
 describe('bindPress', () => {
   it('right and middle mouse bind to pan', () => {
-    expect(bindPress(skymap, press({ button: 2 }))).toBe('pan');
-    expect(bindPress(skymap, press({ button: 1 }))).toBe('pan');
+    expect(bindPress(cosmomap, press({ button: 2 }))).toBe('pan');
+    expect(bindPress(cosmomap, press({ button: 1 }))).toBe('pan');
   });
 
   it('left mouse, touch and pen bind to orbit', () => {
-    expect(bindPress(skymap, press({}))).toBe('orbit');
-    expect(bindPress(skymap, press({ pointerType: 'touch' }))).toBe('orbit');
-    expect(bindPress(skymap, press({ pointerType: 'pen' }))).toBe('orbit');
+    expect(bindPress(cosmomap, press({}))).toBe('orbit');
+    expect(bindPress(cosmomap, press({ pointerType: 'touch' }))).toBe('orbit');
+    expect(bindPress(cosmomap, press({ pointerType: 'pen' }))).toBe('orbit');
   });
 });

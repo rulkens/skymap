@@ -98,7 +98,7 @@ function DataEntryRecord({ entry, level }: DataEntryRecordProps) {
               </Row>
             ))}
             <Row label="In the build">
-              <RecordText text={bullets['Enters skymap'] ?? ''} />
+              <RecordText text={bullets['Enters CosmoMap'] ?? ''} />
             </Row>
           </>
         )}
@@ -131,7 +131,7 @@ function DataEntryRecord({ entry, level }: DataEntryRecordProps) {
             ))}
           </dl>
           <h2 id="build">In the build</h2>
-          <RecordText text={bullets['Enters skymap'] ?? ''} />
+          <RecordText text={bullets['Enters CosmoMap'] ?? ''} />
         </>
       )}
       {entry.files.length > 0 && (

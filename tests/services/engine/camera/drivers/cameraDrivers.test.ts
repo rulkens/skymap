@@ -341,7 +341,7 @@ describe('pickWinner', () => {
 });
 
 describe('the mission row, lifted from the timeline kind', () => {
-  const drivers = composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)).skymap.drivers;
+  const drivers = composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)).cosmomap.drivers;
   const mission = drivers.find((d) => d.id === 'timeline')!;
   const inExhibit = (id: ExhibitId) => {
     const store = makeStore();

@@ -3,7 +3,7 @@ import pkg from '../../../../package.json';
 import { REPO_BLOB } from './siteIdentity';
 
 const CHECKED = '2026-10-07';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 const BACKLOG = `${REPO_BLOB}/docs/BACKLOG.md`;
 const BACKLOG_LABEL = `the list of work not yet started, ${IN_REPO}`;
 const DEPLOY = `${REPO_BLOB}/docs/DEPLOY.md`;
@@ -63,7 +63,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'bench-not-app',
     about: 'app',
-    text: 'A workbench is a small app of its own, built apart from what a visitor to Skymap downloads.',
+    text: 'A workbench is a small app of its own, built apart from what a visitor to CosmoMap downloads.',
     source: `${REPO_BLOB}/tools/galaxy-renderer/README.md`,
     sourceLabel: `the galaxy renderer’s manual, ${IN_REPO}`,
     checked: CHECKED,
@@ -113,7 +113,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'debug-open',
     about: 'app',
-    text: 'The D key opens a panel headed “Skymap Debug” at the right of the window, and closes it. It is in the published app, with no flag and no button, so it needs a keyboard. It stays hidden while the welcome screen, a tour or an exhibit is up or the interface is hidden, and with cinema in the address.',
+    text: 'The D key opens a panel headed “CosmoMap Debug” at the right of the window, and closes it. It is in the published app, with no flag and no button, so it needs a keyboard. It stays hidden while the welcome screen, a tour or an exhibit is up or the interface is hidden, and with cinema in the address.',
     source: `${REPO_BLOB}/src/state/input/keyboardShortcuts.ts`,
     sourceLabel: `the keyboard shortcuts, ${IN_REPO}`,
     checked: CHECKED,

@@ -79,7 +79,7 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // ── Disk-plane basis construction ────────────────────────────────────
   //
   // The galaxy's *major axis* direction on the sky is given by PA (east
-  // of north).  In skymap world coords (+Z = celestial north), the
+  // of north).  In cosmomap world coords (+Z = celestial north), the
   // local sky-tangent at the galaxy's position has +Y as celestial north
   // and -X as east (after we factor out the line-of-sight).  We build
   // the major-axis world direction by rotating the local sky-north

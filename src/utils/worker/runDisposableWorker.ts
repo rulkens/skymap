@@ -1,7 +1,7 @@
 /**
  * runDisposableWorker — generic helper for the "spawn a Worker, send
  * one message, wait for one reply, terminate" lifecycle that every
- * off-thread bake in skymap follows.
+ * off-thread bake in cosmomap follows.
  *
  * ### Why this module exists
  *

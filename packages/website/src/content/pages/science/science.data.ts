@@ -82,7 +82,7 @@ export const factIds = [
     (item) => item.id,
   ),
   'sci-built-counts',
-  'sci-cite-skymap',
+  'sci-cite-cosmomap',
   'astronomical-unit',
   'megaparsec-length',
 ];

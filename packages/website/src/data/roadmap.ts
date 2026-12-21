@@ -258,7 +258,7 @@ export const ROADMAP: readonly RoadmapGroup[] = [
       {
         id: 'desktop-app',
         title: 'A desktop app that runs offline',
-        text: 'Skymap as a program for macOS and Windows that downloads its data once and then needs no network, for a kiosk or a dome, flown from a phone or tablet. The app is built and in testing; a download follows.',
+        text: 'CosmoMap as a program for macOS and Windows that downloads its data once and then needs no network, for a kiosk or a dome, flown from a phone or tablet. The app is built and in testing; a download follows.',
         state: 'in progress',
         backlog: 'Website docs page for the desktop app',
         built: 'packages/desktop/src/main/main.ts',

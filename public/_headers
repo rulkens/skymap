@@ -1,4 +1,4 @@
-# Cloudflare Workers Assets header rules for skymap.
+# Cloudflare Workers Assets header rules for cosmomap.
 #
 # Long-cache the hash-fingerprinted JS/CSS/WGSL/WASM assets — Vite emits
 # them with content hashes in the filename, so a one-year immutable cache

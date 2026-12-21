@@ -26,7 +26,7 @@
 //
 // ## From-space entry clamp (why we march [tNear, tFar], not [0, tMax])
 //
-// skymap's camera views Earth from SPACE, so the ray origin's radius is far
+// cosmomap's camera views Earth from SPACE, so the ray origin's radius is far
 // outside the atmosphere top. Marching t in [0, tMax] (tMax = the far exit) would
 // spend nearly every one of the ~30 fixed steps in the tens of thousands of km of
 // VACUUM between the camera and the planet, with stepLength hundreds-to-thousands of km

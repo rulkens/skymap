@@ -1,4 +1,4 @@
-# skymap
+# CosmoMap
 
 > Fly from Earth's surface to the edge of the observable universe in one true-scale WebGPU scene, built from real survey data.
 
@@ -8,17 +8,17 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20037028-1f87b3?logo=zenodo&logoColor=white)](https://doi.org/10.5281/zenodo.20037028)
 
-![skymap: the descent from the cosmic web to Earth](docs/screenshots/hero.gif)
+![cosmomap: the descent from the cosmic web to Earth](docs/screenshots/hero.gif)
 
 **[Live demo →](https://cosmomap.org/app/)** &nbsp; · &nbsp; Chrome 113+ &nbsp; · &nbsp; Edge 113+ &nbsp; · &nbsp; Firefox 141+ (145+ on Apple Silicon macOS) &nbsp; · &nbsp; Safari 26+
 
 ## The zoom
 
-Skymap covers nineteen orders of magnitude, from Earth's surface (about 10⁷ m) to the horizon of the observable universe (about 10²⁶ m), in a single scene with no scale breaks. Zoom out from Earth and you pass the planets, then the Gaia star field, then the galactic disk, and finally the cosmic web: about three million catalogued galaxies. Everything sits where its catalog says it should.
+CosmoMap covers nineteen orders of magnitude, from Earth's surface (about 10⁷ m) to the horizon of the observable universe (about 10²⁶ m), in a single scene with no scale breaks. Zoom out from Earth and you pass the planets, then the Gaia star field, then the galactic disk, and finally the cosmic web: about three million catalogued galaxies. Everything sits where its catalog says it should.
 
-The guided tour, "The Long Way Out," plays the whole descent with captions and timed camera moves. You can also just explore: orbit freely, or jump anywhere by name with Cmd+K. Skymap is meant for teaching large-scale structure, for outreach, and for browsing the catalogs themselves.
+The guided tour, "The Long Way Out," plays the whole descent with captions and timed camera moves. You can also just explore: orbit freely, or jump anywhere by name with Cmd+K. CosmoMap is meant for teaching large-scale structure, for outreach, and for browsing the catalogs themselves.
 
-The framing owes everything to [Powers of Ten](https://www.youtube.com/watch?v=0fKBhvDjuy0) (Charles and Ray Eames, 1977); skymap tries the same journey with today's measured universe, and hands you the camera.
+The framing owes everything to [Powers of Ten](https://www.youtube.com/watch?v=0fKBhvDjuy0) (Charles and Ray Eames, 1977); CosmoMap tries the same journey with today's measured universe, and hands you the camera.
 
 ## Highlights
 
@@ -60,7 +60,7 @@ _The point cloud, filament skeleton, and MCPM volume at supercluster scale._
 
 ## The data
 
-The main datasets skymap renders are listed below. [docs/science.md](docs/science.md) explains how catalogue brightness, colour, and selection effects turn into pixels. Every source, with full citations and license terms, is in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+The main datasets CosmoMap renders are listed below. [docs/science.md](docs/science.md) explains how catalogue brightness, colour, and selection effects turn into pixels. Every source, with full citations and license terms, is in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
 
 **Sky**
 
@@ -160,10 +160,10 @@ The live queue is [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Cite, credit, and license
 
-If you use skymap in a publication, talk, or derived work, please cite it via [CITATION.cff](CITATION.cff). GitHub's "Cite this repository" sidebar button exposes BibTeX and APA forms.
+If you use CosmoMap in a publication, talk, or derived work, please cite it via [CITATION.cff](CITATION.cff). GitHub's "Cite this repository" sidebar button exposes BibTeX and APA forms.
 
-Skymap's source code is MIT-licensed; see [LICENSE](LICENSE). The catalog data, imagery, and external services it uses carry their own citation requirements and license terms: some are public domain or CC BY, some are non-commercial (Gaia's stars are CC BY-NC, the close-up Earth imagery CC BY-NC-SA), and several state no licence at all. So the MIT licence does not cover what skymap shows, or pictures taken of it. Each source is listed with its terms in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+CosmoMap's source code is MIT-licensed; see [LICENSE](LICENSE). The catalog data, imagery, and external services it uses carry their own citation requirements and license terms: some are public domain or CC BY, some are non-commercial (Gaia's stars are CC BY-NC, the close-up Earth imagery CC BY-NC-SA), and several state no licence at all. So the MIT licence does not cover what CosmoMap shows, or pictures taken of it. Each source is listed with its terms in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
 
-To work on skymap, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+To work on CosmoMap, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [CLAUDE.md](CLAUDE.md) at the repo root is onboarding guidance for AI coding assistants. It isn't load-bearing for the build or runtime. It exists because parts of this project were developed with AI assistance, and that context helps future AI-assisted edits.

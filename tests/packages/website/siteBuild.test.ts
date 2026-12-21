@@ -15,7 +15,7 @@ import { DISPLAY_FONT_UNICODES } from '../../../packages/website/src/data/displa
 const siteDir = resolve(import.meta.dirname, '../../../packages/website');
 // Not os.tmpdir(): astro renames prerendered assets into outDir, and on CI /tmp
 // is another filesystem, so the rename fails with EXDEV.
-const scratchDir = resolve(import.meta.dirname, '../../../node_modules/.cache/skymap-site-build');
+const scratchDir = resolve(import.meta.dirname, '../../../node_modules/.cache/cosmomap-site-build');
 const ORIGIN = 'https://cosmomap.org';
 // Vitest's own import.meta.env, which it puts in process.env. Astro reads every variable there into the server's
 // import.meta.env, so a build that inherits them renders its pages with BASE_URL '/' and DEV set.

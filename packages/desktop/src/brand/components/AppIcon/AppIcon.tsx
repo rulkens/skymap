@@ -1,5 +1,5 @@
 /**
- * AppIcon — the Skymap icon filling the page, from the same drawing as the site's favicon
+ * AppIcon — the CosmoMap icon filling the page, from the same drawing as the site's favicon
  * (website utils/cosmoMapIcon): Apple's icon grid on macOS, a full-bleed rounded tile on Windows.
  */
 

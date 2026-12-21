@@ -1,7 +1,7 @@
-job: "Where do Skymap's numbers come from, and how far can I trust them?"
+job: "Where do CosmoMap's numbers come from, and how far can I trust them?"
 sections:
   - heading: "The sources"
-    job: "Which datasets is Skymap built from?"
+    job: "Which datasets is CosmoMap built from?"
     parts:
       - heading: "Galaxies and quasars"
         job: "Which catalogues place the galaxies and quasars?"
@@ -12,7 +12,7 @@ sections:
       - heading: "Structures and fields"
         job: "Where do the named structures and fields come from?"
       - heading: "Imagery"
-        job: "Which imagery does Skymap use?"
+        job: "Which imagery does CosmoMap use?"
   - heading: "Measured, derived, drawn"
     job: "What do measured, derived and drawn mean here, and which is which?"
     parts:
@@ -34,10 +34,10 @@ sections:
       - heading: "Size and brightness"
         job: "Which simplifications affect size and brightness?"
   - heading: "How to cite"
-    job: "How do I cite Skymap and its catalogues?"
+    job: "How do I cite CosmoMap and its catalogues?"
     parts:
-      - heading: "skymap"
-        job: "How do I cite Skymap itself?"
+      - heading: "cosmomap"
+        job: "How do I cite CosmoMap itself?"
       - heading: "The catalogues"
         job: "Which catalogues do I cite for the data?"
   - heading: "Further reading"

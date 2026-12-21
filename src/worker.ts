@@ -1,5 +1,5 @@
 /**
- * The Skymap Worker: every request goes to the static assets in `dist/`
+ * The CosmoMap Worker: every request goes to the static assets in `dist/`
  * unchanged, except the paths `wrangler.toml` names in `run_worker_first`:
  * `POST /api/contact`, and `/app`, which answers a permanent redirect to the
  * app's folder. Why the project has a Worker script at all is in

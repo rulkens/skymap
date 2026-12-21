@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * installSkymapHook — the always-on base hook. Pins the properties tools rely
+ * installCosmoMapHook — the always-on base hook. Pins the properties tools rely
  * on: no URL gate, and a lazily created `ready`.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -20,7 +20,7 @@ const getHook = () => (window as CosmoMapWindow).__cosmomap;
 const fakeEngine = () =>
   ({ nextFrame: () => Promise.resolve(), settled: () => Promise.resolve() }) as EngineHandle;
 
-describe('installSkymapHook', () => {
+describe('installCosmoMapHook', () => {
   beforeEach(() => {
     delete (window as CosmoMapWindow).__cosmomap;
     vi.mocked(whenStablyReady).mockClear();
