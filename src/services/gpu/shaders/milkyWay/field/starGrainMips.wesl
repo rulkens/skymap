@@ -1,10 +1,8 @@
-// milkyWay/field/starGrainMips.wesl — the two compute steps that turn
-// starGrainBake.wesl's point field into the mean-1 mip chain
-// hiiSplat/starGrain.wesl samples. 'downsample' box-filters one scratch level
-// into the next, down to a single texel: the volume's mean. 'pack' divides a
-// scratch level by that mean and writes it as half floats for
-// createStarGrainVolume.ts to copy into the sampled volume. Every level is
-// divided (not level 0 alone, then re-filtered) so each one's mean is 1 to f16
+// milkyWay/field/starGrainMips.wesl — turns starGrainBake.wesl's point field into
+// the mean-1 mip chain. 'downsample' box-filters one level into the next, down to
+// the one-texel mean; 'pack' divides a level by that mean and writes half floats
+// for encodeStarGrainBake.ts to copy into the sampled volume. Every level is
+// divided, not re-filtered from level 0, so each one's mean is 1 to f16
 // rounding: an octave resolved to the top level reads the 1 a skipped fetch
 // stands for.
 
@@ -36,8 +34,7 @@ fn pack(@builtin(global_invocation_id) gid: vec3<u32>) {
   if (any(texel >= dims)) {
     return;
   }
-  // The row pitch is createStarGrainVolume.ts's ROW_BYTES, wider than the
-  // level's own row; the range bound here is exactly this level's rows.
+  // The row pitch is STAR_GRAIN_ROW_BYTES, wider than the level's own row.
   let rowWords = arrayLength(&packedRows) / (dims.y * dims.z);
   let mean = textureLoad(meanTexel, vec3<u32>(0u), 0).x;
   let neighbour = vec3<u32>(min(texel.x + 1u, dims.x - 1u), texel.yz);

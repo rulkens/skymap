@@ -30,7 +30,6 @@ describe('encodeStarGrainBake', () => {
     const dispatches = device.calls.passes[0]!.commands.filter(
       (c) => c.method === 'dispatchWorkgroups',
     );
-    // The points, then a downsample per level past the first, then a pack per level.
     expect(dispatches).toHaveLength(1 + (STAR_GRAIN_MIP_LEVELS - 1) + STAR_GRAIN_MIP_LEVELS);
     expect(device.calls.copies.filter((c) => c.method === 'copyBufferToTexture')).toHaveLength(
       STAR_GRAIN_MIP_LEVELS,

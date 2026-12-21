@@ -1,6 +1,5 @@
-// The PERFORMANCE copy payload used to be hand-listed; it is now derived from
-// PERF_SLIDER_GROUPS. Pinning the exact knob set catches a row dropped from
-// (or mis-bagged in) the table, which would silently shrink what gets copied.
+// The payload derives from PERF_SLIDER_GROUPS: pinning the exact knob set catches a
+// row dropped from (or mis-bagged in) the table, which would silently shrink the copy.
 import { describe, expect, it } from 'vitest';
 import { createGalaxyStore } from '../../../../../../tools/galaxy-renderer/src/state/createStore';
 import { PERF_SLIDER_GROUPS } from '../../../../../../tools/galaxy-renderer/src/data/perfSliderGroups';

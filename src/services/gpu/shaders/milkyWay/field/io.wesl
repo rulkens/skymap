@@ -176,9 +176,8 @@ struct FieldUniforms {
 // core, so a plain 'filtering' sampler suffices.
 @group(0) @binding(6) var dustTransmitSmp: sampler;
 @group(0) @binding(17) var dustTransmitTex: texture_2d_array<f32>;
-// Bindings 10/11: the baked, mip-mapped star-grain volume
-// (createStarGrainVolume.ts), uncorrelated point grains for the YOUNG STARS branch of the HII texture
-// breakup; only starGrain.wesl imports them.
+// Bindings 10/11: the baked, mip-mapped star-grain volume (encodeStarGrainBake.ts),
+// uncorrelated point grains for the YOUNG STARS branch; only starGrain.wesl imports them.
 @group(0) @binding(10) var starGrainTex: texture_3d<f32>;
 @group(0) @binding(11) var starGrainSmp: sampler;
 // Bindings 12/13: the baked warp volume (warpNoiseBake.wesl), VALUE noise

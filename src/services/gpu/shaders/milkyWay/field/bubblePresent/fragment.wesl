@@ -28,12 +28,8 @@ fn fs(input: VsOut) -> @location(0) vec4<f32> {
   let dash = select(step(0.5, fract(atan2(input.uv.y, input.uv.x) / TAU * RELIC_DASHES)), 1.0, isCavity);
   let shell = (1.0 - smoothstep(SHELL_INNER, SHELL_OUTER, distFromRing)) * dash;
   let color = select(RELIC_COLOR, CAVITY_COLOR, isCavity);
-  // uniforms.bubbleView.x is this view's own crossfade weight (io.wesl's bubbleView
-  // doc) — 0 makes every fragment fully transparent, matching the other
-  // debug presents' own intensity multiply.
+  // uniforms.bubbleView.x is this view's crossfade weight (io.wesl's bubbleView doc).
   let intensity = shell * uniforms.bubbleView.x;
-  // Alpha 0: additive blend (ADDITIVE_BLEND) sums colour directly; the
-  // alpha channel feeds nothing downstream, same convention fieldSplat/fragment.wesl's
-  // fs documents for its own return.
+  // Alpha 0: the additive blend sums colour directly and nothing reads alpha.
   return vec4<f32>(color * intensity, 0.0);
 }
