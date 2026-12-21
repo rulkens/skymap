@@ -11,6 +11,9 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
   pipelineReady: () => true,
 }));
+vi.mock('../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields', () => ({
+  drawVolumeFields: vi.fn(),
+}));
 vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
   drawUpsample: vi.fn(),
 }));
@@ -136,7 +139,7 @@ describe('renderFrame — timing service hookup', () => {
       timingService: svc,
     });
 
-    Object.assign(densityRuntime.renderer, { hasActiveFields: () => true });
+    densityRuntime.renderer.resources.fields.set('mcpm', {} as never);
     const reducedView = { __id: 'reduced' } as unknown as GPUTextureView;
     renderTargetViews['cosmic-web-density'] = reducedView;
 

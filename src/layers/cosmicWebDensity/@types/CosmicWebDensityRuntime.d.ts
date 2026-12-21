@@ -1,6 +1,6 @@
 /**
- * The density family's whole runtime: one renderer holding every cube, its additive upsample, the
- * march's jitter mask and its slot, one slot per source row, and the pyramid fields' detail regions.
+ * The density family's whole runtime: one renderer holding every cube and the jitter mask it binds,
+ * its additive upsample, the mask's slot, one slot per source row, and the pyramid fields' detail regions.
  * Non-null throughout: `create` builds all of it before returning.
  */
 
@@ -8,15 +8,16 @@ import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/A
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
 import type { CosmicWebDensityFieldId } from './CosmicWebDensityFieldId';
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
-import type { VolumeFieldRenderer } from '../../../@types/rendering/VolumeFieldRenderer';
+import type { VolumeFieldRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
+import type { VolumeLevelsRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeLevelsRenderer';
 import type { CosmicWebDensityReq } from '../densityCubes/@types/CosmicWebDensityReq';
 import type { DetailRegionHost } from '../../../@types/loading/volume/detailRegion/DetailRegionHost';
 
 export type CosmicWebDensityRuntime = {
-  readonly renderer: VolumeFieldRenderer<CosmicWebDensityFieldId>;
+  readonly renderer: VolumeFieldRenderer;
+  /** The LEVELS debug twins: compiled only once a pass declares them. */
+  readonly levels: VolumeLevelsRenderer;
   readonly upsample: UpsampleRenderer;
-  /** Bound by the renderer from creation, zero until `jitterMaskSlot` commits; the Layer frees it. */
-  readonly jitterMask: GPUTexture;
   readonly jitterMaskSlot: AssetSlot<ArrayBuffer, void>;
   readonly slots: Readonly<
     Record<CosmicWebDensityFieldId, AssetSlot<GpuVolume, CosmicWebDensityReq>>

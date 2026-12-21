@@ -2,11 +2,10 @@
 
 import type { Fetcher } from '../../../../packages/shared/src/@types/loading/Fetcher';
 import type { GpuVolume } from '../../../@types/rendering/GpuVolume';
-import type { VolumeFieldRenderer } from '../../../@types/rendering/VolumeFieldRenderer';
+import type { VolumeFieldRenderer } from '../../../services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
 import type { CosmicWebDensityReq } from '../densityCubes/@types/CosmicWebDensityReq';
-import type { CosmicWebDensityFieldId } from './CosmicWebDensityFieldId';
 
 export type CosmicWebDensitySlotDeps = {
-  readonly renderer: VolumeFieldRenderer<CosmicWebDensityFieldId>;
+  readonly renderer: VolumeFieldRenderer;
   readonly fetch: Fetcher<GpuVolume, CosmicWebDensityReq>;
 };

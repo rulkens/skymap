@@ -1,6 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock(
+  '../../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields',
+  () => ({
+    drawVolumeFields: vi.fn(),
+  }),
+);
+vi.mock('../../../../../src/services/gpu/ready', () => ({ ready: vi.fn() }));
 import type { Mat4 } from 'wgpu-matrix';
 
+import { drawVolumeFields } from '../../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields';
+import { ready } from '../../../../../src/services/gpu/ready';
 import { cosmicWebDensityPass } from '../../../../../src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityPass';
 import { cosmicWebDensityUpsamplePass } from '../../../../../src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityUpsamplePass';
 import { cosmicWebDensityAccumulationPlanner } from '../../../../../src/layers/cosmicWebDensity/frame';
@@ -11,9 +21,10 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
 import type { VolumeAccumulationPlan } from '../../../../../src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan';
 
-const draw = vi.fn();
+const draw = vi.mocked(drawVolumeFields);
 const RUNTIME = {
-  renderer: { hasActiveFields: () => true, draw },
+  renderer: { resources: { fields: new Map([['mcpm', {}]]) } },
+  levels: {},
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
 } as unknown as CosmicWebDensityRuntime;
 const PLANNER = cosmicWebDensityAccumulationPlanner(RUNTIME);
@@ -62,9 +73,16 @@ describe('cosmicWebDensityPass', () => {
     expect(march.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
     expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
 
-    march.draw({} as GPURenderPassEncoder, VIEW, ctx, STATE, {}, FADE);
+    march.draw(
+      {} as GPURenderPassEncoder,
+      VIEW,
+      ctx,
+      STATE,
+      { field: RUNTIME.renderer } as never,
+      FADE,
+    );
     expect(draw).toHaveBeenCalledOnce();
-    expect(draw.mock.calls[0]!.at(-1)).toEqual(INPUTS);
+    expect(draw.mock.calls[0]![3].inputs).toEqual(INPUTS);
   });
 });
 
@@ -86,9 +104,12 @@ describe('cosmicWebDensityAccumulationPlanner, LEVELS debug build', () => {
     const slots = Object.fromEntries(
       Object.keys(items).map((id) => [id, { committed: () => null }]),
     );
-    const levelsReady = vi.fn(() => !pending);
+    const levelsReady = vi.mocked(ready);
+    levelsReady.mockReset();
+    levelsReady.mockReturnValue(pending ? null : ({} as never));
     const runtime = {
-      renderer: { hasActiveFields: () => true, draw, levelsReady },
+      renderer: { device: {}, resources: { fields: new Map([['mcpm', {}]]) } },
+      levels: {},
       jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
       slots,
     } as unknown as CosmicWebDensityRuntime;

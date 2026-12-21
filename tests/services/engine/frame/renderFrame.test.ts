@@ -12,6 +12,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
   pipelineReady: () => true,
 }));
+vi.mock('../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields', () => ({
+  drawVolumeFields: vi.fn(),
+}));
+import { drawVolumeFields } from '../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolumeFields';
 vi.mock('../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox', () => ({
   drawLetterbox: vi.fn(),
 }));
@@ -279,9 +283,9 @@ describe('renderFrame', () => {
   it('opens the density pass before the hdr pass when the density layer is live', () => {
     // The density render step precedes the hdr step, so with non-null density liveness the density
     // pass is the FIRST beginRenderPass.
-    const drawSpy = vi.fn();
-    // Mutated in place: the raymarch row captured this renderer at construction.
-    Object.assign(fx.densityRuntime.renderer, { draw: drawSpy, hasActiveFields: () => true });
+    const drawSpy = vi.mocked(drawVolumeFields);
+    drawSpy.mockClear();
+    fx.densityRuntime.renderer.resources.fields.set('mcpm', {} as never);
     const reducedResView = { __id: 'reduced-res' } as unknown as GPUTextureView;
     fx.renderTargetViews['cosmic-web-density'] = reducedResView;
 

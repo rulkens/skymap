@@ -13,6 +13,7 @@ import type { Mat4 } from 'wgpu-matrix';
 import { CONTENT_PASSES } from '../../../src/services/engine/frame/passes';
 import { createFramePlannerResultStore } from '../../../src/services/engine/frame/createFramePlannerResultStore';
 import { GPU_HANDLE_ROWS } from '../../../src/services/engine/gpuHandles/gpuHandleRegistry';
+import { gatePlannerByFade } from '../../../src/services/engine/layer/gatePlannerByFade';
 import { gatePassByFade } from '../../../src/services/engine/layer/gatePassByFade';
 import { ZERO_FOCUS } from '../../../src/services/engine/subsystems/recedingFocusSubsystem';
 import { createDisabledGpuTimingService } from '../../../src/services/gpu/timing/gpuTimingService';
@@ -142,15 +143,10 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     proceduralDisks: { lastOutput: { instances: [] } },
     texturedDisks: { lastOutput: { disks: [] } },
   } as unknown as GalaxyCatalogRuntime;
-  // No active field: both density passes stay off until a test revives the
-  // renderer IN PLACE (the raymarch row captured it at construction).
+  // No uploaded field: both density passes stay off until a test adds one to the registry.
   const densityRuntime = {
-    renderer: {
-      draw: vi.fn(),
-      hasActiveFields: () => false,
-      pipelineSpecs: [],
-      levels: { label: 'levels', pipelineSpecs: [], destroy: vi.fn() },
-    },
+    renderer: { label: 'volumeField', specs: {}, resources: { fields: new Map() } },
+    levels: { label: 'volumeLevels', specs: {}, resources: {} },
     upsample: { label: 'upsample', specs: {}, resources: {} },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     slots: {},
@@ -290,7 +286,9 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     // The density passes read their planner's value, so it plans for real.
     planners: VIEW_RIGS.mono.program
       .flatMap(stubPlannersFor)
-      .map((stub) => (stub.name === densityPlanner.name ? densityPlanner : stub)),
+      .map((stub) =>
+        stub.name === densityPlanner.name ? gatePlannerByFade(densityPlanner, gateState) : stub,
+      ),
   } as unknown as EngineState;
 
   const input: RenderFrameInput = {

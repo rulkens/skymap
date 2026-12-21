@@ -21,7 +21,6 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 const ALLOWLIST = new Set([
   'src/layers/milkyWay/field/render/createGalaxyFieldRenderer.ts', // rules 1,2,4
   'src/services/gpu/renderers/bodies/meshBodyRenderer.ts', // rules 1,2,4
-  'src/services/gpu/renderers/volumeField/volumeFieldRenderer.ts', // rules 1,2,4
 ]);
 
 const PIPELINE_CALLS = new Set([

@@ -1,5 +1,5 @@
 /**
- * deriveVolumeLiveness (pure core) — the clamp and the `hasActiveFields` gate,
+ * deriveVolumeLiveness (pure core) — the clamp and the `hasActiveVolumeFields` gate,
  * isolated from any state/settings/fade read. A stub renderer + plain closures
  * stand in for the
  * `PassState`/`FrameView` a Layer's wrapper (e.g. `deriveCosmicWebDensityLiveness`) reads.
@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 
 import { deriveVolumeLiveness } from '../../../../../src/layers/cosmicWebDensity/densityCubes/utils/deriveVolumeLiveness';
 import { clampVolumeIntensity } from '../../../../../src/layers/cosmicWebDensity/densityCubes/utils/clampVolumeIntensity';
-import type { VolumeFieldRenderer } from '../../../../../src/@types/rendering/VolumeFieldRenderer';
+import type { VolumeFieldRenderer } from '../../../../../src/services/gpu/renderers/volumeField/@types/VolumeFieldRenderer';
 import type { VolumeFieldSettings } from '../../../../../src/@types/settings/VolumeFieldSettings';
 
 type FieldId = 'mcpm';
@@ -30,26 +30,15 @@ function rawSettings(over: Partial<VolumeFieldSettings> = {}): VolumeFieldSettin
   };
 }
 
-function stubRenderer(
-  hasActiveFields: VolumeFieldRenderer<FieldId>['hasActiveFields'] = () => true,
-): VolumeFieldRenderer<FieldId> {
-  return {
-    label: 'stub',
-    upload: () => {},
-    unload: () => {},
-    attachRegion: () => {},
-    levelsReady: () => true,
-    levels: { label: 'levels', pipelineSpecs: [], destroy: () => {} },
-    pipelineSpecs: [],
-    hasActiveFields,
-    draw: () => {},
-    destroy: () => {},
-  };
+/** Only the registry the gate reads: one uploaded field, or none. */
+function stubRenderer(hasField = true): VolumeFieldRenderer {
+  const fields = new Map(hasField ? [[FIELD_ID, {}]] : []);
+  return { resources: { fields } } as unknown as VolumeFieldRenderer;
 }
 
 describe('deriveVolumeLiveness (pure core)', () => {
-  it('returns null when no field is active (hasActiveFields false)', () => {
-    const renderer = stubRenderer(() => false);
+  it('returns null when no field is active (no uploaded field)', () => {
+    const renderer = stubRenderer(false);
     expect(
       deriveVolumeLiveness(
         renderer,

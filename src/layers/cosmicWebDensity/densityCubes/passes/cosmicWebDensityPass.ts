@@ -23,6 +23,7 @@ export function cosmicWebDensityPass(
     targetId: 'cosmic-web-density',
     fade: 'cosmicWebDensity',
     renderer: runtime.renderer,
+    levels: runtime.levels,
     liveness: (state, ctx, fade) =>
       ctx.snapshot.plans.get(planner, ctx).draw
         ? deriveCosmicWebDensityLiveness(runtime, state, ctx, fade)
