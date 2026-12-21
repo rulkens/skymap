@@ -16,7 +16,7 @@ import {
   RING_TRANSFORM,
   VIEW_BOX,
   WORD,
-} from './Wordmark.constants.ts';
+} from '../../../../data/wordmarkDrawing.ts';
 
 function Wordmark() {
   // An id per drawing: the nav and the footer both hold one.

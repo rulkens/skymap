@@ -5,7 +5,7 @@ export const WORD = 'cosmomap';
 export const LETTER_SPACING_EM = -0.024;
 export const VIEW_BOX = [-2, -82, 405, 113] as const;
 export const PLANET = { cx: 215.5, cy: -19.3, r: 21.5 } as const;
-// Shorter and flatter than the mock's 28 and -22: those tips reached the neighbouring m stems at hero size.
+// The tips must clear the neighbouring m stems at hero size, which bounds how wide and how steep the ring can be.
 export const RING = { rx: 25, ry: 8, tilt: -18, stroke: 3, halo: 6 } as const;
 // The ring's colour: its core, and its two ends fading out.
 export const FADE = ['rgb(232 238 255 / 0.95)', 'rgb(200 220 255 / 0.45)'] as const;
