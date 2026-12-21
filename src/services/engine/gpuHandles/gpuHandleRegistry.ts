@@ -179,7 +179,7 @@ export const GPU_HANDLE_ROWS = [
     // row's own (data/renderTargetFormats.ts).
     key: 'meshBodyRenderer',
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      await createMeshBodyRenderer({
+      createMeshBodyRenderer({
         device: deps.ctx.device,
         targetFormat: HDR_TARGET_FORMAT,
         depthFormat: FOREGROUND_DEPTH_FORMAT,
