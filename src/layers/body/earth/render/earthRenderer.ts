@@ -20,7 +20,7 @@ import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/ge
 import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
 import { bodyTextureFormat } from '../../../../utils/bodyTextures/bodyTextureFormat';
 import { EARTH_SURFACE_UNIFORM_FLOATS } from './packEarthSurfaceUniforms';
-import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { EARTH_LAYOUT, KIND_CFG, MAP_KINDS, earthPipelineSpec } from './earthPipelines';
 
@@ -160,12 +160,12 @@ export async function createEarthRenderer(
 
   const committed = new Map<TextureKind, GPUTexture>();
 
-  const bindGroupLayout = bindGroupLayoutOf(device, EARTH_LAYOUT);
+  const layout = bindGroupLayout(device, EARTH_LAYOUT);
 
   function buildBindGroup(): GPUBindGroup {
     return device.createBindGroup({
       label: 'earth-bg',
-      layout: bindGroupLayout,
+      layout,
       entries: [
         { binding: 0, resource: { buffer: uniformBuffer } },
         { binding: 1, resource: sampler },

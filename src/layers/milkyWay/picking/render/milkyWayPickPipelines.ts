@@ -1,6 +1,7 @@
 /** The pick billboard's layouts and pipeline as data; the depth convention varies with the slab. */
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { FADE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/fadeUniforms';
 
@@ -9,16 +10,12 @@ import PICK_FS from '../../../../services/gpu/shaders/milkyWay/pick/pick.wesl?st
 
 /** @group(0) CameraUniforms — same single-uniform shape the points pick pipeline declares. */
 export const MILKY_WAY_PICK_CAMERA_LAYOUT = bindGroupLayoutSpec('milky-way-pick-camera-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 /** @group(2) MilkyWayPickUniforms — read by the vertex stage. */
 export const MILKY_WAY_PICK_SOURCE_LAYOUT = bindGroupLayoutSpec('milky-way-pick-source-bgl', [
-  { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.VERTEX, 'uniform'),
 ]);
 
 /**

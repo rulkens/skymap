@@ -11,12 +11,13 @@ import VERTEX from '../shaders/compositor/vertex.wesl?static';
 import FRAGMENT from '../shaders/compositor/fragment.wesl?static';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import { bindGroupLayoutSpec } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
 
 export const COMPOSITOR_LAYOUT = bindGroupLayoutSpec('compositor-bgl', [
   { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-  { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(2, GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
 ]);
 

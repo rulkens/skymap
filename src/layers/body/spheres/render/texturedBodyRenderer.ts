@@ -21,7 +21,7 @@ import {
 } from '../../../../data/bodies/sphereTessellation';
 import { generateMipChain, mipLevelCount } from '../../../../services/gpu/lib/generateMipChain';
 import { compileMipChainPipelines } from '../../../../services/gpu/lib/mipChainPipelines';
-import { bindGroupLayout as bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { TEXTURED_BODY_UNIFORM_FLOATS } from './packTexturedBodyUniforms';
 import {
@@ -127,7 +127,7 @@ export async function createTexturedBodyRenderer(
     [1, 1, 1],
   );
 
-  const bindGroupLayout = bindGroupLayoutOf(device, TEXTURED_BODY_LAYOUT);
+  const layout = bindGroupLayout(device, TEXTURED_BODY_LAYOUT);
   const [mipPipelineFor, pipeline] = await Promise.all([
     compileMipChainPipelines(
       device,
@@ -153,7 +153,7 @@ export async function createTexturedBodyRenderer(
   ): GPUBindGroup {
     return device.createBindGroup({
       label: 'texturedBody-bg',
-      layout: bindGroupLayout,
+      layout,
       entries: [
         { binding: 0, resource: { buffer: res.uniformBuffer } },
         { binding: 1, resource: sampler },

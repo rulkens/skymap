@@ -1,6 +1,7 @@
 /** atmosphereShellPipelines — the three LUT bakes and the shell's MULTIPLY/ADD (or dual-source) draws. */
 
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
+import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
 import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { ShaderSource } from '../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
@@ -19,7 +20,7 @@ export const LUT_FORMAT: GPUTextureFormat = 'rgba16float';
 // Layouts are explicit, never 'auto', and mirror each module's `@group(0)` exactly;
 // a mismatch is a silent mis-index. group 0: [0] ScatteringParams, [1] storage tex.
 export const TRANSMITTANCE_LAYOUT = bindGroupLayoutSpec('atmosphere-transmittance-bgl', [
-  { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
   {
     binding: 1,
     visibility: GPUShaderStage.COMPUTE,
@@ -35,7 +36,7 @@ export const TRANSMITTANCE_PIPELINE: ComputePipelineSpec = {
 
 // group 0: [0] ScatteringParams, [1] transmittance tex, [2] sampler, [3] storage tex.
 export const MULTI_SCATTER_LAYOUT = bindGroupLayoutSpec('atmosphere-multiscatter-bgl', [
-  { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
   { binding: 2, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
   {
@@ -54,8 +55,8 @@ export const MULTI_SCATTER_PIPELINE: ComputePipelineSpec = {
 // group 0: [0] ScatteringParams, [1] SkyViewParams, [2] transmittance tex,
 //          [3] multiScatter tex, [4] sampler, [5] storage tex.
 export const SKY_VIEW_LAYOUT = bindGroupLayoutSpec('atmosphere-skyview-bgl', [
-  { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-  { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+  bufferEntry(0, GPUShaderStage.COMPUTE, 'uniform'),
+  bufferEntry(1, GPUShaderStage.COMPUTE, 'uniform'),
   { binding: 2, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
   { binding: 3, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: 'float' } },
   { binding: 4, visibility: GPUShaderStage.COMPUTE, sampler: { type: 'filtering' } },
@@ -75,17 +76,13 @@ export const SKY_VIEW_PIPELINE: ComputePipelineSpec = {
 // group 0: [0] AtmosphereUniforms, [1] sampler, [2] skyView tex, [3] transmittance
 //          tex, [4] ring-alpha strip, [5] sampled scene depth, [6] its unproject frame.
 export const SHELL_LAYOUT = bindGroupLayoutSpec('atmosphere-shell-bgl', [
-  {
-    binding: 0,
-    visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-    buffer: { type: 'uniform' },
-  },
+  bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
   { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
   { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
   { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-  { binding: 6, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+  bufferEntry(6, GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
 // MULTIPLY: `dstFactor: 'src'` takes the source's OWN component, a per-channel `dst *= transmittance`.
