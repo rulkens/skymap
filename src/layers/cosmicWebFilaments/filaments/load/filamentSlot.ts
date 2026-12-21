@@ -6,6 +6,8 @@ import type { AssetSlot } from '../../../../../packages/shared/src/@types/loadin
 import type { FilamentReq } from '../@types/FilamentReq';
 import type { FilamentCloud } from '../../@types/FilamentCloud';
 import type { FilamentRenderer } from '../@types/FilamentRenderer';
+import { clearFilaments } from '../render/jobs/clearFilaments';
+import { uploadFilaments } from '../render/jobs/uploadFilaments';
 
 export function createFilamentSlot(
   renderer: FilamentRenderer,
@@ -13,9 +15,7 @@ export function createFilamentSlot(
   return createAssetSlot({
     name: 'filaments',
     fetch: filamentFetcher,
-    commit: async (cloud) => {
-      renderer.upload(cloud);
-    },
-    onRelease: () => renderer.clear(),
+    commit: (cloud) => uploadFilaments(renderer, cloud),
+    onRelease: () => void clearFilaments(renderer),
   });
 }

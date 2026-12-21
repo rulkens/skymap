@@ -29,7 +29,6 @@ const ALLOWLIST = new Set([
   'src/layers/body/spheres/render/texturedBodyRenderer.ts', // rules 1,2,4
   'src/layers/body/surfaceTiles/patch/render/surfaceTileRenderer.ts', // rules 1,2,4
   'src/layers/body/terrainPick/render/terrainPickMarkerRenderer.ts', // rules 1,2,4
-  'src/layers/cosmicWebFilaments/filaments/render/filamentRenderer.ts', // rules 1,2,4
   'src/layers/flow/streamlines/render/flowFieldRenderer.ts', // rules 1,2,3,4
   'src/layers/galaxyCatalog/disks/procedural/render/proceduralDiskRenderer.ts', // rules 1,2,4
   'src/layers/galaxyCatalog/disks/quad/render/instancedQuadRenderer.ts', // rules 1,2,4

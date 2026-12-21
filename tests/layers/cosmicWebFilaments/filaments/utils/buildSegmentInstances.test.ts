@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSegmentInstances } from '../../../../../src/layers/cosmicWebFilaments/filaments/render/buildSegmentInstances';
+import { buildSegmentInstances } from '../../../../../src/layers/cosmicWebFilaments/filaments/utils/buildSegmentInstances';
 import type { FilamentCloud } from '../../../../../src/layers/cosmicWebFilaments/@types/FilamentCloud';
 
 describe('buildSegmentInstances', () => {
