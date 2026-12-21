@@ -25,8 +25,6 @@ export type WgslBinding = {
   readonly format?: string;
   readonly access?: GPUStorageTextureAccess;
   readonly comparison?: boolean;
-  /** Whether the module mentions the name outside this declaration. */
-  readonly used: boolean;
 };
 
 const DECL =
@@ -50,7 +48,7 @@ function stripComments(code: string): string {
   return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 }
 
-function typeDetail(type: string): Partial<WgslBinding> & Pick<WgslBinding, 'kind'> {
+function typeDetail(type: string): (Partial<WgslBinding> & Pick<WgslBinding, 'kind'>) | null {
   const t = type.replace(/\s+/g, '');
   if (t === 'sampler') return { kind: 'sampler', comparison: false };
   if (t === 'sampler_comparison') return { kind: 'sampler', comparison: true };
@@ -78,7 +76,7 @@ function typeDetail(type: string): Partial<WgslBinding> & Pick<WgslBinding, 'kin
       multisampled: tex[1] !== undefined,
       sampleType: tex[3] as 'f32' | 'i32' | 'u32',
     };
-  throw new Error(`wgslBindings: unrecognised resource type '${type}'`);
+  return null; // texture_external, binding_array<…>: no kind check
 }
 
 export function wgslBindings(code: string): WgslBinding[] {
@@ -95,14 +93,45 @@ export function wgslBindings(code: string): WgslBinding[] {
         : space.startsWith('storage')
           ? { kind: space.includes('read_write') ? 'storage' : 'read-only-storage' }
           : typeDetail(type);
-    const others = src.slice(0, m.index) + src.slice((m.index ?? 0) + m[0].length);
+    if (!detail) continue;
     found.push({
       group: Number(/@group\s*\(\s*(\d+)/.exec(attrs)![1]),
       binding: Number(/@binding\s*\(\s*(\d+)/.exec(attrs)![1]),
       name,
-      used: new RegExp(`\\b${name}\\b`).test(others),
       ...detail,
     });
   }
   return found;
+}
+
+/**
+ * The source of every function reachable from the entry point `@stage fn name`
+ * (`entryPoint` absent: the module's single one), calls followed transitively.
+ */
+export function reachableCode(
+  code: string,
+  stage: 'vertex' | 'fragment' | 'compute',
+  entryPoint?: string,
+): string {
+  const src = stripComments(code);
+  const bodies = new Map<string, string>();
+  for (const m of src.matchAll(/\bfn\s+(\w+)/g)) {
+    const open = src.indexOf('{', m.index);
+    let depth = 0;
+    let end = open;
+    do {
+      depth += src[end] === '{' ? 1 : src[end] === '}' ? -1 : 0;
+    } while (depth > 0 && ++end < src.length);
+    bodies.set(m[1]!, src.slice(m.index, end + 1));
+  }
+  const entry = entryPoint ?? new RegExp(`@${stage}\\b[^{;]*?\\bfn\\s+(\\w+)`).exec(src)?.[1];
+  const seen = new Set<string>();
+  const todo = entry ? [entry] : [];
+  for (let name = todo.pop(); name !== undefined; name = todo.pop()) {
+    if (seen.has(name) || !bodies.has(name)) continue;
+    seen.add(name);
+    for (const other of bodies.keys())
+      if (new RegExp(`\\b${other}\\b`).test(bodies.get(name)!)) todo.push(other);
+  }
+  return [...seen].map((n) => bodies.get(n)).join('\n');
 }

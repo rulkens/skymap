@@ -9,7 +9,7 @@
  * (checkLayoutAgainstWgsl). There is no getBindGroupLayout: layouts are explicit.
  */
 
-import { checkLayoutAgainstWgsl } from './checkLayoutAgainstWgsl';
+import { checkLayoutAgainstWgsl, type PipelineStage } from './checkLayoutAgainstWgsl';
 
 export type FakePassCommand = { readonly method: string; readonly args: readonly unknown[] };
 export type FakePass = {
@@ -43,9 +43,11 @@ type PipelineInfo = {
   readonly layout: GPUPipelineLayout;
 };
 
-function renderModules(desc: GPURenderPipelineDescriptor): GPUShaderModule[] {
-  return [desc.vertex.module, ...(desc.fragment ? [desc.fragment.module] : [])];
-}
+type Stage = { module: GPUShaderModule; entryPoint?: string };
+const stagesOf = (desc: GPURenderPipelineDescriptor): [PipelineStage['stage'], Stage][] => [
+  ['vertex', desc.vertex],
+  ...(desc.fragment ? ([['fragment', desc.fragment]] as [PipelineStage['stage'], Stage][]) : []),
+];
 
 const descriptors = new WeakMap<object, unknown>();
 const pipelineInfo = new WeakMap<object, PipelineInfo>();
@@ -149,13 +151,20 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
 
   function pipelineOf<T extends object>(
     desc: { label?: string; layout: GPUPipelineLayout | GPUAutoLayoutMode },
-    modules: readonly GPUShaderModule[],
+    stages: readonly [PipelineStage['stage'], Stage][],
   ): T {
     const layout = desc.layout as GPUPipelineLayout;
     const label = desc.label ?? '(unlabelled)';
     const groups = layoutsOfPipelineLayout.get(layout)!.map(entriesOf);
-    const codes = modules.map((m) => (descriptors.get(m) as GPUShaderModuleDescriptor).code);
-    checkLayoutAgainstWgsl(label, groups, codes);
+    checkLayoutAgainstWgsl(
+      label,
+      groups,
+      stages.map(([stage, s]) => ({
+        stage,
+        entryPoint: s.entryPoint,
+        code: (descriptors.get(s.module) as GPUShaderModuleDescriptor).code,
+      })),
+    );
     const info: PipelineInfo = { label, layout };
     const pipeline = made<T>({ label }, desc);
     pipelineInfo.set(pipeline, info);
@@ -254,19 +263,19 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
     },
     createRenderPipeline(desc: GPURenderPipelineDescriptor) {
       calls.createRenderPipeline.push(desc);
-      return pipelineOf<GPURenderPipeline>(desc, renderModules(desc));
+      return pipelineOf<GPURenderPipeline>(desc, stagesOf(desc));
     },
     async createRenderPipelineAsync(desc: GPURenderPipelineDescriptor) {
       calls.createRenderPipelineAsync.push(desc);
-      return pipelineOf<GPURenderPipeline>(desc, renderModules(desc));
+      return pipelineOf<GPURenderPipeline>(desc, stagesOf(desc));
     },
     createComputePipeline(desc: GPUComputePipelineDescriptor) {
       calls.createComputePipeline.push(desc);
-      return pipelineOf<GPUComputePipeline>(desc, [desc.compute.module]);
+      return pipelineOf<GPUComputePipeline>(desc, [['compute', desc.compute]]);
     },
     async createComputePipelineAsync(desc: GPUComputePipelineDescriptor) {
       calls.createComputePipelineAsync.push(desc);
-      return pipelineOf<GPUComputePipeline>(desc, [desc.compute.module]);
+      return pipelineOf<GPUComputePipeline>(desc, [['compute', desc.compute]]);
     },
     createCommandEncoder(desc?: GPUCommandEncoderDescriptor) {
       const encoder: Record<string, unknown> = {

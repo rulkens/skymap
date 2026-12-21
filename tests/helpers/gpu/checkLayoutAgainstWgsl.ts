@@ -1,12 +1,20 @@
 /**
  * checkLayoutAgainstWgsl: throws when an explicit pipeline layout and the
  * pipeline's WGSL disagree, the way a real GPU does at pipeline creation.
- * Visibility is not checked: it needs call-graph reachability. An entry with no
- * declaration passes: the WESL linker drops unreferenced declarations, and a
- * layout may be a superset of what the shader uses.
+ * A binding needs an entry only when the stage's entry point reaches it. An
+ * entry with no declaration passes: the WESL linker drops unreferenced
+ * declarations, and a layout may be a superset of what the shader uses.
+ * Not checked: visibility; a filtering sampler needing a 'float' texture
+ * sample type; view-format filterability (at createBindGroup).
  */
 
-import { wgslBindings, type WgslBinding } from './wgslBindings';
+import { reachableCode, wgslBindings, type WgslBinding } from './wgslBindings';
+
+export type PipelineStage = {
+  readonly code: string;
+  readonly stage: 'vertex' | 'fragment' | 'compute';
+  readonly entryPoint?: string;
+};
 
 function mismatch(entry: GPUBindGroupLayoutEntry, d: WgslBinding): string | null {
   if (d.kind === 'uniform' || d.kind === 'storage' || d.kind === 'read-only-storage') {
@@ -28,7 +36,8 @@ function mismatch(entry: GPUBindGroupLayoutEntry, d: WgslBinding): string | null
     const ok =
       s !== undefined &&
       s.format === d.format &&
-      (s.access ?? 'write-only') === d.access &&
+      ((s.access ?? 'write-only') === d.access ||
+        (s.access === 'read-write' && d.access === 'write-only')) &&
       (s.viewDimension ?? '2d') === d.viewDimension;
     return ok
       ? null
@@ -55,9 +64,9 @@ function mismatch(entry: GPUBindGroupLayoutEntry, d: WgslBinding): string | null
 export function checkLayoutAgainstWgsl(
   label: string,
   groups: readonly (readonly GPUBindGroupLayoutEntry[])[],
-  codes: readonly string[],
+  stages: readonly PipelineStage[],
 ): void {
-  const modules = codes.map(wgslBindings);
+  const modules = stages.map((st) => wgslBindings(st.code));
   const fail = (g: number, b: number, why: string): never => {
     throw new Error(`pipeline '${label}': @group(${g}) @binding(${b}): ${why}`);
   };
@@ -72,11 +81,12 @@ export function checkLayoutAgainstWgsl(
       }
     }
   });
-  for (const m of modules) {
-    for (const d of m) {
-      if (!d.used) continue;
+  stages.forEach((st, i) => {
+    const reached = reachableCode(st.code, st.stage, st.entryPoint);
+    for (const d of modules[i]!) {
+      if (!new RegExp(`\\b${d.name}\\b`).test(reached)) continue;
       if (!groups[d.group]?.some((e) => e.binding === d.binding))
         fail(d.group, d.binding, `WGSL uses '${d.name}' but the layout has no such entry`);
     }
-  }
+  });
 }

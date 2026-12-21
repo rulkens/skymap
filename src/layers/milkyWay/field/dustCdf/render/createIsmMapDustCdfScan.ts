@@ -67,9 +67,8 @@ export async function createIsmMapDustCdfScan(
     size: maxRings * ISM_MAP_CDF_MAX_ARM_COUNT * ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY * 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   });
-  // 'channel' mode (armCount=0) never reads this, but csRingScan's shader
-  // body still STATICALLY references armEnvelopeBuf inside evalWeight, so
-  // its layout always expects binding 2 bound to something.
+  // 'channel' mode (armCount=0) never reads this, but the layout has binding 2,
+  // so something must be bound there.
   const dummyArmEnvelopeBuffer = device.createBuffer({
     label: 'galaxy:ismMapDustCdfScanArmEnvelopeDummy',
     size: ISM_MAP_CDF_ARM_ENVELOPE_FLOATS_PER_ENTRY * 4,

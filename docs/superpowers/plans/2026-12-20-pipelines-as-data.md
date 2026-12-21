@@ -371,20 +371,21 @@ Owner ruling 2026-12-21, ask EWj5: in this PR.
 
 **Contract:** on `create{Render,Compute}Pipeline{,Async}` with an explicit layout, the fake reads the bindings declared in each stage module's code, then throws, naming the pipeline and the binding, when either of these fails:
 
-1. **Entry → declaration:** every layout entry has a declaration at the same `@group/@binding`, of a matching kind:
+1. **Kind match on declared entries:** every layout entry that has a declaration at the same `@group/@binding` matches its kind (a layout may be a superset: the WESL linker tree-shakes the rest):
    - `var<uniform>` ↔ `'uniform'`, `var<storage, read>` ↔ `'read-only-storage'`, `var<storage, read_write>` ↔ `'storage'`;
    - `texture_*` ↔ `texture` with a matching `viewDimension`, `multisampled` and depth-vs-colour `sampleType`;
    - `texture_storage_*<fmt, access>` ↔ `storageTexture` with a matching `format` and `access`;
    - `sampler` / `sampler_comparison` ↔ the sampler `type`.
-2. **Declaration → entry:** every declaration whose identifier is referenced in the module outside its own declaration has an entry in the pipeline's layout at that `@group`.
+2. **Used → entry:** every binding statically used by the pipeline's entry point (functions reachable from it) has an entry in the layout at that `@group`.
 
-Visibility is not checked, because it needs call-graph reachability.
+Visibility is not checked.
 
 **Tests:**
 
 - `the fake rejects a layout entry whose kind differs from the WGSL declaration`;
 - `the fake rejects a used binding the layout omits`;
-- `the fake accepts a declared but unreferenced binding the layout omits`.
+- `the fake accepts a declared but unreferenced binding the layout omits`;
+- `the fake accepts a layout that omits a binding only another entry point uses`.
 
 Every existing renderer test that builds a pipeline now runs the check, spec-function variants included.
 

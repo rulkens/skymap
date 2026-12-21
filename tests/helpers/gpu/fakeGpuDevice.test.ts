@@ -74,4 +74,12 @@ describe('fakeGpuDevice layout-vs-WGSL check', () => {
     const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f; fn vs() { _ = u; }`;
     await expect(renderPipeline(fakeGpuDevice(), withCode(code))).resolves.toBeDefined();
   });
+
+  it('the fake accepts a layout that omits a binding only another entry point uses', async () => {
+    const code = `${DECLARED} @group(0) @binding(1) var<uniform> v: vec4f;
+      fn helper() { _ = u; }
+      @vertex fn vs() { helper(); }
+      @vertex fn other() { _ = v; }`;
+    await expect(renderPipeline(fakeGpuDevice(), withCode(code))).resolves.toBeDefined();
+  });
 });
