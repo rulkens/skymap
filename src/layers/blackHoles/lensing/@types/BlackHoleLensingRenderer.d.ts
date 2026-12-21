@@ -13,10 +13,14 @@
 
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { SchwarzschildDeflectionLut } from './SchwarzschildDeflectionLut';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type BlackHoleLensingRenderer = Renderer & {
   /** The CPU-side LUT this renderer's texture was built from — see the module header. */
   readonly lut: SchwarzschildDeflectionLut;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /**
    * Draw the lens triangle into the current (depthless, premultiplied-OVER)
    * pass. `uniforms` is the packed `BlackHoleLensingUniforms`

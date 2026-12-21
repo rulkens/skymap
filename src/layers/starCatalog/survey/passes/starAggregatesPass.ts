@@ -19,6 +19,8 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
     name: 'star-aggregates',
     fade: 'starCatalog',
 
+    pipelines: () => runtime.renderer.aggregatePipelineSpecs(),
+
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 
     draw(pass, view, ctx, state) {

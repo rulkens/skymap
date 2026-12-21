@@ -4,6 +4,7 @@ import { createFlowFieldRenderer } from '../../../../../src/layers/flow/streamli
 import type { ScalarCube } from '../../../../../packages/shared/src/@types/data/volume/ScalarCube';
 import type { FlowSettings } from '../../../../../src/layers/flow/@types/FlowSettings';
 import { HEAD_SPEED_SCALE } from '../../../../../src/layers/flow/streamlines/data/flowFieldConstants';
+import { landSpecs } from '../../../../helpers/gpu/landSpecs';
 
 /**
  * A mock decoded velocity cube — a 4-channel `ScalarCube` with `velocityStats`
@@ -33,6 +34,11 @@ describe('createFlowFieldRenderer', () => {
     // someone reinstated `DT = 0.016`.
     const device = fakeGpuDevice();
     const renderer = await createFlowFieldRenderer({ device, targetFormat: 'rgba16float' });
+    await landSpecs(device, [
+      ...renderer.pipelineSpecs,
+      ...renderer.computePipelineSpecs('advect'),
+      ...renderer.computePipelineSpecs('streamline'),
+    ]);
     renderer.upload(mockCube());
 
     const encoder = device.createCommandEncoder();
@@ -74,6 +80,11 @@ describe('createFlowFieldRenderer', () => {
     // whether a reseed was pending — no spy on the private `reseed` latch.
     const device = fakeGpuDevice();
     const renderer = await createFlowFieldRenderer({ device, targetFormat: 'rgba16float' });
+    await landSpecs(device, [
+      ...renderer.pipelineSpecs,
+      ...renderer.computePipelineSpecs('advect'),
+      ...renderer.computePipelineSpecs('streamline'),
+    ]);
     renderer.upload(mockCube());
 
     const encoder = device.createCommandEncoder();
@@ -116,6 +127,11 @@ describe('createFlowFieldRenderer', () => {
   it('clear frees the velocity texture once, idles compute + draw, and a re-upload runs again', async () => {
     const device = fakeGpuDevice();
     const renderer = await createFlowFieldRenderer({ device, targetFormat: 'rgba16float' });
+    await landSpecs(device, [
+      ...renderer.pipelineSpecs,
+      ...renderer.computePipelineSpecs('advect'),
+      ...renderer.computePipelineSpecs('streamline'),
+    ]);
     const textures: GPUTexture[] = [];
     const createTexture = device.createTexture.bind(device);
     device.createTexture = (desc) => {

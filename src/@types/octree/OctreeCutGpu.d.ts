@@ -11,6 +11,7 @@ import type { OctreeChunkHost } from './OctreeChunkHost';
 import type { OctreeDrawStream } from './OctreeDrawStream';
 import type { OctreeCutInputs } from './OctreeCutInputs';
 import type { OctreeCutDraw } from './OctreeCutDraw';
+import type { ComputePipelineSpec } from '../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 
 export type OctreeCutGpu = {
   /**
@@ -51,5 +52,7 @@ export type OctreeCutGpu = {
   submitCapture(inputs: OctreeCutInputs): void;
   /** `null` until that cut (the frame's, or the capture's) has run for the source. */
   drawOf(source: SourceId, stream: OctreeDrawStream, capture: boolean): OctreeCutDraw | null;
+  /** Every pipeline `encode` and `submitCapture` fetch. */
+  readonly pipelineSpecs: readonly ComputePipelineSpec[];
   destroy(): void;
 };

@@ -42,7 +42,7 @@ import { frameUp } from '../../../../utils/camera/orbitPose/frameUp';
 import { orbitForwardOf } from '../../../../utils/camera/orbitPose/orbitForwardOf';
 import { frustumRayAxis } from '../../../../utils/camera/frustum/frustumRayAxis';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { HORIZON_SHELL_UNIFORMS_LAYOUT, horizonShellPipeline } from './horizonShellPipelines';
 import { HORIZON_RADIUS_GPC } from '../data/horizonRadiusGpc';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
@@ -64,7 +64,7 @@ type Init = {
 /** On-the-wire uniform-buffer size; must match the WESL `Uniforms` struct. */
 const HORIZON_SHELL_UNIFORM_BUFFER_SIZE = 64;
 
-export async function createHorizonShellRenderer(init: Init): Promise<HorizonShellRenderer> {
+export function createHorizonShellRenderer(init: Init): HorizonShellRenderer {
   const { device, targetFormat } = init;
 
   const uniformBuffer = device.createBuffer({
@@ -81,7 +81,7 @@ export async function createHorizonShellRenderer(init: Init): Promise<HorizonShe
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
 
-  const pipeline = await renderPipeline(device, horizonShellPipeline(targetFormat));
+  const pipelineSpec = horizonShellPipeline(targetFormat);
 
   // Per-frame scratch, allocated once to avoid GC churn.
   const uniforms = new ArrayBuffer(HORIZON_SHELL_UNIFORM_BUFFER_SIZE);
@@ -142,7 +142,7 @@ export async function createHorizonShellRenderer(init: Init): Promise<HorizonShe
     f32[15] = fadeAlpha;
     device.queue.writeBuffer(uniformBuffer, 0, uniforms);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, bindGroup);
     pass.draw(6, 1);
   }
@@ -154,6 +154,7 @@ export async function createHorizonShellRenderer(init: Init): Promise<HorizonShe
   const renderer: HorizonShellRenderer = {
     label: 'horizonShellRenderer',
     draw,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   renderer satisfies Renderer;

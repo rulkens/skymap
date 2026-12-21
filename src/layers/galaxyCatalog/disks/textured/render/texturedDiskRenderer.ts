@@ -60,11 +60,8 @@ type Init = {
   canvas: HTMLCanvasElement;
 };
 
-export async function createTexturedDiskRenderer(
-  init: Init,
-  maxInstances = 256,
-): Promise<TexturedDiskRenderer> {
-  const inner = await createInstancedQuadRenderer(init.device, {
+export function createTexturedDiskRenderer(init: Init, maxInstances = 256): TexturedDiskRenderer {
+  const inner = createInstancedQuadRenderer(init.device, {
     label: 'disk',
     vertexSource: TEXTURED_DISK_VERTEX,
     fragmentSource: TEXTURED_DISK_FRAGMENT,
@@ -158,6 +155,7 @@ export async function createTexturedDiskRenderer(
     bindAtlas,
     bindHiResArray,
     draw,
+    pipelineSpecs: inner.pipelineSpecs,
     destroy: inner.destroy,
   };
   // 'satisfies Renderer' confirms the shared label+destroy contract

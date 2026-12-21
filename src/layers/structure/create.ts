@@ -28,22 +28,20 @@ export async function create(deps: LayerCoreDeps<StructureFacts>): Promise<Struc
   );
   // Each has its own uniform + instance buffers: both marker passes record into one
   // encoder, so a shared uniform would hand both draws the last-written matrix.
-  const [cosmoRenderer, nearRenderer] = await Promise.all([
-    createStructureMarkerRenderer(
-      deps.ctx,
-      HDR_TARGET_FORMAT,
-      COSMO,
-      STRUCTURE_IDS_BY_SCALE.cosmic,
-      pickCodes.pickCodeOf,
-    ),
-    createStructureMarkerRenderer(
-      deps.ctx,
-      HDR_TARGET_FORMAT,
-      NEAR0,
-      STRUCTURE_IDS_BY_SCALE.milkyWay,
-      pickCodes.pickCodeOf,
-    ),
-  ]);
+  const cosmoRenderer = createStructureMarkerRenderer(
+    deps.ctx,
+    HDR_TARGET_FORMAT,
+    COSMO,
+    STRUCTURE_IDS_BY_SCALE.cosmic,
+    pickCodes.pickCodeOf,
+  );
+  const nearRenderer = createStructureMarkerRenderer(
+    deps.ctx,
+    HDR_TARGET_FORMAT,
+    NEAR0,
+    STRUCTURE_IDS_BY_SCALE.milkyWay,
+    pickCodes.pickCodeOf,
+  );
   const slot = createStructureCatalogSlot();
   wireStructureProjection({ store, slot }, deps.publish);
   return { store, cosmoRenderer, nearRenderer, pickCodes, slot };

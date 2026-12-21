@@ -11,7 +11,7 @@ import type { AsteroidKeplerRows } from '../@types/AsteroidKeplerRows';
 import type { AsteroidKeplerFrame } from '../@types/AsteroidKeplerFrame';
 import type { AsteroidCatalog } from '../../catalog/@types/AsteroidCatalog';
 import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
-import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
+import { computePipelineOf } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipelineOf';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { ASTEROID_KEPLER_LAYOUT, ASTEROID_KEPLER_PIPELINE } from './asteroidKeplerPipelines';
 import { ASTEROID_CLASSES } from '../../../../data/asteroids/asteroidClasses';
@@ -37,8 +37,7 @@ const VERTICES_PER_DOT = 3;
 const DRAW_ARGS = new Uint32Array([VERTICES_PER_DOT, 0, 0, 0]);
 const INSTANCE_COUNT_BYTE = 4;
 
-export async function createAsteroidKeplerSolver(device: GPUDevice): Promise<AsteroidKeplerSolver> {
-  const pipeline = await computePipeline(device, ASTEROID_KEPLER_PIPELINE);
+export function createAsteroidKeplerSolver(device: GPUDevice): AsteroidKeplerSolver {
   const uniformBuffer = device.createBuffer({
     label: 'asteroid-kepler-uniform',
     size: KEPLER_UNIFORM_BYTES,
@@ -142,7 +141,7 @@ export async function createAsteroidKeplerSolver(device: GPUDevice): Promise<Ast
     // In the encoder, ordered with the passes: a queue write would land before the whole submit.
     encoder.clearBuffer(rows.draws, INSTANCE_COUNT_BYTE, 4);
     const pass = encoder.beginComputePass({ label: 'asteroid-kepler', ...claim() });
-    pass.setPipeline(pipeline);
+    pass.setPipeline(computePipelineOf(device, ASTEROID_KEPLER_PIPELINE));
     pass.setBindGroup(0, rows.computeGroup);
     pass.dispatchWorkgroups(Math.ceil(rows.count / KEPLER_WORKGROUP_SIZE));
     pass.end();
@@ -154,6 +153,7 @@ export async function createAsteroidKeplerSolver(device: GPUDevice): Promise<Ast
     clear,
     rows: () => rows,
     encode,
+    pipelineSpecs: [ASTEROID_KEPLER_PIPELINE],
     destroy() {
       clear();
       uniformBuffer.destroy();

@@ -9,7 +9,7 @@ import type { StellarStreamsRibbonPickRenderer } from '../@types/StellarStreamsR
 import type { StellarStreamRibbons } from '../@types/StellarStreamRibbons';
 
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   STELLAR_STREAMS_RIBBON_PICK_LAYOUT,
   STELLAR_STREAMS_RIBBON_PICK_PIPELINE,
@@ -30,11 +30,10 @@ const EYE = CAMERA_UNIFORM_BYTES / 4;
 const MIN_HALF_WIDTH_PX = EYE + 3;
 const PICK_BASE = EYE + 4;
 
-export async function createStellarStreamsRibbonPickRenderer(
+export function createStellarStreamsRibbonPickRenderer(
   device: GPUDevice,
   pickCode: number,
-): Promise<StellarStreamsRibbonPickRenderer> {
-  const pipeline = await renderPipeline(device, STELLAR_STREAMS_RIBBON_PICK_PIPELINE);
+): StellarStreamsRibbonPickRenderer {
   const uniforms = device.createBuffer({
     label: 'stellar-streams-ribbon-pick-uniforms',
     size: UNIFORMS_BYTES,
@@ -76,11 +75,12 @@ export async function createStellarStreamsRibbonPickRenderer(
       writeCameraPrefix(scratch, rebasedVp, viewportPx, pxPerRad);
       scratch.set(eye, EYE);
       device.queue.writeBuffer(uniforms, 0, scratch);
-      pass.setPipeline(pipeline);
+      pass.setPipeline(pipeline(device, STELLAR_STREAMS_RIBBON_PICK_PIPELINE));
       pass.setVertexBuffer(0, segments);
       pass.setBindGroup(0, bindGroup);
       pass.draw(4, run.count, 0, run.first);
     },
+    pipelineSpecs: [STELLAR_STREAMS_RIBBON_PICK_PIPELINE],
     destroy() {
       segments?.destroy();
       uniforms.destroy();

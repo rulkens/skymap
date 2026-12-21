@@ -74,6 +74,10 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     name: 'star-spheres',
     fade: 'starCatalog',
 
+    pipelines: () => runtime.starRenderer.pipelineSpecs,
+
+    pickPipelines: (state) => state.gpu.bodyPickRenderer?.pipelineSpecs ?? [],
+
     enabled(_state, ctx, _view, fade) {
       // Fade first, sort last — see the module header's gate note.
       if (seededStarsHandedZero(fade)) return false;

@@ -25,6 +25,7 @@ import { focusBindGroupOf } from '../../../../../helpers/gpu/focusBindGroupOf';
 import type { ShaderSource } from '../../../../../../packages/shared/src/@types/rendering/pipelines/ShaderSource';
 import { bindGroupLayoutSpec } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import type { GpuContext } from '../../../../../../packages/shared/src/@types/rendering/GpuContext';
+import { compiled } from '../../../../../helpers/gpu/trivialPipelineSpec';
 
 function renderPass(device: GPUDevice): GPURenderPassEncoder {
   return device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
@@ -91,7 +92,7 @@ describe('createInstancedQuadRenderer', () => {
   describe('atlas binding', () => {
     it('prebuilds the bind group at construction when no atlas (no late binding)', async () => {
       const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
+      const built = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
         vertexSource: TEST_VERTEX,
         fragmentSource: TEST_FRAGMENT,
@@ -100,6 +101,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...built.pipelineSpecs);
       // Bind group built immediately, not waiting for a `bindAtlas`
       // call (there is no atlas to bind).
       expect(calls.createBindGroup).toHaveLength(1);
@@ -117,6 +119,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
       expect(calls.createBindGroup).toHaveLength(0);
 
       const fakeView = {} as GPUTextureView;
@@ -147,6 +150,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
       expect(calls.createBindGroup).toHaveLength(0);
 
       // bindAtlas alone is insufficient — all 5 resources are required
@@ -170,7 +174,7 @@ describe('createInstancedQuadRenderer', () => {
   describe('capacity strategies', () => {
     it('preallocates the instance buffer at construction with kind:fixed', async () => {
       const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
+      const built = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
         vertexSource: TEST_VERTEX,
         fragmentSource: TEST_FRAGMENT,
@@ -180,6 +184,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...built.pipelineSpecs);
 
       // Two buffers: uniform (96 bytes) + instance (100 * 48 bytes).
       expect(calls.createBuffer).toHaveLength(2);
@@ -191,7 +196,7 @@ describe('createInstancedQuadRenderer', () => {
 
     it('does NOT allocate the instance buffer at construction with kind:grow', async () => {
       const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
+      const built = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
         vertexSource: TEST_VERTEX,
         fragmentSource: TEST_FRAGMENT,
@@ -200,6 +205,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...built.pipelineSpecs);
       // Only the uniform buffer up front.
       expect(calls.createBuffer).toHaveLength(1);
       expect(calls.createBuffer[0]!.size).toBe(UNIFORM_BYTES);
@@ -216,6 +222,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
 
       const pass = renderPass(ctx.device);
 
@@ -274,6 +281,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
       const pass = renderPass(ctx.device);
 
       r.draw({
@@ -303,6 +311,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
       const pass = renderPass(ctx.device);
 
       // No bindAtlas() call — bind group is undefined.
@@ -335,6 +344,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
       r.destroy();
       // Uniform (index 0) + instance (index 1).
       expect(calls.bufferDestroyed.sort()).toEqual([0, 1]);
@@ -351,6 +361,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
       r.destroy();
       // Only the uniform buffer (index 0) ever existed.
       expect(calls.bufferDestroyed).toEqual([0]);
@@ -360,7 +371,7 @@ describe('createInstancedQuadRenderer', () => {
   describe('viewSlotCount (Task 13b)', () => {
     it('allocates one @group(0) buffer per slot when viewSlotCount > 1', async () => {
       const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
+      const built = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
         vertexSource: TEST_VERTEX,
         fragmentSource: TEST_FRAGMENT,
@@ -370,6 +381,7 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
         viewSlotCount: 3,
       });
+      await compiled(ctx.device, ...built.pipelineSpecs);
       // No atlas: 3 uniform buffers, eagerly bound bind groups, no instance
       // buffer yet (grow strategy).
       expect(calls.createBuffer).toHaveLength(3);
@@ -391,6 +403,7 @@ describe('createInstancedQuadRenderer', () => {
         targetFormat: 'rgba16float',
         viewSlotCount: 3,
       });
+      await compiled(ctx.device, ...r.pipelineSpecs);
 
       const pass = renderPass(ctx.device);
 
@@ -436,7 +449,7 @@ describe('createInstancedQuadRenderer', () => {
   describe('blend mode', () => {
     it('applies additive blend factors when blend = "additive"', async () => {
       const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
+      const built = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
         vertexSource: TEST_VERTEX,
         fragmentSource: TEST_FRAGMENT,
@@ -445,6 +458,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'additive',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...built.pipelineSpecs);
       const desc = calls.createRenderPipelineAsync[0]!;
       const target = desc.fragment!.targets[0]!;
       // Both color + alpha use {one, one, add}.
@@ -454,7 +468,7 @@ describe('createInstancedQuadRenderer', () => {
 
     it('applies premultiplied-OVER blend factors when blend = "alpha"', async () => {
       const { ctx, calls } = makeStubContext();
-      await createInstancedQuadRenderer(ctx.device, {
+      const built = await createInstancedQuadRenderer(ctx.device, {
         label: 'test',
         vertexSource: TEST_VERTEX,
         fragmentSource: TEST_FRAGMENT,
@@ -463,6 +477,7 @@ describe('createInstancedQuadRenderer', () => {
         blend: 'alpha',
         targetFormat: 'rgba16float',
       });
+      await compiled(ctx.device, ...built.pipelineSpecs);
       const desc = calls.createRenderPipelineAsync[0]!;
       const target = desc.fragment!.targets[0]!;
       expect(target!.blend!.color.srcFactor).toBe('src-alpha');

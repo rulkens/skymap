@@ -11,12 +11,15 @@ import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../services/gpu/lib/unitQuad';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { FLOATS_PER_SEGMENT } from './buildConstellationInstances';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const CONSTELLATION_UNIFORMS_LAYOUT = bindGroupLayoutSpec('constellations-bgl-uniforms', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export function constellationPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const constellationPipeline = specFamily(function constellationPipeline(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'constellations-pipeline',
     layout: [CONSTELLATION_UNIFORMS_LAYOUT, FADE_UNIFORMS_LAYOUT],
@@ -48,4 +51,4 @@ export function constellationPipeline(targetFormat: GPUTextureFormat): RenderPip
     primitive: { topology: 'triangle-list' },
     // No depth attachment: the HDR pass is depthless additive.
   };
-}
+});

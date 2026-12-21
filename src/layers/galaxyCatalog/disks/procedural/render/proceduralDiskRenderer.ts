@@ -72,7 +72,7 @@ import {
 } from './proceduralDiskPipelines';
 import PROCEDURAL_DISK_FRAGMENT from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/fragment.wesl?static';
 import PROCEDURAL_DISK_VERTEX from '../../../../../services/gpu/shaders/galaxyCatalog/proceduralDisks/vertex.wesl?static';
-import { renderPipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { packSelection } from '../../../../../data/selectionEncoding';
 import { writeCameraPrefix } from '../../../../../services/gpu/lib/cameraUniforms';
 import { bindGroupLayout } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -98,24 +98,23 @@ type Init = {
   pickCodeOf: (source: GalaxyCatalogId) => number;
 };
 
-export async function createProceduralDiskRenderer(init: Init): Promise<ProceduralDiskRenderer> {
-  const [inner, pickPipeline] = await Promise.all([
-    createInstancedQuadRenderer(init.device, {
-      label: 'proceduralDisks',
-      vertexSource: PROCEDURAL_DISK_VERTEX,
-      fragmentSource: PROCEDURAL_DISK_FRAGMENT,
-      uniformsLayout: PROCEDURAL_DISK_LAYOUT,
-      // No atlas — the procedural fragment shader generates the
-      // brightness profile from scratch.
-      capacity: { kind: 'grow' },
-      // Procedural disks are EMISSIVE; same rationale as quad/disk.
-      blend: 'additive',
-      targetFormat: init.targetFormat,
-    }),
-    // The visual pipeline belongs to the quad factory; this renderer owns a
-    // second one, with its own camera uniform, for the pick pass.
-    renderPipeline(init.device, proceduralPickPipeline(init.reversedZ)),
-  ]);
+export function createProceduralDiskRenderer(init: Init): ProceduralDiskRenderer {
+  const inner = createInstancedQuadRenderer(init.device, {
+    label: 'proceduralDisks',
+    vertexSource: PROCEDURAL_DISK_VERTEX,
+    fragmentSource: PROCEDURAL_DISK_FRAGMENT,
+    uniformsLayout: PROCEDURAL_DISK_LAYOUT,
+    // No atlas — the procedural fragment shader generates the
+    // brightness profile from scratch.
+    capacity: { kind: 'grow' },
+    // Procedural disks are EMISSIVE; same rationale as quad/disk.
+    blend: 'additive',
+    targetFormat: init.targetFormat,
+  });
+
+  // The visual pipeline belongs to the quad factory; this renderer owns a
+  // second one, with its own camera uniform, for the pick pass.
+  const pickSpec = proceduralPickPipeline(init.reversedZ);
 
   const pickUniformBuffer = init.device.createBuffer({
     label: 'proceduralDisks-pick-uniforms',
@@ -274,7 +273,7 @@ export async function createProceduralDiskRenderer(init: Init): Promise<Procedur
     pickUniformScratch[23] = pxPerRad;
     init.device.queue.writeBuffer(pickUniformBuffer, 0, pickUniformScratch);
 
-    pass.setPipeline(pickPipeline);
+    pass.setPipeline(pipeline(init.device, pickSpec));
     // @group(0): own pick camera uniforms (viewProj / viewport / camPos / pxPerRad).
     pass.setBindGroup(0, pickUniformBindGroup);
     // @group(1): shared focus uniform. Shared depth state means a closer
@@ -296,6 +295,8 @@ export async function createProceduralDiskRenderer(init: Init): Promise<Procedur
     label: 'proceduralDiskRenderer',
     draw,
     pickDisks,
+    pipelineSpecs: inner.pipelineSpecs,
+    pickPipelineSpecs: [pickSpec],
     destroy,
   };
   // 'satisfies Renderer' confirms the shared label+destroy contract

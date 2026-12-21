@@ -29,7 +29,7 @@ import type { PickSourceDraw } from '../@types/PickSourceDraw';
 import type { GalaxyPickRenderer } from '../@types/GalaxyPickRenderer';
 import { createDummyFadeBindGroup } from '../../../../services/gpu/lib/dummyFade';
 import { UNIFORM_BYTES } from './galaxyPointVertexLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { SOURCE_UNIFORMS_LAYOUT } from '../../../../services/gpu/bindGroupLayouts/sourceUniforms';
 import { galaxyPickPipeline, GALAXY_PICK_LAYOUT } from './galaxyPickPipelines';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
@@ -51,11 +51,11 @@ import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu
  * `SLAB_REVERSED_Z`): `false` ⇒ smaller-z-wins (`depthCompare: 'less'`),
  * `true` ⇒ reversed-Z greater-wins. Resolved through `resolveDepthCompare`.
  */
-export async function createGalaxyPickRenderer(
+export function createGalaxyPickRenderer(
   device: GPUDevice,
   focusBindGroup: GPUBindGroup,
   reversedZ: boolean,
-): Promise<GalaxyPickRenderer> {
+): GalaxyPickRenderer {
   // The shared vertex shader's layout declares @group(1) FadeUniforms
   // even though the pick fragment never reads fade.opacity.  Zeroed
   // dummy buffer keeps the bind group valid.
@@ -70,7 +70,7 @@ export async function createGalaxyPickRenderer(
   // sourceBuffer invalidates the cached bind group via GC.
   const sourceBindGroupCache = new WeakMap<GPUBuffer, GPUBindGroup>();
 
-  const pipeline = await renderPipeline(device, galaxyPickPipeline(reversedZ));
+  const pipelineSpec = galaxyPickPipeline(reversedZ);
 
   // The pick renderer's own uniform buffer.  `drawPoints` uploads the
   // caller's `uniformBytes` (the complete, already-pick-shaped image built at
@@ -124,7 +124,7 @@ export async function createGalaxyPickRenderer(
 
     // Bind the prebuilt @group(0) bind group (built once at construction
     // against pickUniformBuffer — avoids per-draw createBindGroup calls).
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, pickUniformBindGroup);
     pass.setBindGroup(1, dummyFadeBindGroup);
     pass.setBindGroup(3, focusBindGroup);
@@ -159,6 +159,7 @@ export async function createGalaxyPickRenderer(
   const renderer: GalaxyPickRenderer = {
     label: 'galaxyPickRenderer',
     drawPoints,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   renderer satisfies Renderer;

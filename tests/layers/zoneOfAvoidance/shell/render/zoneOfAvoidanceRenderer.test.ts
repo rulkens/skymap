@@ -5,6 +5,7 @@ import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/O
 import type { ZoneOfAvoidanceTuning } from '../../../../../src/layers/zoneOfAvoidance/@types/ZoneOfAvoidanceTuning';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 describe('createZoneOfAvoidanceRenderer', () => {
   it('builds a pick pipeline targeting r32uint with no blend and a depth test', async () => {
@@ -12,7 +13,8 @@ describe('createZoneOfAvoidanceRenderer', () => {
     // error, and a missing depthStencil breaks occlusion against other
     // COSMO pick draws.
     const device = fakeGpuDevice();
-    await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
+    const built = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
+    await compiled(device, ...built.pipelineSpecs, ...built.pickPipelineSpecs);
     const pick = device.calls.createRenderPipelineAsync.find(
       (p) => p.label === 'zoneOfAvoidance-pick-pipeline',
     );
@@ -47,6 +49,7 @@ describe('zoneOfAvoidanceRenderer window rect', () => {
       .createCommandEncoder()
       .beginRenderPass({ colorAttachments: [] } as GPURenderPassDescriptor);
     const renderer = await createZoneOfAvoidanceRenderer(device, 'rgba16float', 37);
+    await compiled(device, ...renderer.pipelineSpecs, ...renderer.pickPipelineSpecs);
     const windowRect = () =>
       Array.from(
         new Float32Array(device.calls.writeBuffer.at(-1)!.data as ArrayBuffer).subarray(28, 32),

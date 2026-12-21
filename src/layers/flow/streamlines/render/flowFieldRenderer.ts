@@ -57,8 +57,8 @@ import { createReseedLatch } from '../utils/createReseedLatch';
 import { flowFrameDeltaSec } from '../utils/flowFrameDeltaSec';
 import { TRAIL, MAX_PARTICLES, HEAD_SPEED_SCALE, RIBBON_WIDTH } from '../data/flowFieldConstants';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { computePipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipeline';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { computePipelineOf } from '../../../../../packages/shared/src/services/gpu/pipelines/computePipelineOf';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   FLOW_ADVECT_PIPELINE,
   FLOW_COMPUTE_LAYOUT,
@@ -67,6 +67,7 @@ import {
   FLOW_STREAMLINE_PIPELINE,
   flowRibbonPipeline,
 } from './flowFieldPipelines';
+import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 
 const WORKGROUP_SIZE = 64;
 
@@ -81,7 +82,7 @@ const MODE_STREAMLINE = 1;
 const COMP_PRM_BYTES = 48;
 const CAM_BYTES = 160;
 
-export async function createFlowFieldRenderer(init: {
+export function createFlowFieldRenderer(init: {
   device: GPUDevice;
   /**
    * The colour-target format the additive ribbon pipeline writes into — the
@@ -89,7 +90,7 @@ export async function createFlowFieldRenderer(init: {
    * explicitly (never a `GpuContext.format`, which is always the swap format).
    */
   targetFormat: GPUTextureFormat;
-}): Promise<FlowFieldRenderer> {
+}): FlowFieldRenderer {
   const { device, targetFormat } = init;
 
   // ── One shared particle buffer set (see module header) ────────────────────
@@ -126,12 +127,9 @@ export async function createFlowFieldRenderer(init: {
   // ── One explicit compute layout shared by three pipelines, plus the ribbon ──
   const computeBgl = bindGroupLayout(device, FLOW_COMPUTE_LAYOUT);
   const renderBgl = bindGroupLayout(device, FLOW_RENDER_LAYOUT);
-  const [seedPipeline, advectPipeline, streamlinePipeline, ribbonPipeline] = await Promise.all([
-    computePipeline(device, FLOW_SEED_PIPELINE),
-    computePipeline(device, FLOW_ADVECT_PIPELINE),
-    computePipeline(device, FLOW_STREAMLINE_PIPELINE),
-    renderPipeline(device, flowRibbonPipeline(targetFormat)),
-  ]);
+  const ribbonSpec = flowRibbonPipeline(targetFormat);
+  const integrateSpecOf = (mode: FlowSettings['mode']): ComputePipelineSpec =>
+    mode === 'streamline' ? FLOW_STREAMLINE_PIPELINE : FLOW_ADVECT_PIPELINE;
 
   // Render bind group: all three resources (camBuf, trail, parts) exist now, so
   // it can be built at construction and reused for every draw.
@@ -297,7 +295,7 @@ export async function createFlowFieldRenderer(init: {
       // inserts the storage barrier between this and the integrate pass below.
       if (reseed.consume()) {
         const seedPass = encoder.beginComputePass();
-        seedPass.setPipeline(seedPipeline);
+        seedPass.setPipeline(computePipelineOf(device, FLOW_SEED_PIPELINE));
         seedPass.setBindGroup(0, computeBindGroup);
         seedPass.dispatchWorkgroups(dispatchCount);
         seedPass.end();
@@ -307,9 +305,8 @@ export async function createFlowFieldRenderer(init: {
       // step's timing slot because it is the pass that runs on EVERY call; the
       // seed pass above would otherwise overwrite the same two query indices on
       // the rare reseed frame (see the type's `timestampWrites` doc).
-      const integrate = f.mode === 'streamline' ? streamlinePipeline : advectPipeline;
       const pass = encoder.beginComputePass({ ...(claimTimestampWrites?.() ?? {}) });
-      pass.setPipeline(integrate);
+      pass.setPipeline(computePipelineOf(device, integrateSpecOf(f.mode)));
       pass.setBindGroup(0, computeBindGroup);
       pass.dispatchWorkgroups(dispatchCount);
       pass.end();
@@ -348,10 +345,13 @@ export async function createFlowFieldRenderer(init: {
       camF32[37] = f.boundaryFadeWidth;
       device.queue.writeBuffer(camBuf, 0, camF32);
 
-      pass.setPipeline(ribbonPipeline);
+      pass.setPipeline(pipeline(device, ribbonSpec));
       pass.setBindGroup(0, renderBindGroup);
       pass.draw(2 * TRAIL, f.count);
     },
+
+    pipelineSpecs: [ribbonSpec],
+    computePipelineSpecs: (mode) => [FLOW_SEED_PIPELINE, integrateSpecOf(mode)],
 
     destroy(): void {
       part.destroy();

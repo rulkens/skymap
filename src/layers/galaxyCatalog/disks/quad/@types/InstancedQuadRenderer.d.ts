@@ -7,6 +7,7 @@
 
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type InstancedQuadRenderer = {
   /**
@@ -60,6 +61,8 @@ export type InstancedQuadRenderer = {
      */
     viewSlot?: number;
   }) => void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /**
    * Release the GPU buffers this factory owns: the uniform buffer
    * and the instance buffer (if allocated). Pipeline / BGL / bind

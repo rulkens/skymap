@@ -7,6 +7,7 @@ import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTi
 import type { AsteroidCatalog } from '../../catalog/@types/AsteroidCatalog';
 import type { AsteroidKeplerRows } from './AsteroidKeplerRows';
 import type { AsteroidKeplerFrame } from './AsteroidKeplerFrame';
+import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 
 export type AsteroidKeplerSolver = Renderer & {
   upload(catalog: AsteroidCatalog): void;
@@ -14,4 +15,6 @@ export type AsteroidKeplerSolver = Renderer & {
   rows(): AsteroidKeplerRows | null;
   /** Solves and culls every row for `frame`; encodes nothing without rows. */
   encode(encoder: GPUCommandEncoder, frame: AsteroidKeplerFrame, claim: ClaimTimestampWrites): void;
+  /** Every pipeline `encode` fetches. */
+  readonly pipelineSpecs: readonly ComputePipelineSpec[];
 };

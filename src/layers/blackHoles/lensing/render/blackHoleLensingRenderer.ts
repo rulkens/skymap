@@ -15,7 +15,7 @@ import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { BlackHoleLensingRenderer } from '../@types/BlackHoleLensingRenderer';
 import type { SchwarzschildDeflectionLut } from '../@types/SchwarzschildDeflectionLut';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { BLACK_HOLE_LENSING_LAYOUT, blackHoleLensingPipeline } from './blackHoleLensingPipelines';
 import { buildSchwarzschildDeflectionLut } from '../utils/buildSchwarzschildDeflectionLut';
 import { BLACK_HOLE_LENSING_UNIFORM_FLOATS } from './packBlackHoleLensingUniforms';
@@ -53,10 +53,10 @@ function createLutTexture(device: GPUDevice, lut: SchwarzschildDeflectionLut): G
   return texture;
 }
 
-export async function createBlackHoleLensingRenderer(
+export function createBlackHoleLensingRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<BlackHoleLensingRenderer> {
+): BlackHoleLensingRenderer {
   const lut = buildSchwarzschildDeflectionLut(LUT_SAMPLE_COUNT);
   const lutTexture = createLutTexture(device, lut);
   const lutView = lutTexture.createView({ label: 'black-hole-lensing-lut-view' });
@@ -76,7 +76,7 @@ export async function createBlackHoleLensingRenderer(
   });
 
   const layout = bindGroupLayout(device, BLACK_HOLE_LENSING_LAYOUT);
-  const pipeline = await renderPipeline(device, blackHoleLensingPipeline(targetFormat));
+  const pipelineSpec = blackHoleLensingPipeline(targetFormat);
 
   function draw(
     pass: GPURenderPassEncoder,
@@ -98,7 +98,7 @@ export async function createBlackHoleLensingRenderer(
       ],
     });
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, bindGroup);
     // Three vertices, one fullscreen triangle — the vertex stage derives
     // each corner's ray from this view's own frustum tangents.
@@ -114,6 +114,7 @@ export async function createBlackHoleLensingRenderer(
     label: 'blackHoleLensingRenderer',
     lut,
     draw,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   renderer satisfies Renderer;

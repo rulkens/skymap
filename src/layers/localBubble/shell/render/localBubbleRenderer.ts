@@ -29,14 +29,13 @@ import type { LocalBubbleRenderer } from '../@types/LocalBubbleRenderer';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
-import type { ShellMeshDtype } from '../../@types/ShellMeshDtype';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { SHELL_VERTEX_FORMAT } from '../data/shellVertexFormats';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { LOCAL_BUBBLE_UNIFORMS_LAYOUT, localBubblePipeline } from './localBubblePipelines';
 import { FRAME_TO_WORLD } from '../../../../data/frameToWorld';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import { LOCAL_BUBBLE_TINT } from '../data/localBubbleTint';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 // f32 indices into the uniform block — see module header's byte table.
 const UNIFORMS_BYTES = 176;
@@ -64,10 +63,10 @@ function buildModelMatrix(mesh: ShellMesh): Float32Array {
   return model as Float32Array;
 }
 
-export async function createLocalBubbleRenderer(
+export function createLocalBubbleRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<LocalBubbleRenderer> {
+): LocalBubbleRenderer {
   const uniformsBgl = bindGroupLayout(device, LOCAL_BUBBLE_UNIFORMS_LAYOUT);
   const uniformsBuffer = device.createBuffer({
     label: 'local-bubble-uniforms-buffer',
@@ -84,17 +83,8 @@ export async function createLocalBubbleRenderer(
   // per-frame allocation. Model + tint land at `upload`; `draw` patches the rest.
   const uniformsScratch = new Float32Array(UNIFORMS_BYTES / 4);
 
-  // Compiled up front: `upload` is synchronous and only picks the mesh dtype's pipeline.
-  const dtypes = Object.keys(SHELL_VERTEX_FORMAT) as ShellMeshDtype[];
-  const compiled = await Promise.all(
-    dtypes.map((dtype) => renderPipeline(device, localBubblePipeline(dtype, targetFormat))),
-  );
-  const pipelineOf = Object.fromEntries(dtypes.map((dtype, i) => [dtype, compiled[i]])) as Record<
-    ShellMeshDtype,
-    GPURenderPipeline
-  >;
-
-  let pipeline: GPURenderPipeline | null = null;
+  // The mesh's dtype picks the spec, so it is known only once a mesh is uploaded.
+  let spec: RenderPipelineSpec | null = null;
   let positionBuffer: GPUBuffer | null = null;
   let normalBuffer: GPUBuffer | null = null;
   let indexBuffer: GPUBuffer | null = null;
@@ -108,7 +98,7 @@ export async function createLocalBubbleRenderer(
     normalBuffer = null;
     indexBuffer = null;
     indexCount = 0;
-    pipeline = null;
+    spec = null;
   }
 
   function upload(mesh: ShellMesh): void {
@@ -136,7 +126,7 @@ export async function createLocalBubbleRenderer(
     device.queue.writeBuffer(indexBuffer, 0, mesh.indices);
     indexCount = mesh.indices.length;
 
-    pipeline = pipelineOf[mesh.dtype];
+    spec = localBubblePipeline(mesh.dtype, targetFormat);
 
     uniformsScratch.set(buildModelMatrix(mesh), MODEL_F32_INDEX);
     uniformsScratch.set(LOCAL_BUBBLE_TINT, TINT_F32_INDEX);
@@ -152,14 +142,14 @@ export async function createLocalBubbleRenderer(
     eyeMpc: Readonly<Vec3>,
     opacity: number,
   ): void {
-    if (!positionBuffer || !normalBuffer || !indexBuffer || !pipeline) return;
+    if (!positionBuffer || !normalBuffer || !indexBuffer || !spec) return;
 
     uniformsScratch.set(viewProj, VIEW_PROJ_F32_INDEX);
     uniformsScratch.set(eyeMpc, EYE_F32_INDEX);
     uniformsScratch[OPACITY_F32_INDEX] = opacity;
     device.queue.writeBuffer(uniformsBuffer, 0, uniformsScratch);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, spec));
     pass.setBindGroup(0, uniformsBindGroup);
     pass.setVertexBuffer(0, positionBuffer);
     pass.setVertexBuffer(1, normalBuffer);
@@ -178,6 +168,7 @@ export async function createLocalBubbleRenderer(
     hasMesh,
     clearMesh: destroyMeshBuffers,
     draw,
+    pipelineSpecs: () => (spec === null ? [] : [spec]),
     destroy,
   };
   // `satisfies Renderer` confirms the shared label+destroy contract at

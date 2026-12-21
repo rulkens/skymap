@@ -61,7 +61,7 @@ import type { StarPointRenderer } from '../@types/StarPointRenderer';
 import type { PositionedStar } from '../@types/PositionedStar';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   FLOATS_PER_STAR,
   STAR_POINTS_LAYOUT,
@@ -86,10 +86,10 @@ const UNIFORM_SIZEPX_INDEX = 20;
 const UNIFORM_BRIGHTNESS_INDEX = 21;
 const UNIFORM_PX_PER_RAD_INDEX = 22;
 
-export async function createStarPointRenderer(
+export function createStarPointRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<StarPointRenderer> {
+): StarPointRenderer {
   // ── Uniform ring + CPU scratch ─────────────────────────────────────────────
   //
   // The 80-byte CameraUniforms prefix (floats 0..15 = viewProj, 16..17 =
@@ -109,7 +109,7 @@ export async function createStarPointRenderer(
   });
 
   // ── Render pipeline (additive, depthless — see module header) ────────────
-  const pipeline = await renderPipeline(device, starPointPipeline(targetFormat));
+  const pipelineSpec = starPointPipeline(targetFormat);
 
   // ── Star instance buffers (late-bound via setStars) ───────────────────────
   //
@@ -197,7 +197,7 @@ export async function createStarPointRenderer(
     uniformScratch[UNIFORM_PX_PER_RAD_INDEX] = opts.pxPerRad;
     uniformRing.writeSlot(viewSlot, uniformScratch);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, uniformRing.bindGroupOf(viewSlot));
     pass.setVertexBuffer(0, instanceBuffer);
     // Six vertices per instanced billboard quad — the vertex stage maps
@@ -221,6 +221,7 @@ export async function createStarPointRenderer(
     label: 'starPointRenderer',
     setStars,
     draw,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   renderer satisfies Renderer;

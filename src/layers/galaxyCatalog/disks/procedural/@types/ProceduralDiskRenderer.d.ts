@@ -7,6 +7,7 @@
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ProceduralDiskInstance } from './ProceduralDiskInstance';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type ProceduralDiskRenderer = {
   /**
@@ -47,6 +48,10 @@ export type ProceduralDiskRenderer = {
     pxPerRad: number,
     focusBindGroup: GPUBindGroup,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** Every pipeline `pickDisks` fetches. */
+  readonly pickPipelineSpecs: readonly RenderPipelineSpec[];
   /** Release the uniform + per-instance vertex buffers. */
   destroy(): void;
 };

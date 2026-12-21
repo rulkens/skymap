@@ -24,7 +24,7 @@ import { recordOrdinal } from '../../../../utils/octree/recordOrdinal';
 import { poolRecordIndex } from '../../../../utils/octree/poolRecordIndex';
 import { GPU_RECORD_WORDS, packStarGpuRecords } from '../utils/packStarGpuRecords';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   STAR_CAMERA_LAYOUT,
   STAR_RECORDS_LAYOUT,
@@ -44,6 +44,7 @@ import {
 import { createOctreeCutGpu } from '../../../../services/gpu/octree/octreeCutGpu';
 import { WORD_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
 import type { StarColumns } from '../@types/StarColumns';
+import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
 
 const GPU_RECORD_BYTES = GPU_RECORD_WORDS * WORD_BYTES;
 
@@ -61,14 +62,14 @@ type LoadedStarSource = {
   recordsBindGroup: GPUBindGroup;
 };
 
-export async function createStarCatalogRenderer(
+export function createStarCatalogRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<StarCatalogRenderer> {
+): StarCatalogRenderer {
   // ONE fact for the whole frame, so plain closure state, not a map keyed per ctx.
   let frameCut: StarCutInputs | null = null;
   let frameRecut = true;
-  const cut = await createOctreeCutGpu(device);
+  const cut = createOctreeCutGpu(device);
 
   const cameraScratch = new Float32Array(STAR_UNIFORM_BYTES / 4);
 
@@ -86,14 +87,10 @@ export async function createStarCatalogRenderer(
     });
   const cameraRings = { leaf: makeCameraRing('leaf'), aggregate: makeCameraRing('aggregate') };
   // Keyed by COMPRESSION, not by stream (see the pick in `drawCut`).
-  const [kneed, linear] = await Promise.all([
-    renderPipeline(device, starCatalogPipeline('star-catalog-kneed-pipeline', 'fs', targetFormat)),
-    renderPipeline(
-      device,
-      starCatalogPipeline('star-catalog-linear-pipeline', 'fsLinear', targetFormat),
-    ),
-  ]);
-  const pipelines = { kneed, linear };
+  const specs = {
+    kneed: starCatalogPipeline('star-catalog-kneed-pipeline', 'fs', targetFormat),
+    linear: starCatalogPipeline('star-catalog-linear-pipeline', 'fsLinear', targetFormat),
+  };
 
   const sources = new Map<StarCatalogId, LoadedStarSource>();
 
@@ -236,7 +233,7 @@ export async function createStarCatalogRenderer(
     // Aggregates draw linear for `star-upsample` to knee; a capture face has no
     // upsample pass, so its aggregates take the knee'd pipeline.
     const knee = args.stream === 'leaf' || args.capture;
-    pass.setPipeline(knee ? pipelines.kneed : pipelines.linear);
+    pass.setPipeline(pipeline(device, knee ? specs.kneed : specs.linear));
     pass.setBindGroup(0, cameraRing.bindGroupOf(args.viewSlot));
     pass.setBindGroup(1, cutDraw.bindGroup);
     pass.setBindGroup(2, entry.recordsBindGroup);
@@ -254,6 +251,11 @@ export async function createStarCatalogRenderer(
 
   function encodeCut(encoder: GPUCommandEncoder, claimTimestampWrites: ClaimTimestampWrites): void {
     if (frameCut !== null) cut.encode(encoder, frameCut, frameRecut, claimTimestampWrites);
+  }
+
+  // The cut computes run only with a committed catalog and a planned cut.
+  function cutPipelineSpecs(): readonly ComputePipelineSpec[] {
+    return frameCut === null || sources.size === 0 ? [] : cut.pipelineSpecs;
   }
 
   function pickResources(): StarCatalogPickResources {
@@ -286,6 +288,9 @@ export async function createStarCatalogRenderer(
     pickResources,
     setFrameCut,
     getFrameCut,
+    leafPipelineSpecs: () => [specs.kneed, ...cutPipelineSpecs()],
+    aggregatePipelineSpecs: () => [specs.linear, specs.kneed, ...cutPipelineSpecs()],
+    cutPipelineSpecs,
     destroy,
   };
   renderer satisfies Renderer;

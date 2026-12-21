@@ -12,6 +12,7 @@ import type { Mat4 } from 'wgpu-matrix';
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { DiskInstance } from './DiskInstance';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type TexturedDiskRenderer = {
   /**
@@ -57,6 +58,8 @@ export type TexturedDiskRenderer = {
      */
     viewSlot?: number,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /**
    * Release every GPU buffer this renderer owns. Idempotent.
    */

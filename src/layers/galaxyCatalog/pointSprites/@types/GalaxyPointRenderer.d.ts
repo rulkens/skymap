@@ -10,6 +10,7 @@ import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/da
 import type { GalaxyPointDrawSettings } from './GalaxyPointDrawSettings';
 import type { GalaxyPointStats } from './GalaxyPointStats';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type GalaxyPointRenderer = {
   /** Part of the shared `Renderer` contract (`Renderer.d.ts`). */
@@ -38,6 +39,8 @@ export type GalaxyPointRenderer = {
     viewportPx: Vec2,
     settings: GalaxyPointDrawSettings,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   /** Release every GPU resource this renderer owns. */
   destroy(): void;
 };

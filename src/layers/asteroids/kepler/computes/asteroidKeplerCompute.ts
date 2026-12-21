@@ -21,6 +21,7 @@ export function asteroidKeplerCompute(runtime: AsteroidsRuntime): ContentCompute
     name: 'asteroid-kepler',
     scope: 'once',
     fade: 'asteroids',
+    pipelines: () => (runtime.solver.rows() === null ? [] : runtime.solver.pipelineSpecs),
     encode(encoder, ctx, state, claimTimestampWrites, fade) {
       const { simDays } = ctx.snapshot;
       if (!asteroidsDrawn(fade, simDays)) return;

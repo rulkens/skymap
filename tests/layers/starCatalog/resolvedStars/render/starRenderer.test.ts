@@ -12,11 +12,13 @@
 import { describe, it, expect } from 'vitest';
 import { createStarRenderer } from '../../../../../src/layers/starCatalog/resolvedStars/render/starRenderer';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 describe('createStarRenderer', () => {
   it('draw is callable with (pass, mvp, color, opacity) and records an indexed draw', async () => {
     const device = fakeGpuDevice();
     const renderer = await createStarRenderer(device, 'rgba16float', 'depth32float', false);
+    await compiled(device, ...renderer.pipelineSpecs);
 
     expect(typeof renderer.draw).toBe('function');
     expect(renderer.draw.length).toBe(4);
@@ -31,6 +33,7 @@ describe('createStarRenderer', () => {
     // TintedSphereUniforms: mvp floats 0..15, tint 16..18, opacity 19 (bytes 76..79).
     const device = fakeGpuDevice();
     const renderer = await createStarRenderer(device, 'rgba16float', 'depth32float', false);
+    await compiled(device, ...renderer.pipelineSpecs);
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     renderer.draw(pass, new Float32Array(16), [0.2, 0.4, 0.6], 0.5);
     const writes = device.calls.writeBuffer;
@@ -44,7 +47,8 @@ describe('createStarRenderer', () => {
 
   it('blends straight-alpha OVER with depth write kept', async () => {
     const device = fakeGpuDevice();
-    await createStarRenderer(device, 'rgba16float', 'depth32float', false);
+    const built = await createStarRenderer(device, 'rgba16float', 'depth32float', false);
+    await compiled(device, ...built.pipelineSpecs);
     const renderPipelines = device.calls.createRenderPipelineAsync;
     expect(renderPipelines).toHaveLength(1);
     const desc = renderPipelines[0]!;

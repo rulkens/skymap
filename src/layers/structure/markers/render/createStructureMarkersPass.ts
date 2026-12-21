@@ -22,6 +22,10 @@ export function createStructureMarkersPass(
     name: spec.name,
     fade: 'structureRing',
 
+    pipelines: () => renderer.pipelineSpecs,
+
+    pickPipelines: () => renderer.pickPipelineSpecs,
+
     enabled(_state, ctx, _view, fade) {
       // Value before plan: the (hdr, NEAR0) group must empty from the handed value alone,
       // without reading this frame's plans. The PLANNED list, never the renderer's marker

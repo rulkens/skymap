@@ -47,7 +47,7 @@ import { createCatalogStore } from './catalogStore';
 import type { BuildRunner } from '../@types/BuildRunner';
 import type { GalaxyCatalogId } from '../../@types/GalaxyCatalogId';
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { GALAXY_POINT_LAYOUT, galaxyPointPipeline } from './galaxyPointPipelines';
 
 /**
@@ -76,15 +76,15 @@ import { GALAXY_POINT_LAYOUT, galaxyPointPipeline } from './galaxyPointPipelines
  *                           between tests, so an override installed for one
  *                           case silently governs the next.
  */
-export async function createGalaxyPointRenderer(init: {
+export function createGalaxyPointRenderer(init: {
   device: GPUDevice;
   targetFormat: GPUTextureFormat;
   pickCodeOf: (source: GalaxyCatalogId) => number;
   buildRunner?: BuildRunner;
-}): Promise<GalaxyPointRenderer> {
+}): GalaxyPointRenderer {
   const { device, targetFormat } = init;
 
-  const pipeline = await renderPipeline(device, galaxyPointPipeline(targetFormat));
+  const pipelineSpec = galaxyPointPipeline(targetFormat);
 
   // One physical buffer + bind group per view slot (Task 13b): a sky-cubemap
   // capture sweep calls `draw()` several times — different camera, same
@@ -151,7 +151,7 @@ export async function createGalaxyPointRenderer(init: {
     const buf = packGalaxyPointUniforms(viewProj, viewportPx, settings);
     uniformRing.writeSlot(viewSlot, buf);
 
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipeline(device, pipelineSpec));
     pass.setBindGroup(0, uniformRing.bindGroupOf(viewSlot));
     // @group(3) focus is the engine's shared focus bind group (one POI
     // focused at a time, written once per frame in renderFrame). Bind once
@@ -208,6 +208,7 @@ export async function createGalaxyPointRenderer(init: {
     totalCount: store.totalCount,
     loadedSources: store.loadedSources,
     draw,
+    pipelineSpecs: [pipelineSpec],
     destroy,
   };
   renderer satisfies Renderer;

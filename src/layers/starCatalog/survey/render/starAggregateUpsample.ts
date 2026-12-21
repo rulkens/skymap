@@ -27,17 +27,17 @@
  */
 
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import {
   STAR_AGGREGATE_UPSAMPLE_LAYOUT,
   starAggregateUpsamplePipeline,
 } from './starAggregateUpsamplePipelines';
 import type { StarAggregateUpsample } from '../@types/StarAggregateUpsample';
 
-export async function createStarAggregateUpsample(
+export function createStarAggregateUpsample(
   device: GPUDevice,
   hdrFormat: GPUTextureFormat,
-): Promise<StarAggregateUpsample> {
+): StarAggregateUpsample {
   // Linear sampler — the free 2x bilinear upscale of the low-frequency glow haze.
   const sampler = device.createSampler({
     label: 'starAggregateUpsample-sampler',
@@ -45,7 +45,7 @@ export async function createStarAggregateUpsample(
     minFilter: 'linear',
   });
 
-  const pipeline = await renderPipeline(device, starAggregateUpsamplePipeline(hdrFormat));
+  const spec = starAggregateUpsamplePipeline(hdrFormat);
 
   return {
     draw(pass: GPURenderPassEncoder, lowResView: GPUTextureView): void {
@@ -60,11 +60,11 @@ export async function createStarAggregateUpsample(
           { binding: 1, resource: sampler },
         ],
       });
-      pass.setPipeline(pipeline);
+      pass.setPipeline(pipeline(device, spec));
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
     },
-    pipelineSpecs: () => [starAggregateUpsamplePipeline(hdrFormat)],
+    pipelineSpecs: () => [spec],
     destroy(): void {
       // No GPUTexture / GPUBuffer to release — sampler + pipeline +
       // bind-group-layout are GC'd when their last reference drops. Present for

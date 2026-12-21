@@ -10,6 +10,7 @@ import { FADE_STEP_FLOAT_INDEX } from '../../../../src/services/gpu/octree/octre
 import { NODE_FADE_MAX_DT_MS, NODE_FADE_MS } from '../../../../src/data/octree/octreeNodeFade';
 import { starOctreeFromSkst } from '../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
 import type { StarCutInputs } from '../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
+import { landSpecs } from '../../../helpers/gpu/landSpecs';
 
 const CATALOG = starOctreeFromSkst({
   starCount: 1,
@@ -61,6 +62,7 @@ async function setup() {
   };
   const encoder = device.createCommandEncoder();
   const gpu = await createOctreeCutGpu(device);
+  await landSpecs(device, gpu.pipelineSpecs);
   gpu.upload('gaiaStars', CATALOG, 0);
   const encode = (nowMs: number, recut = true) =>
     gpu.encode(encoder, frame(nowMs), recut, () => ({}));

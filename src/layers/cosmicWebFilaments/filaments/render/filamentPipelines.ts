@@ -11,12 +11,15 @@ import { UNIT_QUAD_VERTEX_LAYOUT } from '../../../../services/gpu/lib/unitQuad';
 import { ADDITIVE_BLEND } from '../../../../services/gpu/lib/blendStates';
 import { FLOATS_PER_SEGMENT } from './buildSegmentInstances';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 export const FILAMENT_UNIFORMS_LAYOUT = bindGroupLayoutSpec('filaments-bgl-uniforms', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export function filamentPipeline(targetFormat: GPUTextureFormat): RenderPipelineSpec {
+export const filamentPipeline = specFamily(function filamentPipeline(
+  targetFormat: GPUTextureFormat,
+): RenderPipelineSpec {
   return {
     label: 'filaments-pipeline',
     layout: [FILAMENT_UNIFORMS_LAYOUT, FADE_UNIFORMS_LAYOUT],
@@ -48,4 +51,4 @@ export function filamentPipeline(targetFormat: GPUTextureFormat): RenderPipeline
     primitive: { topology: 'triangle-list' },
     // No depth attachment: the HDR pass has none.
   };
-}
+});

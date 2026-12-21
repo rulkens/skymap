@@ -14,7 +14,7 @@ import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { renderPipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
 import { STELLAR_STREAMS_LAYOUT, stellarStreamsPipeline } from './stellarStreamsPipelines';
 import {
   CAMERA_UNIFORM_BYTES,
@@ -36,11 +36,11 @@ const RECEDE = INTENSITY + 7;
 const FOCUS_BOOST = INTENSITY + 8;
 const SLOT_OF = { streak: 0, haze: 1 } as const;
 
-export async function createStellarStreamsRenderer(
+export function createStellarStreamsRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-): Promise<StellarStreamsRenderer> {
-  const pipeline = await renderPipeline(device, stellarStreamsPipeline(targetFormat));
+): StellarStreamsRenderer {
+  const spec = stellarStreamsPipeline(targetFormat);
   const slots = [0, 1].map((i) => {
     const buffer = device.createBuffer({
       label: `stellar-streams-uniforms-${i}`,
@@ -106,7 +106,7 @@ export async function createStellarStreamsRenderer(
     draw(pass, which, rebasedVp, viewportPx, pxPerRad, eye, timeSec, look, opacity, focus) {
       const intensity = look.intensity * opacity;
       if (instances === null || intensity <= 0) return;
-      pass.setPipeline(pipeline);
+      pass.setPipeline(pipeline(device, spec));
       pass.setVertexBuffer(0, instances);
       pass.setBindGroup(
         0,
@@ -124,6 +124,7 @@ export async function createStellarStreamsRenderer(
       );
       pass.draw(4, count);
     },
+    pipelineSpecs: [spec],
     destroy() {
       instances?.destroy();
       slots.forEach((s) => s.buffer.destroy());

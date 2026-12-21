@@ -12,6 +12,8 @@ export function texturedDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
   return {
     name: 'textured-disks',
 
+    pipelines: () => runtime.texturedDiskRenderer.pipelineSpecs,
+
     enabled(state) {
       if (!state.settings.thumbnails.enabled) return false;
       return runtime.texturedDisks.lastOutput.disks.length > 0;

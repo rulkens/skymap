@@ -11,6 +11,7 @@ export function starCutCompute(runtime: StarCatalogRuntime): ContentCompute {
   return {
     name: 'star-cut',
     scope: 'once',
+    pipelines: () => runtime.renderer.cutPipelineSpecs(),
     encode(encoder, _ctx, _state, claimTimestampWrites) {
       runtime.renderer.encodeCut(encoder, claimTimestampWrites);
     },

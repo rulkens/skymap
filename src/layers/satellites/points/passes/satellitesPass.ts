@@ -85,6 +85,10 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
     name: 'satellites',
     fade: 'satellites',
 
+    pipelines: () => runtime.renderer.pipelineSpecs,
+
+    pickPipelines: () => runtime.renderer.pickPipelineSpecs,
+
     enabled(_state, ctx) {
       return opacityOf(ctx.snapshot.simDays) > 0;
     },

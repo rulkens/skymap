@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StellarStreamsPayload } from '../../catalog/@types/StellarStreamsPayload';
 import type { StellarStreamsLook } from './StellarStreamsLook';
 import type { StellarStreamsFocus } from './StellarStreamsFocus';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type StellarStreamsRenderer = {
   hasData(): boolean;
@@ -23,5 +24,7 @@ export type StellarStreamsRenderer = {
     opacity: number,
     focus: StellarStreamsFocus,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

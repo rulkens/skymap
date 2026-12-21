@@ -6,13 +6,14 @@ import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@typ
 import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { resolveDepthCompare } from '../../../../utils/gpu/resolveDepthCompare';
 import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { specFamily } from '../../../../../packages/shared/src/services/gpu/pipelines/specFamily';
 
 /** Binding 0 is visible to both stages: the vertex stage reads `mvp`, the fragment `tint` and `opacity`. */
 export const STAR_LAYOUT = bindGroupLayoutSpec('star-bgl', [
   bufferEntry(0, GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, 'uniform'),
 ]);
 
-export function starPipeline(
+export const starPipeline = specFamily(function starPipeline(
   targetFormat: GPUTextureFormat,
   depthFormat: GPUTextureFormat,
   reversedZ: boolean,
@@ -63,4 +64,4 @@ export function starPipeline(
       depthCompare: resolveDepthCompare('nearer', reversedZ),
     },
   };
-}
+});

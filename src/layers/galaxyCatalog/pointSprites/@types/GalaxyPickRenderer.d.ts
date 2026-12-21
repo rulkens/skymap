@@ -11,6 +11,7 @@
  */
 
 import type { PickSourceDraw } from './PickSourceDraw';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type GalaxyPickRenderer = {
   /**
@@ -57,5 +58,7 @@ export type GalaxyPickRenderer = {
    * Call this if you ever destroy and recreate the renderer (e.g. after a
    * device loss recovery).
    */
+  /** Every pipeline `drawPoints` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
   destroy(): void;
 };

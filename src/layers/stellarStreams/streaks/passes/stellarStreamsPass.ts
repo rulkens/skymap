@@ -19,6 +19,10 @@ export function stellarStreamsPass(runtime: StellarStreamsRuntime): ContentPass<
     name: 'stellar-streams',
     fade: 'stellarStreams',
 
+    pipelines: () => runtime.renderer.pipelineSpecs,
+
+    pickPipelines: () => runtime.ribbonPick.pipelineSpecs,
+
     enabled(state) {
       return stellarStreamsLookLive(runtime, state.settings.stellarStreams.streak);
     },

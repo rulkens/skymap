@@ -21,6 +21,7 @@ import type { PickWindow } from '../../../../@types/engine/frame/PickWindow';
 import type { ZoneOfAvoidanceTuning } from '../../@types/ZoneOfAvoidanceTuning';
 import type { ZoneOfAvoidanceShell } from './ZoneOfAvoidanceShell';
 import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 
 export type ZoneOfAvoidanceRenderer = Renderer & {
   /**
@@ -57,4 +58,8 @@ export type ZoneOfAvoidanceRenderer = Renderer & {
     shell: ZoneOfAvoidanceShell,
     fadeAlpha: number,
   ): void;
+  /** Every pipeline `draw` fetches. */
+  readonly pipelineSpecs: readonly RenderPipelineSpec[];
+  /** Every pipeline `drawPick` fetches. */
+  readonly pickPipelineSpecs: readonly RenderPipelineSpec[];
 };
