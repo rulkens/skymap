@@ -35,7 +35,8 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
 
     draw(pass, view, ctx, state, renderers, fade) {
       const liveness = erased.liveness(state, ctx, fade);
-      if (liveness === null) return;
+      const jitterMask = state.gpu.jitterMask;
+      if (liveness === null || jitterMask === null) return;
 
       // `levels` is absent unless `levelsWanted` declared it.
       const { field, levels } = renderers as {
@@ -52,6 +53,7 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
         // term with its height (as `drawStarCut` does for its half-res row).
         pxPerRad: ctx.drawPxPerRad * (vh / ctx.canvasSize.height),
         cameraPosWorld: view.camPos,
+        jitterMask,
         inputs: erased.inputs(state, ctx),
       });
     },

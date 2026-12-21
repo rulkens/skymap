@@ -11,13 +11,11 @@ import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/ups
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from './sources/cosmicWebDensitySourceRows';
 import { createCosmicWebDensitySlot } from './densityCubes/load/createCosmicWebDensitySlot';
 import { createCosmicWebDensityFetcher } from './densityCubes/load/createCosmicWebDensityFetcher';
-import { createJitterMaskSlot } from './densityCubes/load/createJitterMaskSlot';
 import { createDetailRegionHost } from '../../services/loading/volume/detailRegion/load/createDetailRegionHost';
 
 /**
  * create — the density family's construction in dependency order: the one
- * renderer holding every cube and the jitter mask texture it binds (filled by
- * the mask's own slot), the LEVELS debug twins, its upsample, one slot per source
+ * renderer holding every cube, the LEVELS debug twins, its upsample, one slot per source
  * row committing into the renderer, then the detail regions lending it
  * textures. No fade is driven here: each asset row's `gates` lets core fade a
  * cube in on its slot's commit.
@@ -36,7 +34,6 @@ export async function create(deps: LayerCoreDeps): Promise<CosmicWebDensityRunti
     renderer,
     levels: createVolumeLevelsRenderer(deps.ctx.device, options),
     upsample,
-    jitterMaskSlot: createJitterMaskSlot(deps.ctx.device, renderer.resources.jitterMask),
     // `Object.fromEntries` widens keys to `string`; the rows tuple names every field id.
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((entry) => [

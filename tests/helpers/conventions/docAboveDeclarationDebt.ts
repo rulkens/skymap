@@ -621,7 +621,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/layers/cosmicWebDensity/@types/VolumeAccumulationPlan.d.ts',
   'src/layers/cosmicWebDensity/densityCubes/load/cosmicWebDensityAssetRows.ts',
   'src/layers/cosmicWebDensity/densityCubes/load/createCosmicWebDensityFetcher.ts',
-  'src/layers/cosmicWebDensity/densityCubes/load/createJitterMaskSlot.ts',
   'src/layers/cosmicWebDensity/densityCubes/passes/cosmicWebDensityUpsamplePass.ts',
   'src/layers/cosmicWebDensity/densityCubes/plan/cosmicWebDensityRegionPlanner.ts',
   'src/layers/cosmicWebDensity/densityCubes/ui/CosmicWebDensitySectionContainer.tsx',

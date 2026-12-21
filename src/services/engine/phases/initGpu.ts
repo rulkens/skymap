@@ -10,6 +10,7 @@ import { createGpuTimingService } from '../../gpu/timing/gpuTimingService';
 import { TIMED_SLOTS } from '../frame/timing/timedSlots';
 import { loadFontAtlases } from '../../gpu/labelLayout/loadFontAtlases';
 import { loadEnvBrdfLut } from '../../gpu/resources/loadEnvBrdfLut';
+import { loadJitterMask } from '../../gpu/resources/loadJitterMask';
 import { loadDataManifest } from '../../../../packages/shared/src/services/loading/dataManifest';
 import { engineHdrCapabilityChanged } from '../../../state/engine/engineSlice';
 import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
@@ -60,7 +61,7 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   );
   deps.phaseLocals = { device, context, format, unwatchHdrCapability };
 
-  // timingService/uiCtx/fontAtlases/envBrdfLut: the `GpuHandleKey`-excluded
+  // timingService/uiCtx/fontAtlases/envBrdfLut/jitterMask: the `GpuHandleKey`-excluded
   // state.gpu fields (see GpuHandleKey.d.ts) — built here, not as rows.
   // No-ops unless `?gpuTimings`/`?perf` AND `timestamp-query` support.
   state.gpu.timingService = createGpuTimingService(
@@ -73,9 +74,10 @@ export async function initGpu(state: EngineState, deps: BootstrapDeps): Promise<
   // In parallel, with the manifest `wireSlots` awaits already on its way: each
   // serial request costs a round trip, ~0.3 s apiece on a slow mobile link.
   void loadDataManifest();
-  [state.gpu.fontAtlases, state.gpu.envBrdfLut] = await Promise.all([
+  [state.gpu.fontAtlases, state.gpu.envBrdfLut, state.gpu.jitterMask] = await Promise.all([
     loadFontAtlases(),
     loadEnvBrdfLut(device),
+    loadJitterMask(device),
   ]);
 
   const handleDeps: GpuHandleConstructDeps = {

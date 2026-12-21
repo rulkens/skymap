@@ -13,19 +13,15 @@ import { STRONG_RECESSION } from '../../../../../src/data/strongRecession';
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
-import type { LoadState } from '../../../../../packages/shared/src/@types/loading/LoadState';
 
-const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
-  ({
-    slots: {
-      mcpm: { current: () => ({ texture: {} }), committed: () => ({ loadedAtMs: 0 }) },
-      'mcpm-2mrs': { current: () => null, committed: () => null },
-      'mcpm-workbench': { current: () => null, committed: () => null },
-    },
-    regionTextures: new Map(),
-    jitterMaskSlot: { state: () => ({ kind }) },
-  }) as unknown as CosmicWebDensityRuntime;
-const RUNTIME = runtimeWithMask('ready');
+const RUNTIME = {
+  slots: {
+    mcpm: { current: () => ({ texture: {} }), committed: () => ({ loadedAtMs: 0 }) },
+    'mcpm-2mrs': { current: () => null, committed: () => null },
+    'mcpm-workbench': { current: () => null, committed: () => null },
+  },
+  regionTextures: new Map(),
+} as unknown as CosmicWebDensityRuntime;
 
 const CTX = {
   snapshot: { isReady: true, nowMs: 0, focusBlend: 0, focusPickId: null },
@@ -51,19 +47,6 @@ describe('deriveCosmicWebDensityLiveness', () => {
     expect(live!.fadeOpacityOf('mcpm')).toBeGreaterThan(0);
     expect(live!.fadeOpacityOf('mcpm')).toBeLessThanOrEqual(0.5);
     expect(live!.fadeOpacityOf('mcpm-2mrs')).toBe(0);
-  });
-
-  // A cube marched before its jitter mask lands shows a visible step grid.
-  it('is null while the jitter mask is still loading', () => {
-    expect(
-      deriveCosmicWebDensityLiveness(runtimeWithMask('loading'), STATE, CTX, fadeOf(1)),
-    ).toBeNull();
-  });
-
-  it('is live once the loader gave up on the jitter mask: unjittered beats off', () => {
-    expect(
-      deriveCosmicWebDensityLiveness(runtimeWithMask('error'), STATE, CTX, fadeOf(1)),
-    ).not.toBeNull();
   });
 
   it('each field recedes strongly at full focus', () => {

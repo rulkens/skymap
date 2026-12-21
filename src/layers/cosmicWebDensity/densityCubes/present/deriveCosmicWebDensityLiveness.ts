@@ -13,8 +13,7 @@ import { densityFadeOpacityOf } from './densityFadeOpacityOf';
  * density work this frame?", shared by the raymarch and its upsample so the
  * producer and consumer of the offscreen cannot disagree. Each field's handed value
  * already folds the section switch, its own switch and clip; its focus emphasis is
- * composed by `densityFadeOpacityOf`, which the region planner reads too. Nothing is
- * live until the jitter mask's slot settles.
+ * composed by `densityFadeOpacityOf`, which the region planner reads too.
  */
 export function deriveCosmicWebDensityLiveness(
   runtime: CosmicWebDensityRuntime,
@@ -22,10 +21,6 @@ export function deriveCosmicWebDensityLiveness(
   ctx: FrameView,
   fade: Readonly<Record<CosmicWebDensityFieldId, number>>,
 ): VolumeFieldLiveness<CosmicWebDensityFieldId> | null {
-  // Before the mask lands a march shows the zero mask's step grid; a mask the loader gave up on
-  // draws unjittered rather than keeping the volume off for the session.
-  const mask = runtime.jitterMaskSlot.state().kind;
-  if (mask !== 'ready' && mask !== 'error') return null;
   // A typed handle only: the result store files a once value by planner name.
   const regions = cosmicWebDensityRegionPlanner(runtime);
   return deriveVolumeLiveness(

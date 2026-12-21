@@ -10,6 +10,8 @@ export type VolumeFieldDrawArgs<Id extends string> = VolumeFieldLiveness<Id> & {
   readonly viewportPx: Vec2;
   readonly pxPerRad: number;
   readonly cameraPosWorld: Readonly<Vec3>;
+  /** The engine's blue-noise mask (`EngineGpuHandles.jitterMask`): the ray starts' offsets. */
+  readonly jitterMask: GPUTexture;
   /** Holds for every field of the call. */
   readonly inputs: VolumeFieldDrawInputs;
 };

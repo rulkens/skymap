@@ -106,7 +106,7 @@ export const drawVolumeFields: DrawFn<
         volumeSampler,
         palette: volumePaletteLut(field, s.paletteId),
         paletteSampler,
-        jitterMask: resources.jitterMask,
+        jitterMask: args.jitterMask,
       }),
     );
     pass.setBindGroup(1, bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade: own.fade }));
