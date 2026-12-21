@@ -34,7 +34,7 @@ function fakeDevice() {
   };
 }
 
-const specWith = (layout: 'auto' | (typeof LAYOUT)[]) => ({
+const specWith = (layout: (typeof LAYOUT)[]) => ({
   label: 'p',
   layout,
   vertex: { module: SHADER, entryPoint: 'vs' },
@@ -58,18 +58,10 @@ describe('materialiser', () => {
     );
   });
 
-  it("'auto' layout passes through", async () => {
-    const f = fakeDevice();
-    await renderPipeline(f.device, specWith('auto'));
-    expect(f.createRenderPipelineAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ layout: 'auto' }),
-    );
-  });
-
   it('one shader module per source per device', async () => {
     const f = fakeDevice();
-    await renderPipeline(f.device, specWith('auto'));
-    await renderPipeline(f.device, { ...specWith('auto'), label: 'q' });
+    await renderPipeline(f.device, specWith([LAYOUT]));
+    await renderPipeline(f.device, { ...specWith([LAYOUT]), label: 'q' });
     expect(f.createShaderModule).toHaveBeenCalledTimes(1);
   });
 });

@@ -110,6 +110,15 @@ export default tseslint.config(
             'Pipelines, shader modules and layouts come from services/gpu/pipelines (renderPipeline, computePipeline, bindGroupLayout).',
         },
         {
+          selector: "Property[key.name='layout'][value.value='auto']",
+          message:
+            "No layout: 'auto'. Declare a BindGroupLayoutSpec and use bindGroupLayout(device, SPEC).",
+        },
+        {
+          selector: "CallExpression[callee.property.name='getBindGroupLayout']",
+          message: 'Take the layout from bindGroupLayout(device, SPEC), not from the pipeline.',
+        },
+        {
           selector: "CallExpression[callee.name='createShaderModuleWithDevLog']",
           message: 'Shader modules come from services/gpu/pipelines (shaderModule).',
         },

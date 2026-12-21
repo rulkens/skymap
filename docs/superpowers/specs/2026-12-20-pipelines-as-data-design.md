@@ -41,7 +41,7 @@ type BindGroupLayoutSpec = {
   readonly entries: readonly GPUBindGroupLayoutEntry[];
   readonly __brand: 'BindGroupLayoutSpec'; // only bindGroupLayoutSpec() makes one, see the guard below
 };
-type PipelineLayoutSpec = 'auto' | readonly BindGroupLayoutSpec[];
+type PipelineLayoutSpec = readonly BindGroupLayoutSpec[];
 type RenderPipelineSpec = Omit<GPURenderPipelineDescriptor, 'layout' | 'vertex' | 'fragment'> & {
   readonly label: string;
   readonly layout: PipelineLayoutSpec;
@@ -70,8 +70,8 @@ function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayout
 - Shader modules are cached the same way, keyed by the `ShaderSource` object, and are created through
   `createShaderModuleWithDevLog` (`shaderCompileLogger.ts:25`), so the dev compile log keeps working.
 - Pipelines are not cached: Dawn already reuses identical descriptors (measured: neutral).
-- A pipeline layout is built from the `BindGroupLayoutSpec[]` through `bindGroupLayout`. `'auto'` passes
-  through unchanged.
+- A pipeline layout is built from the `BindGroupLayoutSpec[]` through `bindGroupLayout`. `'auto'` is not
+  legal: ESLint bans it (see the guard below).
 
 ### Spec files
 
@@ -81,8 +81,7 @@ function bindGroupLayoutSpec(label: string, entries: readonly GPUBindGroupLayout
 - A spec function returns a fresh object. `ShaderSource` and `BindGroupLayoutSpec` are module-level
   consts (the caches key on them, and one const is one source of entries).
 - The factory imports the spec, awaits `renderPipeline(device, spec)`, and builds its bind groups
-  against `bindGroupLayout(device, SOME_LAYOUT)` (explicit layouts) or `pipeline.getBindGroupLayout(i)`
-  (`'auto'`).
+  against `bindGroupLayout(device, SOME_LAYOUT)`.
 - The 9 variant helpers (for example `starCatalogRenderer.ts:110 makePipeline` and the 7 in
   `createFieldPipelines.ts:78`) become spec functions.
 
@@ -123,26 +122,27 @@ the composed render-target rows. A tone-mapped step also gets its film variant.
 
 ### Layout-compatibility guard
 
-`setBindGroup` fails WebGPU validation in two cases (probed 2026-12-20, Chromium):
-
-- the bind group's layout and the pipeline's layout at that index have different entries, for example a
-  hand copy of `FOCUS_UNIFORMS_LAYOUT` that drifted;
-- the pipeline uses `layout: 'auto'` and the bind group was built from any layout other than that
-  pipeline's own `getBindGroupLayout(i)`.
-
-Today either one is a console warning on the first frame that nothing fails on. Three guards:
+`setBindGroup` fails WebGPU validation when the bind group's layout and the pipeline's layout at that
+index have different entries, for example a hand copy of `FOCUS_UNIFORMS_LAYOUT` that drifted
+(probed 2026-12-20, Chromium). Today that is a console warning on the first frame that nothing fails
+on. Four guards:
 
 1. **Layout specs are consts at module level.** An ESLint `no-restricted-syntax` rule bans the
    `bindGroupLayoutSpec(…)` constructor inside any function (`:function CallExpression[callee.name=
    'bindGroupLayoutSpec']`). The constructor is the only way to get the branded `BindGroupLayoutSpec`
    type, so an inline object literal is a type error. A spec function names a layout and never builds
    one.
-2. **The shared test device checks compatibility.** `tests/helpers/gpu/fakeGpuDevice.ts` (which replaces
+2. **No `'auto'`.** `PipelineLayoutSpec` has no `'auto'` member, and the same ESLint block bans
+   `layout: 'auto'` and `.getBindGroupLayout(…)` in `src/**` and `packages/shared/src/**`. The
+   exceptions are the materialiser and `tools/`, which still call the raw device API.
+3. **The shared test device checks compatibility.** `tests/helpers/gpu/fakeGpuDevice.ts` (which replaces
    the 53 hand-written mocks) records each pipeline's layout and each bind group's layout. Its pass
-   encoder's `setBindGroup` throws on either failure above, using WebGPU's rule: entries equal for
-   explicit layouts, and the pipeline's own layout object for `'auto'`. Every renderer test that draws
-   then enforces this in CI.
-3. **Validation errors are loud in dev.** `initGpu` adds a `device` `uncapturederror` listener. It logs
+   encoder's `setBindGroup` throws unless the entries are equal. At pipeline creation it also checks
+   the layouts against the linked WGSL (`checkLayoutAgainstWgsl`): each declared entry's kind must
+   match its declaration, and every declaration the code references needs an entry. A layout may be
+   a superset, because the WESL linker tree-shakes unused declarations. Every renderer test that
+   creates a pipeline or draws then enforces this in CI.
+4. **Validation errors are loud in dev.** `initGpu` adds a `device` `uncapturederror` listener. It logs
    `console.error` with the error message, which names the labelled pipeline and layout. Every spec
    carries a required `label`.
 
@@ -182,7 +182,6 @@ Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
 - `createBindGroupLayout(`: 75 lines
 - `createPipelineLayout(`: 69 lines
 - module creation: 131 lines
-- `layout: 'auto'`: 41 lines in 22 files
 - union of all of the above: 73 files
 
 | touchpoint | verdict | joint |
@@ -193,7 +192,7 @@ Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
 | compositor draw-time cache | bolt-on: a sync create inside `draw` | migration: async prewarm, swap-format row |
 | `generateMipChain`, `prefilterCubeGgx` | bolt-on: a sync create at call time | migration: pipeline passed in |
 | 53 test files hand-mocking `createRenderPipeline` | growth | one shared fake device in `tests/helpers/gpu/`, which checks layout compatibility |
-| layout compatibility (drifted copies, `'auto'` mixed with an explicit layout) | unguarded today: a console warning only | prep 1: branded constructor + lint; migration: fake device check, `uncapturederror` listener |
+| layout compatibility (drifted copies) | unguarded today: a console warning only | prep 1: branded constructor + lint; migration: fake device check, `uncapturederror` listener |
 
 **Prep PR**, with no behaviour change:
 
@@ -204,8 +203,7 @@ Counts come from `rg` over `src` and `packages/shared/src`, tests excluded:
 
 **Left alone:**
 
-- `layout: 'auto'` stays legal data. Converting 41 sites to explicit entry lists buys nothing at
-  runtime.
+- `layout: 'auto'` is retired under `src/` and `packages/shared/src/` (Task 14). `tools/` keeps it.
 - No registry of all specs, no builder DSL, no hash dedupe.
 - `mcpm-workbench`'s 7 compute sites.
 
@@ -221,10 +219,8 @@ Explore enabled 1.15 · freeze 4.02 s · Earth textures 5.73 · ready 8.02):
   unchanged (`npm run shot` at a default pose, before and after);
 - the ESLint rules pass: no device create call remains outside the materialiser, and no layout spec is
   built inside a function;
-- a renderer test that binds a drifted layout copy, or binds an explicit layout to an `'auto'` pipeline,
-  fails against the fake device.
+- a renderer test that binds a drifted layout copy, fails against the fake device.
 
 ## Out of scope
 
-Lazy or per-pass compilation, device-loss recovery, explicit layouts in place of `'auto'`, and
-`mcpm-workbench`.
+Lazy or per-pass compilation, device-loss recovery, and `mcpm-workbench`.

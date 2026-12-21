@@ -1,12 +1,12 @@
 /**
  * fakeGpuDevice: the one fake GPUDevice for renderer tests. It records every
  * descriptor and command, and its pass encoders enforce WebGPU's bind-group
- * compatibility rule in setBindGroup. Explicit-layout pipelines accept a bind
- * group whose layout has deep-equal entries to the pipeline's group-i layout;
- * 'auto' pipelines accept only the exact object their own getBindGroupLayout(i)
- * returned (probed in Chromium). A real GPU raises that at submit, far from
- * the mistake; here it throws at the call, naming both labels.
- * setBindGroup before setPipeline is not checked: WebGPU validates at draw.
+ * compatibility rule in setBindGroup: a bind group fits when its layout has
+ * deep-equal entries to the pipeline's group-i layout. A real GPU raises a
+ * mismatch at submit, far from the mistake; here it throws at the call, naming
+ * both labels. setBindGroup before setPipeline is not checked: WebGPU validates
+ * at draw. Pipeline creation also checks the layouts against the linked WGSL
+ * (checkLayoutAgainstWgsl). There is no getBindGroupLayout: layouts are explicit.
  */
 
 import { checkLayoutAgainstWgsl } from './checkLayoutAgainstWgsl';
@@ -40,8 +40,7 @@ export type FakeGpuCalls = {
 
 type PipelineInfo = {
   readonly label: string;
-  readonly layout: GPUPipelineLayout | 'auto';
-  readonly autoLayouts: Map<number, GPUBindGroupLayout>;
+  readonly layout: GPUPipelineLayout;
 };
 
 function renderModules(desc: GPURenderPipelineDescriptor): GPUShaderModule[] {
@@ -92,11 +91,6 @@ function checkBindGroup(index: number, bg: GPUBindGroup, current: PipelineInfo |
         `does not fit pipeline '${current.label}': ${why}`,
     );
   };
-  if (current.layout === 'auto') {
-    if (bgLayout !== current.autoLayouts.get(index))
-      fail("an 'auto' pipeline only accepts layouts from its own getBindGroupLayout");
-    return;
-  }
   const expected = layoutsOfPipelineLayout.get(current.layout)![index];
   if (!expected) return fail('the pipeline layout has no such group');
   if (!bgLayout || !deepEqual(entriesOf(bgLayout), entriesOf(expected)))
@@ -154,34 +148,16 @@ export function fakeGpuDevice(): GPUDevice & { readonly calls: FakeGpuCalls } {
   const createView = (desc?: GPUTextureViewDescriptor) => made<GPUTextureView>({}, desc ?? {});
 
   function pipelineOf<T extends object>(
-    desc: { label?: string; layout: GPUPipelineLayout | 'auto' | GPUAutoLayoutMode },
+    desc: { label?: string; layout: GPUPipelineLayout | GPUAutoLayoutMode },
     modules: readonly GPUShaderModule[],
   ): T {
-    if (desc.layout !== 'auto') {
-      const groups = layoutsOfPipelineLayout.get(desc.layout as GPUPipelineLayout)!.map(entriesOf);
-      const codes = modules.map((m) => (descriptors.get(m) as GPUShaderModuleDescriptor).code);
-      checkLayoutAgainstWgsl(desc.label ?? '(unlabelled)', groups, codes);
-    }
-    const info: PipelineInfo = {
-      label: desc.label ?? '(unlabelled)',
-      layout: desc.layout as GPUPipelineLayout | 'auto',
-      autoLayouts: new Map(),
-    };
-    const pipeline = made<T>(
-      {
-        label: info.label,
-        getBindGroupLayout(i: number): GPUBindGroupLayout {
-          if (info.layout !== 'auto') return layoutsOfPipelineLayout.get(info.layout)![i]!;
-          let l = info.autoLayouts.get(i);
-          if (!l) {
-            const d = { label: `${info.label}-auto-bgl-${i}`, entries: [] };
-            info.autoLayouts.set(i, (l = made<GPUBindGroupLayout>({ label: d.label }, d)));
-          }
-          return l;
-        },
-      },
-      desc,
-    );
+    const layout = desc.layout as GPUPipelineLayout;
+    const label = desc.label ?? '(unlabelled)';
+    const groups = layoutsOfPipelineLayout.get(layout)!.map(entriesOf);
+    const codes = modules.map((m) => (descriptors.get(m) as GPUShaderModuleDescriptor).code);
+    checkLayoutAgainstWgsl(label, groups, codes);
+    const info: PipelineInfo = { label, layout };
+    const pipeline = made<T>({ label }, desc);
     pipelineInfo.set(pipeline, info);
     return pipeline;
   }

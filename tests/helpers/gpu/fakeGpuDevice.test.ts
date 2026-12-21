@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bindGroupLayoutSpec } from '../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
 import { renderPipeline } from '../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
-import { bindGroupLayout } from '../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { fakeGpuDevice } from './fakeGpuDevice';
 
 const SHADER = {
@@ -11,7 +10,7 @@ const SHADER = {
 const ENTRIES = [{ binding: 0, visibility: 2, buffer: { type: 'uniform' as const } }];
 const LAYOUT = bindGroupLayoutSpec('layout', ENTRIES);
 
-const spec = (layout: 'auto' | (typeof LAYOUT)[]) => ({
+const spec = (layout: (typeof LAYOUT)[]) => ({
   label: 'pipe',
   layout,
   vertex: { module: SHADER, entryPoint: 'vs' },
@@ -47,24 +46,6 @@ describe('fakeGpuDevice setBindGroup', () => {
     expect(() =>
       pass(device, pipeline).setBindGroup(0, bindGroupOf(device, drifted, 'bg')),
     ).toThrow(/'bg'.*'pipe'.*'layout'/);
-  });
-
-  it("throws when an 'auto' pipeline gets a bind group built from an explicit layout", async () => {
-    const device = fakeGpuDevice();
-    const pipeline = await renderPipeline(device, spec('auto'));
-    const explicit = bindGroupLayout(device, LAYOUT);
-    expect(() =>
-      pass(device, pipeline).setBindGroup(0, bindGroupOf(device, explicit, 'bg')),
-    ).toThrow(/auto/);
-  });
-
-  it("accepts an 'auto' pipeline's own getBindGroupLayout", async () => {
-    const device = fakeGpuDevice();
-    const pipeline = await renderPipeline(device, spec('auto'));
-    const own = pipeline.getBindGroupLayout(0);
-    expect(() =>
-      pass(device, pipeline).setBindGroup(0, bindGroupOf(device, own, 'bg')),
-    ).not.toThrow();
   });
 });
 
