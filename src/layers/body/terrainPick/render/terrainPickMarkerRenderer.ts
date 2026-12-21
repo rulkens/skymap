@@ -3,7 +3,6 @@ import type { TerrainPickMarkerRendererOptions } from '../@types/TerrainPickMark
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { scratch } from '../../../../services/gpu/resources/scratch';
 import { TERRAIN_PICK_MARKER_UNIFORMS } from './uniforms/terrainPickMarkerUniforms';
 import { terrainPickMarkerPipeline } from './pipelines/terrainPickMarkerPipeline';
 
