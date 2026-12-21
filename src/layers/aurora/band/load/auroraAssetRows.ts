@@ -28,7 +28,7 @@ export function auroraAssetRows(
       slot: runtime.jitterMaskSlot,
       req: () => undefined,
       demand: { shown: 'aurora', near: NEAR },
-      priority: 88,
+      priority: 89, // 88 is the black-hole deflection table's
     },
   ];
 }
