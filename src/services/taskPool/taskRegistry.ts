@@ -16,4 +16,5 @@ export const TASKS = {
   },
   earthMesh: { load: () => import('../../layers/body/earth/tasks/earthMesh.task') },
   deflectionLut: { load: () => import('../../layers/blackHoles/lensing/tasks/deflectionLut.task') },
+  sampledTrails: { load: () => import('../../utils/trails/sampledTrails.task') },
 } as const satisfies Record<string, TaskRow>;

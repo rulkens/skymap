@@ -129,6 +129,6 @@ surface tiles, and its `terrain` is the ground core's camera reads. It declares 
 `body` selection kind and card, palette rows, name captions, orbit trails (`guides.orbitTrails`) and the
 Solar System exhibit. `missions` draws its craft: the rows live in
 `missions/bodies/`; it returns each craft's mesh row from `assets`, and its own mesh,
-contact-shadow and glint passes draw through core's one mesh renderer, which its mesh slots load into through `deps.meshBodies`. It loads its craft's tracks (`loadSampledTracksSaga(MISSION_TRACK_IDS)`) and hands their trail rows to core through `guides.sampledTrails`; core draws them. `earthScenes` declares the Earth scene rows (they
+contact-shadow and glint passes draw through core's one mesh renderer, which its mesh slots load into through `deps.meshBodies`. It hands its craft's trail rows to core through `guides.sampledTrails`; core draws them. `earthScenes` declares the Earth scene rows (they
 join the tables), its own `earthScene` selection kind and palette row, and draws Søndermarken: its mesh row returned from `assets` (the slot loads into core's one mesh renderer through `deps.meshBodies`, and its pass draws through that renderer), its
 glint through its own renderer.

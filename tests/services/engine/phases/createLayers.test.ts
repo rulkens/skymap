@@ -19,6 +19,7 @@ function makeState(): EngineState {
       focusUniform: { __tag: 'focusUniform' },
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },
+    assets: {},
     subsystems: {
       fades: { __tag: 'fades' },
       scheduler: { requestRender: vi.fn() },

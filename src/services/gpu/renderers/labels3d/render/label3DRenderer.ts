@@ -1,12 +1,12 @@
 import type { Label3DRenderer } from '../@types/Label3DRenderer';
 import type { LoadedFontAtlases } from '../../../../../@types/rendering/LoadedFontAtlases';
-import { FONT_IDS } from '../../../../../data/fonts';
 import { UNIT_QUAD_STRIP_CORNERS } from '../../../lib/unitQuad';
 import { createRenderer } from '../../../createRenderer';
 import { rendererDef } from '../../../rendererDef';
 import { scratch } from '../../../resources/scratch';
 import { storageBuffer } from '../../../resources/storageBuffer';
-import { textureSpec } from '../../../resources/textureSpec';
+import { keyed } from '../../../resources/keyed';
+import { fontAtlasTexture } from '../../labels/render/textures/fontAtlasTexture';
 import { uniformBuffer } from '../../../resources/uniformBuffer';
 import { vertexBuffer } from '../../../resources/vertexBuffer';
 import { LABEL3D_ATLAS_SAMPLER } from './samplers/label3DAtlasSampler';
@@ -19,14 +19,13 @@ import { label3DPipeline } from './pipelines/label3DPipeline';
 /**
  * label3DRenderer: world-geometry lettering (the Zone of Avoidance caption), a per-label storage
  * buffer plus per-glyph instances, the same split the 2D label renderer uses. Draws into the
- * HDR target, so there is no swap-format rebuild.
+ * HDR target, so there is no swap-format rebuild. The font atlas arrives with the first upload
+ * after the fonts land; nothing draws before it.
  */
 export function createLabel3DRenderer(
   device: GPUDevice,
   targetFormat: GPUTextureFormat,
-  atlases: LoadedFontAtlases,
 ): Label3DRenderer {
-  const { atlas } = atlases.metricsByFont[FONT_IDS[0]!];
   return createRenderer(
     device,
     rendererDef({
@@ -47,17 +46,9 @@ export function createLabel3DRenderer(
         repeatIndex: scratch({ floats: LABEL3D_MAX_GLYPHS }),
         fontIndex: scratch({ floats: LABEL3D_MAX_GLYPHS }),
         // One texture_2d_array layer per registered font; a glyph's fontIndex picks the layer.
-        atlas: textureSpec(
-          {
-            size: [atlas.width, atlas.height, FONT_IDS.length],
-            format: 'rgba8unorm',
-            usage:
-              GPUTextureUsage.TEXTURE_BINDING |
-              GPUTextureUsage.COPY_DST |
-              GPUTextureUsage.RENDER_ATTACHMENT,
-          },
-          { layers: atlases.bitmaps },
-        ),
+        atlas: keyed((key, atlases: LoadedFontAtlases) => ({
+          texture: fontAtlasTexture(atlases),
+        })),
         sampler: LABEL3D_ATLAS_SAMPLER,
       },
     }),
