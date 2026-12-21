@@ -6,6 +6,7 @@
  */
 
 import { createCompositor } from '../../gpu/passes/compositor';
+import { compositorFormats } from '../../gpu/passes/compositorFormats';
 import { createRenderTargets } from '../../gpu/renderTargets';
 import { composeRenderTargetRows } from '../layer/composeRenderTargetRows';
 import { createBloomPyramid } from '../../gpu/passes/bloomPyramid';
@@ -50,8 +51,12 @@ export const GPU_HANDLE_ROWS = [
   },
   {
     key: 'compositor',
-    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
-      createCompositor({ device: deps.ctx.device }),
+    rebuildOnSwapFormat: true,
+    construct: async (state: EngineState, deps: GpuHandleConstructDeps) =>
+      createCompositor({
+        device: deps.ctx.device,
+        formats: compositorFormats(deps.ctx.format, state.layerTargets),
+      }),
   },
   {
     // `state`, not a defaults constant: `mw-aggregate`'s `scale` is a function of

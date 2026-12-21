@@ -1,11 +1,11 @@
 /**
- * buildSwapRenderers — the re-runnable seam for the six
+ * buildSwapRenderers — the re-runnable seam for the seven
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory
  * builds a real `GPURenderPipeline` against `device`, which JSDOM's stub
  * `GPUDevice` can't service — mocked so the run completes and the returned
  * set can be checked against the untouched `state.gpu.*`.
  * Importing this file also imports the REST of `GPU_HANDLE_ROWS`'s
- * factories transitively; those stay unmocked safely because only the 6
+ * factories transitively; those stay unmocked safely because only the 7
  * flagged rows' `construct` ever runs here.
  */
 
@@ -28,6 +28,9 @@ vi.mock('../../../../src/services/gpu/renderers/letterbox/letterboxRenderer', ()
 vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
   createSelectionRingRenderer: vi.fn(() => makeStub()),
 }));
+vi.mock('../../../../src/services/gpu/passes/compositor', () => ({
+  createCompositor: vi.fn(() => makeStub()),
+}));
 vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
   createPickDebugOverlay: vi.fn(() => makeStub()),
 }));
@@ -36,12 +39,13 @@ vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
 import { buildSwapRenderers } from '../../../../src/services/engine/phases/buildSwapRenderers';
 
 /**
- * The six handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
+ * The seven handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
  * `uiCtx` / `fontAtlases` inputs it reads, plus one NOT-flagged row
  * (`label3DRenderer`) — the untouched-identity proof's subject.
  */
 function makeState(): EngineState {
   return {
+    layerTargets: [],
     gpu: {
       // No `format` — `state.gpu.uiCtx` omits it (see EngineGpuHandles);
       // `buildSwapRenderers` composes the live value in itself.
@@ -56,6 +60,7 @@ function makeState(): EngineState {
       letterboxRenderer: null,
       selectionRingRenderer: null,
       pickDebugOverlay: null,
+      compositor: null,
       labelRendererNear: null,
       label3DRenderer: makeStub(),
     },
@@ -76,6 +81,7 @@ describe('buildSwapRenderers', () => {
     expect(state.gpu.labelRendererCosmo).toBe(live);
     expect(built.get('labelRendererCosmo')).toBeDefined();
     expect(built.get('labelRendererCosmo')).not.toBe(live);
+    expect(built.get('compositor')).toBeDefined();
     expect(built.has('label3DRenderer')).toBe(false);
   });
 });

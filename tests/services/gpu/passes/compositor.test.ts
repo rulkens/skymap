@@ -1,176 +1,138 @@
 /**
- * Tests for the unified `createCompositor` primitive.
+ * Tests for the unified `createCompositor` primitive, on the shared fake GPUDevice
+ * (whose passes also check bind-group layout compatibility). Coverage:
  *
- * Verified with a mocked GPUDevice (Vitest runs in Node without a real
- * GPU) — only call counts and captured descriptors / uniform bytes
- * matter. Coverage:
- *
- *   - the exposed surface (label / draw / destroy);
- *   - the pipeline cache: one pipeline per (blend, dstFormat, film variant) key,
- *     reused across draws, distinct across blends AND across dst formats
- *     (the same blend into two formats builds two pipelines);
+ *   - every (blend, film, format) pipeline compiles at creation; `draw` only looks
+ *     keys up and throws on a miss, naming the key;
+ *   - every composite and copy step of the default frame program finds its key;
  *   - the blend-state table (replace = no blend, over = straight-alpha
- *     OVER, additive = one/one);
- *   - the dst format is baked from the per-draw `dstFormat` arg (threaded
- *     by the caller from the composite's dest target), not derived from
- *     the blend;
+ *     OVER, additive = one/one) and the per-key dst format;
  *   - the packed uniform bytes (clamped exposure, whitepoint², curve,
- *     toneEnabled, preserveAlpha-from-blend);
+ *     toneEnabled, preserveAlpha-from-blend, film lanes);
  *   - the covering-triangle encode (draw(3,1,0,0), no beginRenderPass);
- *   - the film variant: grade and seed packed into lanes 8-17, a film-null
- *     draw reusing the plain pipeline;
- *   - destroy releasing every cached uniform buffer.
+ *   - destroy releasing every uniform buffer.
  *
  * The JS-mirror curve math itself is exercised in `toneMap.test.ts`.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createCompositor } from '../../../../src/services/gpu/passes/compositor';
+import { compositorKey } from '../../../../src/services/gpu/passes/compositorPipelines';
+import { compositorFormats } from '../../../../src/services/gpu/passes/compositorFormats';
+import { composeRenderTargetRows } from '../../../../src/services/engine/layer/composeRenderTargetRows';
+import { MAX_PROGRAM } from '../../../../src/services/engine/frame/timing/maxProgram';
+import { APP_COMPOSITION } from '../../../../src/compositions/app';
 import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
+import { fakeRenderPass, commandsNamed } from '../../../helpers/gpu/fakePass';
 import type { ToneMap } from '../../../../src/@types/rendering/ToneMap';
 
 // A basic tone-map for draws where the exact bytes don't matter.
 const TONE: ToneMap = { exposure: 1, curve: 1, hdrKnee: 0, hdrHeadroom: 0, film: null };
 
-// Dst formats threaded per draw (the caller resolves these from the dest
-// target). SWAP mirrors the swap chain on macOS; HDR the rgba16float buffer.
+// SWAP mirrors the swap chain on macOS; HDR the rgba16float buffer.
 const SWAP: GPUTextureFormat = 'bgra8unorm';
 const HDR: GPUTextureFormat = 'rgba16float';
-
-function mockDevice(): GPUDevice {
-  // Each mock returns a plain object the production code never inspects
-  // — only call counts + captured descriptors matter. createRenderPipeline
-  // records its descriptor in `.mock.calls`; createBuffer returns a fresh
-  // destroy spy per call so the destroy test can assert on each.
-  return {
-    createSampler: vi.fn(() => ({})),
-    // The compositor routes shader creation through a dev-mode
-    // getCompilationInfo logger (the `?static` linker maps error
-    // line numbers to the linked WGSL, not the source). Vitest sets
-    // `import.meta.env.DEV = true`, so the mock must expose it.
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn<() => void>() })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn<(buf: GPUBuffer, off: number, data: ArrayBuffer) => void>() },
-  } as unknown as GPUDevice;
-}
-
-function mockPass() {
-  return {
-    setPipeline: vi.fn<(p: GPURenderPipeline) => void>(),
-    setBindGroup: vi.fn<(index: number, bg: GPUBindGroup) => void>(),
-    draw: vi.fn<(v: number, i: number, fv: number, fi: number) => void>(),
-  };
-}
+const FORMATS = [SWAP, HDR];
 
 const SRC = {} as unknown as GPUTextureView;
 
-function make(device: GPUDevice) {
-  return createCompositor({ device });
+function make(device: GPUDevice, formats: readonly GPUTextureFormat[] = FORMATS) {
+  return createCompositor({ device, formats });
 }
 
-// Snapshot the ArrayBuffer that was handed to writeBuffer on call `i`.
-// The compositor reuses one scratch ArrayBuffer across draws, so we must
-// copy immediately after each draw — reading the live reference after a
-// later draw would see the later draw's bytes.
-function packedBytes(device: GPUDevice, i: number): ArrayBuffer {
-  const calls = (device.queue.writeBuffer as ReturnType<typeof vi.fn>).mock.calls;
-  return (calls[i]![2] as ArrayBuffer).slice(0);
+// The compositor reuses one scratch ArrayBuffer across draws, so copy right after each draw.
+function packedBytes(device: ReturnType<typeof fakeGpuDevice>, i: number): ArrayBuffer {
+  return (device.calls.writeBuffer[i]!.data as ArrayBuffer).slice(0);
 }
 
-function pipelineDescriptors(device: GPUDevice): GPURenderPipelineDescriptor[] {
-  return (device.createRenderPipeline as ReturnType<typeof vi.fn>).mock.calls.map(
-    (c) => c[0] as GPURenderPipelineDescriptor,
+function pipelineFor(device: ReturnType<typeof fakeGpuDevice>, key: string) {
+  const desc = device.calls.createRenderPipelineAsync.find(
+    (d) => d.label === `compositor-pipeline-${key}`,
   );
+  if (!desc) throw new Error(`no pipeline ${key}`);
+  return desc;
 }
 
-// `fragment.targets` is typed as an Iterable, so spread it to index the
-// first color-target state.
 function target0(desc: GPURenderPipelineDescriptor): GPUColorTargetState {
   return [...desc.fragment!.targets][0] as GPUColorTargetState;
 }
 
 describe('createCompositor', () => {
-  it('builds one pipeline per (blend, dstFormat) key and reuses it across draws', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
+  it('compiles every blend × {film, plain} × format up front, and draw compiles nothing', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device);
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(3 * 2 * FORMATS.length);
+    const { pass } = fakeRenderPass(device);
     c.draw(pass, SRC, 'replace', TONE, SWAP);
     c.draw(pass, SRC, 'replace', TONE, SWAP);
-    expect(device.createRenderPipeline).toHaveBeenCalledTimes(1);
+    expect(device.calls.createRenderPipelineAsync).toHaveLength(3 * 2 * FORMATS.length);
   });
 
-  it('distinct blends build distinct pipelines', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
-    // Same dstFormat both draws: the blend is the only thing that differs, so
-    // two pipelines proves the blend is part of the key.
-    c.draw(pass, SRC, 'replace', TONE, SWAP);
-    c.draw(pass, SRC, 'additive', null, SWAP);
-    expect(device.createRenderPipeline).toHaveBeenCalledTimes(2);
+  it('draw throws, naming the key, for a format that was not prewarmed', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device, [SWAP]);
+    const { pass } = fakeRenderPass(device);
+    expect(() => c.draw(pass, SRC, 'over', TONE, HDR)).toThrow(compositorKey('over', HDR, false));
   });
 
-  it('the same blend into two dst formats builds two pipelines', () => {
-    // The reason dst format is threaded per draw rather than derived from the
-    // blend: `over` targets the swap chain in one composite and the HDR buffer
-    // in another, and each needs its own pipeline with that format baked in.
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
-    c.draw(pass, SRC, 'over', TONE, SWAP);
-    c.draw(pass, SRC, 'over', TONE, HDR);
-    expect(device.createRenderPipeline).toHaveBeenCalledTimes(2);
-    const [swapDesc, hdrDesc] = pipelineDescriptors(device);
-    expect(target0(swapDesc!).format).toBe(SWAP);
-    expect(target0(hdrDesc!).format).toBe(HDR);
+  it('every composite step of the default frame program has a prewarmed pipeline', async () => {
+    const device = fakeGpuDevice();
+    const layerTargets = APP_COMPOSITION.layers.map((layer) => layer.targets ?? []);
+    const rows = composeRenderTargetRows(SWAP, layerTargets);
+    const c = await make(device, compositorFormats(SWAP, layerTargets));
+    const formatOf = (id: string) => rows.find((row) => row.id === id)!.format;
+    const { pass } = fakeRenderPass(device);
+    let draws = 0;
+    for (const step of MAX_PROGRAM) {
+      // A copy draws plain `replace` into its source row's format (see executeFrame).
+      if (step.kind === 'copy') {
+        c.draw(pass, SRC, 'replace', null, formatOf(step.source));
+        draws++;
+      }
+      if (step.kind !== 'composite') continue;
+      const { source: _source, dest, blend, tone } = step.step;
+      c.draw(pass, SRC, blend, tone, formatOf(dest));
+      // Film is a per-frame toggle on the tone-map step, so its variant must exist too.
+      if (tone)
+        c.draw(
+          pass,
+          SRC,
+          blend,
+          { ...tone, film: { grade: DEFAULT_FILM.grade, seed: 1 } },
+          formatOf(dest),
+        );
+      draws++;
+    }
+    expect(draws).toBeGreaterThan(0);
   });
 
-  it('replace has no blend state; over is straight-alpha OVER; additive is one/one', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
-    c.draw(pass, SRC, 'replace', TONE, SWAP);
-    c.draw(pass, SRC, 'over', TONE, SWAP);
-    c.draw(pass, SRC, 'additive', null, HDR);
-    const [replaceDesc, overDesc, additiveDesc] = pipelineDescriptors(device);
-
-    expect(target0(replaceDesc!).blend).toBeUndefined();
-
-    expect(target0(overDesc!).blend).toEqual({
+  it('replace has no blend state; over is straight-alpha OVER; additive is one/one', async () => {
+    const device = fakeGpuDevice();
+    await make(device);
+    expect(
+      target0(pipelineFor(device, compositorKey('replace', SWAP, false))).blend,
+    ).toBeUndefined();
+    expect(target0(pipelineFor(device, compositorKey('over', SWAP, false))).blend).toEqual({
       color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     });
-
-    expect(target0(additiveDesc!).blend).toEqual({
+    expect(target0(pipelineFor(device, compositorKey('additive', HDR, false))).blend).toEqual({
       color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
     });
   });
 
-  it('bakes the passed dstFormat into the pipeline target, not one derived from the blend', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
-    // Each draw's target format is whatever the caller hands in — including the
-    // formerly-impossible `over → hdr`, proving the blend no longer dictates it.
-    c.draw(pass, SRC, 'replace', TONE, SWAP);
-    c.draw(pass, SRC, 'over', TONE, HDR);
-    c.draw(pass, SRC, 'additive', null, HDR);
-    const [replaceDesc, overDesc, additiveDesc] = pipelineDescriptors(device);
-    expect(target0(replaceDesc!).format).toBe(SWAP);
-    expect(target0(overDesc!).format).toBe(HDR);
-    expect(target0(additiveDesc!).format).toBe(HDR);
+  it('bakes each key’s dst format into its pipeline target', async () => {
+    const device = fakeGpuDevice();
+    await make(device);
+    expect(target0(pipelineFor(device, compositorKey('over', SWAP, false))).format).toBe(SWAP);
+    expect(target0(pipelineFor(device, compositorKey('over', HDR, false))).format).toBe(HDR);
   });
 
-  it('tone set packs clamped exposure, curve, and toneEnabled=1', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
+  it('tone set packs clamped exposure, curve, and toneEnabled=1', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device);
+    const { pass } = fakeRenderPass(device);
 
     c.draw(
       pass,
@@ -199,42 +161,37 @@ describe('createCompositor', () => {
     expect(f2[0]).toBeCloseTo(0.05, 6); // exposure clamped to the lower bound
   });
 
-  it('tone null packs toneEnabled=0', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
+  it('tone null packs toneEnabled=0', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device);
+    const { pass } = fakeRenderPass(device);
     c.draw(pass, SRC, 'over', null, SWAP);
     expect(new Uint32Array(packedBytes(device, 0))[4]).toBe(0);
   });
 
-  it('preserveAlpha packs from the blend, not the caller', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
+  it('preserveAlpha packs from the blend, not the caller', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device);
+    const { pass } = fakeRenderPass(device);
     c.draw(pass, SRC, 'replace', TONE, SWAP);
     expect(new Uint32Array(packedBytes(device, 0))[5]).toBe(0);
     c.draw(pass, SRC, 'over', TONE, SWAP);
     expect(new Uint32Array(packedBytes(device, 1))[5]).toBe(1);
   });
 
-  it('draw encodes the covering triangle', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass();
-    c.draw(pass as unknown as GPURenderPassEncoder, SRC, 'replace', TONE, SWAP);
-    expect(pass.draw).toHaveBeenCalledWith(3, 1, 0, 0);
-    expect(pass.setPipeline).toHaveBeenCalled();
-    expect(pass.setBindGroup).toHaveBeenCalled();
-    // The compositor never opens its own render pass: `mockPass()` above
-    // exposes no `beginRenderPass`, and the draw completing without
-    // throwing proves the compositor only ever called setPipeline /
-    // setBindGroup / draw on the pass encoder it was handed.
+  it('draw encodes the covering triangle on the pass it is handed', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device);
+    const { pass, commands } = fakeRenderPass(device);
+    c.draw(pass, SRC, 'replace', TONE, SWAP);
+    expect(commands.map((cmd) => cmd.method)).toEqual(['setPipeline', 'setBindGroup', 'draw']);
+    expect(commandsNamed(commands, 'draw')[0]!.args).toEqual([3, 1, 0, 0]);
   });
 
-  it('film look packs lanes 8..17 and compiles the FILM variant', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
+  it('film look packs lanes 8..17 and compiles the FILM variant', async () => {
+    const device = fakeGpuDevice();
+    const c = await make(device);
+    const { pass } = fakeRenderPass(device);
     const grade = DEFAULT_FILM.grade;
     // HDR on too, so lanes 6-7 and the film lanes are packed into one buffer.
     const filmTone: ToneMap = { ...TONE, hdrKnee: 4, hdrHeadroom: 0.25, film: { grade, seed: 7 } };
@@ -258,22 +215,26 @@ describe('createCompositor', () => {
     expect([...f.slice(8, 17)]).toEqual(lanes);
     expect(new Uint32Array(bytes)[17]).toBe(7);
 
-    const [filmDesc, plainDesc] = pipelineDescriptors(device);
-    expect(pipelineDescriptors(device)).toHaveLength(2);
-    expect(filmDesc!.fragment!.constants).toEqual({ FILM: 1 });
-    expect(plainDesc!.fragment!.constants).toBeUndefined();
+    expect(pipelineFor(device, compositorKey('replace', SWAP, true)).fragment!.constants).toEqual({
+      FILM: 1,
+    });
+    expect(
+      pipelineFor(device, compositorKey('replace', SWAP, false)).fragment!.constants,
+    ).toBeUndefined();
   });
 
-  it('destroy releases every cached uniform buffer', () => {
-    const device = mockDevice();
-    const c = make(device);
-    const pass = mockPass() as unknown as GPURenderPassEncoder;
-    c.draw(pass, SRC, 'replace', TONE, SWAP); // key 1 → buffer 1
-    c.draw(pass, SRC, 'additive', null, HDR); // key 2 → buffer 2
+  it('destroy releases every uniform buffer', async () => {
+    const device = fakeGpuDevice();
+    const destroys: ReturnType<typeof vi.fn>[] = [];
+    const createBuffer = device.createBuffer.bind(device);
+    device.createBuffer = (desc) => {
+      const buffer = createBuffer(desc);
+      destroys.push(vi.spyOn(buffer, 'destroy'));
+      return buffer;
+    };
+    const c = await make(device);
+    expect(destroys).toHaveLength(3 * 2 * FORMATS.length);
     c.destroy();
-    const results = (device.createBuffer as ReturnType<typeof vi.fn>).mock.results;
-    expect(results).toHaveLength(2);
-    expect(results[0]!.value.destroy).toHaveBeenCalled();
-    expect(results[1]!.value.destroy).toHaveBeenCalled();
+    for (const destroy of destroys) expect(destroy).toHaveBeenCalled();
   });
 });

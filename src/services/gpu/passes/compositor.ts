@@ -3,25 +3,23 @@
  * primitive: HDR → swap chain with tone-mapping (blend 'replace', tone set),
  * a foreground layer OVER the swap (blend 'over', tone null), an additive
  * field contribution → HDR (blend 'additive', tone null). Only the hdr→swap
- * tone-map draw takes a tone, and with it the film variant. Blend and dst
- * format are data in a table; the film look is a pipeline variant.
+ * tone-map draw takes a tone, and with it the film variant. Every (blend, film,
+ * dst format) pipeline compiles at creation, so `draw` only looks keys up.
  *
  * Each WGSL tone curve has a JS twin below, matching `lib/tonemap.wesl`
  * byte-for-byte so `tests/services/gpu/passes/toneMap.test.ts` catches a
  * shader regression without WebGPU: change one, change the other.
  */
 
-// `?static` runs the WESL linker at build time and returns a flat WGSL
-// string. Vertex + fragment are split (mirroring the toneMap/ and
-// milkyWay/ splits) so each stage compiles a strictly-smaller
-// GPUShaderModule from disjoint source; both import their shared structs
-// from `shaders/compositor/io.wesl` so the vertex-to-fragment interface
-// stays byte-identical.
-import vsCode from '../shaders/compositor/vertex.wesl?static';
-import fsCode from '../shaders/compositor/fragment.wesl?static';
 import { clampExposure } from '../../../utils/tonemap/clampExposure';
-import { createShaderModuleWithDevLog } from '../../../../packages/shared/src/services/gpu/shaderCompileLogger';
-import { ADDITIVE_BLEND } from '../lib/blendStates';
+import { bindGroupLayout } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import {
+  COMPOSITE_BLENDS,
+  COMPOSITOR_LAYOUT,
+  compositorKey,
+  compositorPipeline,
+} from './compositorPipelines';
 import { REINHARD_WHITEPOINT, ASINH_SOFTNESS } from '../../../data/toneMapCurve';
 import type { Compositor } from '../../../@types/rendering/Compositor';
 import type { CompositeBlend } from '../../../@types/rendering/CompositeBlend';
@@ -83,55 +81,18 @@ export function acesFilmic(c: number, exposure: number): number {
   return Math.max(0, Math.min(1, (x * (a * x + b)) / (x * (d * x + e) + f)));
 }
 
-// ─── Blend-state table ────────────────────────────────────────────────────
-//
-// Blend semantics are DATA, not branches: each mode maps to its GPU
-// blend state (or `undefined` = no blending) and the `preserveAlpha`
-// flag the shader reads.  Alpha is a *column* of this table, derived
-// from the blend at pack time — never a separate draw argument, because
-// coverage handling is a property of the blend mode, not of the caller.
-
-const BLEND_TABLE: Record<
-  CompositeBlend,
-  { readonly blend: GPUBlendState | undefined; readonly preserveAlpha: 0 | 1 }
-> = {
-  // Overwrite the destination — no blending. The fragment forces alpha
-  // 1.0 (preserveAlpha 0): the swap chain is premultiplied-alphaMode and
-  // the tone-map consumer relies on an opaque result.
-  replace: { blend: undefined, preserveAlpha: 0 },
-  // Straight-alpha Porter-Duff OVER. The fragment emits un-premultiplied
-  // colour and the blend hardware applies the src-alpha coverage multiply
-  // — premultiplying in the shader too would double-multiply and darken
-  // edges. Alpha composites so stacked translucent layers accumulate
-  // coverage correctly (preserveAlpha 1).
-  over: {
-    blend: {
-      color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-      alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-    },
-    preserveAlpha: 1,
-  },
-  // Additive — matches the scalar-volume pipeline's blend byte-for-byte
-  // (see additiveUpsample.ts). Source coverage is carried straight
-  // (preserveAlpha 1) so the sum of contributions is order-independent.
-  additive: {
-    blend: ADDITIVE_BLEND,
-    preserveAlpha: 1,
-  },
-};
-
 /**
  * createCompositor — build the unified composite primitive.
  *
  * A blend does not imply a single format — `over` can target the swap chain
- * OR the HDR buffer — so the dst format rides per draw, resolved by the
- * caller from the composite's dest target (see `draw`).
+ * OR the HDR buffer — so the dst format rides per draw. `formats` must cover
+ * every format a draw can name: a miss throws rather than compiling mid-frame.
  */
-export function createCompositor(init: { device: GPUDevice }): Compositor {
-  const { device } = init;
-
-  const vsModule = createShaderModuleWithDevLog(device, vsCode, 'compositor.vertex');
-  const fsModule = createShaderModuleWithDevLog(device, fsCode, 'compositor.fragment');
+export async function createCompositor(init: {
+  device: GPUDevice;
+  formats: readonly GPUTextureFormat[];
+}): Promise<Compositor> {
+  const { device, formats } = init;
 
   // Nearest: source and dst are the same size, so the composite must stay a 1:1 copy.
   const sampler = device.createSampler({
@@ -148,33 +109,45 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
     minFilter: 'linear',
   });
 
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'compositor-bgl',
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-    ],
-  });
+  const layout = bindGroupLayout(device, COMPOSITOR_LAYOUT);
 
-  const pipelineLayout = device.createPipelineLayout({
-    label: 'compositor-pipeline-layout',
-    bindGroupLayouts: [bindGroupLayout],
-  });
-
-  // Pipelines are immutable with blend, target format and override constants
-  // baked in, so each (blend, dstFormat, film) is built on first use and
-  // cached. Each entry owns its uniform buffer: one shared buffer would let a
-  // later draw's `writeBuffer` land before an earlier draw reads it at submit.
+  // Each entry owns its uniform buffer: one shared buffer would let a later
+  // draw's `writeBuffer` land before an earlier draw reads it at submit.
   // That holds per key, not per draw: a key drawn twice in one frame would
   // need a per-draw ring of buffers first (every caller today draws each key
   // at most once).
-  const cache = new Map<string, { pipeline: GPURenderPipeline; uniformBuffer: GPUBuffer }>();
+  const UNIFORM_BYTES = 80;
+  const keys = (Object.keys(COMPOSITE_BLENDS) as CompositeBlend[]).flatMap((blend) =>
+    formats.flatMap((format) =>
+      [false, true].map((film) => ({
+        key: compositorKey(blend, format, film),
+        blend,
+        format,
+        film,
+      })),
+    ),
+  );
+  const built = await Promise.all(
+    keys.map(({ blend, format, film }) =>
+      renderPipeline(device, compositorPipeline(blend, format, film)),
+    ),
+  );
+  const cache = new Map<string, { pipeline: GPURenderPipeline; uniformBuffer: GPUBuffer }>(
+    keys.map(({ key }, i) => [
+      key,
+      {
+        pipeline: built[i]!,
+        uniformBuffer: device.createBuffer({
+          label: `compositor-uniform-${key}`,
+          size: UNIFORM_BYTES,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        }),
+      },
+    ]),
+  );
 
   // Mixed f32/u32 lanes over one scratch buffer, laid out per
   // `shaders/compositor/io.wesl`'s `CompositorUniforms` table: 20 lanes.
-  const UNIFORM_BYTES = 80;
   const uniformBytes = new ArrayBuffer(UNIFORM_BYTES);
   const uniformF32 = new Float32Array(uniformBytes);
   const uniformU32 = new Uint32Array(uniformBytes);
@@ -183,35 +156,10 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
     blend: CompositeBlend,
     dstFormat: GPUTextureFormat,
     film: boolean,
-  ): {
-    pipeline: GPURenderPipeline;
-    uniformBuffer: GPUBuffer;
-  } {
-    const key = `${blend}:${dstFormat}:${film ? 'film' : 'plain'}`;
-    const existing = cache.get(key);
-    if (existing) return existing;
-
-    const pipeline = device.createRenderPipeline({
-      label: `compositor-pipeline-${key}`,
-      layout: pipelineLayout,
-      vertex: { module: vsModule, entryPoint: 'vs' },
-      fragment: {
-        module: fsModule,
-        entryPoint: 'fs',
-        constants: film ? { FILM: 1 } : undefined,
-        targets: [{ format: dstFormat, blend: BLEND_TABLE[blend].blend }],
-      },
-      primitive: { topology: 'triangle-list' },
-    });
-
-    const uniformBuffer = device.createBuffer({
-      label: `compositor-uniform-${key}`,
-      size: UNIFORM_BYTES,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-
-    const entry = { pipeline, uniformBuffer };
-    cache.set(key, entry);
+  ): { pipeline: GPURenderPipeline; uniformBuffer: GPUBuffer } {
+    const key = compositorKey(blend, dstFormat, film);
+    const entry = cache.get(key);
+    if (!entry) throw new Error(`compositor: no prewarmed pipeline for ${key}`);
     return entry;
   }
 
@@ -265,7 +213,7 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
       }
       // preserveAlpha comes from the blend table, NOT the caller — alpha
       // handling is a property of the blend mode.
-      uniformU32[5] = BLEND_TABLE[blend].preserveAlpha;
+      uniformU32[5] = COMPOSITE_BLENDS[blend].preserveAlpha;
       device.queue.writeBuffer(entry.uniformBuffer, 0, uniformBytes);
 
       // Bind group is rebuilt per draw because `src` is recreated on
@@ -274,7 +222,7 @@ export function createCompositor(init: { device: GPUDevice }): Compositor {
       // against the fullscreen blit it carries.
       const bindGroup = device.createBindGroup({
         label: `compositor-bg-${blend}`,
-        layout: bindGroupLayout,
+        layout,
         entries: [
           { binding: 0, resource: src },
           { binding: 1, resource: sampler },

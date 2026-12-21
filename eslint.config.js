@@ -88,6 +88,32 @@ export default tseslint.config(
     },
   },
 
+  // The pipelines materialiser is the only creator of pipelines, shader modules and layouts;
+  // everything else describes them as data. Own block: a later `no-restricted-syntax` replaces
+  // an earlier one wholesale, so it cannot share the spec rule's block with this `ignores`.
+  {
+    files: ['src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx}'],
+    ignores: [
+      'packages/shared/src/services/gpu/pipelines/**',
+      'packages/shared/src/services/gpu/shaderCompileLogger.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'CallExpression[callee.property.name=/^(createRenderPipeline|createRenderPipelineAsync|createComputePipeline|createComputePipelineAsync|createShaderModule|createBindGroupLayout|createPipelineLayout)$/]',
+          message:
+            'Pipelines, shader modules and layouts come from services/gpu/pipelines (renderPipeline, computePipeline, bindGroupLayout).',
+        },
+        {
+          selector: ":function CallExpression[callee.name='bindGroupLayoutSpec']",
+          message: 'Layout specs are module-level consts (one source of entries per layout).',
+        },
+      ],
+    },
+  },
+
   // Build pipeline + dev sub-apps → tsconfig.tools.json (not auto-discovered,
   // since the nearest tsconfig.json up-tree excludes tools/).
   {

@@ -201,7 +201,7 @@ export async function createGalaxyEngine(
   // both link the runtime's shaders (symlinked into this tool's WESL root).
   // Nothing about the glow or the tone curve is re-implemented here.
   const bloomPyramid = await createBloomPyramid(device, HDR);
-  const compositor = createCompositor({ device });
+  const compositor = await createCompositor({ device, formats: [format] });
 
   // ---- the one tool-only post pipeline: `createGradePipeline.ts` ----
   const { gradePipe, gradeSampler } = createGradePipeline({
