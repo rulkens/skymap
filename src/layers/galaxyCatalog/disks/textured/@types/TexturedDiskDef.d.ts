@@ -16,8 +16,14 @@ export type TexturedDiskDef = RendererDef<
     uniforms: UniformBufferSpec;
     instances: VertexBufferSpec;
 
-    /** CPU image of the instance records, packed by `drawTexturedDisks` then uploaded to `instances` each draw. */
-    instanceScratch: FloatScratchSpec;
+    /** Instance column `posSize` (xyz, extent), packed by `drawTexturedDisks` then uploaded to `instances` each draw. */
+    posSize: FloatScratchSpec;
+    /** Instance column `uvRect` (atlas u0, v0, u1, v1). */
+    uvRect: FloatScratchSpec;
+    /** Instance column `orient` (axisRatio, PA, fadeAlpha). */
+    orient: FloatScratchSpec;
+    /** Instance column `hiRes` (layer, crossfade, nucleus offset xy). */
+    hiRes: FloatScratchSpec;
     atlasSampler: SamplerSpec;
     hiResSampler: SamplerSpec;
   }

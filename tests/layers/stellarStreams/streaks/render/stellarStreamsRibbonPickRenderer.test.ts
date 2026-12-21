@@ -4,7 +4,7 @@ import { drawStellarStreamsRibbons } from '../../../../../src/layers/stellarStre
 import { uploadStellarStreamRibbons } from '../../../../../src/layers/stellarStreams/streaks/render/jobs/uploadStellarStreamRibbons';
 import { ready } from '../../../../../src/services/gpu/ready';
 import { createStellarStreamsRibbonPickRenderer } from '../../../../../src/layers/stellarStreams/streaks/render/stellarStreamsRibbonPickRenderer';
-import { STELLAR_STREAM_RIBBON_RECORD_LANES as LANES } from '../../../../../src/layers/stellarStreams/streaks/data/stellarStreamRibbonRecord.constants';
+import { STELLAR_STREAMS_RIBBON_PICK_VERTEX_LAYOUT } from '../../../../../src/layers/stellarStreams/streaks/render/layouts/stellarStreamsRibbonPickVertexLayout';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { GD_1, SAGITTARIUS, SHORT } from '../../fixtures/streamMeta';
 import { CAMERA_UNIFORM_BYTES } from '../../../../../src/services/gpu/lib/cameraUniforms';
@@ -19,8 +19,8 @@ async function setup() {
   // Sagittarius 2 segments, GD-1 1, a one-point stream none, Pal 5 1.
   const meta = [SAGITTARIUS, GD_1, { ...GD_1, centrelineMpc: [GD_1.anchorMpc] }, SHORT];
   await uploadStellarStreamRibbons(renderer, meta);
-  const data = device.calls.writeBuffer[0]!.data as ArrayBufferView;
-  const records = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+  const bytes = device.calls.writeBuffer[0]!.bytes!;
+  const records = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   const draws = () =>
     device.calls.passes[0]!.commands.filter((c) => c.method === 'draw').map((c) => c.args);
@@ -43,6 +43,7 @@ describe('createStellarStreamsRibbonPickRenderer', () => {
   it('each segment names its own stream, in meta order', async () => {
     const { records } = await setup();
     const u32 = new Uint32Array(records);
+    const LANES = STELLAR_STREAMS_RIBBON_PICK_VERTEX_LAYOUT[0].arrayStride / 4;
     const streams = Array.from({ length: u32.length / LANES }, (_, i) => u32[i * LANES + 7]);
     expect(streams).toEqual([0, 0, 1, 3]);
   });

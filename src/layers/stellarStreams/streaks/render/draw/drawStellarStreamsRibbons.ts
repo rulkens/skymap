@@ -6,7 +6,6 @@ import { bindGroup } from '../../../../../services/gpu/resources/bindGroup';
 import type { StellarStreamMeta } from '../../../catalog/@types/StellarStreamMeta';
 import type { StellarStreamsRibbonPickDef } from '../../@types/StellarStreamsRibbonPickDef';
 import { STELLAR_STREAMS_PICK_MIN_ACROSS_PX } from '../../data/stellarStreamsPickMinAcrossPx.constants';
-import { STELLAR_STREAM_RIBBON_RECORD_LANES } from '../../data/stellarStreamRibbonRecord.constants';
 import { STELLAR_STREAMS_RIBBON_PICK_UNIFORMS } from '../uniforms/stellarStreamsRibbonPickUniforms';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { stellarStreamRibbons } from '../../utils/stellarStreamRibbons';
@@ -31,13 +30,8 @@ export const drawStellarStreamsRibbons: DrawFn<
 > = (pass, ribbons, meta, rebasedVp, viewportPx, pxPerRad, eye, focusedStream, pickCode) => {
   const { device, pipelines, resources } = ribbons;
   const { segments, uniforms } = resources;
-  const segmentCount = segments.current
-    ? segments.current.size / (STELLAR_STREAM_RIBBON_RECORD_LANES * 4)
-    : 0;
-  const run =
-    focusedStream < 0
-      ? { first: 0, count: segmentCount }
-      : stellarStreamRibbons(meta).ranges[focusedStream];
+  const built = stellarStreamRibbons(meta);
+  const run = focusedStream < 0 ? { first: 0, count: built.count } : built.ranges[focusedStream];
   if (segments.current === null || run === undefined || run.count === 0) return;
 
   writeUniformBuffer(device, uniforms, STELLAR_STREAMS_RIBBON_PICK_UNIFORMS, {

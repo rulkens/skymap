@@ -94,7 +94,7 @@ describe('generateMilkyWayCloud', () => {
     expect(buffers.starCount).toBeGreaterThan(0);
   });
 
-  it('creates star and dust VBs with the pinned labels, VERTEX|STORAGE usage, and capacity x GEN_RECORD_BYTES sizes', async () => {
+  it('creates star and dust VBs with the pinned labels, VERTEX|STORAGE|COPY_DST usage, and capacity x GEN_RECORD_BYTES sizes', async () => {
     const { buffers, cloud } = makeCloud();
     await generateMilkyWayCloud(cloud, MILKY_WAY_STARS_PER_TIER.medium);
 
@@ -106,12 +106,16 @@ describe('generateMilkyWayCloud', () => {
     const starVBs = findByLabel(buffers, 'galaxy:mwStarVB');
     expect(starVBs).toHaveLength(1);
     expect(starVBs[0]!.__desc.size).toBe(expected.star * GEN_RECORD_BYTES);
-    expect(starVBs[0]!.__desc.usage).toBe(GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE);
+    expect(starVBs[0]!.__desc.usage).toBe(
+      GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    );
 
     const dustVBs = findByLabel(buffers, 'galaxy:mwDustVB');
     expect(dustVBs).toHaveLength(1);
     expect(dustVBs[0]!.__desc.size).toBe(expected.dust * GEN_RECORD_BYTES);
-    expect(dustVBs[0]!.__desc.usage).toBe(GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE);
+    expect(dustVBs[0]!.__desc.usage).toBe(
+      GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    );
 
     // The UBO is the fixed generation-uniform size, UNIFORM | COPY_DST.
     const ubos = findByLabel(buffers, 'milkyWayCloud.generationUniforms');

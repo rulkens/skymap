@@ -1,14 +1,12 @@
 import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatelliteSweep } from '../../sweep/@types/SatelliteSweep';
-import { SATELLITE_INSTANCE_STRIDE } from '../data/satelliteInstanceLayout.constants';
-import { liveSatelliteCount } from './liveSatelliteCount';
+import { writeVertices } from '../../../../utils/gpu/writeVertices';
+import { columnsFor } from '../../../../services/gpu/resources/columnsFor';
 import { ensureBufferBytes } from '../../../../services/gpu/resources/ensureBufferBytes';
+import { SATELLITE_INSTANCE_VERTEX_LAYOUT } from '../render/layouts/satelliteInstanceVertexLayout';
+import { liveSatelliteCount } from './liveSatelliteCount';
 
-/**
- * Packs the valid satellites of `sweep` densely into the renderer's instance buffer (grown
- * when too small). The instance stream is a vertex-input struct, which has no uniform or
- * storage layout to derive from, so its eight words are written by offset here.
- */
+/** Packs the valid satellites of `sweep` densely into the renderer's instance buffer (grown when too small). */
 export function uploadSatelliteSweep(
   points: SatellitePointRenderer,
   sweep: SatelliteSweep,
@@ -17,21 +15,18 @@ export function uploadSatelliteSweep(
 ): void {
   const { device, resources } = points;
   const live = liveSatelliteCount(sweep);
-  const floats = new Float32Array((Math.max(live, 1) * SATELLITE_INSTANCE_STRIDE) / 4);
-  const words = new Uint32Array(floats.buffer);
+  const columns = columnsFor(device, resources.columns, live);
   let at = 0;
   for (let k = 0; k < sweep.valid.length; k++) {
     if (sweep.valid[k] === 0) continue;
-    floats.set(sweep.posKm.subarray(3 * k, 3 * k + 3), at);
-    floats.set(sweep.velKmS.subarray(3 * k, 3 * k + 3), at + 3);
-    words[at + 6] = k;
-    words[at + 7] = classCode[k]!;
-    words[at + 8] = profileCode[k]!;
-    at += SATELLITE_INSTANCE_STRIDE / 4;
+    columns.posKm.set(sweep.posKm.subarray(3 * k, 3 * k + 3), 3 * at);
+    columns.velKmS.set(sweep.velKmS.subarray(3 * k, 3 * k + 3), 3 * at);
+    columns.catalogIndex[at] = k;
+    columns.classCode[at] = classCode[k]!;
+    columns.profileCode[at] = profileCode[k]!;
+    at++;
   }
-  device.queue.writeBuffer(
-    ensureBufferBytes(device, resources.instances, floats.byteLength),
-    0,
-    floats,
-  );
+  const layout = SATELLITE_INSTANCE_VERTEX_LAYOUT;
+  const instances = ensureBufferBytes(device, resources.instances, live * layout.arrayStride);
+  writeVertices(device, instances, layout, columns, live);
 }
