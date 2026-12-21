@@ -1,12 +1,13 @@
-import { bindGroupLayoutSpec } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import SHADER from '../../../../../../services/gpu/shaders/milkyWay/ismMap/ringReduce.wesl?static';
 
-/** Each ring-reduce kernel owns a disjoint binding range of the one module, so each gets its own group-0 layout. */
-export const RING_MEANS_LAYOUT = bindGroupLayoutSpec('ism-map-ring-means-bgl', [
+/** Each ring-reduce kernel owns a disjoint binding range of the one module, so each entry gets its own layout. */
+export const RING_MEANS_LAYOUT = bindGroupLayoutOf(
+  SHADER,
+  0,
   {
-    binding: 0,
-    visibility: GPUShaderStage.COMPUTE,
-    texture: { sampleType: 'unfilterable-float' },
+    // 32-bit float: not filterable, read by textureLoad only.
+    ismMapTex: { sampleType: 'unfilterable-float' },
   },
-  bufferEntry(1, GPUShaderStage.COMPUTE, 'storage'),
-]);
+  { entry: 'csRingMeans' },
+);

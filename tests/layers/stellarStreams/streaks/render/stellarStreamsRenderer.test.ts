@@ -10,6 +10,8 @@ import { STELLAR_STREAMS_LOOKS } from '../../../../../src/layers/stellarStreams/
 import type { StellarStreamsLook } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsLook';
 import type { StellarStreamsFocus } from '../../../../../src/layers/stellarStreams/streaks/@types/StellarStreamsFocus';
 import type { StellarStreamsPayload } from '../../../../../src/layers/stellarStreams/catalog/@types/StellarStreamsPayload';
+import { STELLAR_STREAMS_RECORD_F32 } from '../../../../../src/layers/stellarStreams/catalog/data/stellarStreamsFormat.constants';
+import { STELLAR_STREAMS_VERTEX_LAYOUT } from '../../../../../src/layers/stellarStreams/streaks/render/layouts/stellarStreamsVertexLayout';
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 // `Uniforms` in streaks/io.wesl: eye xyz after the camera prefix, then the look lanes.
@@ -89,5 +91,11 @@ describe('createStellarStreamsRenderer draw', () => {
     draw('haze', STELLAR_STREAMS_LOOKS.haze, 0);
     expect(draws()).toHaveLength(0);
     expect(writes).toHaveLength(0);
+  });
+});
+
+describe('the STRM record', () => {
+  it('is as wide as the vertex layout the particle buffer is read through', () => {
+    expect(STELLAR_STREAMS_VERTEX_LAYOUT[0].arrayStride).toBe(STELLAR_STREAMS_RECORD_F32 * 4);
   });
 });

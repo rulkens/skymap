@@ -17,7 +17,7 @@ export type StellarStreamsDef = RendererDef<
     /** Uniform block of the haze look; see `streakUniforms`. */
     hazeUniforms: UniformBufferSpec;
 
-    /** Particle records; replaced when a payload commits, empty before. */
+    /** Particle records, the STRM file's bytes as read (`stellarStreamsFormat.constants.ts`); replaced when a payload commits, empty before. */
     particles: ResizableBufferSpec;
   }
 >;

@@ -16,6 +16,7 @@ import { uploadStarCatalog } from '../../../../../../src/layers/starCatalog/surv
 import { encodeStarCut } from '../../../../../../src/layers/starCatalog/octreeCut/render/encode/encodeStarCut';
 import { submitStarCaptureCut } from '../../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut';
 import type { StarCutInputs } from '../../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
+import type { StarSurveyLedger } from '../../../../../../src/layers/starCatalog/survey/@types/StarSurveyLedger';
 import type { StarCatalogDef } from '../../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
 import type { Ready } from '../../../../../../src/@types/rendering/Ready';
 
@@ -53,13 +54,14 @@ function setup() {
   const fadeSteps: number[] = [];
   const writeBuffer = device.queue.writeBuffer.bind(device.queue);
   device.queue.writeBuffer = (buf, offset, data, ...rest) => {
-    if (descriptorOf<GPUBufferDescriptor>(buf).label?.startsWith('starCut.uniforms[')) {
+    if (descriptorOf<GPUBufferDescriptor>(buf).label?.endsWith('].uniforms')) {
       fadeSteps.push(new Float32Array(data as ArrayBuffer)[FADE_STEP_FLOAT_INDEX]!);
     }
     writeBuffer(buf, offset, data, ...rest);
   };
   const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
-  uploadStarCatalog(renderer, 'gaiaStars', CATALOG, 0);
+  const surveys: StarSurveyLedger = new Map();
+  uploadStarCatalog(renderer, surveys, 'gaiaStars', CATALOG, 0);
   // The kernels never run on the fake device, so stand-in pipelines are enough to record a dispatch.
   const star = {
     ...renderer,
@@ -67,11 +69,11 @@ function setup() {
   } as unknown as Ready<StarCatalogDef>;
   const encoder = device.createCommandEncoder();
   const encode = (nowMs: number, recut = true) =>
-    encodeStarCut(encoder, star, frame(nowMs), recut, () => ({}));
+    encodeStarCut(encoder, star, surveys, frame(nowMs), recut, () => ({}));
   const dispatches = () =>
     device.calls.passes.flatMap((p) => p.commands).filter((c) => c.method === 'dispatchWorkgroups')
       .length;
-  return { star, device, encode, dispatches, fadeSteps };
+  return { star, surveys, device, encode, dispatches, fadeSteps };
 }
 
 describe('encodeStarCut fade step', () => {
@@ -106,13 +108,13 @@ describe('encodeStarCut skipped re-cut', () => {
 
 describe('submitStarCaptureCut', () => {
   it('is submitted once per frame however many faces ask, with no fade', () => {
-    const { star, device, fadeSteps } = setup();
+    const { star, surveys, device, fadeSteps } = setup();
     const cutFrame = { inputs: frame(0), recut: true, captured: false };
-    for (let face = 0; face < 6; face++) submitStarCaptureCut(star, cutFrame);
+    for (let face = 0; face < 6; face++) submitStarCaptureCut(star, surveys, cutFrame);
     expect(device.calls.submits).toHaveLength(1);
     expect(fadeSteps).toEqual([1]);
 
-    submitStarCaptureCut(star, { inputs: frame(16), recut: true, captured: false });
+    submitStarCaptureCut(star, surveys, { inputs: frame(16), recut: true, captured: false });
     expect(device.calls.submits).toHaveLength(2);
   });
 });

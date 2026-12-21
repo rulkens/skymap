@@ -1,6 +1,5 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import type { IsmMapDef } from '../../@types/IsmMapDef';
 import { ISM_MAP_RINGS } from '../../data/ismMapRings';
 import { ismTexture } from '../../resident/utils/ismTexture';
@@ -12,7 +11,10 @@ export const dispatchRingMeans: DispatchFn<IsmMapDef, []> = (pass, ism) => {
   pass.setPipeline(pipelines.ringMeans);
   pass.setBindGroup(
     0,
-    cachedBindGroup(device, RING_MEANS_LAYOUT, ismTexture(ism, 'map'), resources.ringMeans),
+    bindGroup(device, RING_MEANS_LAYOUT, {
+      ismMapTex: ismTexture(ism, 'map'),
+      ringMeansBuf: resources.ringMeans,
+    }),
   );
   pass.dispatchWorkgroups(ISM_MAP_RINGS);
 };

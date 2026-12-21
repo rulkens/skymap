@@ -26,17 +26,18 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 
     draw(pass, view, ctx, _state, { survey }) {
-      drawStarCut(pass, survey, runtime.frameCut, view, ctx, 'leaf');
+      drawStarCut(pass, survey, runtime.surveys, runtime.frameCut, view, ctx, 'leaf');
     },
 
     drawPick(pass, view, ctx, _state, { pick, survey }) {
       const { inputs } = runtime.frameCut;
       if (inputs === null) return;
-      snapshotStarPickSlots(runtime.renderer);
+      snapshotStarPickSlots(runtime.surveys);
       drawStarPick(
         pass,
         pick,
         survey,
+        runtime.surveys,
         view,
         inputs,
         ctx.drawPxPerRad,

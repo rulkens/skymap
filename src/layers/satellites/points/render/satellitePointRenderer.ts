@@ -11,9 +11,10 @@ import type { SatellitePointRenderer } from '../@types/SatellitePointRenderer';
 import type { SatellitePointPipelineOptions } from '../@types/SatellitePointPipelineOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
-import { scratch } from '../../../../services/gpu/resources/scratch';
+import { scratchColumns } from '../../../../services/gpu/resources/scratchColumns';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
+import { SATELLITE_INSTANCE_COLUMNS } from '../data/satelliteInstanceColumns.constants';
 import { SATELLITE_PROFILE_CAPACITY } from '../data/satelliteProfileCapacity';
 import { SATELLITE_PROFILE_LAYOUT } from '../data/satelliteProfileLayout.constants';
 import { SATELLITE_UNIFORM_LAYOUT } from './uniforms/satelliteUniforms';
@@ -34,6 +35,7 @@ export function createSatellitePointRenderer(
         occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
         profiles: uniformBuffer(profileBytes),
         instances: vertexBuffer({ resizable: true }),
+        columns: scratchColumns(SATELLITE_INSTANCE_COLUMNS),
       },
     }),
   );

@@ -17,7 +17,7 @@ import type { StarRowFixture } from '../../../../support/selectionResolverOver';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 
 const NO_STARS_LOADED = {
-  renderer: { resources: { sources: new Map() } },
+  surveys: new Map(),
 } as unknown as StarRowFixture;
 
 describe('starLabelSource', () => {

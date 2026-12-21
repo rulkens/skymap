@@ -15,6 +15,7 @@ import type { PlanetRendererOptions } from '../@types/PlanetRendererOptions';
 import { createRenderer } from '../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
+import { scratch } from '../../../../services/gpu/resources/scratch';
 import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
 import { SCENE_PLANETS } from '../../../../data/bodies/scenePlanets';
 import {
@@ -31,6 +32,8 @@ export function createPlanetRenderer(
 ): PlanetRenderer {
   // Positions only: the instance record carries everything else.
   const mesh = uvSphereMesh(BODY_SPHERE_SEGMENTS, BODY_SPHERE_RINGS);
+  // One vec4 column per instance field, refilled by `drawPlanet` for its one record.
+  const vec4 = scratch({ floats: 4 });
   return createRenderer(
     device,
     rendererDef({
@@ -39,6 +42,13 @@ export function createPlanetRenderer(
       resources: {
         mesh: meshBuffers({ positions: mesh.positions, indices: mesh.indices }),
         instances: vertexBuffer(SCENE_PLANETS.length * PLANET_VERTEX_LAYOUT[1].arrayStride),
+        mvp0: vec4,
+        mvp1: vec4,
+        mvp2: vec4,
+        mvp3: vec4,
+        albedo: vec4,
+        sunDir: vec4,
+        camPos: vec4,
       },
     }),
   );

@@ -11,7 +11,8 @@ import { encodeGeneration } from '../../../../../services/engine/galaxyGenerator
 import { GEN_RECORD_BYTES } from '../../../../../services/engine/galaxyGenerator/v1/genRecordBytes';
 import { packGenerationUniforms } from '../../../../../services/engine/galaxyGenerator/v1/packGenerationUniforms';
 import { splitStarBudget } from '../../../../../services/engine/galaxyGenerator/v1/splitStarBudget';
-import { gpuBuffer } from '../../../../../services/gpu/resources/gpuBuffer';
+import { createResource } from '../../../../../services/gpu/resources/createResource';
+import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
 
 /**
  * Generate the v1 cloud's star and dust buffers at `count` stars, on the GPU. Awaits the two
@@ -41,20 +42,18 @@ export const generateMilkyWayCloud: JobFn<
 
   // A zero-capacity star layout isn't expected for this preset (every category's split seeds
   // bulge/disk/halo), but a zero-size GPUBuffer is invalid, so clamp to one record.
-  const starBuf = gpuBuffer(
+  const starBuf = createResource(
     device,
+    storageBuffer(Math.max(1, starLayout.capacity) * GEN_RECORD_BYTES, { vertex: true }),
     'galaxy:mwStarVB',
-    GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE,
-    Math.max(1, starLayout.capacity) * GEN_RECORD_BYTES,
   );
   // Omitted when the carve yields no dust capacity (an ineligible category).
   const dustBuf =
     dustLayout.capacity > 0
-      ? gpuBuffer(
+      ? createResource(
           device,
+          storageBuffer(dustLayout.capacity * GEN_RECORD_BYTES, { vertex: true }),
           'galaxy:mwDustVB',
-          GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE,
-          dustLayout.capacity * GEN_RECORD_BYTES,
         )
       : null;
 

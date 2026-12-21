@@ -1,9 +1,9 @@
 import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
 import type { ResizableBufferSpec } from '../../../../../@types/rendering/resources/ResizableBufferSpec';
-import type { FloatScratchRecord } from '../../../../../@types/rendering/resources/FloatScratchRecord';
-import type { KeyedSpec } from '../../../../../@types/rendering/resources/KeyedSpec';
+import type { ColumnsSpec } from '../../../../../@types/rendering/resources/ColumnsSpec';
 import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
+import type { PROCEDURAL_DISK_COLUMNS } from '../data/proceduralDiskColumns.constants';
 
 /**
  * The procedural galaxy disks. Instances live in the `instances` slot, grown on demand:
@@ -16,7 +16,7 @@ export type ProceduralDiskDef = RendererDef<
 
     /** Disk instance records; `uploadProceduralInstances` grows it and rewrites it each draw. */
     instances: ResizableBufferSpec;
-    /** The instance records are packed here before upload; see `scratchPool`. */
-    packed: KeyedSpec<FloatScratchRecord, number>;
+    /** The instance records, one column per vertex field, packed here before upload; see `scratchColumns`. */
+    columns: ColumnsSpec<typeof PROCEDURAL_DISK_COLUMNS>;
   }
 >;

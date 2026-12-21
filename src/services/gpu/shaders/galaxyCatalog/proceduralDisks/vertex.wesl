@@ -146,11 +146,9 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // Cluster-focus dim, evaluated once per instance at the galaxy centre
   // (constant across the quad's corners). At rest (blend=0) this is 1.0.
   out.focusDim = focusAlphaMultiplier(pos, focus);
-  // Slot 6 carries the CPU-packed pick id as raw f32 bits; bitcast
-  // recovers the original u32 '(sourceCode << 26) | localIdx' written by
-  // the TS side in slot 6 = orientation.z. The visual fragment ignores this
-  // varying; the pick fragment reads it to write the r32uint pick texture.
-  out.pickId = bitcast<u32>(instance.orientation.z);
+  // The visual fragment ignores this varying; the pick fragment reads it to write the
+  // r32uint pick texture.
+  out.pickId = instance.pickId;
   // Effective surface-brightness amplitude, pre-scaled on the CPU by the
   // live sliders; forwarded unchanged so the fragment stage can multiply
   // its brightness profile by it.

@@ -46,8 +46,9 @@
 
 struct InstanceIn {
   @location(0) posSize: vec4<f32>,         // x, y, z, sizeWorldMpc
-  @location(1) orientation: vec4<f32>,     // axisRatio, positionAngleDeg, pickIdBits, _
-  @location(2) extras: vec4<f32>,          // colourIndex, crossfadeAlpha, procFadeOut, sbAmp
+  @location(1) orientation: vec2<f32>,     // axisRatio, positionAngleDeg
+  @location(2) pickId: u32,                // (sourceCode << 26) | localIdx: an id, not an f32
+  @location(3) extras: vec4<f32>,          // colourIndex, crossfadeAlpha, procFadeOut, sbAmp
 };
 
 // ── vertex-to-fragment interface ────────────────────────────────────
@@ -77,9 +78,8 @@ struct VsOut {
   // focused structure (and for everything at rest), 0.08 for non-members, ramped
   // by the focus blend. Computed once per instance in the vertex stage.
   @location(4) @interpolate(flat) focusDim: f32,
-  // CPU-packed pick identity: '(sourceCode << 26) | localIdx', stored as
-  // raw bits in instance slot 6 (orientation.z) and recovered here via
-  // bitcast. Flat because every fragment of one quad shares the same galaxy
+  // CPU-packed pick identity: '(sourceCode << 26) | localIdx', the instance's
+  // 'pickId' attribute. Flat because every fragment of one quad shares the same galaxy
   // identity. Only the pick fragment declares and reads 'pickId'; the visual
   // fragment does not, so the value is simply ignored there.
   @location(5) @interpolate(flat) pickId: u32,

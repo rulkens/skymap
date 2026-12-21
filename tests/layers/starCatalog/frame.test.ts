@@ -62,9 +62,8 @@ function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): 
   } as unknown as Octree<StarColumns>;
   return {
     chunkStreams: new Map(stream ? [['gaiaStars', stream]] : []),
-    renderer: {
-      resources: { sources: new Map(loaded ? [['gaiaStars', { octree: catalog }]] : []) },
-    },
+    renderer: {},
+    surveys: new Map(loaded ? [['gaiaStars', { octree: catalog }]] : []),
     frameCut: { inputs: null, recut: true, captured: false },
     catalogs: new Map([
       ['gaiaStars', { committed: () => ({ req: { source: 'gaiaStars', tier: 'medium' } }) }],

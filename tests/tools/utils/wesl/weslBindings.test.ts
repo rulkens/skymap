@@ -65,6 +65,9 @@ describe('weslBindings visibility', () => {
     expect(rows.b!.visibility).toBe(VERTEX);
     // c is unused: it falls back to every entry point's stage
     expect(rows.c!.visibility).toBe(VERTEX | FRAGMENT);
+    // c is unused: every entry point reaches it, so a layout for either entry still holds it
+    expect(rows.c!.entries).toEqual({ vs: VERTEX, fs: FRAGMENT });
+    expect(rows.b!.entries).toEqual({ vs: VERTEX });
   });
 });
 

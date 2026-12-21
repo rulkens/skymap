@@ -8,9 +8,9 @@ import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex
 import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.constants';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import { STAR_POINT_CAPACITY } from '../../data/starPointCapacity.constants';
-import { STAR_POINT_STRIDE_BYTES } from '../../data/starPointStrideBytes.constants';
 import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../../data/starPointUniformStrideBytes.constants';
-import { packStarPoints } from '../../utils/packStarPoints';
+import { writeVertices } from '../../../../../utils/gpu/writeVertices';
+import { STAR_POINTS_INSTANCE_LAYOUT } from '../layouts/starPointsInstanceLayout';
 import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
 
 /**
@@ -34,12 +34,24 @@ export const drawStarPoints: DrawFn<
   }
   const { device, pipelines, resources } = points;
   const uniformOffset = viewSlot * STAR_POINT_UNIFORM_STRIDE_BYTES;
-  const instanceOffset = viewSlot * STAR_POINT_CAPACITY * STAR_POINT_STRIDE_BYTES;
+  const instance = STAR_POINTS_INSTANCE_LAYOUT[0];
+  const instanceOffset = viewSlot * STAR_POINT_CAPACITY * instance.arrayStride;
 
-  device.queue.writeBuffer(
+  // f64 to f32 narrowing is deliberate: the caller hands positions in already camera-relative.
+  const { position, color, absMag } = resources;
+  for (let i = 0; i < stars.length; i++) {
+    const star = stars[i]!;
+    position.set(star.positionMpc, i * 3);
+    color.set(star.color, i * 3);
+    absMag[i] = star.absMag;
+  }
+  writeVertices(
+    device,
     resources.instances,
-    instanceOffset,
-    packStarPoints(stars) as GPUAllowSharedBufferSource,
+    instance,
+    { position, color, absMag },
+    stars.length,
+    viewSlot * STAR_POINT_CAPACITY,
   );
   writeUniformBuffer(
     device,

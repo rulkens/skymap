@@ -16,13 +16,12 @@ export function starCutCompute(runtime: StarCatalogRuntime): ContentCompute {
     // The cut's kernels compile only once a catalog is committed and a cut planned.
     encodeRenderers: () => ({
       survey:
-        runtime.frameCut.inputs !== null && runtime.renderer.resources.sources.size > 0
-          ? runtime.renderer
-          : null,
+        runtime.frameCut.inputs !== null && runtime.surveys.size > 0 ? runtime.renderer : null,
     }),
     encode(encoder, _ctx, _state, claimTimestampWrites, { survey }) {
       const { inputs, recut } = runtime.frameCut;
-      if (inputs !== null) encodeStarCut(encoder, survey, inputs, recut, claimTimestampWrites);
+      if (inputs !== null)
+        encodeStarCut(encoder, survey, runtime.surveys, inputs, recut, claimTimestampWrites);
     },
   });
 }

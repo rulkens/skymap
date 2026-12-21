@@ -22,12 +22,33 @@ const SPEC = mapLayers({
     surface: { binding: 2, placeholder: [1, 2, 3, 4] },
     clouds: { binding: 3, placeholder: [0] },
   },
-  layout: bindGroupLayoutSpec('t-bgl', [
-    bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
-    { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-    { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-    { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-  ]),
+  layout: {
+    ...bindGroupLayoutSpec('t-bgl', [
+      bufferEntry(0, GPUShaderStage.FRAGMENT, 'uniform'),
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
+      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+    ]),
+    order: ['uniforms', 'sampler', 'surface', 'clouds'],
+    vars: {
+      uniforms: { binding: 0, kind: 'uniform', type: 'U' },
+      sampler: { binding: 1, kind: 'sampler', type: 'filtering' },
+      surface: {
+        binding: 2,
+        kind: 'texture',
+        viewDimension: '2d',
+        sampleType: 'float',
+        multisampled: false,
+      },
+      clouds: {
+        binding: 3,
+        kind: 'texture',
+        viewDimension: '2d',
+        sampleType: 'float',
+        multisampled: false,
+      },
+    },
+  },
   sampler: samplerSpec('t-sampler', { magFilter: 'linear' }),
 });
 const bitmap = (width: number, height: number) => ({ width, height }) as unknown as ImageBitmap;

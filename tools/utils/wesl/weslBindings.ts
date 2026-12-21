@@ -1,8 +1,9 @@
 /**
  * The `@group @binding var` declarations of a linked shader, one row per variable (name, kind,
  * the type WGSL gives it), plus `visibility`: the stages whose entry points reach the variable
- * through the call graph. A variable no entry point uses (declared for a sibling entry, like
- * flow's `acc`) takes every entry point's stage, so a layout built from it still covers it.
+ * through the call graph, and `entries`: those entry points by name with their stage, so a layout
+ * can be built for one entry. A variable no entry point uses (declared for a sibling entry, like
+ * flow's `acc`) takes every entry point, so a layout built from it still covers it.
  * `weslStaticPlugin` emits the result per shader; `bindGroupLayoutOf` turns it into a layout.
  * Reads the linked text with regexes, like `weslStructLayouts`: `wesl` links but does not
  * expose a typed AST for this.
@@ -47,7 +48,7 @@ function elementOf(type: string): string {
 }
 
 function rowOf(
-  base: { binding: number; visibility: number },
+  base: { binding: number; visibility: number; entries: Record<string, number> },
   space: string | undefined,
   type: string,
 ): WeslBinding | null {
@@ -124,13 +125,13 @@ function functionsOf(code: string): Map<string, { stage: number; names: Set<stri
   return fns;
 }
 
-/** Union of the stages of every entry point whose call graph names `variable`. */
-function visibilityOf(variable: string, fns: ReturnType<typeof functionsOf>): number {
-  let seen = 0;
-  let all = 0;
+/** The entry points whose call graph names `variable`, each with its stage. */
+function reachOf(variable: string, fns: ReturnType<typeof functionsOf>): Record<string, number> {
+  const reach: Record<string, number> = {};
+  const all: Record<string, number> = {};
   for (const [name, fn] of fns) {
     if (fn.stage === 0) continue;
-    all |= fn.stage;
+    all[name] = fn.stage;
     const visited = new Set<string>();
     const stack = [name];
     while (stack.length > 0) {
@@ -139,13 +140,13 @@ function visibilityOf(variable: string, fns: ReturnType<typeof functionsOf>): nu
       visited.add(current);
       const body = fns.get(current)!;
       if (body.names.has(variable)) {
-        seen |= fn.stage;
+        reach[name] = fn.stage;
         break;
       }
       for (const callee of body.names) if (fns.has(callee)) stack.push(callee);
     }
   }
-  return seen || all;
+  return Object.keys(reach).length > 0 ? reach : all;
 }
 
 export function weslBindings(wgsl: string): Record<number, Record<string, WeslBinding>> {
@@ -153,7 +154,9 @@ export function weslBindings(wgsl: string): Record<number, Record<string, WeslBi
   const fns = functionsOf(code);
   const bindings: Record<number, Record<string, WeslBinding>> = {};
   for (const [, group, binding, space, name, type] of code.matchAll(VAR)) {
-    const base = { binding: Number(binding), visibility: visibilityOf(name!, fns) };
+    const entries = reachOf(name!, fns);
+    const visibility = Object.values(entries).reduce((all, stage) => all | stage, 0);
+    const base = { binding: Number(binding), visibility, entries };
     const row = rowOf(base, space, type!.trim());
     if (!row) throw new Error(`weslBindings: unsupported binding type '${type}' for '${name}'`);
     (bindings[Number(group)] ??= {})[name!] = row;

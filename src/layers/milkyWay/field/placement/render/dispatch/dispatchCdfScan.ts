@@ -1,6 +1,5 @@
-import { cachedBindGroup } from '../../../../../../services/gpu/resources/cachedBindGroup';
+import { bindGroup } from '../../../../../../services/gpu/resources/bindGroup';
 import type { DispatchFn } from '../../../../../../@types/rendering/DispatchFn';
-import { bindGroupLayout } from '../../../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
 import { packIsmMapCdfArmEnvelope } from '../../../dustCdf/utils/packIsmMapCdfArmEnvelope';
 import { packIsmMapCdfParams } from '../../../dustCdf/utils/packIsmMapCdfParams';
 import type { CdfScanDispatchInput } from '../../@types/CdfScanDispatchInput';
@@ -51,24 +50,29 @@ export const dispatchCdfScan: DispatchFn<PlacementDef, [input: CdfScanDispatchIn
   pass.setPipeline(pipelines.ringScan);
   pass.setBindGroup(
     0,
-    cachedBindGroup(
-      device,
-      RING_SCAN_LAYOUT,
-      ismMapTexture,
+    bindGroup(device, RING_SCAN_LAYOUT, {
+      ismMapTex: ismMapTexture,
       params,
-      armBiased ? scan.armEnvelope : scan.dummyArmEnvelope,
-      scan.prefix,
-      ringTotals,
-      ringMeansBuffer,
-    ),
+      armEnvelopeBuf: armBiased ? scan.armEnvelope : scan.dummyArmEnvelope,
+      prefixBuf: scan.prefix,
+      ringTotalsBuf: ringTotals,
+      ringMeansBuf: ringMeansBuffer,
+    }),
   );
   pass.dispatchWorkgroups(1, grid.rings, 1);
 
   pass.setPipeline(pipelines.fold);
-  pass.setBindGroup(0, cachedBindGroup(device, FOLD_LAYOUT, params, ringTotals));
+  pass.setBindGroup(0, bindGroup(device, FOLD_LAYOUT, { params, ringTotalsBuf: ringTotals }));
   pass.dispatchWorkgroups(1, 1, 1);
 
   pass.setPipeline(pipelines.apply);
-  pass.setBindGroup(0, cachedBindGroup(device, APPLY_LAYOUT, params, scan.prefix, ringTotals));
+  pass.setBindGroup(
+    0,
+    bindGroup(device, APPLY_LAYOUT, {
+      params,
+      prefixBuf: scan.prefix,
+      ringTotalsBuf: ringTotals,
+    }),
+  );
   pass.dispatchWorkgroups(Math.ceil(grid.az / 16), Math.ceil(grid.rings / 16), 1);
 };

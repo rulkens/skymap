@@ -7,13 +7,13 @@
 import { vertexBuffer } from '../../../../../services/gpu/resources/vertexBuffer';
 import type { ProceduralDiskPickRenderer } from '../@types/ProceduralDiskPickRenderer';
 import type { ProceduralDiskPickPipelineOptions } from '../@types/ProceduralDiskPickPipelineOptions';
-import { BYTES_PER_INSTANCE } from '../../quad/data/quadInstanceLayout.constants';
+import { PROCEDURAL_DISK_COLUMNS } from '../data/proceduralDiskColumns.constants';
 import { PROCEDURAL_INSTANCE_MIN_CAPACITY } from '../data/proceduralInstanceMinCapacity.constants';
 import { createRenderer } from '../../../../../services/gpu/createRenderer';
 import { rendererDef } from '../../../../../services/gpu/rendererDef';
-import { scratch } from '../../../../../services/gpu/resources/scratch';
-import { scratchPool } from '../../../../../services/gpu/resources/scratchPool';
+import { scratchColumns } from '../../../../../services/gpu/resources/scratchColumns';
 import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
+import { PROCEDURAL_DISK_VERTEX_LAYOUT } from './layouts/proceduralDiskVertexLayout';
 import { PROCEDURAL_DISK_UNIFORM_LAYOUT } from './uniforms/proceduralDiskUniforms';
 import { proceduralDiskPickPipeline } from './pipelines/proceduralDiskPickPipeline';
 
@@ -31,9 +31,10 @@ export function createProceduralDiskPickRenderer(
         uniforms: uniformBuffer(bytes),
         instances: vertexBuffer({
           resizable: true,
-          initialBytes: PROCEDURAL_INSTANCE_MIN_CAPACITY * BYTES_PER_INSTANCE,
+          initialBytes:
+            PROCEDURAL_INSTANCE_MIN_CAPACITY * PROCEDURAL_DISK_VERTEX_LAYOUT.arrayStride,
         }),
-        packed: scratchPool(),
+        columns: scratchColumns(PROCEDURAL_DISK_COLUMNS),
       },
     }),
   );

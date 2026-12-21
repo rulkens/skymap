@@ -64,10 +64,8 @@ function makeCatalog(): Octree<StarColumns> {
 }
 
 function makeRuntime(upsample: unknown): StarCatalogRuntime {
-  const renderer = {
-    resources: { sources: new Map([['gaiaStars', { octree: makeCatalog() }]]) },
-  };
-  return { renderer, aggregateUpsample: upsample } as unknown as StarCatalogRuntime;
+  const surveys = new Map([['gaiaStars', { octree: makeCatalog() }]]);
+  return { surveys, aggregateUpsample: upsample } as unknown as StarCatalogRuntime;
 }
 
 // The pass reads no engine state: its enable rides the handed value.

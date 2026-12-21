@@ -1,28 +1,26 @@
 import type { Octree } from '../../../../@types/octree/Octree';
 import type { OctreeChunk } from '../../../../@types/octree/OctreeChunk';
-import { bindGroup } from '../../../../services/gpu/resources/bindGroup';
-import { createResource } from '../../../../services/gpu/resources/createResource';
-import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
-import { WORD_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
+import { resourcesFor } from '../../../../services/gpu/resources/resourcesFor';
+import {
+  checkOctreePoolCaps,
+  packOctreeCutNodes,
+} from '../../../../services/gpu/octree/octreeCutLayout';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
-import { createStarCutSource } from '../../octreeCut/utils/createStarCutSource';
-import { starCutStreams } from '../../octreeCut/utils/starCutStreams';
 import { writeStarCutStreams } from '../../octreeCut/utils/writeStarCutStreams';
 import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
 import type { StarColumns } from '../@types/StarColumns';
-import { STAR_RECORDS_LAYOUT } from '../render/layouts/starRecordsLayout';
-import { GPU_RECORD_WORDS, packStarGpuRecords } from './packStarGpuRecords';
+import type { StarSurveyLedger } from '../@types/StarSurveyLedger';
+import { packStarGpuRecords } from './packStarGpuRecords';
 import { releaseStarCatalog } from './releaseStarCatalog';
 
-const GPU_RECORD_BYTES = GPU_RECORD_WORDS * WORD_BYTES;
-
 /**
- * Commit a catalog to the GPU, replacing the source's last one: its cut buffers and records,
- * with `slots` chunk slots (capped at the octree's chunk count). Returns the slots built.
- * Throws past a pool cap before anything is created or released.
+ * Commit a catalog, replacing the source's last one: its buffers on the renderer, its ledger in
+ * `surveys`, with `slots` chunk slots (capped at the octree's chunk count). Returns the slots
+ * built. Throws past a pool cap before anything is created or released.
  */
 export function uploadStarCatalog(
   renderer: StarCatalogRenderer,
+  surveys: StarSurveyLedger,
   source: StarCatalogId,
   octree: Octree<StarColumns>,
   slots: number,
@@ -30,24 +28,22 @@ export function uploadStarCatalog(
   const { device, resources } = renderer;
   const poolSlots = Math.min(slots, octree.chunkCount);
   writeStarCutStreams(renderer);
-  const cut = createStarCutSource(device, source, octree, poolSlots, starCutStreams(renderer));
-  releaseStarCatalog(renderer, source);
   // `createBuffer({size:0})` is forbidden, and a degenerate bake (a `--limit` dev run) can leave no records.
-  if (cut === null) return poolSlots;
+  const empty = octree.records.count === 0;
+  if (!empty) checkOctreePoolCaps(octree, poolSlots);
+  releaseStarCatalog(renderer, surveys, source);
+  if (empty) return poolSlots;
 
-  const recordsBuffer = createResource(
-    device,
-    storageBuffer((octree.records.count + poolSlots * octree.chunkCapacity) * GPU_RECORD_BYTES),
-    `starCatalog.records[${source}]`,
-  );
-  device.queue.writeBuffer(recordsBuffer, 0, packStarGpuRecords(octree.records));
-  resources.sources.set(source, {
-    ...cut,
+  const gpu = resourcesFor(device, resources.sources, source, { octree, slots: poolSlots });
+  device.queue.writeBuffer(gpu.nodes, 0, packOctreeCutNodes(octree));
+  device.queue.writeBuffer(gpu.records, 0, packStarGpuRecords(octree.records));
+  surveys.set(source, {
     octree,
+    slots: poolSlots,
     slotChunks: new Array<OctreeChunk<StarColumns> | null>(poolSlots).fill(null),
     pickSlotChunks: new Array<OctreeChunk<StarColumns> | null>(poolSlots).fill(null),
-    recordsBuffer,
-    recordsBindGroup: bindGroup(device, STAR_RECORDS_LAYOUT, { records: recordsBuffer }),
+    live: { lastMs: null, skipped: false },
+    capture: null,
   });
   return poolSlots;
 }
