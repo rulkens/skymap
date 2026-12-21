@@ -21,10 +21,10 @@ afterAll(() => rmSync(dir, { recursive: true }));
 // The fixture cloud fills galactic x > 10 pc; stars are placed in the equatorial world frame.
 describe('dereddenHipparcos', () => {
   it('brightens Hp by τ_V·k_Hp and blues B−V by τ_V/R_V behind the cloud', () => {
-    const tau = dustColumnTau(dust, [60, 0, 0]);
+    const tau = dustColumnTau(dust, [60.5, 0, 0]);
     expect(tau).toBeGreaterThan(1);
-    const [hp, bv] = dereddenHipparcos(dust, galToEq([60, 0, 0]), 3, 1.2);
-    // Precision 3: the frame round trip moves the end ~1e-4 pc, so the midpoint steps shift.
+    const [hp, bv] = dereddenHipparcos(dust, galToEq([60.5, 0, 0]), 3, 1.2);
+    // The star sits mid-step: a whole-pc distance lets the frame round trip tip ceil() to one more step.
     expect(3 - hp).toBeCloseTo(tau * K.hp, 3);
     expect(1.2 - bv).toBeCloseTo(tau / EXTINCTION_BUILD_RV, 3);
     expect((3 - hp) / (1.2 - bv)).toBeCloseTo(K.hp * EXTINCTION_BUILD_RV, 12);
