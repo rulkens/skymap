@@ -33,7 +33,7 @@ export function interstellarDustAssetRows(
       slot: runtime.jitterMaskSlot,
       req: () => undefined,
       demand: { shown: 'interstellarDust', near: NEAR },
-      priority: 88, // 64 KB, the next free rung
+      priority: 89, // 64 KB, the next free rung
     },
   ];
 }
