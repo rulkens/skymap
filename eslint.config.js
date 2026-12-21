@@ -71,11 +71,11 @@ const PIPELINE_AS_DATA_SELECTORS = [
   },
 ];
 
-// A bind group is `cachedBindGroup(device, LAYOUT, ...resources)`: one group per set of resources.
+// A bind group is `bindGroup(device, LAYOUT, { name: resource })`: one group per set of resources.
 const BIND_GROUP_SELECTOR = {
   selector: 'CallExpression[callee.property.name=createBindGroup]',
   message:
-    'Bind groups come from cachedBindGroup(device, LAYOUT, ...resources) in services/gpu/resources.',
+    'Bind groups come from bindGroup(device, LAYOUT, { name: resource }) in services/gpu/resources.',
 };
 
 // A renderer declares its buffers, textures and samplers; services/gpu/resources makes them.
@@ -194,6 +194,28 @@ export default tseslint.config(
     ],
     rules: {
       'no-restricted-syntax': ['error', ...PIPELINE_AS_DATA_SELECTORS, BIND_GROUP_SELECTOR],
+    },
+  },
+
+  // `cachedBindGroup` is `bindGroup`'s cache: a caller binds by WGSL variable name, never by position.
+  // The scene workbench's shaders sit outside wesl.toml (no generated `bindings`), so it keeps
+  // positional layouts and is not covered.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/services/gpu/resources/bindGroup.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/cachedBindGroup'],
+              message:
+                'Bind with bindGroup(device, LAYOUT, { name: resource }); cachedBindGroup is its internal cache.',
+            },
+          ],
+        },
+      ],
     },
   },
 

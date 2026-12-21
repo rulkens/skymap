@@ -64,7 +64,7 @@ exactly once when ready. `FieldState` (on the Milky Way runtime) holds the ledge
 progress and the CPU copy of the ISM map (an asset slot, read by `youngStars.invMeanNorm`).
 `utils/encodeField.ts` is the one encode the app's compute row and the tool share; the tool
 also builds the overlay and `probe/utils/createFieldProbe.ts`. Bind groups come from
-`cachedBindGroup` at each call site. `plan` takes the eye: near the disc the app shows its
+`bindGroup` at each call site. `plan` takes the eye: near the disc the app shows its
 own stars, so `host/utils/youngDiscFade.ts` fades the young tier out there and the plan drops
 its pass. The app draws it by default; the `renderer` debug setting switches to v1.
 
