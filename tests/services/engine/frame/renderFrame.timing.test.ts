@@ -11,6 +11,13 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
   pipelineReady: () => true,
 }));
+// The cloud's draws are tested with the renderer; here each forwards to the fixture's logged stub.
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudStars', () => ({
+  drawMilkyWayCloudStars: (_pass: unknown, cloud: { drawStars(): void }) => cloud.drawStars(),
+}));
+vi.mock('../../../../src/layers/milkyWay/cloud/render/draw/drawMilkyWayCloudDust', () => ({
+  drawMilkyWayCloudDust: (_pass: unknown, cloud: { drawDust(): void }) => cloud.drawDust(),
+}));
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { makeRenderFrameFixture } from '../../../helpers/frame/makeRenderFrameFixture';

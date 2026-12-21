@@ -1,305 +1,59 @@
 /**
- * starCatalogRenderer — the survey (Gaia bin) stars as additive point sprites in
- * the depthless HDR accumulation. Its own pipeline: records are two u32 each
- * (`packStarGpuRecords`), vertex-pulled and rebuilt against their node's box.
- * `upload` commits a catalog once; the per-frame cut is taken on the GPU
- * (`octreeCutGpu`) from the inputs `setFrameCut` holds, and each stream draws with
- * one `drawIndirect`. Leaves go to full-res HDR (`fs`), aggregates LINEAR to the
- * low-res `star-aggregates` offscreen (`fsLinear`); both are rgba16float.
+ * starCatalogRenderer — the survey (Gaia bin) stars as additive point sprites in the depthless
+ * HDR accumulation. Records are two u32 each (`packStarGpuRecords`), vertex-pulled and rebuilt
+ * against their node's box. Per-catalog GPU state lives in the `sources` registry, filled by
+ * `uploadStarCatalog`; the cut's kernels and both draw pipelines are specs.
  */
 
-import { rendererFacet } from '../../../../services/gpu/rendererFacet';
-import type { LegacyRenderer } from '../../../../@types/rendering/LegacyRenderer';
-import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { registry } from '../../../../services/gpu/resources/registry';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { VIEW_SLOT_COUNT } from '../../../../utils/gpu/createViewSlotUniformRing';
+import { CUT_STREAM_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
-import type { OctreeChunk } from '../../../../@types/octree/OctreeChunk';
-import type { Octree } from '../../../../@types/octree/Octree';
-import type { StarCatalogPickResources } from '../@types/StarCatalogPickResources';
-import type { StarCatalogCutDrawArgs } from '../../octreeCut/@types/StarCatalogCutDrawArgs';
-import type { StarCutInputs } from '../../octreeCut/@types/StarCutInputs';
-import type { ClaimTimestampWrites } from '../../../../@types/gpu/timing/ClaimTimestampWrites';
-import type { OctreeDrawStream } from '../../../../@types/octree/OctreeDrawStream';
-import type { OctreeChunkHost } from '../../../../@types/octree/OctreeChunkHost';
-import type { OctreePoolLayout } from '../../../../@types/octree/OctreePoolLayout';
-import { recordOrdinal } from '../../../../utils/octree/recordOrdinal';
-import { poolRecordIndex } from '../../../../utils/octree/poolRecordIndex';
-import { GPU_RECORD_WORDS, packStarGpuRecords } from '../utils/packStarGpuRecords';
-import { bindGroupLayout } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayout';
-import { pipeline } from '../../../../../packages/shared/src/services/gpu/pipelines/pipeline';
-import {
-  STAR_CAMERA_LAYOUT,
-  STAR_RECORDS_LAYOUT,
-  starCatalogPipeline,
-} from './starCatalogPipelines';
-import { writeCameraPrefix } from '../../../../services/gpu/lib/cameraUniforms';
-import { createViewSlotUniformRing } from '../../../../utils/gpu/createViewSlotUniformRing';
-import {
-  STAR_UNIFORM_BYTES,
-  SIZE_PX_FLOAT_INDEX,
-  BRIGHTNESS_FLOAT_INDEX,
-  GLOW_OVERLAP_FLOAT_INDEX,
-  AGG_INTENSITY_CAP_FLOAT_INDEX,
-  PX_PER_RAD_FLOAT_INDEX,
-  writeStarFocus,
-} from './starCatalogLayout';
-import { createOctreeCutGpu } from '../../../../services/gpu/octree/octreeCutGpu';
-import { WORD_BYTES } from '../../../../services/gpu/octree/octreeCutLayout';
-import type { StarColumns } from '../@types/StarColumns';
-import type { ComputePipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/ComputePipelineSpec';
-
-const GPU_RECORD_BYTES = GPU_RECORD_WORDS * WORD_BYTES;
-
-/** One committed catalog's GPU records + the octree kept for the layer. */
-type LoadedStarSource = {
-  octree: Octree<StarColumns>;
-  slots: number;
-  /** The chunk each slot holds: the pick's pool index ↔ ordinal map, and a host slot's rows. */
-  slotChunks: (OctreeChunk<StarColumns> | null)[];
-  /** `slotChunks` at the last pick draw: a readback names what was drawn, not what landed since. */
-  pickSlotChunks: (OctreeChunk<StarColumns> | null)[];
-  /** `packStarGpuRecords`' blob (`array<u32>`, two u32 per record). */
-  recordsBuffer: GPUBuffer;
-  /** `@group(2)` bind group over `recordsBuffer`, built at upload. */
-  recordsBindGroup: GPUBindGroup;
-};
+import { starCutPipeline } from '../../octreeCut/render/pipelines/starCutPipeline';
+import type { StarCatalogRenderer } from '../@types/StarCatalogRenderer';
+import type { StarCatalogRendererOptions } from '../@types/StarCatalogRendererOptions';
+import type { StarSourceGpu } from '../@types/StarSourceGpu';
+import { STAR_CAMERA_STRIDE_BYTES } from '../data/starCameraStrideBytes';
+import { starCatalogPipeline } from './pipelines/starCatalogPipeline';
 
 export function createStarCatalogRenderer(
   device: GPUDevice,
-  targetFormat: GPUTextureFormat,
+  { targetFormat }: StarCatalogRendererOptions,
 ): StarCatalogRenderer {
-  // ONE fact for the whole frame, so plain closure state, not a map keyed per ctx.
-  let frameCut: StarCutInputs | null = null;
-  let frameRecut = true;
-  const cut = createOctreeCutGpu(device);
-
-  const cameraScratch = new Float32Array(STAR_UNIFORM_BYTES / 4);
-
-  // One camera buffer per view slot: a capture sweep's faces and the real view
-  // each carry a different vp, all before one `submit()`, and a shared buffer
-  // would hand every draw the LAST write (docs/RENDERER.md landmine #1).
-  // And one ring per stream: in the real view the aggregate stream rasterises
-  // a low-res target, so its viewport and pxPerRad differ from the leaf's.
-  const makeCameraRing = (stream: OctreeDrawStream) =>
-    createViewSlotUniformRing({
-      device,
-      label: `star-catalog-camera-uniform-${stream}`,
-      byteSize: STAR_UNIFORM_BYTES,
-      layout: bindGroupLayout(device, STAR_CAMERA_LAYOUT),
-    });
-  const cameraRings = { leaf: makeCameraRing('leaf'), aggregate: makeCameraRing('aggregate') };
-  // Keyed by COMPRESSION, not by stream (see the pick in `drawCut`).
-  const specs = {
-    kneed: starCatalogPipeline('star-catalog-kneed-pipeline', 'fs', targetFormat),
-    linear: starCatalogPipeline('star-catalog-linear-pipeline', 'fsLinear', targetFormat),
-  };
-
-  const sources = new Map<StarCatalogId, LoadedStarSource>();
-
-  function upload(source: StarCatalogId, octree: Octree<StarColumns>, slots: number): number {
-    const poolSlots = Math.min(slots, octree.chunkCount);
-    // Throws past a pool cap before anything below is created or released.
-    cut.upload(source, octree, poolSlots);
-    // `createBuffer({size:0})` is forbidden, and a degenerate bake (a `--limit` dev run)
-    // can leave no records.
-    const packed = octree.records.count === 0 ? null : packStarGpuRecords(octree.records);
-    // GPU buffers are fixed-size — destroy and reallocate on replace.
-    sources.get(source)?.recordsBuffer.destroy();
-    sources.delete(source);
-    if (packed === null) return poolSlots;
-
-    const recordsBuffer = device.createBuffer({
-      label: `star-catalog-records-${source}`,
-      size: (octree.records.count + poolSlots * octree.chunkCapacity) * GPU_RECORD_BYTES,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(recordsBuffer, 0, packed);
-    const recordsBindGroup = device.createBindGroup({
-      label: `star-catalog-records-bg-${source}`,
-      layout: bindGroupLayout(device, STAR_RECORDS_LAYOUT),
-      entries: [{ binding: 0, resource: { buffer: recordsBuffer } }],
-    });
-    sources.set(source, {
-      octree,
-      slots: poolSlots,
-      slotChunks: new Array<OctreeChunk<StarColumns> | null>(poolSlots).fill(null),
-      pickSlotChunks: new Array<OctreeChunk<StarColumns> | null>(poolSlots).fill(null),
-      recordsBuffer,
-      recordsBindGroup,
-    });
-    return poolSlots;
-  }
-
-  function release(source: StarCatalogId): void {
-    sources.get(source)?.recordsBuffer.destroy();
-    sources.delete(source);
-    cut.release(source);
-  }
-
-  function hostOf(
-    { octree, slotChunks }: LoadedStarSource,
-    hostSlot: number | null,
-  ): OctreeChunkHost {
-    if (hostSlot === null) return { nodes: octree.nodes, nodeBase: 0 };
-    return {
-      nodes: slotChunks[hostSlot]!.nodes,
-      nodeBase: octree.nodes.count + hostSlot * octree.chunkNodeCap,
-    };
-  }
-
-  function uploadChunk(
-    source: StarCatalogId,
-    slot: number,
-    chunk: OctreeChunk<StarColumns>,
-    hostSlot: number | null,
-  ): void {
-    const entry = sources.get(source);
-    if (entry === undefined || slot < 0 || slot >= entry.slots) {
-      throw new Error(`starCatalogRenderer: no slot ${slot} for source ${source}`);
-    }
-    const { octree } = entry;
-    const host = hostOf(entry, hostSlot);
-    // The records land before the cut marks the chunk's roots resident.
-    const recordBase = octree.records.count + slot * octree.chunkCapacity;
-    device.queue.writeBuffer(
-      entry.recordsBuffer,
-      recordBase * GPU_RECORD_BYTES,
-      packStarGpuRecords(chunk.records),
+  const ring = (stream: string) =>
+    uniformBuffer(
+      `star-catalog-camera-uniform-${stream}`,
+      VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES,
     );
-    cut.uploadChunk(source, slot, chunk, host);
-    entry.slotChunks[slot] = chunk;
-  }
-
-  function evictChunk(source: StarCatalogId, slot: number, hostSlot: number | null): void {
-    const entry = sources.get(source);
-    const chunk = entry?.slotChunks[slot] ?? null;
-    if (entry === undefined || chunk === null) return;
-    cut.evictChunk(source, slot, chunk, hostOf(entry, hostSlot));
-    entry.slotChunks[slot] = null;
-  }
-
-  function snapshotPickSlots(): void {
-    for (const entry of sources.values()) {
-      entry.slotChunks.forEach((chunk, slot) => (entry.pickSlotChunks[slot] = chunk));
-    }
-  }
-
-  const refsOf = (chunks: readonly (OctreeChunk<StarColumns> | null)[]) =>
-    chunks.map((chunk) => chunk?.ref ?? null);
-  const layoutOf = ({ octree, slots }: LoadedStarSource): OctreePoolLayout => ({
-    indexRecords: octree.records.count,
-    chunkCapacity: octree.chunkCapacity,
-    slots,
-  });
-
-  function recordOrdinalOf(source: StarCatalogId, poolIndex: number): number | null {
-    const entry = sources.get(source);
-    if (entry === undefined || !Number.isInteger(poolIndex) || poolIndex < 0) return null;
-    return recordOrdinal(layoutOf(entry), refsOf(entry.pickSlotChunks), poolIndex);
-  }
-
-  function poolRecordIndexOf(source: StarCatalogId, ordinal: number): number | null {
-    const entry = sources.get(source);
-    if (entry === undefined || !Number.isInteger(ordinal) || ordinal < 0) return null;
-    return poolRecordIndex(layoutOf(entry), refsOf(entry.slotChunks), ordinal);
-  }
-
-  function* loadedCatalogs(): IterableIterator<{
-    source: StarCatalogId;
-    octree: Octree<StarColumns>;
-  }> {
-    for (const [source, entry] of sources) {
-      yield { source, octree: entry.octree };
-    }
-  }
-
-  function drawCut(pass: GPURenderPassEncoder, args: StarCatalogCutDrawArgs): void {
-    const entry = sources.get(args.source);
-    if (args.capture && frameCut !== null) cut.submitCapture(frameCut);
-    const cutDraw = cut.drawOf(args.source, args.stream, args.capture);
-    if (!entry || cutDraw === null) return;
-
-    // Identical bytes for every source within one view slot, so the repeated
-    // write is idempotent. `pickPass` is never written, so the zero-init
-    // scratch sends the vertex stage down the visual path.
-    writeCameraPrefix(cameraScratch, args.vp, args.viewportPx, args.pxPerRad);
-    cameraScratch[SIZE_PX_FLOAT_INDEX] = args.sizePx;
-    cameraScratch[BRIGHTNESS_FLOAT_INDEX] = args.brightness;
-    cameraScratch[GLOW_OVERLAP_FLOAT_INDEX] = args.glowOverlap;
-    cameraScratch[AGG_INTENSITY_CAP_FLOAT_INDEX] = args.aggregateIntensityCap;
-    cameraScratch[PX_PER_RAD_FLOAT_INDEX] = args.pxPerRad;
-    writeStarFocus(cameraScratch, args.focus);
-    const cameraRing = cameraRings[args.stream];
-    cameraRing.writeSlot(args.viewSlot, cameraScratch);
-
-    // Aggregates draw linear for `star-upsample` to knee; a capture face has no
-    // upsample pass, so its aggregates take the knee'd pipeline.
-    const knee = args.stream === 'leaf' || args.capture;
-    pass.setPipeline(pipeline(device, knee ? specs.kneed : specs.linear));
-    pass.setBindGroup(0, cameraRing.bindGroupOf(args.viewSlot));
-    pass.setBindGroup(1, cutDraw.bindGroup);
-    pass.setBindGroup(2, entry.recordsBindGroup);
-    pass.drawIndirect(cutDraw.indirect, cutDraw.indirectOffset);
-  }
-
-  function setFrameCut(next: StarCutInputs | null, recut: boolean): void {
-    frameCut = next;
-    frameRecut = recut;
-  }
-
-  function getFrameCut(): StarCutInputs | null {
-    return frameCut;
-  }
-
-  function encodeCut(encoder: GPUCommandEncoder, claimTimestampWrites: ClaimTimestampWrites): void {
-    if (frameCut !== null) cut.encode(encoder, frameCut, frameRecut, claimTimestampWrites);
-  }
-
-  // The cut computes run only with a committed catalog and a planned cut.
-  const cutActive = () => frameCut !== null && sources.size > 0;
-  const cutSpecs = (): readonly ComputePipelineSpec[] => (cutActive() ? cut.pipelineSpecs : []);
-  const leafDraw = [specs.kneed];
-  const aggregateDraw = [specs.linear, specs.kneed];
-  const leafSpecs = [...leafDraw, ...cut.pipelineSpecs];
-  const aggregateSpecs = [...aggregateDraw, ...cut.pipelineSpecs];
-
-  function pickResources(): StarCatalogPickResources {
-    return {
-      recordsBindGroup: (source) => sources.get(source)?.recordsBindGroup ?? null,
-      leafDraw: (source) => cut.drawOf(source, 'leaf', false),
-    };
-  }
-
-  function destroy(): void {
-    for (const entry of sources.values()) entry.recordsBuffer.destroy();
-    sources.clear();
-    cut.destroy();
-    cameraRings.leaf.destroy();
-    cameraRings.aggregate.destroy();
-  }
-
-  const renderer: StarCatalogRenderer = {
-    label: 'starCatalogRenderer',
-    upload,
-    release,
-    uploadChunk,
-    evictChunk,
-    snapshotPickSlots,
-    recordOrdinal: recordOrdinalOf,
-    poolRecordIndex: poolRecordIndexOf,
-    loadedCatalogs,
-    drawCut,
-    encodeCut,
-    pickResources,
-    setFrameCut,
-    getFrameCut,
-    pipelineSpecs: aggregateSpecs,
-    cut: rendererFacet('starCatalogCut', cutSpecs),
-    leaf: rendererFacet('starCatalogLeaf', () => (cutActive() ? leafSpecs : leafDraw)),
-    aggregate: rendererFacet('starCatalogAggregate', () =>
-      cutActive() ? aggregateSpecs : aggregateDraw,
-    ),
-    destroy,
-  };
-  renderer satisfies LegacyRenderer;
-  return renderer;
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'starCatalogRenderer',
+      specs: {
+        kneed: starCatalogPipeline({
+          label: 'star-catalog-kneed-pipeline',
+          entryPoint: 'fs',
+          targetFormat,
+        }),
+        linear: starCatalogPipeline({
+          label: 'star-catalog-linear-pipeline',
+          entryPoint: 'fsLinear',
+          targetFormat,
+        }),
+        histogram: starCutPipeline({ entryPoint: 'histogram' }),
+        pickThreshold: starCutPipeline({ entryPoint: 'pickThreshold' }),
+        emit: starCutPipeline({ entryPoint: 'emit' }),
+      },
+      resources: {
+        leafCamera: ring('leaf'),
+        aggregateCamera: ring('aggregate'),
+        leafStream: uniformBuffer('star-cut-stream-leaf', CUT_STREAM_BYTES),
+        aggregateStream: uniformBuffer('star-cut-stream-aggregate', CUT_STREAM_BYTES),
+        sources: registry<StarCatalogId, StarSourceGpu>('star-catalog-sources'),
+      },
+    }),
+  );
 }

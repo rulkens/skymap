@@ -1,7 +1,6 @@
 /**
  * create — the star family's whole construction, in dependency order: the
- * four renderers (the pick renderer must follow the visual renderer — it
- * borrows its exposed BGLs), the survey
+ * four renderers, the survey
  * slots, and the famous-star meta sidecar. The three seeded catalogs' counts
  * are the first yields of `starCatalogSourceCounts`, not a call from here.
  */
@@ -22,6 +21,10 @@ import { createStarRenderer } from './resolvedStars/render/starRenderer';
 import { createStarPointRenderer } from './seededStars/render/starPointRenderer';
 import { createStarAggregateUpsample } from './survey/render/starAggregateUpsample';
 import type { OctreePoolHost } from '../../@types/octree/OctreePoolHost';
+import { uploadStarCatalog } from './survey/utils/uploadStarCatalog';
+import { releaseStarCatalog } from './survey/utils/releaseStarCatalog';
+import { uploadStarChunk } from './survey/utils/uploadStarChunk';
+import { evictStarChunk } from './survey/utils/evictStarChunk';
 import { createStarCatalogSlot } from './survey/load/starCatalogSlot';
 import { createFamousStarsMetaSlot } from './card/load/famousStarsMetaSlot';
 import { STAR_CATALOG_SOURCE_ROWS } from './sources/starCatalogSourceRows';
@@ -45,7 +48,7 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
   const device = deps.ctx.device;
   const pickCodes = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const renderer = createStarCatalogRenderer(device, HDR_TARGET_FORMAT);
+  const renderer = createStarCatalogRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
   const starRenderer = createStarRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
     depthFormat: FOREGROUND_DEPTH_FORMAT,
@@ -53,18 +56,22 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
   });
   const starPointRenderer = createStarPointRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
   const aggregateUpsample = createStarAggregateUpsample(device, HDR_TARGET_FORMAT);
-  // Cross-handle read: borrows the visual renderer's records bind group and
-  // leaf list, so `renderer` must construct first.
-  const pickRenderer = createStarCatalogPickRenderer(
-    device,
-    renderer.pickResources(),
-    SLAB_REVERSED_Z[NEAR0]!,
-    pickCodes.pickCodeOf('gaiaStars'),
-  );
+  const pickRenderer = createStarCatalogPickRenderer(device, {
+    reversedZ: SLAB_REVERSED_Z[NEAR0]!,
+  });
 
   const chunkStreams = new Map<StarCatalogId, OctreeChunkStream<StarColumns>>();
   const poolHost: OctreePoolHost<StarColumns> = {
-    renderer,
+    renderer: {
+      // Methods on the host type, so the narrower source id is accepted here.
+      upload: (source: StarCatalogId, octree, slots) =>
+        uploadStarCatalog(renderer, source, octree, slots),
+      uploadChunk: (source: StarCatalogId, slot, chunk, hostSlot) =>
+        uploadStarChunk(renderer, source, slot, chunk, hostSlot),
+      evictChunk: (source: StarCatalogId, slot, hostSlot) =>
+        evictStarChunk(renderer, source, slot, hostSlot),
+      release: (source: StarCatalogId) => releaseStarCatalog(renderer, source),
+    },
     chunkStreams,
     requestRender: deps.requestRender,
   };
@@ -90,6 +97,7 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     famousStarsMeta,
     pickCodes,
     renderer,
+    frameCut: { inputs: null, recut: true, captured: false },
     pickRenderer,
     starRenderer,
     starPointRenderer,

@@ -9,21 +9,22 @@
  * composite last frame's aggregates.
  */
 
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
-import { drawStarCut } from '../../octreeCut/render/drawStarCut';
+import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
 
 export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return defineContentPass({
     name: 'star-aggregates',
     fade: 'starCatalog',
 
-    drawRenderers: () => ({ aggregate: runtime.renderer.aggregate }),
+    drawRenderers: () => ({ survey: runtime.renderer }),
 
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, _state, { survey }) {
       // The DESTINATION target's size, not the canvas: STAR_GLOW_MIN_PX floors the
       // radius in pixels OF THE TARGET RASTERISED, so the canvas size would put the
       // floor sub-texel here (dropout and flicker). A capture face's synthetic ctx
@@ -34,7 +35,14 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
           ? ctx.canvasSize
           : ctx.snapshot.renderTargets.sizeOf('star-aggregates');
 
-      drawStarCut(runtime.renderer, pass, { ...view, viewportPx: [vw, vh] }, ctx, 'aggregate');
+      drawStarCut(
+        pass,
+        survey,
+        runtime.frameCut,
+        { ...view, viewportPx: [vw, vh] },
+        ctx,
+        'aggregate',
+      );
     },
-  };
+  });
 }

@@ -57,11 +57,8 @@ function makeCatalog(): Octree<StarColumns> {
 }
 
 function makeRuntime(upsample: unknown): StarCatalogRuntime {
-  const loaded = [{ source: 'gaiaStars', octree: makeCatalog() }];
   const renderer = {
-    upload: vi.fn(),
-    loadedCatalogs: vi.fn(() => loaded[Symbol.iterator]()),
-    draw: vi.fn(),
+    resources: { sources: new Map([['gaiaStars', { octree: makeCatalog() }]]) },
   };
   return { renderer, aggregateUpsample: upsample } as unknown as StarCatalogRuntime;
 }

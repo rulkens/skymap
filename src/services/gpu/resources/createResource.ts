@@ -20,6 +20,8 @@ export function createResource(device: GPUDevice, spec: ResourceSpec): unknown {
       return sampler(device, spec);
     case 'mapLayers':
       return createBodyMapLayers(device, spec);
+    case 'registry':
+      return new Map();
     case 'texture':
       return createTextureResource(device, spec);
   }

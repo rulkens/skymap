@@ -1,6 +1,6 @@
 /** A source's GPU cut: the pool's node table plus its live and capture cuts. */
 
-import type { Octree } from './Octree';
+import type { Octree } from '../../../../@types/octree/Octree';
 import type { OctreeCutState } from './OctreeCutState';
 
 export type OctreeCutSource = {

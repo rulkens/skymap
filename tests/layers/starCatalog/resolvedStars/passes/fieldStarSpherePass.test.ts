@@ -118,15 +118,11 @@ function makeRuntime(
   catalog: Octree<StarColumns> | null,
   overrides: Record<string, unknown> = {},
 ): StarCatalogRuntime {
-  const renderer =
-    catalog === null
-      ? { loadedCatalogs: () => [] }
-      : {
-          loadedCatalogs: () => [{ source: 'gaiaStars', octree: catalog }],
-          // A v1 catalog has no chunks: its pool index is its ordinal.
-          poolRecordIndex: (_source: unknown, ordinal: number) => ordinal,
-          snapshotPickSlots: () => {},
-        };
+  const renderer = {
+    resources: {
+      sources: new Map(catalog === null ? [] : [['gaiaStars', { octree: catalog }]]),
+    },
+  };
   return {
     renderer,
     chunkStreams: new Map(),
@@ -159,6 +155,14 @@ function makeNear0View(camPos: Vec3): SlabView {
     window: { originPx: [0, 0], sizePx: [1280, VIEWPORT_H] },
   };
 }
+
+// A v1 catalog has no chunks: its pool index is its ordinal.
+vi.mock('../../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
+  starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
+}));
+vi.mock('../../../../../src/layers/starCatalog/survey/utils/snapshotStarPickSlots', () => ({
+  snapshotStarPickSlots: () => {},
+}));
 
 describe('fieldStarSpherePass.enabled', () => {
   it('is present for a nearby star with NO selection at all — the core un-braid', async () => {

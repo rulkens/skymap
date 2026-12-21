@@ -27,7 +27,6 @@ export const INLINE_TYPE_FILES: ReadonlySet<string> = new Set([
   'src/layers/starCatalog/bodies/sStarAppearance.ts',
   'src/layers/starCatalog/card/utils/deriveStarProperties.ts',
   'src/layers/starCatalog/resolvedStars/passes/fieldStarSpherePass.ts',
-  'src/layers/starCatalog/survey/render/starCatalogRenderer.ts',
   'src/layers/structure/catalog/load/buildStaticAnchorStructures.ts',
   'src/layers/structure/catalog/load/structureCatalogToStructures.ts',
   'src/layers/structure/selection/present/resolveStructureFromPick.ts',

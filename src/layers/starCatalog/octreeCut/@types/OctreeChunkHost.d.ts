@@ -1,4 +1,4 @@
-import type { OctreeNodeTable } from './OctreeNodeTable';
+import type { OctreeNodeTable } from '../../../../@types/octree/OctreeNodeTable';
 
 /** The object whose rows hold a chunk's roots, as the pool addresses it: the index, or a slot. */
 export type OctreeChunkHost = {

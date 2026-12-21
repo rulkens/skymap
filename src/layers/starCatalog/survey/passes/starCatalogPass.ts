@@ -6,32 +6,43 @@
  * stands for a subtree, no single star to name.
  */
 
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
-import { drawStarCut } from '../../octreeCut/render/drawStarCut';
-import { drawStarPick } from '../../octreeCut/render/drawStarPick';
+import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
+import { drawStarPick } from '../../octreeCut/render/draw/drawStarPick';
+import { snapshotStarPickSlots } from '../utils/snapshotStarPickSlots';
 
 export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return defineContentPass({
     name: 'star-catalog',
     fade: 'starCatalog',
 
-    drawRenderers: () => ({ leaf: runtime.renderer.leaf }),
+    drawRenderers: () => ({ survey: runtime.renderer }),
 
-    pickRenderers: () => ({ pickRenderer: runtime.pickRenderer }),
+    pickRenderers: () => ({ pick: runtime.pickRenderer, survey: runtime.renderer }),
 
     enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
 
-    draw(pass, view, ctx) {
-      drawStarCut(runtime.renderer, pass, view, ctx, 'leaf');
+    draw(pass, view, ctx, _state, { survey }) {
+      drawStarCut(pass, survey, runtime.frameCut, view, ctx, 'leaf');
     },
 
-    drawPick(pass, view, ctx) {
-      const inputs = runtime.renderer.getFrameCut();
+    drawPick(pass, view, ctx, _state, { pick, survey }) {
+      const { inputs } = runtime.frameCut;
       if (inputs === null) return;
-      runtime.renderer.snapshotPickSlots();
-      drawStarPick(runtime.pickRenderer, pass, view, inputs, ctx.drawPxPerRad, ctx.snapshot.focus);
+      snapshotStarPickSlots(runtime.renderer);
+      drawStarPick(
+        pass,
+        pick,
+        survey,
+        view,
+        inputs,
+        ctx.drawPxPerRad,
+        ctx.snapshot.focus,
+        runtime.pickCodes.pickCodeOf('gaiaStars'),
+      );
     },
-  };
+  });
 }

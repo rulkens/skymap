@@ -13,6 +13,6 @@ export function destroy(runtime: StarCatalogRuntime): void {
   runtime.aggregateUpsample.destroy();
   destroyRenderer(runtime.starPointRenderer);
   destroyRenderer(runtime.starRenderer);
-  runtime.pickRenderer.destroy();
-  runtime.renderer.destroy();
+  destroyRenderer(runtime.pickRenderer);
+  destroyRenderer(runtime.renderer);
 }

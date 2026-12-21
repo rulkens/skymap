@@ -7,6 +7,7 @@
 import type { StarCatalogId } from '../../@types/StarCatalogId';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import type { StarSourceInBand } from '../@types/StarSourceInBand';
+import { loadedStarCatalogs } from '../../survey/utils/loadedStarCatalogs';
 import { STAR_CATALOG_SOURCE_RECORD } from '../../sources/starCatalogSourceRecord';
 
 export function starSourcesInBand(
@@ -14,7 +15,7 @@ export function starSourcesInBand(
   fade: Readonly<Record<StarCatalogId, number>>,
 ): readonly StarSourceInBand[] {
   const result: StarSourceInBand[] = [];
-  for (const { source } of runtime.renderer.loadedCatalogs()) {
+  for (const { source } of loadedStarCatalogs(runtime.renderer)) {
     const entry = STAR_CATALOG_SOURCE_RECORD[source];
     if (entry.binBaseName === null) continue;
     const opacity = fade[entry.id];

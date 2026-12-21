@@ -27,6 +27,9 @@ import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
 import { nearestResolvableStar } from '../utils/nearestResolvableStar';
 import { octreeResidency } from '../../../../services/octree/octreeResidency';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
+import { loadedStarCatalogs } from '../../survey/utils/loadedStarCatalogs';
+import { snapshotStarPickSlots } from '../../survey/utils/snapshotStarPickSlots';
+import { starPoolRecordIndex } from '../../survey/utils/starPoolRecordIndex';
 import type { StarColumns } from '../../survey/@types/StarColumns';
 
 /** The star this layer currently draws a sphere for — the presence memory. */
@@ -42,7 +45,7 @@ const presentByCatalog = new WeakMap<Octree<StarColumns>, PresentStar | null>();
 function currentCatalog(
   runtime: Pick<StarCatalogRuntime, 'renderer'>,
 ): { source: StarCatalogId; octree: Octree<StarColumns> } | null {
-  for (const loaded of runtime.renderer.loadedCatalogs()) return loaded;
+  for (const loaded of loadedStarCatalogs(runtime.renderer)) return loaded;
   return null;
 }
 
@@ -169,9 +172,9 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);
       if (!present) return;
-      const poolIndex = runtime.renderer.poolRecordIndex(loaded.source, present.ordinal);
+      const poolIndex = starPoolRecordIndex(runtime.renderer, loaded.source, present.ordinal);
       if (poolIndex === null) return;
-      runtime.renderer.snapshotPickSlots();
+      snapshotStarPickSlots(runtime.renderer);
 
       drawFlooredSpherePick(pickRenderer, pass, {
         vp: view.slab.vp,

@@ -5,7 +5,7 @@
 
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
-import type { OctreeDrawStream } from '../../../../@types/octree/OctreeDrawStream';
+import type { OctreeDrawStream } from './OctreeDrawStream';
 import type { StarFocusSphere } from './StarFocusSphere';
 
 export type StarCatalogCutDrawArgs = {
