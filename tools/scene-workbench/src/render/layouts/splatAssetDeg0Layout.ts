@@ -1,7 +1,5 @@
-import { bindGroupLayoutSpec } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutSpec';
-import { bufferEntry } from '../../../../../packages/shared/src/services/gpu/pipelines/bufferEntry';
+import { bindGroupLayoutOf } from '../../../../../packages/shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import VERTEX from '../shaders/splat/vertex.wesl?static';
 
-/** Omits `sh1`: WebGPU validates a layout only against what the entry point statically uses, and `vs_deg0` never touches it. */
-export const SPLAT_ASSET_DEG0_LAYOUT = bindGroupLayoutSpec('scene-splat-asset-deg0', [
-  bufferEntry(0, GPUShaderStage.VERTEX, 'read-only-storage'),
-]);
+/** Per entry point: `vs_deg0` never touches `sh1`, and WebGPU validates a layout only against what the entry statically uses. */
+export const SPLAT_ASSET_DEG0_LAYOUT = bindGroupLayoutOf(VERTEX, 1, {}, { entry: 'vs_deg0' });
