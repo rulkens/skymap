@@ -1,5 +1,5 @@
 /**
- * uploadGalaxyCatalog / unloadGalaxyCatalog: the per-catalog GPU bookkeeping in `resources.catalogs`
+ * uploadGalaxyCatalog / unloadGalaxyCatalog: the per-catalog GPU bookkeeping in `resources.uploaded`
  * (upload, replace, unload, draw order, counts), none of which touches a pipeline. The bake is
  * injected synchronous: `Worker` does not exist in Node.
  */
@@ -60,11 +60,11 @@ describe('uploadGalaxyCatalog', () => {
   it('replaces, not appends: the prior buffers are destroyed and the count is the new one', async () => {
     const { points, upload } = setup();
     await upload('sdss', 1000);
-    const first = points.resources.catalogs.get('sdss')!;
+    const first = points.resources.uploaded.get('sdss')!;
     const spy = vi.spyOn(first.vertexBuffer, 'destroy');
     await upload('sdss', 500);
     expect(spy).toHaveBeenCalledTimes(1);
-    const second = points.resources.catalogs.get('sdss')!;
+    const second = points.resources.uploaded.get('sdss')!;
     expect(second.count).toBe(500);
     expect(second.vertexBuffer).not.toBe(first.vertexBuffer);
   });
@@ -90,7 +90,7 @@ describe('unloadGalaxyCatalog', () => {
   it('destroys every buffer of the catalog and forgets it, then takes a fresh upload', async () => {
     const { points, upload } = setup();
     await upload('sdss', 10);
-    const entry = points.resources.catalogs.get('sdss')!;
+    const entry = points.resources.uploaded.get('sdss')!;
     const spies = [entry.vertexBuffer, entry.sourceBuffer, ...entry.fade].map((b) =>
       vi.spyOn(b, 'destroy'),
     );
@@ -105,7 +105,7 @@ describe('unloadGalaxyCatalog', () => {
     const { points, upload } = setup();
     await upload('sdss', 2);
     await upload('2mrs', 3);
-    const buffers = [...points.resources.catalogs.values()].flatMap((e) => [
+    const buffers = [...points.resources.uploaded.values()].flatMap((e) => [
       e.vertexBuffer,
       e.sourceBuffer,
       ...e.fade,

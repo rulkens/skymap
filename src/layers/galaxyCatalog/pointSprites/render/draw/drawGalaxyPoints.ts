@@ -27,7 +27,7 @@ export function drawGalaxyPoints(
   settings: GalaxyPointDrawSettings,
 ): void {
   const { device, pipelines, resources } = points;
-  if (resources.catalogs.size === 0) return;
+  if (resources.uploaded.size === 0) return;
   const { viewSlot } = settings;
   const uniforms = resources.uniforms[viewSlot]!;
   writeGalaxyPointUniforms(device, uniforms, resources.scratch, viewProj, viewportPx, settings, 0);
@@ -38,7 +38,7 @@ export function drawGalaxyPoints(
   pass.setBindGroup(3, settings.focusBindGroup);
 
   for (const source of GALAXY_CATALOG_SOURCES) {
-    const catalog = resources.catalogs.get(source);
+    const catalog = resources.uploaded.get(source);
     if (catalog === undefined) continue;
     const fadeOpacity = settings.fadeOpacityOf(source);
     if (fadeOpacity === 0) continue;

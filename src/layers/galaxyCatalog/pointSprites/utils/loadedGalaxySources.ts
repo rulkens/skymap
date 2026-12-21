@@ -6,7 +6,7 @@ import { GALAXY_CATALOG_SOURCES } from '../../sources/galaxyCatalogSources';
 export function loadedGalaxySources(points: GalaxyPointRenderer): PickSourceDraw[] {
   const out: PickSourceDraw[] = [];
   for (const source of GALAXY_CATALOG_SOURCES) {
-    const entry = points.resources.catalogs.get(source);
+    const entry = points.resources.uploaded.get(source);
     if (entry === undefined) continue;
     out.push({
       source,

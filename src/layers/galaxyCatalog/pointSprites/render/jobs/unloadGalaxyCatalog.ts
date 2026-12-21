@@ -6,10 +6,10 @@ export async function unloadGalaxyCatalog(
   points: GalaxyPointRenderer,
   id: GalaxyCatalogId,
 ): Promise<void> {
-  const stale = points.resources.catalogs.get(id);
+  const stale = points.resources.uploaded.get(id);
   if (stale === undefined) return;
   stale.vertexBuffer.destroy();
   stale.sourceBuffer.destroy();
   for (const buffer of stale.fade) buffer.destroy();
-  points.resources.catalogs.delete(id);
+  points.resources.uploaded.delete(id);
 }

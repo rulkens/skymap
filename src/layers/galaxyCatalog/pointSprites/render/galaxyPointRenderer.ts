@@ -4,7 +4,7 @@
  * and primitive work of a quad at ~2.5M instances; the fragment's r² > 1 discard keeps coverage
  * identical. The vertex stage reads `@builtin(vertex_index)` for the corner and the per-instance
  * record of `GALAXY_POINT_VERTEX_ATTRIBUTES` (`SLOTS_PER_GALAXY_POINT` floats, which the bake
- * writes). Catalogs arrive through `uploadGalaxyCatalog` into `resources.catalogs`, one entry per
+ * writes). Catalogs arrive through `uploadGalaxyCatalog` into `resources.uploaded`, one entry per
  * source; each carries its own fade and SourceUniforms, whose `sourceCode` the shader composes with
  * `instance_index` into the packed identity `fsPick` writes.
  */
@@ -35,7 +35,7 @@ export function createGalaxyPointRenderer(
         // camera, one submit) and a recorded draw reads its buffer only at submit.
         uniforms: uniformRing('points-uniform', bytes),
         scratch: scratch('points-uniform-scratch', bytes),
-        catalogs: registry<GalaxyCatalogGpu>('points-catalogs'),
+        uploaded: registry<GalaxyCatalogGpu>('points-catalogs'),
       },
     }),
   );

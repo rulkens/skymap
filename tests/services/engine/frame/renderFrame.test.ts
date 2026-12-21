@@ -12,6 +12,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../../../../packages/shared/src/services/gpu/pipelines/pipelineReady', () => ({
   pipelineReady: () => true,
 }));
+// The fixture's point renderer is a stub with a logged `draw`; the pass's draw function is a free
+// function now, so route it to that stub.
+vi.mock('../../../../src/layers/galaxyCatalog/pointSprites/render/draw/drawGalaxyPoints', () => ({
+  drawGalaxyPoints: (
+    pass: unknown,
+    renderer: { draw: (...a: unknown[]) => void },
+    ...rest: unknown[]
+  ) => renderer.draw(pass, ...rest),
+}));
 import { ToneMapCurve } from '../../../../src/data/toneMapCurve';
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { deriveView } from '../../../../src/services/engine/frame/deriveView';

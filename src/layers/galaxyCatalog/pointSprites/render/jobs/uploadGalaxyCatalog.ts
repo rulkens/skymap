@@ -59,7 +59,7 @@ export async function uploadGalaxyCatalog(
   });
   device.queue.writeBuffer(sourceBuffer, 0, source);
 
-  points.resources.catalogs.set(id, {
+  points.resources.uploaded.set(id, {
     vertexBuffer,
     count: galaxyCatalog.count,
     fade,

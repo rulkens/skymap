@@ -8,5 +8,5 @@ import type { GalaxyCatalogGpu } from './GalaxyCatalogGpu';
 /** The galaxy point sprites: one pipeline, the per-view uniform ring, and one `GalaxyCatalogGpu` per loaded catalog id. */
 export type GalaxyPointDef = RendererDef<
   { points: RenderPipelineSpec },
-  { uniforms: UniformRingSpec; scratch: ScratchSpec; catalogs: RegistrySpec<GalaxyCatalogGpu> }
+  { uniforms: UniformRingSpec; scratch: ScratchSpec; uploaded: RegistrySpec<GalaxyCatalogGpu> }
 >;
