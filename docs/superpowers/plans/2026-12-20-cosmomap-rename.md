@@ -18,6 +18,7 @@ No separate spec: a rename adds no behaviour. The owner's rulings (2026-12-20/21
 | Desktop | `appId` → `org.cosmomap.app`, `productName` → `CosmoMap`; installed kiosks re-mirror |
 | Docs history | `*/completed/`, `docs/research/`, `docs/grill-sessions/` stay as written |
 | GitHub | `rulkens/skymap` → `rulkens/cosmomap` at the cut (stars, issues, forks and redirects carry over) |
+| Analytics | Counterscale `siteId` → `cosmomap`: cosmomap.org counts as its own series from staging on; `skymap` history stays as it was |
 | Wordmark | the ringed o (round 2, variant A); code and shots in `.superpowers/sdd/2026-12-20-cosmomap-rename/wordmark/` |
 
 ## Ground preparation
@@ -71,7 +72,8 @@ The implementer lists these in the staging PR body and runs none of them.
    change, `github.com/rulkens/skymap` → `github.com/rulkens/cosmomap` in code and docs, and drop that
    allowance from Task 9's guard (a new-name link would 404 before the rename).
 7. Cut a release (`/release`) so Zenodo mints a version under the new title; check the GitHub integration triggered.
-8. Desktop: build new installers; kiosks reinstall and re-mirror.
+8. Desktop: build new installers. On each kiosk, uninstall Skymap first: the new appId makes CosmoMap a
+   separate app, so both would start at login and fight over port 47823. Then install CosmoMap and re-mirror.
 9. Later: delete the `skymap` Worker and the `skymap-data` bucket.
 
 ---
