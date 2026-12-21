@@ -120,6 +120,14 @@ function rendererBreaksRule4(sf: SourceFile): boolean {
   };
   return sf.getDescendants().some((n) => {
     if (!Node.isPropertyAssignment(n) || n.getName() !== 'pipelines') return false;
+    // Only the def's own key: `pipelines: x` is also an ordinary argument name elsewhere.
+    const owner = n.getParent().getParent();
+    if (
+      !owner ||
+      !Node.isCallExpression(owner) ||
+      owner.getExpression().getText() !== 'rendererDef'
+    )
+      return false;
     const value = n.getInitializer();
     if (!value || !Node.isObjectLiteralExpression(value)) return true; // a call or identifier hides the entries
     return value.getProperties().some((p) => {
