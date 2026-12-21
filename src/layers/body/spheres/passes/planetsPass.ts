@@ -20,15 +20,17 @@ import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartition';
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
-import { INSTANCE_FLOATS } from '../render/planetPipelines';
+import { PLANET_INSTANCE_FLOATS } from '../data/planetInstanceFloats';
+import { drawPlanet } from '../render/draw/drawPlanet';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { bodySlabFlooredPick } from '../../../../services/engine/helpers/bodySlabFlooredPick';
 
 // A `'body'` row draws at most one planet, so one record is reused.
-const staging = new Float32Array(INSTANCE_FLOATS);
+const staging = new Float32Array(PLANET_INSTANCE_FLOATS);
 
 export function planetsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'planets',
 
     drawRenderers: () => ({ planetRenderer: runtime.planetRenderer }),
@@ -49,11 +51,14 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
       return flat.some((p) => p.id === bodyId) || textured.some((p) => p.id === bodyId);
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { planetRenderer }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const planet = bodySceneBodyPartition(state, ctx, runtime).flat.find((p) => p.id === bodyId);
       if (planet === undefined) return;
+      // Absent from the roster means no instance slice: skip rather than alias another planet's.
+      const planetIndex = seedIndexOfBody(planet.id, SCENE_PLANETS);
+      if (planetIndex < 0) return;
       const pose = ctx.bodyPose(bodyId);
       if (pose === null) return;
 
@@ -77,7 +82,7 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
       staging[25] = cam[1];
       staging[26] = cam[2];
       staging[27] = 0; // pad
-      runtime.planetRenderer.draw(pass, bodyId, staging);
+      drawPlanet(pass, planetRenderer, planetIndex, staging);
     },
 
     // The packed id carries the STABLE `SCENE_PLANETS` index, not a slot in any
@@ -107,5 +112,5 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
         packedId: packPickWord(runtime.pickCodes.pickCodeOf('planet'), seedIndex),
       });
     },
-  };
+  });
 }

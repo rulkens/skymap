@@ -2,16 +2,16 @@ import vertex from '../../../../../../src/services/gpu/shaders/bodies/surfaceTil
 import { SURFACE_TILE_LANE_SPECS } from '../../../../../../src/layers/body/surfaceTiles/stream/data/surfaceTileLaneSpecs';
 import { describe, expect, it } from 'vitest';
 import { SURFACE_TILE_REGISTRY } from '../../../../../../src/layers/body/surfaceTiles/format/data/surfaceTileRegistry';
-import { SURFACE_TILE_SHADER_VARIANTS } from '../../../../../../src/layers/body/surfaceTiles/patch/render/surfaceTilePipelines';
+import { SURFACE_TILE_VARIANTS } from '../../../../../../src/layers/body/surfaceTiles/patch/data/surfaceTileVariants';
 import { surfaceEffectsKey } from '../../../../../../src/layers/body/surfaceTiles/plan/subsystems/surfaceEffectsKey';
 
-describe('SURFACE_TILE_SHADER_VARIANTS', () => {
+describe('SURFACE_TILE_VARIANTS', () => {
   // A row with an unlisted effects combination must fail here, not at
   // pipeline creation on a user's GPU.
   it("every registry row's effects key has a shader variant", () => {
     for (const [bodyId, spec] of Object.entries(SURFACE_TILE_REGISTRY)) {
       const key = surfaceEffectsKey(spec.effects);
-      expect(SURFACE_TILE_SHADER_VARIANTS[key], `${bodyId}: '${key}'`).toBeDefined();
+      expect(SURFACE_TILE_VARIANTS[key], `${bodyId}: '${key}'`).toBeDefined();
     }
   });
 
@@ -23,7 +23,7 @@ describe('SURFACE_TILE_SHADER_VARIANTS', () => {
     [...wgsl.matchAll(/@group\(0\)\s*@binding\((\d+)\)/g)].map((m) => Number(m[1]));
 
   it("each variant's WGSL bindings are the shared layout plus its own list, atlases included", () => {
-    for (const [key, variant] of Object.entries(SURFACE_TILE_SHADER_VARIANTS)) {
+    for (const [key, variant] of Object.entries(SURFACE_TILE_VARIANTS)) {
       const declared = new Set([
         ...declaredBindings(vertex.code),
         ...declaredBindings(variant.fragment.code),

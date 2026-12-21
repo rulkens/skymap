@@ -1,4 +1,4 @@
-import type { TextureKind } from '../../../@types/data/TextureKind';
+import type { MapLayerKind } from '../../../@types/rendering/resources/MapLayerKind';
 import type { BodyMapLayers } from '../../../@types/rendering/resources/BodyMapLayers';
 
 /**
@@ -11,7 +11,7 @@ export function bodyMapBindGroup(
   layers: BodyMapLayers,
   uniforms: GPUBuffer,
 ): GPUBindGroup {
-  const rows = Object.entries(layers.spec.maps) as [TextureKind, { binding: number }][];
+  const rows = Object.entries(layers.spec.maps) as [MapLayerKind, { binding: number }][];
   const textures = rows.map(
     ([kind]) => layers.committed.get(kind) ?? layers.placeholders.get(kind)!,
   );

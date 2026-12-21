@@ -9,7 +9,6 @@ import type { LayerCoreDeps } from '../../@types/engine/layer/LayerCoreDeps';
 import type { BodyRuntime } from './@types/BodyRuntime';
 import type { BodyFacts } from './@types/BodyFacts';
 import { HDR_TARGET_FORMAT, FOREGROUND_DEPTH_FORMAT } from '../../data/renderTargetFormats';
-import { SURFACE_TILE_MESH_RESOLUTION } from './surfaceTiles/format/data/surfaceTileParams';
 import { SLAB_REVERSED_Z, NEAR0 } from '../../services/engine/frame/slabs';
 import { createBodyGlintRenderer } from '../../services/gpu/renderers/bodies/bodyGlintRenderer';
 import { createEarthRenderer } from './earth/render/earthRenderer';
@@ -46,45 +45,23 @@ export async function create(deps: LayerCoreDeps<BodyFacts>): Promise<BodyRuntim
     reversedZ,
     horizonConstants,
   });
-  const surfaceTileRenderer = createSurfaceTileRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
+  const slabTargets = {
+    targetFormat: HDR_TARGET_FORMAT,
+    depthFormat: FOREGROUND_DEPTH_FORMAT,
     reversedZ,
-    SURFACE_TILE_MESH_RESOLUTION,
+  };
+  const surfaceTileRenderer = createSurfaceTileRenderer(device, {
+    ...slabTargets,
     horizonConstants,
-  );
-  const terrainPickMarkerRenderer = createTerrainPickMarkerRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    reversedZ,
-  );
-  const texturedBodyRenderer = createTexturedBodyRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    reversedZ,
+  });
+  const terrainPickMarkerRenderer = createTerrainPickMarkerRenderer(device, slabTargets);
+  const texturedBodyRenderer = createTexturedBodyRenderer(device, {
+    ...slabTargets,
     horizonConstants,
-  );
-  const planetRenderer = createPlanetRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    reversedZ,
-  );
-  const ringRenderer = createRingRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    reversedZ,
-  );
-  const cloudShellRenderer = createCloudShellRenderer(
-    device,
-    HDR_TARGET_FORMAT,
-    FOREGROUND_DEPTH_FORMAT,
-    reversedZ,
-  );
+  });
+  const planetRenderer = createPlanetRenderer(device, slabTargets);
+  const ringRenderer = createRingRenderer(device, slabTargets);
+  const cloudShellRenderer = createCloudShellRenderer(device, slabTargets);
   // Awaited at create: the atmosphere's startup LUT bake runs here.
   const atmosphereShellRenderer = await createAtmosphereShellRenderer(
     device,

@@ -8,7 +8,7 @@ import type { MeshGroundCaster } from '../../../../../@types/rendering/MeshGroun
 import type { MeshShadowTuning } from '../../../../../@types/settings/MeshShadowTuning';
 
 /**
- * `SurfaceTileRenderer.draw`'s per-frame arguments. `tiles` is the already-culled,
+ * `drawSurfaceTiles`' per-frame arguments. `tiles` is the already-culled,
  * residency-resolved `cutSurfaceTiles` cut; no further culling or ancestor
  * fallback happens here. `eyeRelBodyM` / `radiusM` are the f64 ingredients the
  * renderer composes its camera-relative tile origins from, already in the body's

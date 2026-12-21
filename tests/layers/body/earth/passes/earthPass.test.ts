@@ -52,6 +52,13 @@ import type { SurfaceTileDrawArgs } from '../../../../../src/layers/body/surface
 const MOCK_MVP = new Float64Array(16);
 const MOCK_CAM_LOCAL: Vec3 = [0.1, 0.2, 0.3];
 // drawEarth is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+// drawSurfaceTiles is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+vi.mock('../../../../../src/layers/body/surfaceTiles/patch/render/draw/drawSurfaceTiles', () => ({
+  drawSurfaceTiles: (pass: unknown, tiles: { draw: (...a: unknown[]) => void }, args: unknown) =>
+    tiles.draw(pass, args),
+}));
+// What surfaceTilesPass reads off the renderer: the horizon stand-in, when no horizon lane exists.
+const TILE_RESOURCES = { horizonStandIn: { createView: () => ({}) } };
 vi.mock('../../../../../src/layers/body/earth/render/draw/drawEarth', () => ({
   drawEarth: (pass: unknown, earth: { draw: (...a: unknown[]) => void }, ...rest: unknown[]) =>
     earth.draw(pass, ...rest),
@@ -199,7 +206,7 @@ function makeRuntime(
       resources: { maps: { committed: new Map(), placeholders: STUB_PLACEHOLDERS } },
       ...parts.earthRenderer,
     },
-    surfaceTileRenderer: parts.surfaceTileRenderer ?? { draw: vi.fn() },
+    surfaceTileRenderer: parts.surfaceTileRenderer ?? { draw: vi.fn(), resources: TILE_RESOURCES },
     surfaceTiles: parts.surfaceTiles ?? makeTiles({ cut: [], atlasView: null }),
   } as unknown as BodyRuntime;
 }
@@ -456,14 +463,16 @@ describe('surfaceTilesPass', () => {
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-      surfaceTileRenderer: { draw: tileDraw },
+      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
     earthPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
       earth: runtime.earthRenderer,
     } as never);
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {});
+    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
+      surfaceTiles: runtime.surfaceTileRenderer,
+    } as never);
 
     expect(tileDraw).toHaveBeenCalledTimes(1);
     const [pass, args] = tileDraw.mock.calls[0]!;
@@ -483,17 +492,21 @@ describe('surfaceTilesPass', () => {
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-      surfaceTileRenderer: { draw: tileDraw },
+      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {});
+    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
+      surfaceTiles: runtime.surfaceTileRenderer,
+    } as never);
     expect(tileDraw.mock.calls[0]![1].debugLodOverlay).toBe(false);
 
     (
       state.settings as unknown as { surfaceTileDebug: { overlays: Record<string, boolean> } }
     ).surfaceTileDebug.overlays['surface-lod-overlay'] = true;
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {});
+    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
+      surfaceTiles: runtime.surfaceTileRenderer,
+    } as never);
     expect(tileDraw.mock.calls[1]![1].debugLodOverlay).toBe(true);
   });
 
@@ -510,7 +523,7 @@ describe('surfaceTilesPass', () => {
           maps: { committed: new Map([['horizon', {}]]), placeholders: STUB_PLACEHOLDERS },
         },
       },
-      surfaceTileRenderer: { draw: tileDraw },
+      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
     const { overlays } = (
@@ -522,7 +535,9 @@ describe('surfaceTilesPass', () => {
       earthPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
         earth: runtime.earthRenderer,
       } as never);
-      surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {});
+      surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never);
     }
 
     // EarthSurfaceUniforms floats 32..35 (bytes 128..143).
@@ -558,13 +573,15 @@ describe('surfaceTilesPass', () => {
     const faceCtx = makeCtx();
     faceCtx.snapshot.plans = createFramePlannerResultStore();
     const runtime = makeRuntime({
-      surfaceTileRenderer: { draw: tileDraw },
+      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
     const pass = surfaceTilesPass(runtime);
 
     expect(pass.enabled(makeState(), faceCtx, view)).toBe(true);
-    pass.draw(PASS_STUB, view, faceCtx, makeState(), {});
+    pass.draw(PASS_STUB, view, faceCtx, makeState(), {
+      surfaceTiles: runtime.surfaceTileRenderer,
+    } as never);
     expect(tileDraw.mock.calls[0]![1].tiles).toBe(STUB_CUT);
   });
 });
@@ -614,13 +631,15 @@ describe('earthPass.draw — the base globe is always drawn', () => {
     const baseDraw = vi.fn();
     const runtime = makeRuntime({
       earthRenderer: { draw: baseDraw },
-      surfaceTileRenderer: { draw: tileDraw },
+      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
     const ctx = makeAltitudeCtx(1);
     earthPass(runtime).draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, ctx, state, {});
+    surfaceTilesPass(runtime).draw(PASS_STUB, view, ctx, state, {
+      surfaceTiles: runtime.surfaceTileRenderer,
+    } as never);
 
     expect(baseDraw).toHaveBeenCalledTimes(1);
     expect(tileDraw).toHaveBeenCalledTimes(1);

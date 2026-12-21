@@ -17,11 +17,11 @@ export function destroy(runtime: BodyRuntime): void {
   for (const slot of runtime.textureSlots.values()) slot.cancel();
   runtime.bodyGlintRenderer.destroy();
   runtime.atmosphereShellRenderer.destroy();
-  runtime.cloudShellRenderer.destroy();
-  runtime.ringRenderer.destroy();
-  runtime.planetRenderer.destroy();
-  runtime.texturedBodyRenderer.destroy();
-  runtime.terrainPickMarkerRenderer.destroy();
-  runtime.surfaceTileRenderer.destroy();
+  destroyRenderer(runtime.cloudShellRenderer);
+  destroyRenderer(runtime.ringRenderer);
+  destroyRenderer(runtime.planetRenderer);
+  destroyRenderer(runtime.texturedBodyRenderer);
+  destroyRenderer(runtime.terrainPickMarkerRenderer);
+  destroyRenderer(runtime.surfaceTileRenderer);
   destroyRenderer(runtime.earthRenderer);
 }

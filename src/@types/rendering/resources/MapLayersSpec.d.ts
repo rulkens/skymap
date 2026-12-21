@@ -1,5 +1,5 @@
 import type { BindGroupLayoutSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/BindGroupLayoutSpec';
-import type { TextureKind } from '../../data/TextureKind';
+import type { MapLayerKind } from './MapLayerKind';
 import type { MapLayerRow } from './MapLayerRow';
 import type { SamplerSpec } from './SamplerSpec';
 
@@ -11,7 +11,7 @@ import type { SamplerSpec } from './SamplerSpec';
 export type MapLayersSpec = {
   readonly kind: 'mapLayers';
   readonly label: string;
-  readonly maps: Readonly<Partial<Record<TextureKind, MapLayerRow>>>;
+  readonly maps: Readonly<Partial<Record<MapLayerKind, MapLayerRow>>>;
   readonly layout: BindGroupLayoutSpec;
   readonly sampler: SamplerSpec;
 };

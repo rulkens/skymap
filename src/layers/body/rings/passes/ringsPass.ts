@@ -27,7 +27,8 @@ import { bodyTextureSlotKey } from '../../textures/load/bodyTextureSlotKey';
 import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/composeBodySlabMvp';
 import { bodySlabCamLocal } from '../../../../utils/camera/bodyCompose/bodySlabCamLocal';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
-import { packRingUniforms } from '../render/packRingUniforms';
+import { drawRing } from '../render/draw/drawRing';
+import { defineContentPass } from '../../../../services/engine/frame/defineContentPass';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { apparentSizePx } from '../../../../utils/math/apparentSizePx';
 import { SUB_PIXEL_BODY_CULL_PX } from '../../../../services/engine/frame/subPixelBodyCullPx';
@@ -66,17 +67,17 @@ function ringDrawForBody(
 }
 
 export function ringsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return defineContentPass({
     name: 'rings',
 
-    drawRenderers: () => ({ ringRenderer: runtime.ringRenderer }),
+    drawRenderers: () => ({ ring: runtime.ringRenderer }),
 
     enabled(state, ctx, view) {
       if (view.slab.frame.kind !== 'body-m') return false;
       return ringDrawForBody(ctx, view.slab.frame.hostId, runtime) !== null;
     },
 
-    draw(pass, view, ctx, state) {
+    draw(pass, view, ctx, state, { ring: ringRenderer }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const drawInputs = ringDrawForBody(ctx, view.slab.frame.hostId, runtime);
       if (drawInputs === null) return;
@@ -94,10 +95,13 @@ export function ringsPass(runtime: BodyRuntime): ContentPass {
         (body.surface.datumRadiusM * SCALE_UNITS.M_TO_KM) / ring.outerRadiusKm;
       const innerRatio = ring.innerRadiusKm / ring.outerRadiusKm;
       // Narrow here, at the GPU uniform write — composeBodySlabMvp returns f64.
-      runtime.ringRenderer.draw(
-        pass,
-        packRingUniforms(narrowMat4(mvp), sun, planetRadiusRatio, cam, innerRatio),
-      );
+      drawRing(pass, ringRenderer, {
+        mvp: narrowMat4(mvp),
+        sunDirLocal: sun,
+        planetRadiusRatio,
+        camPosLocal: cam,
+        innerRatio,
+      });
     },
-  };
+  });
 }
