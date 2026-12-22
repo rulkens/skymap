@@ -39,10 +39,9 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
     pass.end();
     ctx.device.queue.submit([encoder.finish()]);
   };
-  const synced = () => {
-    const value = state.input?.value;
-    if (!value) throw new Error('probe: the field has not synced yet');
-    return value;
+  const model = () => {
+    if (!state.committed) throw new Error('probe: the field has not synced yet');
+    return state.committed.model;
   };
 
   return {
@@ -51,7 +50,7 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
     async requestDustPlacementReadback(opts) {
       const ctx = context();
       const geometry = ctx?.input.geometry;
-      const budget = ctx?.model.dustBudget.get(ctx.input);
+      const budget = ctx?.model.dustBudget;
       if (!ctx || !geometry || !budget) return null;
       const { records, mass } = await readbackPlacementDust(
         rig.placement,
@@ -70,7 +69,7 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
 
     async requestArmSpurCloudPlacementReadback() {
       const ctx = context();
-      const reservation = ctx?.model.centralField.get(ctx.input).spurCloudReservation;
+      const reservation = ctx?.model.centralField.spurCloudReservation;
       if (!ctx || !ctx.input.geometry || !reservation) return null;
       const { records, fluxWeight } = await readbackPlacementSpurCloud(
         rig.placement,
@@ -95,7 +94,7 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
 
     async requestArmCloudPlacementReadback() {
       const ctx = context();
-      const reservation = ctx?.model.centralField.get(ctx.input).armCloudReservation;
+      const reservation = ctx?.model.centralField.armCloudReservation;
       if (!ctx || !ctx.input.geometry || !reservation) return null;
       const { records, fluxWeight } = await readbackPlacementArmCloud(
         rig.placement,
@@ -120,7 +119,7 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
 
     async requestDigVeilPlacementReadback() {
       const ctx = context();
-      const budget = ctx?.model.digBudget.get(ctx.input);
+      const budget = ctx?.model.digBudget;
       if (!ctx || !ctx.input.geometry || !budget) return null;
       const records = await readbackPlacementDigVeil(
         rig.placement,
@@ -128,7 +127,7 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
       );
       return {
         count: budget.count,
-        offset: findHiiSegment(ctx.model.hiiPack.get(ctx.input).segments, 'hii:dig')?.first ?? 0,
+        offset: findHiiSegment(ctx.model.hiiPack.segments, 'hii:dig')?.first ?? 0,
         amplitudeBase: budget.amplitudeBase,
         records,
       };
@@ -153,16 +152,16 @@ export function createFieldProbe(rig: FieldRig, state: FieldState): GalaxyFieldP
     },
 
     get fieldCounts() {
-      return state.model.fieldPack.get(synced()).counts;
+      return model().fieldPack.counts;
     },
     get hiiSegments() {
-      return state.model.hiiPack.get(synced()).segments;
+      return model().hiiPack.segments;
     },
     get armCloudReservation() {
-      return state.model.centralField.get(synced()).armCloudReservation;
+      return model().centralField.armCloudReservation;
     },
     get spurCloudReservation() {
-      return state.model.centralField.get(synced()).spurCloudReservation;
+      return model().centralField.spurCloudReservation;
     },
   };
 }

@@ -71,6 +71,7 @@ function makeSnapshot(
       aurora: { ...f.aurora, enabled: !f.aurora.enabled },
       flow: { ...f.flow, flowSpeed: 7 },
       localBubble: { ...f.localBubble, enabled: !f.localBubble.enabled },
+      interstellarDust: { ...f.interstellarDust, enabled: !f.interstellarDust.enabled },
       probeSpheres: { ...f.probeSpheres, enabled: !f.probeSpheres.enabled },
       constellations: { ...f.constellations, enabled: !f.constellations.enabled },
       orbitTrails: { ...f.orbitTrails, enabled: !f.orbitTrails.enabled },

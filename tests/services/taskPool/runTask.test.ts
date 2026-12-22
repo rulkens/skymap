@@ -119,6 +119,19 @@ it('an unpinned job takes the highest free worker, leaving worker 0 for pinned j
   await call;
 });
 
+it('a pinned job runs on worker 0 while an unpinned one starts at once on worker 1', async () => {
+  vi.stubGlobal('navigator', { hardwareConcurrency: 3 });
+  const runTask = await loadRunTask();
+  const pinned = runTask('fieldModel', {} as never, -1);
+  const unpinned = runTask('ping', 1);
+  const [w0, w1] = StubWorker.all as [StubWorker, StubWorker];
+  expect(w0.sent.map((r) => r.name)).toEqual(['fieldModel']);
+  expect(w1.sent.map((r) => r.name)).toEqual(['ping']);
+  w0.reply({ ok: true, value: { seq: 1, changed: {} } });
+  w1.reply({ ok: true, value: { pong: 1, bytes: new Uint8Array(0) } });
+  await Promise.all([pinned, unpinned]);
+});
+
 it('inline (no Worker) a task cannot mutate the caller args', async () => {
   vi.unstubAllGlobals();
   const runTask = await loadRunTask();

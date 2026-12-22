@@ -26,7 +26,8 @@ export function createDetailRegionPlanner<Id extends string, K extends ShowKey>(
           .map((row) => [row.id, k]),
       );
       const anchor = views[0]!;
-      const gatePxPerRad = Math.max(...views.map((view) => view.drawPxPerRad / erased.targetScale));
+      const scale = erased.targetScale(state);
+      const gatePxPerRad = Math.max(...views.map((view) => view.drawPxPerRad / scale));
       const value = erased
         .host()
         .frame(wanted, anchor.drawCamPos, gatePxPerRad, state.frameIndex, snapshot.nowMs);

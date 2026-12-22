@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development under the lean protocol in `docs/superpowers/conventions/sdd-execution.md`. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The Edenhofer 2024 dust map as the `interstellarDust` Layer: extinction of stars and far objects, a glow view, and dereddened star and galaxy catalogs.
+**Goal:** The Edenhofer 2024 dust map as the `interstellarDust` Layer: extinction of stars and far objects, a glow view, and dereddened star catalogs.
 
 **Architecture:** Three stacked PRs.
 - **Data** bakes the dust as a `volume-pyramid/v2` field in pc.
-- **Layer** adds the extinction march, the fold and the glow.
+- **Layer** adds the extinction march and the glow.
 - **Stars** dereddens the star catalogs and makes the star shaders sample the extinction.
 
 **Tech Stack:** Python (numpy, astropy, healpy), TypeScript, WebGPU, WESL, Vitest.
@@ -37,9 +37,9 @@
 4. **The view from Earth versus the bake:**
    - The GPU march reads L0 only inside the detail region and L1–L3 beyond it, but the bake integrates L0 everywhere.
    - Expect a small residual where the region doesn't reach. Visual check 1 judges it, and the Task 6 parity test pins the single-level case.
-5. **The dust off, or the camera beyond the bands:**
+5. **The dust off, or the camera beyond the band:**
    - The extinction row isn't allocated, and every consumer binds the τ = 0 placeholder.
-   - Stars and galaxies must look exactly as they do today. The SDSS and GLADE corrections are then visible only as a slightly brighter low-latitude sky, which is correct, because the dimming has been removed.
+   - Stars and galaxies must look exactly as they do today.
 
 ---
 
@@ -125,7 +125,6 @@ export const DUST_ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2);   // ZGR23 per pc; ×
 Rulings from ask SXKY:
 - The extinction row is one `rgba32uint` texture: 14 slices at 8-bit log τ plus the full column at 16 bits.
 - Band edges are static.
-- SDSS and GLADE are re-baked dereddened in this PR.
 
 ### Task 4: The extinction contract in core
 
@@ -162,15 +161,15 @@ fn extinctionPack(taus: array<f32, 14>, column: f32, dither: f32) -> vec4u
 - **Encoding:** the encode adds `dither` in [−0.5, 0.5) before rounding, so 8-bit steps show as noise, not bands. The march passes its jitter-mask value.
 - **Generated constants:** the WGSL edge and `TAU_MAX` constants are generated from the TS constants, as other shared constants are, and pinned by a parity test.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `extinctionKRgb` matches CCM89 at R_V 3.1 and 5.0, to 3 significant digits, at the chosen wavelengths. Cite CCM89 Table 3 in the test.
   - Edge and `TAU_MAX` parity between TS and WGSL.
   - A pack and unpack round trip through a TS port of the WGSL: τ is recovered within half a code step at 0, 0.1, 1 and 10, and the full column within 1e-3 relative.
   - `extinctionTauAt` is monotone across the edges.
-- [ ] **Step 2:** The tests fail.
-- [ ] **Step 3:** Implement. The core settings slice follows `bloomSlice.ts`.
-- [ ] **Step 4:** Run `npx vitest run tests/data tests/utils tests/state tests/packages/website tests/conventions`.
-- [ ] **Step 5:** Commit: `feat(extinction): core contract — packed τ slices, CCM89 law, R_V setting`.
+- [x] **Step 2:** The tests fail.
+- [x] **Step 3:** Implement. The core settings slice follows `bloomSlice.ts`.
+- [x] **Step 4:** Run `npx vitest run tests/data tests/utils tests/state tests/packages/website tests/conventions`.
+- [x] **Step 5:** Commit: `feat(extinction): core contract — packed τ slices, CCM89 law, R_V setting`.
 
 ### Task 5: Layer skeleton, volume and detail region
 
@@ -197,25 +196,28 @@ export type DustVolumeSourceEntry = SourceEntryBase & VolumeFieldDefaults & {
 };
 export type InterstellarDustSettings = {
   readonly enabled: boolean;              // the one show key (layerSwitchRows needs exactly one)
-  readonly showGlow: boolean;
-  readonly extinctionScale: number;       // render-target scale, default 2
-  readonly extinctionDensityScale: number;
+  readonly view: 'extinction' | 'glow' | 'density'; // only extinction marches and dims the stars
+  readonly extinction: {
+    readonly scale: number;               // render-target scale, default 2
+    readonly densityScale: number;
+  };
   readonly glow: VolumeFieldSettings;
+  readonly density: VolumeFieldSettings;  // the glow's mapping through the cosmic web's palette
 };
 ```
 
-- **Visibility:** an outer band `[8 * KPC, 25 * KPC]`, as the starCatalog survey's, and an inner band `[0.1 pc, 1 pc]`, as localBubble's, in Mpc. Edges are static (SXKY).
+- **Visibility:** an outer band `[8 * KPC, 25 * KPC]`, as the starCatalog survey's, in Mpc, and no inner edge: the dust is live from the Sun (R15). Edges are static (SXKY).
 - **March steps by tier:** in `extinction/data/`, beside the Layer's other tier tables, copying `densityMarchStepsByTier`'s shape.
 - **Folders:** `volume/`, `extinction/`, `glow/`, each `<concern>/<role>/`.
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - The convention suite passes for the new folders.
   - `sourceRegistryCoverage`, `appSettingsSlices` and `appVisibility` pass.
   - A region-host test: one attached texture reaches both sinks.
-- [ ] **Step 2:** Implement. The Layer loads the pyramid and streams the region. It draws nothing yet.
-- [ ] **Step 3:** Commit: `feat(dust): interstellarDust Layer skeleton, pyramid and detail region`.
+- [x] **Step 2:** Implement. The Layer loads the pyramid and streams the region. It draws nothing yet.
+- [x] **Step 3:** Commit: `feat(dust): interstellarDust Layer skeleton, pyramid and detail region`.
 
-### Task 6: The extinction march and the fold
+### Task 6: The extinction march
 
 review: yes (shader, frame order)
 
@@ -223,11 +225,9 @@ review: yes (shader, frame order)
 - Create:
   - `src/layers/interstellarDust/extinction/{render,passes}/`: `dustExtinctionRenderer` and the `interstellar-dust-extinction` pass
   - `src/services/gpu/shaders/dustExtinction/{io,vertex,fragment}.wesl`
-  - `src/services/gpu/passes/extinctionFold.ts` (`createExtinctionFold`) and `shaders/extinctionFold/`
-  - the `interstellar-dust-fold` pass
 - Modify: `src/data/rendering/frameSections.ts`, `docs/RENDERER.md`
 
-- **Target row:** declared in the Layer's `targets`: `{ id: EXTINCTION_TARGET_ID, format: 'rgba32uint', depth: null, scale: (s) => s.settings.interstellarDust.extinctionScale, allocateWhen: shown }`.
+- **Target row:** declared in the Layer's `targets`: `{ id: EXTINCTION_TARGET_ID, format: 'rgba32uint', depth: null, scale: (s) => s.settings.interstellarDust.extinction.scale, allocateWhen: shown }`.
 - **March:**
   - fullscreen on NEAR0, marching with `sampleVolume` (P2);
   - τ accumulates as `ρ · 2.8 · Δs_pc`, with Δs converted through `MPC_TO_PC`;
@@ -235,19 +235,15 @@ review: yes (shader, frame order)
   - it packs through `extinctionPack` with the jitter value.
 - **Frame order:**
   - The extinction render step goes before the `star-aggregates` step (`frameSections.ts:154`).
-  - The fold pass goes into the hdr NEAR0 step after `stellar-streams`, and `local-bubble` moves after the fold.
-  - The hdr NEAR0 step and the `star-aggregates` step both declare `samples: [EXTINCTION_TARGET_ID]`.
-- **Fold:** a 4-tap bilinear `textureLoad` of the 16-bit column, outputting `extinctionT(τ, kRgb)` with blend `srcFactor: 'dst', dstFactor: 'zero'`.
-  - It binds the core placeholder when `sampledColour` returns `null`, so neither consumer branches.
-  - The fold's `kRgb` comes from `settings.extinction.rv`.
+  - No fold (spec R14): nothing in the Layer PR samples the row; the star steps declare `samples` in the stars PR.
 
 Runs after Task 8, whose `dustColumnTau` the parity test uses.
 
-- [ ] **Step 1:** Write the tests:
-  - `checkFrameOrder` accepts the new order and rejects a fold placed before the extinction step.
+- [x] **Step 1:** Write the tests:
+  - `checkFrameOrder` accepts the new order.
   - **View from Earth matches the bake:** a TS port of the march over a 2-brick fixture cube equals `dustColumnTau` (Task 8) from the Sun to each slice edge, within one 8-bit code step.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Commit: `feat(dust): extinction march into packed τ slices, and the multiply fold`.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(dust): extinction march into packed τ slices`.
 
 ### Task 7: The glow and the UI
 
@@ -255,28 +251,27 @@ review: no (an existing renderer and panel rows)
 
 **Files:**
 - Create:
-  - `src/layers/interstellarDust/glow/{render,passes}/`: a second `createVolumeFieldRenderer`, the `dust-glow` target at half resolution, and an additive upsample before the fold
+  - `src/layers/interstellarDust/glow/{render,passes}/`: a second `createVolumeFieldRenderer`, the `dust-glow` target at half resolution, and an additive upsample
   - the "dust" row in `packages/shared/src/data/volume/scalarFieldPalettes.ts` and the `ScalarFieldPaletteId` union (warm grey to amber)
-  - `src/layers/interstellarDust/{volume,extinction,glow}/ui/` sections
-- **SettingsPanel:** "Interstellar dust", with the Layer switch and "Show glow".
+  - `src/layers/interstellarDust/controls/ui/`: the two panel sections (one module, as galaxyCatalog's `controls/`)
+- **SettingsPanel:** "Interstellar dust", with the Layer switch and the "View" select: Extinction (the default, the only view that dims), Glow or Density.
+- **DebugPanel:** the same select over one setting, then only the selected view's sliders.
 - **DebugPanel:**
   - the glow tuning row (density scale, intensity, contrast, trim, exposure);
   - the extinction density scale;
-  - `extinctionScale`;
-  - march steps;
+  - `extinction.scale`;
   - an R_V knob that writes `settings.extinction.rv`.
 - Copy goes through the `copy` skill. Read `docs/superpowers/conventions/ui-ux.md` first.
 
-- [ ] **Step 1:** Implement, plus an interaction test for the two SettingsPanel checkboxes (per `ui-ux.md`).
-- [ ] **Step 2:** Commit: `feat(dust): glow view, palette and panel rows`.
+- [x] **Step 1:** Implement, plus an interaction test for the two SettingsPanel checkboxes (per `ui-ux.md`).
+- [x] **Step 2:** Commit: `feat(dust): glow view, palette and panel rows`.
 
-### Task 8: The dust column at build time, and dereddened galaxies
+### Task 8: The dust column at build time
 
 review: yes (catalog science)
 
 **Files:**
-- Create: `tools/volumes/dust/dustColumnTau.ts`, `tools/volumes/dust/readDustBricks.ts`, and the band-coefficient table with its citation
-- Modify: the SDSS and GLADE builders, at the points where their magnitudes become stored brightness
+- Create: `tools/volumes/dust/dustColumnTau.ts`, and `tools/volumes/dust/readDustBricks.ts`
 
 ```ts
 // τ_V of the in-box column from the Sun to posPc (galactic pc), or out to the box exit when the point lies beyond it
@@ -285,25 +280,21 @@ export function dustColumnTau(bricks: DustBricks, posGalPc: Vec3): number;
 
 - **Source data:** the decoded r8 L0 bricks, with the same codes, decode and trilinear filter as the GPU march, stepped at 1 pc.
 - **Frames:** equatorial positions convert to galactic through the transpose of `GAL_TO_EQ_MATRIX`.
-- **Correction:** each band subtracts `A_band = τ_V · (A_band/A_V)` at `EXTINCTION_BUILD_RV`.
-  - SDSS: ugriz, the coefficients of Schlafly & Finkbeiner 2011, Table 6, R_V 3.1.
-  - GLADE: B, J, H, K, the same source.
-  - Cite both in the coefficient table.
-- **Leave alone:** 2MRS (already corrected, `twoMrs.ts:15`) and DESI (`flux_*_dered`).
 
-- [ ] **Step 1:** Write the tests:
+- [x] **Step 1:** Write the tests:
   - `dustColumnTau` on a hand-built 2-brick fixture: a known column, a point inside the Sun's empty hole, and a point past the box.
-  - A galaxy behind a fixture cloud loses `τ · coefficient` in each band.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Commit: `feat(dust): in-box dust column at build time; SDSS and GLADE dereddened`.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(dust): in-box dust column at build time`.
+
+Galaxy dereddening removed by owner ruling R13; the column stays for the stars PR.
 
 ### Task 9: Bake, measure, check (controller)
 
-- [ ] Re-bake the galaxy catalogs (`npm run build-all`) and write the manifest union.
+- [ ] Write the manifest union.
 - [ ] Perf before and after:
   - the existing Milky Way poses, plus two new ones: the Sun looking at Ophiuchus, and 500 pc out;
   - give `PerfScenario` an optional `hash` so a pose runs with `renderer=v2` and the Layer on (fact-sheet G10);
-  - budget: march plus fold under 1.5 ms GPU at 1080p, medium tier;
+  - budget: the march under 1.5 ms GPU at 1080p, medium tier;
   - report ms and fps. Neutral or negative evidence halts the landing.
 - [ ] The spec's visual checks 1–3 as dash checks, with the v2 Milky Way on.
 - [ ] Open the PR on `dust-data`.
@@ -352,6 +343,7 @@ review: yes (shader, bind groups)
 - **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauAt(texel, |worldRelCam| · MPC_TO_PC), kRgb)`. It tints by that value over its luminance.
 - **Aggregates:** sample at their flux centroid.
 - **Pick:** follows the drawn size.
+- **Frame order:** the `star-aggregates` step and the hdr NEAR0 step declare `samples: [EXTINCTION_TARGET_ID]`.
 - **When the dust is off:** the core placeholder.
 - **Capture steps:** declare nothing, so they stay undimmed (spec non-goal).
 
@@ -370,11 +362,11 @@ review: yes (shader, bind groups)
 **Deliverables**
 - [ ] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
 
-- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march, fold and glow, the dereddened SDSS, GLADE and star bakes in both builders, and the star shaders sampling the slices.
+- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, and the star shaders sampling the slices.
 
 **Observable behaviours**
 - [ ] Spec visual checks 1–3 pass with the v2 Milky Way on.
-- [ ] Perf: march plus fold under 1.5 ms at 1080p, medium tier.
+- [ ] Perf: the march under 1.5 ms at 1080p, medium tier.
 
 **Out of scope (Data PR)**
 - [ ] Any runtime code. The dust renders from the Layer PR on.

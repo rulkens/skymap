@@ -20,7 +20,7 @@ export function auroraAssetRows(
       slot: runtime.bandSlot,
       req: runtime.bandParams,
       demand: { near: NEAR },
-      priority: 87, // next free rung after asteroids (86)
+      priority: 91, // a free rung; 86 to 90 and 92 are taken
       gates: 'aurora',
     },
     {
@@ -28,7 +28,7 @@ export function auroraAssetRows(
       slot: runtime.jitterMaskSlot,
       req: () => undefined,
       demand: { shown: 'aurora', near: NEAR },
-      priority: 89, // 88 is the black-hole deflection table's
+      priority: 93,
     },
   ];
 }

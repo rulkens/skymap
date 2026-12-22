@@ -16,9 +16,9 @@ import { syncField } from './field/stages/utils/syncField';
  * bake on its on edge, run its stage rows, free on its off edge) and plan its frame. The cloud
  * is not gated on `enabled` and reconciles before the passes, so re-enabling or switching v2 to
  * v1 regenerates at the current count before its first draw; under v2 nothing regenerates. The
- * field starts only once the disk is visible (`fade` > 0), since its ISM fluid rebuild is the
- * boot freeze on a phone at the home view; once built it stays, as rebuilding on every fly-in
- * would cost more. The value carries the one
+ * field builds only once its model has committed: that asset row loads when the camera leaves
+ * the Sun's neighbourhood (`fieldModelAssetRows`), since the CPU model and the ISM fluid rebuild
+ * are the boot freeze on a phone at the home view. The value carries the one
  * `plan()` of the frame, at the anchor view's eye, so the compute and the
  * composite cannot disagree. The cloud regenerates
  * in a job that awaits its generation pipelines, and the field's ISM landing requests
@@ -32,28 +32,28 @@ export function milkyWayPlanner(
     scope: 'once',
     fade: 'milkyWayDisk',
     hasDistanceBand: true,
-    plan: (_snapshot, views, state, fade) => {
+    plan: (_snapshot, views, state) => {
       const settings = state.settings.milkyWay;
       const parts = selectMilkyWayParts(settings);
       if (parts.cloud) {
         reconcileMilkyWayCloud(runtime.cloudRenderer, runtime.cloud, settings.cloud.starCount);
       }
-      const wanted = parts.field && (runtime.fieldState.active || fade > 0);
-      const tuning = wanted ? runtime.fieldTuningFor(settings.field.dust) : null;
+      const tuning = parts.field ? runtime.fieldTuningFor(settings.field.dust) : null;
       const { pending } = syncField(
         runtime.field,
         runtime.fieldState,
         tuning,
+        runtime.fieldModelSlot,
         runtime.requestRender,
       );
-      const input = runtime.fieldState.input;
+      const { committed } = runtime.fieldState;
       return {
         value:
-          tuning === null || input === null || !fieldDrawable(runtime.field)
+          tuning === null || committed === null || !fieldDrawable(runtime.field, runtime.fieldState)
             ? null
             : {
                 tuning,
-                input: input.value,
+                input: committed.input,
                 plan: planField(
                   runtime.fieldState,
                   tuning,

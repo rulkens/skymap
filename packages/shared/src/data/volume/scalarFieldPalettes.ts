@@ -32,6 +32,8 @@
  *                                 divergence) where voids AND overdensities
  *                                 are both interesting and the cosmic mean
  *                                 should fade out.
+ *   - dust                     : warm grey → amber, the interstellar dust
+ *                                 glow's fixed palette.
  *
  * Adding a new palette: extend the union type in ScalarCube.d.ts, add a
  * builder branch here, regenerate any binaries that should reference it.
@@ -47,7 +49,7 @@ export const PALETTE_LUT_SIZE = 256;
 
 type PolyphormPaletteId = Exclude<
   ScalarFieldPaletteId,
-  'viridis' | 'magma' | 'inferno' | 'blue-purple' | 'yellow-green' | 'coolwarm'
+  'viridis' | 'magma' | 'inferno' | 'blue-purple' | 'yellow-green' | 'coolwarm' | 'dust'
 >;
 
 // Polyphorm's shipped gradients (vendor bin/data/palette_*.tga), each sampled at
@@ -87,6 +89,7 @@ export const PALETTE_IDS: readonly ScalarFieldPaletteId[] = [
   'blue-purple',
   'yellow-green',
   'coolwarm',
+  'dust',
   ...Object.keys(POLYPHORM_RAMPS).sort(),
 ] as readonly ScalarFieldPaletteId[];
 
@@ -172,8 +175,20 @@ export function buildPaletteLut(id: ScalarFieldPaletteId): Uint8Array {
         ],
         PALETTE_LUT_SIZE,
       );
+    case 'dust':
+      // The interstellar dust glow: warm grey thin dust to amber dense cores, so the glow reads as
+      // dust against the v2 Milky Way's blue-white starlight.
+      return rampLut(
+        [
+          [0.0, 46, 42, 38],
+          [0.4, 120, 108, 92],
+          [0.75, 196, 148, 78],
+          [1.0, 255, 196, 96],
+        ],
+        PALETTE_LUT_SIZE,
+      );
     default: {
-      // The six literal cases above narrow `id` to PolyphormPaletteId here, so the
+      // The seven literal cases above narrow `id` to PolyphormPaletteId here, so the
       // Record lookup stays compile-time exhaustive; the runtime throw still guards
       // ids arriving from untyped data (a cube header, a saved params file).
       const ramp = POLYPHORM_RAMPS[id];

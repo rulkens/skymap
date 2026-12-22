@@ -11,6 +11,8 @@ export type DebugSelectRowProps<V extends string> = {
   readonly label: string;
   readonly value: V;
   readonly options: readonly V[];
+  /** Shown instead of the option's value, as the shared `Select`'s. */
+  readonly labels?: Readonly<Record<V, string>>;
   readonly title?: string;
   /** Adds the ⓘ help tip at the row's end, as `DebugSlider`'s. */
   readonly info?: string;
@@ -21,6 +23,7 @@ function DebugSelectRow<V extends string>({
   label,
   value,
   options,
+  labels,
   title,
   info,
   onChange,
@@ -39,7 +42,7 @@ function DebugSelectRow<V extends string>({
       >
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {labels?.[option] ?? option}
           </option>
         ))}
       </select>

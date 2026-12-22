@@ -14,6 +14,7 @@ import { milkyWayVisibility } from './visibility';
 import { MILKY_WAY_SOURCE_ROWS } from './sources/milkyWaySourceRows';
 import { create } from './create';
 import { destroy } from './destroy';
+import { fieldModelAssetRows } from './field/fieldModelAssetRows';
 import { milkyWayPlanner } from './frame';
 import { MILKY_WAY_AGGREGATE_TARGET } from './cloud/render/milkyWayAggregateTarget';
 import { FIELD_TARGET_ROWS } from './field/render/fieldTargetRows';
@@ -39,6 +40,7 @@ export const milkyWayLayer = defineLayer({
   targets: [MILKY_WAY_AGGREGATE_TARGET, ...FIELD_TARGET_ROWS],
   create,
   destroy,
+  assets: fieldModelAssetRows,
   planners: (runtime) => [milkyWayPlanner(runtime)],
   // A second `milkyWayPlanner(runtime)` (here and in `passes`) is only a typed
   // handle: the result store keys by planner name, so it reads the one above's value.
