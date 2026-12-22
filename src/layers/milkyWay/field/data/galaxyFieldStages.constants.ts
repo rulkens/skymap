@@ -8,7 +8,7 @@ import { buildDustDispatchInput } from '../placement/utils/buildDustDispatchInpu
 import { buildSpurCloudDispatchInput } from '../placement/utils/buildSpurCloudDispatchInput';
 import { ismMapGridRadiusOrDefault } from '../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../ismMap/data/ismMapAz';
-import { advanceIsmMapFluid } from '../stages/utils/advanceIsmMapFluid';
+import { sameFieldKey } from '../stages/utils/sameFieldKey';
 import { uploadFieldComps } from '../utils/uploadFieldComps';
 import { clearIsmMapOutput } from '../ismMap/utils/clearIsmMapOutput';
 import { ismTexture } from '../ismMap/resident/utils/ismTexture';
@@ -27,7 +27,7 @@ import { dispatchPlaceSpurCloud } from '../placement/render/dispatch/dispatchPla
 /**
  * The effect half of the analytic field's dependency graph, as data: table order IS the
  * schedule; `after` proves it and supplies the re-run edge, prepended to each row's own key.
- * `ismMap` spans frames while its fluid runs ('pending' keeps its token still, so everything after it waits) and leads the two scans, so a new galaxy scans once from the final map instead of once
+ * `ismMap` spans frames while its fluid job runs ('pending' drops its recorded key and bumps no token, so everything after it waits) and leads the two scans, so a new galaxy scans once from the final map instead of once
  * per trigger. `sync` rows run before `step` rows within a planner pass; every row gets an
  * encoder and a submit of its own, in table order, which is what lets `ismMap`'s ring means
  * (written in its submit) be read by the later scan and placement rows.
@@ -46,22 +46,30 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
       ctx.input.fieldTuning.ismMapFluid,
       ctx.input.seed,
     ],
-    run: (ctx, encoder, key) => {
-      const { ism, input } = ctx;
+    run: ({ ism, input, model, ismMap }, encoder, key) => {
       const { geometry, fieldTuning } = input;
       const grid = ismMapGridRadiusOrDefault(geometry);
-      writeIsmMapGrid(ism, grid);
-      if (
-        !geometry ||
-        fieldTuning.ismMap.generator === 'none' ||
-        fieldTuning.ismMapFluid.steps <= 0
-      ) {
-        // No generator (or no galaxy yet): leave nothing stale for the ismMap view to show.
-        clearIsmMapOutput(ism);
-        ctx.fluid.key = null;
-      } else if (advanceIsmMapFluid(ctx, key, grid) === 'pending') {
-        return 'pending';
+      const off =
+        !geometry || fieldTuning.ismMap.generator === 'none' || fieldTuning.ismMapFluid.steps <= 0;
+      if (!ismMap.lastRequest() || !sameFieldKey(ismMap.lastRequest()!.key, key)) {
+        if (off) {
+          // No generator (or no galaxy yet): leave nothing stale for the ismMap view to show.
+          writeIsmMapGrid(ism, grid);
+          clearIsmMapOutput(ism);
+        }
+        const setup = off
+          ? null
+          : {
+              fluid: fieldTuning.ismMapFluid,
+              grid,
+              armForcing: model.armForcing,
+              events: model.fluidEvents,
+            };
+        void ismMap.load({ key, setup });
       }
+      // The slot still serves the previous map until this request lands.
+      const landed = ismMap.committed();
+      if (!landed || !sameFieldKey(landed.req.key, key)) return 'pending';
       if (fieldTuning.ismMap.generator === 'fluid') {
         const pass = encoder.beginComputePass({ label: 'galaxy:ismMapRingMeans' });
         dispatchRingMeans(pass, ism);

@@ -11,6 +11,21 @@ const tokenOf = (ledger: FieldStageLedger, name: FieldStage['name']): object => 
 };
 
 /**
+ * A dependency with no recorded key has not completed (never ran, or is pending), so this row
+ * waits; an unwanted dependency never records and never blocks.
+ */
+const waitsOnUnrecorded = (
+  stages: readonly FieldStage[],
+  ledger: FieldStageLedger,
+  ctx: FieldStageContext,
+  stage: FieldStage,
+): boolean =>
+  stage.after.some(
+    (dep) =>
+      !ledger.keys.has(dep) && stages.find((row) => row.name === dep)?.wanted?.(ctx) !== false,
+  );
+
+/**
  * Runs every row of `phase` in table order: each is wanted and its effective key (its
  * after-edges' tokens, then its own key) moved. A row records into an encoder of its own,
  * submitted before the next row's `key()` is read, so a same-pass downstream row sees the bump.
@@ -27,7 +42,7 @@ export function runFieldStages(
   let rebuilt: FieldRebuilt = {};
   for (const stage of stages) {
     if (stage.phase !== phase || stage.wanted?.(ctx) === false) continue;
-    if (stage.after.some((dep) => ledger.pending.has(dep))) continue;
+    if (waitsOnUnrecorded(stages, ledger, ctx, stage)) continue;
     const key = [...stage.after.map((dep) => tokenOf(ledger, dep)), ...stage.key(ctx)];
     const last = ledger.keys.get(stage.name);
     if (last !== undefined && sameFieldKey(last, key)) continue;
@@ -36,10 +51,9 @@ export function runFieldStages(
     const result = stage.run(ctx, encoder, key);
     ctx.device.queue.submit([encoder.finish()]);
     if (result === 'pending') {
-      ledger.pending.add(stage.name);
+      ledger.keys.delete(stage.name);
       continue;
     }
-    ledger.pending.delete(stage.name);
     ledger.keys.set(stage.name, key);
     ledger.tokens.set(stage.name, {});
     if (result) rebuilt = { ...rebuilt, ...result };

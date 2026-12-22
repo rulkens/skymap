@@ -7,6 +7,4 @@ import type { GalaxyFieldStageName } from './GalaxyFieldStageName';
 export type FieldStageLedger = {
   readonly keys: Map<GalaxyFieldStageName, readonly unknown[]>;
   readonly tokens: Map<GalaxyFieldStageName, object>;
-  /** Rows that returned 'pending' and have not completed: their downstream waits even before it has ever run. */
-  readonly pending: Set<GalaxyFieldStageName>;
 };

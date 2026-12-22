@@ -49,10 +49,10 @@ const rig = {
 const fieldState = (): FieldState =>
   ({
     committed: null,
-    ledger: { keys: new Map(), tokens: new Map(), pending: new Set() },
+    ledger: { keys: new Map(), tokens: new Map() },
     active: false,
     bake: { running: false, failed: false, abort: null },
-    fluid: { key: null, next: 0, msPerStep: null, inFlight: false, requestRender: () => {} },
+    ismMap: { release: () => {}, state: () => ({ kind: 'idle' }) },
     grain: { contrast: null, running: false, abort: null },
     ismCopy: { current: () => null, release: () => {}, load: () => Promise.resolve() },
     youngMean: null,

@@ -12,7 +12,7 @@ const ctx = {
     queue: { submit: (buffers: unknown[]) => submits.push(buffers) },
   },
 } as unknown as FieldStageContext;
-const ledger = (): FieldStageLedger => ({ keys: new Map(), tokens: new Map(), pending: new Set() });
+const ledger = (): FieldStageLedger => ({ keys: new Map(), tokens: new Map() });
 const row = (patch: Partial<FieldStage> & Pick<FieldStage, 'name'>): FieldStage => ({
   phase: 'sync',
   after: [],
@@ -94,7 +94,7 @@ describe('runFieldStages', () => {
     expect(downstreamRuns).toBe(1);
   });
 
-  it("records nothing for a 'pending' row, runs it again, and holds its downstream until it completes", () => {
+  it("drops a 'pending' row's key, runs it again, and holds its downstream until it completes", () => {
     let done = false;
     let upstreamRuns = 0;
     let downstreamRuns = 0;
@@ -119,6 +119,29 @@ describe('runFieldStages', () => {
     runFieldStages(stages, l, ctx, 'sync');
     expect(upstreamRuns).toBe(3);
     expect(downstreamRuns).toBe(1);
+  });
+
+  it('re-runs a completed row that goes pending again on a rebuild, and its downstream with it', () => {
+    let upstreamKey = 1;
+    let pending = false;
+    let downstreamRuns = 0;
+    const stages = [
+      row({
+        name: 'ismMap',
+        key: () => [upstreamKey],
+        run: () => (pending ? 'pending' : undefined),
+      }),
+      row({ name: 'scan:dust', after: ['ismMap'], run: () => void downstreamRuns++ }),
+    ];
+    const l = ledger();
+    runFieldStages(stages, l, ctx, 'sync');
+    upstreamKey = 2;
+    pending = true;
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(downstreamRuns).toBe(1);
+    pending = false;
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(downstreamRuns).toBe(2);
   });
 
   it('submits one encoder per row that runs, and merges what the rows rebuilt', () => {
