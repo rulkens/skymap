@@ -39,7 +39,7 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ surfaceTiles: runtime.surfaceTileRenderer }),
 
-    enabled(_state, ctx, view) {
+    enabled({ view, ctx }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const hostId = view.slab.frame.hostId;
       const spec = surfaceTileSpecOf(hostId);
@@ -53,7 +53,7 @@ export function surfaceTilesPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state, { surfaceTiles: surfaceTileRenderer }) {
+    draw({ pass, view, ctx, state, renderers: { surfaceTiles: surfaceTileRenderer } }) {
       const surfaceTiles = runtime.surfaceTiles;
       if (view.slab.frame.kind !== 'body-m') return;
       const hostId = view.slab.frame.hostId;

@@ -85,9 +85,15 @@ function makeCtx(
 describe('labelsPass.enabled', () => {
   it('is false while the director holds no records, true otherwise', () => {
     const ctx = makeCtx(new Set(), vi.fn(), vi.fn());
-    expect(labelsCosmoPass.enabled(makeState(makeRenderer(), 0), ctx, VIEW_STUB)).toBe(false);
-    expect(labelsCosmoPass.enabled(makeState(makeRenderer(), 3), ctx, VIEW_STUB)).toBe(true);
-    expect(labelsCosmoPass.enabled(makeState(null, 3), ctx, VIEW_STUB)).toBe(false);
+    expect(
+      labelsCosmoPass.enabled({ state: makeState(makeRenderer(), 0), ctx, view: VIEW_STUB }),
+    ).toBe(false);
+    expect(
+      labelsCosmoPass.enabled({ state: makeState(makeRenderer(), 3), ctx, view: VIEW_STUB }),
+    ).toBe(true);
+    expect(labelsCosmoPass.enabled({ state: makeState(null, 3), ctx, view: VIEW_STUB })).toBe(
+      false,
+    );
   });
 
   it('follows the director each call: closed while idle, open again when it shows', () => {
@@ -95,9 +101,9 @@ describe('labelsPass.enabled', () => {
     const state = makeState(makeRenderer(), 2);
     const director = state.subsystems.labelDirectors[0] as { idle: boolean };
     director.idle = true;
-    expect(labelsCosmoPass.enabled(state, ctx, VIEW_STUB)).toBe(false);
+    expect(labelsCosmoPass.enabled({ state, ctx, view: VIEW_STUB })).toBe(false);
     director.idle = false;
-    expect(labelsCosmoPass.enabled(state, ctx, VIEW_STUB)).toBe(true);
+    expect(labelsCosmoPass.enabled({ state, ctx, view: VIEW_STUB })).toBe(true);
   });
 
   it("reads its own row's renderer and director, not another row's", () => {
@@ -108,7 +114,7 @@ describe('labelsPass.enabled', () => {
       pickRenderer: 'labelPickRendererNear',
     });
     const ctx = makeCtx(new Set(), vi.fn(), vi.fn());
-    expect(near.enabled(makeState(makeRenderer(), 3), ctx, VIEW_STUB)).toBe(false);
+    expect(near.enabled({ state: makeState(makeRenderer(), 3), ctx, view: VIEW_STUB })).toBe(false);
   });
 });
 
@@ -120,9 +126,15 @@ describe('labelsPass.draw', () => {
     const depthViewOf = vi.fn<(id: string) => GPUTextureView>(() => ({}) as GPUTextureView);
     const ctx = makeCtx(new Set(['foreground:0']), viewOf, depthViewOf);
 
-    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1), {
-      labels: renderer,
-    } as never);
+    labelsCosmoPass.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx,
+      state: makeState(renderer, 1),
+      renderers: {
+        labels: renderer,
+      } as never,
+    });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
     expect(depthViewOf).not.toHaveBeenCalled();
@@ -139,9 +151,15 @@ describe('labelsPass.draw', () => {
     const viewOf = vi.fn<(id: string) => GPUTextureView>(() => ({}) as GPUTextureView);
     const ctx = makeCtx(new Set<string>(), viewOf, vi.fn());
 
-    labelsCosmoPass.draw(PASS_STUB, VIEW_STUB, ctx, makeState(renderer, 1), {
-      labels: renderer,
-    } as never);
+    labelsCosmoPass.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx,
+      state: makeState(renderer, 1),
+      renderers: {
+        labels: renderer,
+      } as never,
+    });
 
     expect(viewOf).not.toHaveBeenCalled();
     expect(vi.mocked(drawLabels).mock.calls.at(-1)![4]).toBeUndefined();

@@ -125,8 +125,10 @@ describe('starCatalogPass.enabled', () => {
   it("follows its catalog's handed value", () => {
     const pass = starCatalogPass(makeRuntime(null).runtime);
     const ctx = makeCtx(camAtPc(1_000));
-    expect(pass.enabled(STATE, ctx, VIEW_STUB, ALL_ON)).toBe(true);
-    expect(pass.enabled(STATE, ctx, VIEW_STUB, { ...ALL_ON, gaiaStars: 0 })).toBe(false);
+    expect(pass.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: ALL_ON })).toBe(true);
+    expect(
+      pass.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: { ...ALL_ON, gaiaStars: 0 } }),
+    ).toBe(false);
   });
 });
 
@@ -137,7 +139,14 @@ describe('starCatalogPass.draw', () => {
     const { runtime, drawCut } = makeRuntime(frame);
     const view = makeNear0View(camPos);
 
-    starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, RENDERERS, ALL_ON);
+    starCatalogPass(runtime).draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(camPos),
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+    });
 
     expect(drawCut).toHaveBeenCalledTimes(2);
     const [a, b] = drawCut.mock.calls.map((c) => c[3] as StarCatalogCutDrawArgs);
@@ -159,8 +168,22 @@ describe('starCatalogPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starCatalogPass(runtime);
 
-    pass.draw!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
-    pass.drawPick!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: focused,
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+    });
+    pass.drawPick!({
+      pass: PASS_STUB,
+      view,
+      ctx: focused,
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+    });
 
     for (const sphere of [
       (drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).focus,
@@ -174,14 +197,14 @@ describe('starCatalogPass.draw', () => {
   it('draws nothing when the frame has no cut', () => {
     const camPos = camAtPc(1_000);
     const { runtime, drawCut } = makeRuntime(null);
-    starCatalogPass(runtime).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos),
-      STATE,
-      {},
-      ALL_ON,
-    );
+    starCatalogPass(runtime).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
+      state: STATE,
+      renderers: {},
+      fade: ALL_ON,
+    });
     expect(drawCut).not.toHaveBeenCalled();
   });
 });

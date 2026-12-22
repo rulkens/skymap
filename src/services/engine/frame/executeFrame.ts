@@ -310,8 +310,9 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         const group: ContentPass[] = [];
         const groupRenderers: ReadyRecord<RendererRecord>[] = [];
         for (const l of step.passes) {
-          if (!l.enabled(state, stepCtx, view) || disabledPasses[l.name] === true) continue;
-          const renderers = readyRecord(device, l.drawRenderers(state, view), l, 'draw');
+          if (!l.enabled({ state, ctx: stepCtx, view }) || disabledPasses[l.name] === true)
+            continue;
+          const renderers = readyRecord(device, l.drawRenderers(state), l, 'draw');
           if (renderers === NOT_BUILT) continue;
           if (renderers === LOADING) pipelinesPending = true;
           else {
@@ -576,7 +577,7 @@ function renderGroup(
     for (let i = 0; i < group.length; i++) {
       const contentPass = group[i]!;
       const startMs = cpuSpans.on ? performance.now() : 0;
-      contentPass.draw(pass, view, ctx, state, groupRenderers[i]!);
+      contentPass.draw({ pass, view, ctx, state, renderers: groupRenderers[i]! });
       if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
     }
     pass.end();
@@ -611,7 +612,7 @@ function renderGroup(
       ...timestampSpread(timing, slot),
     });
     const startMs = cpuSpans.on ? performance.now() : 0;
-    contentPass.draw(pass, view, ctx, state, groupRenderers[i]!);
+    contentPass.draw({ pass, view, ctx, state, renderers: groupRenderers[i]! });
     if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
     pass.end();
   });

@@ -15,12 +15,12 @@ export function texturedDisksPass(runtime: GalaxyCatalogRuntime): ContentPass {
 
     drawRenderers: () => ({ renderer: runtime.texturedDiskRenderer }),
 
-    enabled(state) {
+    enabled({ state }) {
       if (!state.settings.thumbnails.enabled) return false;
       return runtime.texturedDisks.lastOutput.disks.length > 0;
     },
 
-    draw(pass, view, ctx, _state, { renderer }) {
+    draw({ pass, view, ctx, renderers: { renderer } }) {
       // Capture-safe: `disks` was computed ONCE this frame from the REAL
       // camera, upstream of the capture sweep, so a capture face's per-face ctx
       // can never cull a galaxy the real observer's gates already admitted.

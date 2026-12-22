@@ -27,7 +27,7 @@ function enabledAt(simDays: number, rows: object | null = {}) {
     slot: { current: () => (rows === null ? undefined : { catalog: { count: 1, epochJd: 0 } }) },
   } as unknown as AsteroidsRuntime);
   const ctx = { snapshot: { simDays } } as FrameView;
-  return pass.enabled({} as PassState, ctx, {} as SlabView, ALL_ON);
+  return pass.enabled({ state: {} as PassState, ctx, view: {} as SlabView, fade: ALL_ON });
 }
 
 describe('asteroidsPass', () => {

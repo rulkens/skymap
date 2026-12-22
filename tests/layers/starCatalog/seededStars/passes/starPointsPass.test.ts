@@ -212,16 +212,27 @@ describe('starPointsPass.enabled', () => {
     const renderer = makeRenderer();
     const pass = starPointsPass(makeRuntime(renderer));
     const onSunCtx = makeCtx(halfAuFrom(SUN.positionMpc), ZERO_FOCUS, { sun: true });
-    expect(pass.enabled(makeState(), onSunCtx, VIEW_STUB, ALL_ON)).toBe(false);
+    expect(pass.enabled({ state: makeState(), ctx: onSunCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
+      false,
+    );
     const nearCtx = makeCtx(NEAR_FIELD_CAM);
-    expect(pass.enabled(makeState(), nearCtx, VIEW_STUB, ALL_ON)).toBe(true);
+    expect(pass.enabled({ state: makeState(), ctx: nearCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
+      true,
+    );
   });
 
   it('is disabled while every seeded set hands 0, even with point stars present', () => {
     // The survey item keeps the catalog's value above 0, so core's own zero gate never fires.
     const pass = starPointsPass(makeRuntime(makeRenderer()));
     const seededOff = { famousStar: 0, gaiaStars: 1, sStar: 0, sun: 0 } as const;
-    expect(pass.enabled(makeState(), makeCtx(NEAR_FIELD_CAM), VIEW_STUB, seededOff)).toBe(false);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(NEAR_FIELD_CAM),
+        view: VIEW_STUB,
+        fade: seededOff,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -263,7 +274,9 @@ describe('the (hdr, NEAR0) render group above the foreground gate', () => {
     );
     const roster = [pointsPass, ...CONTENT_PASSES];
     const groupAt = (ctx: FrameView) =>
-      roster.filter((pass) => hdrNear0.includes(pass.name) && pass.enabled(state, ctx, VIEW_STUB));
+      roster.filter(
+        (pass) => hdrNear0.includes(pass.name) && pass.enabled({ state, ctx, view: VIEW_STUB }),
+      );
 
     // Below the gate the point backdrop and the rings both draw. NEAR_ORBIT_CAM, not
     // NEAR_FIELD_CAM: orbit-trails also needs the camera within MAX_ORBIT_EXTENT_MPC.
@@ -284,7 +297,14 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), state, { points: renderer } as never, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(camPos),
+      state,
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     const [passArg, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
@@ -305,14 +325,14 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
 
     const uploaded = renderer.setStars.mock.calls[0]![0];
     expect(uploaded.map((star) => star.id)).toEqual(
@@ -340,14 +360,14 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);
     const uploadedIds = renderer.setStars.mock.calls[0]![0].map((star) => star.id);
@@ -362,34 +382,34 @@ describe('starPointsPass.draw', () => {
     const state = makeState();
 
     const farCam: Vec3 = [0, 0, 5];
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(farCam),
-      makeCtx(farCam),
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(farCam),
+      ctx: makeCtx(farCam),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(farCam),
-      makeCtx(farCam),
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(farCam),
+      ctx: makeCtx(farCam),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
     expect(renderer.setStars).toHaveBeenCalledTimes(2);
     expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toContain(SIRIUS.id);
 
     const nearCam = halfAuFrom(SIRIUS.positionMpc);
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(nearCam),
-      makeCtx(nearCam),
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(nearCam),
+      ctx: makeCtx(nearCam),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
     expect(renderer.setStars).toHaveBeenCalledTimes(3);
     const afterClose = renderer.setStars.mock.calls[2]![0].map((star) => star.id);
     expect(afterClose).toEqual(expect.arrayContaining([SUN.id, PROXIMA.id]));
@@ -406,14 +426,14 @@ describe('starPointsPass.draw', () => {
       blend: 1,
     };
     const renderer = makeRenderer();
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos, focus),
-      makeState(),
-      { points: renderer } as never,
-      ALL_ON,
-    );
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos, focus),
+      state: makeState(),
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
     const uploaded = renderer.setStars.mock.calls[0]![0];
     const colorOf = (id: string) => uploaded.find((star) => star.id === id)!.color;
     expect(colorOf(PROXIMA.id)[0]).toBeCloseTo(PROXIMA.color[0], 12);
@@ -424,14 +444,14 @@ describe('starPointsPass.draw', () => {
     const camPos: Vec3 = [0, 0, ROSTER_CAM_DISTANCE_MPC];
     const colourOf = (fade: Record<keyof typeof ALL_ON, number>, id: string) => {
       const renderer = makeRenderer();
-      starPointsPass(makeRuntime(renderer)).draw!(
-        PASS_STUB,
-        makeNear0View(camPos),
-        makeCtx(camPos),
-        makeState(),
-        { points: renderer } as never,
+      starPointsPass(makeRuntime(renderer)).draw!({
+        pass: PASS_STUB,
+        view: makeNear0View(camPos),
+        ctx: makeCtx(camPos),
+        state: makeState(),
+        renderers: { points: renderer } as never,
         fade,
-      );
+      });
       return renderer.setStars.mock.calls[0]![0].find((star) => star.id === id)!.color;
     };
     const halfFamous = { ...ALL_ON, famousStar: 0.5 };
@@ -452,14 +472,14 @@ describe('starPointsPass.draw', () => {
     const camPos: Vec3 = [0, 0, camDistMpc];
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos),
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
 
     const opts = renderer.draw.mock.calls[0]![3];
     const expectedBrightness =
@@ -481,14 +501,14 @@ describe('starPointsPass.draw', () => {
     const camPos: Vec3 = [0, 0, camDistMpc];
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos, ZERO_FOCUS, { sun: true }),
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos, ZERO_FOCUS, { sun: true }),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+    });
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);
     expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toEqual([SUN.id]);
@@ -533,14 +553,14 @@ describe('the Galactic Centre footprint exclusion', () => {
   const stampedIds = (catalogs: Catalogs, camPos: Vec3, view = makeNear0View(camPos)): number[] => {
     const state = makeState();
     const pass = starPointsPass(makeRuntime(makeRenderer()));
-    pass.drawPick!(
-      PASS_STUB,
+    pass.drawPick!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos, ZERO_FOCUS, catalogs),
+      ctx: makeCtx(camPos, ZERO_FOCUS, catalogs),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-      ALL_ON,
-    );
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+      fade: ALL_ON,
+    });
     const renderer = state.gpu.bodyPickRenderer as unknown as {
       drawPoints: ReturnType<typeof vi.fn>;
     };
@@ -578,14 +598,14 @@ describe('the Galactic Centre footprint exclusion', () => {
     };
     const camPos: Vec3 = [0, 0, 5e-3];
     const state = makeState();
-    starPointsPass(makeRuntime(makeRenderer())).drawPick!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos, focus),
+    starPointsPass(makeRuntime(makeRenderer())).drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos, focus),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-      ALL_ON,
-    );
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+      fade: ALL_ON,
+    });
     const renderer = state.gpu.bodyPickRenderer as unknown as {
       drawPoints: ReturnType<typeof vi.fn>;
     };

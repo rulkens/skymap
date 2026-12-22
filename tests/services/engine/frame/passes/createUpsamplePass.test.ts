@@ -119,7 +119,13 @@ describe('createUpsamplePass', () => {
     const ready = { label: 'ready' } as unknown as Ready<UpsampleDef>;
     const layer = createUpsamplePass(makeRow({ handleOf: () => handle }));
 
-    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB, { upsample: ready });
+    layer.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(offscreenView),
+      state: STATE_STUB,
+      renderers: { upsample: ready },
+    });
 
     expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, ready, offscreenView);
   });

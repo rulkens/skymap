@@ -37,11 +37,11 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
     drawRenderers: () => ({ earth: runtime.earthRenderer }),
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
-    enabled(_state, _ctx, view) {
+    enabled({ view }) {
       return view.slab.frame.kind === 'body-m' && view.slab.frame.hostId === 'earth';
     },
 
-    draw(pass, view, ctx, state, { earth }) {
+    draw({ pass, view, ctx, state, renderers: { earth } }) {
       const prepared = prepareBodySurfaceFrame(state, ctx, view);
       if (prepared === null) return;
       const { body, bodyState: earthState, radiusM } = prepared;
@@ -91,7 +91,7 @@ export function earthPass(runtime: BodyRuntime): ContentPass {
     },
 
     // Earth is the sole body of 'earth' (seed index 0).
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       const prepared = prepareBodySurfaceFrame(state, ctx, view);
       if (prepared === null) return;
       const { pose, radiusM } = prepared;

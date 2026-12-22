@@ -56,7 +56,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     name: 'milky-way',
     fade: 'milkyWayDisk',
 
-    enabled: (state, ctx, _view, fade) =>
+    enabled: ({ ctx, state, fade }) =>
       selectMilkyWayParts(state.settings.milkyWay).cloud &&
       isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
@@ -66,14 +66,14 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     // Composed over the alpha, NOT over `enabled`: the impostor picks in every
     // renderer mode, so the disc stays clickable when the dust is off. It is
     // narrower than the alpha; see `MILKY_WAY_PICK_MIN_DISTANCE_MPC` above.
-    pickEnabled(_state, ctx, view, fade) {
+    pickEnabled({ view, ctx, fade }) {
       if (deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode) === null) return false;
       if (!isPickableUnderFocus(MILKY_WAY_CENTER_WORLD, ctx.snapshot.focus)) return false;
       const camDistMpc = Math.hypot(ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]);
       return camDistMpc >= MILKY_WAY_PICK_MIN_DISTANCE_MPC;
     },
 
-    draw(pass, view, ctx, state, { cloud }, fade) {
+    draw({ pass, view, ctx, state, renderers: { cloud }, fade }) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
       if (fadeAlpha === null || runtime.cloud.buffers === null) return;
 
@@ -99,7 +99,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     // galactic centre; self-binds its @group(0) pick camera like every other
     // pickable row. Visibility isn't re-checked here — `pickEnabled` above
     // already gates the pick program's call into this row.
-    drawPick(pass, view, ctx, _state, { pick }) {
+    drawPick({ pass, view, ctx, renderers: { pick } }) {
       drawMilkyWayPick(pass, pick, {
         viewProj: view.vp,
         viewportPx: view.viewportPx,

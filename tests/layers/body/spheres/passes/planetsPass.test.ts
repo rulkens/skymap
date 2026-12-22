@@ -175,9 +175,11 @@ describe('planetsPass.enabled', () => {
   it('is true for the flat-branch row, false for the textured and glint rows', () => {
     const { state, bodies, planets } = makePartitionFixture();
     const ctx = makeCtx(bodies);
-    expect(planets.enabled(state, ctx, makeBodyView(asSceneBodyId('mercury')))).toBe(true);
-    expect(planets.enabled(state, ctx, makeBodyView(asSceneBodyId('mars')))).toBe(false);
-    expect(planets.enabled(state, ctx, makeBodyView(asSceneBodyId('moon')))).toBe(false);
+    expect(planets.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mercury')) })).toBe(
+      true,
+    );
+    expect(planets.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')) })).toBe(false);
+    expect(planets.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('moon')) })).toBe(false);
   });
 });
 
@@ -187,17 +189,35 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
     const renderer = runtime.planetRenderer;
     const ctx = makeCtx(bodies);
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {
-      planetRenderer: renderer,
-    } as never); // textured row
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {
-      planetRenderer: renderer,
-    } as never); // glint row
+    planets.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        planetRenderer: renderer,
+      } as never,
+    }); // textured row
+    planets.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('moon')),
+      ctx,
+      state,
+      renderers: {
+        planetRenderer: renderer,
+      } as never,
+    }); // glint row
     expect(renderer.draw).not.toHaveBeenCalled();
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
-      planetRenderer: renderer,
-    } as never); // flat row
+    planets.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mercury')),
+      ctx,
+      state,
+      renderers: {
+        planetRenderer: renderer,
+      } as never,
+    }); // flat row
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mercury'); // this row's bodyId
   });
@@ -215,13 +235,25 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
       const view = makeBodyView(asSceneBodyId(id));
 
       const beforeP = planetsRenderer.draw.mock.calls.length;
-      planets.draw(PASS_STUB, view, ctx, state, {
-        planetRenderer: planetsRenderer,
-      } as never);
+      planets.draw({
+        pass: PASS_STUB,
+        view,
+        ctx,
+        state,
+        renderers: {
+          planetRenderer: planetsRenderer,
+        } as never,
+      });
       if (planetsRenderer.draw.mock.calls.length > beforeP) drawnByPlanets.add(id);
 
       const beforeT = texturedRenderer.draw.mock.calls.length;
-      textured.draw(PASS_STUB, view, ctx, state, { texturedBody: texturedRenderer } as never);
+      textured.draw({
+        pass: PASS_STUB,
+        view,
+        ctx,
+        state,
+        renderers: { texturedBody: texturedRenderer } as never,
+      });
       if (texturedRenderer.draw.mock.calls.length > beforeT) drawnByTextured.add(id);
     }
 
@@ -241,9 +273,15 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     const view = makeBodyView(asSceneBodyId('mercury'));
     const mercury = bodies[0]!;
 
-    planets.draw(PASS_STUB, view, ctx, state, {
-      planetRenderer: renderer,
-    } as never);
+    planets.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: {
+        planetRenderer: renderer,
+      } as never,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -266,9 +304,15 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
     const ctx = makeCtx(bodies);
     const mercury = bodies[0]!;
 
-    planets.draw(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
-      planetRenderer: renderer,
-    } as never);
+    planets.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mercury')),
+      ctx,
+      state,
+      renderers: {
+        planetRenderer: renderer,
+      } as never,
+    });
 
     const [, bodyId, instance] = renderer.draw.mock.calls[0]!;
     expect(bodyId).toBe('mercury');
@@ -292,14 +336,16 @@ describe('planetsPass.pickEnabled (Bug A — textured-only row stays pickable)',
     const { state, bodies, planets } = makePartitionFixture();
     const ctx = makeCtx(bodies);
     const view = makeBodyView(asSceneBodyId('mars'));
-    expect(planets.enabled(state, ctx, view)).toBe(false);
-    expect(planets.pickEnabled!(state, ctx, view)).toBe(true);
+    expect(planets.enabled({ state, ctx, view })).toBe(false);
+    expect(planets.pickEnabled!({ state, ctx, view })).toBe(true);
   });
 
   it('is false for the glint row (neither flat nor textured)', () => {
     const { state, bodies, planets } = makePartitionFixture();
     const ctx = makeCtx(bodies);
-    expect(planets.pickEnabled!(state, ctx, makeBodyView(asSceneBodyId('moon')))).toBe(false);
+    expect(planets.pickEnabled!({ state, ctx, view: makeBodyView(asSceneBodyId('moon')) })).toBe(
+      false,
+    );
   });
 });
 
@@ -318,15 +364,33 @@ describe('planetsPass.drawPick', () => {
     } as unknown as BodyRuntime);
     const ctx = makeCtx(bodies);
 
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never); // flat
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never); // textured
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never); // glint
+    planets.drawPick!({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mercury')),
+      ctx,
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    }); // flat
+    planets.drawPick!({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    }); // textured
+    planets.drawPick!({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('moon')),
+      ctx,
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    }); // glint
     expect(pickRenderer.drawSphere).toHaveBeenCalledTimes(2);
   });
 
@@ -353,9 +417,15 @@ describe('planetsPass.drawPick', () => {
       drawPxPerRad: pxPerRad,
     };
 
-    planets.drawPick!(PASS_STUB, makeBodyView(asSceneBodyId('mercury')), ctx, state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    planets.drawPick!({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mercury')),
+      ctx,
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const radiusArg = mvpMock.mock.calls[0]![2] as number;

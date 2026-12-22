@@ -32,13 +32,13 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
       ...orbitImpostorRenderers(state, runtime.orbitImpostor),
     }),
 
-    enabled(state, ctx) {
+    enabled({ ctx, state }) {
       const catalog = runtime.slot.current()?.catalog;
       if (catalog === undefined || asteroidWindowFade(ctx.snapshot.simDays) === 0) return false;
       return selectedAsteroidRows(state.selection, catalog).length > 0;
     },
 
-    draw(pass, view, ctx, state, { orbits, impostor }, fade) {
+    draw({ pass, view, ctx, state, renderers: { orbits, impostor }, fade }) {
       const catalog = runtime.slot.current()!.catalog;
       const { simDays } = ctx.snapshot;
       const windowFade = asteroidWindowFade(simDays);

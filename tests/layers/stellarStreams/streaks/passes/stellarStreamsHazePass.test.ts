@@ -38,14 +38,14 @@ describe('stellarStreamsHazePass', () => {
     device.calls.writeBuffer.length = 0;
     const runtime = { renderer, meta: () => null } as unknown as StellarStreamsRuntime;
     const { pass } = fakeRenderPass(device);
-    stellarStreamsHazePass(runtime).draw(
+    stellarStreamsHazePass(runtime).draw({
       pass,
-      VIEW,
-      CTX,
-      STATE,
-      { streams: ready(device, renderer)! },
-      1,
-    );
+      view: VIEW,
+      ctx: CTX,
+      state: STATE,
+      renderers: { streams: ready(device, renderer)! },
+      fade: 1,
+    });
     const words = device.calls.writeBuffer[0]!.data as Float32Array;
     // The camera prefix: viewportPx at f32 16..17, pxPerRad at 18.
     expect(Array.from(words.subarray(16, 18))).toEqual([640, 360]);

@@ -99,11 +99,11 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
 
     pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
-    enabled(_state, ctx, _view, fade) {
+    enabled({ ctx, fade }) {
       return asteroidKeplerRows(runtime) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays);
     },
 
-    draw(pass, view, ctx, state, { points }, fade) {
+    draw({ pass, view, ctx, state, renderers: { points }, fade }) {
       const depth = sampledDepthBinding(
         view.sampledDepth,
         ctx.bodyPose,
@@ -116,7 +116,7 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
 
     pickTarget: 'overlay',
 
-    drawPick(pass, view, ctx, state, { pick }, fade) {
+    drawPick({ pass, view, ctx, state, renderers: { pick }, fade }) {
       const depth = { frame: null, view: ctx.snapshot.renderTargets.farDepthView() };
       const rows = asteroidKeplerRows(runtime);
       if (rows === null) return;

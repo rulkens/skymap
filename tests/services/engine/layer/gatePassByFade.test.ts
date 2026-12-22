@@ -46,20 +46,20 @@ describe('gatePassByFade', () => {
   it('a per-item pass with one non-zero item is called with the record', () => {
     const { gated, enabled } = makeSurvey(['sdss']);
     const CTX = ctx();
-    expect(gated.enabled(S, CTX, VIEW)).toBe(true);
-    expect(enabled).toHaveBeenCalledWith(
-      S,
-      CTX,
-      VIEW,
-      expect.objectContaining({ sdss: 1, glade: 0 }),
-    );
+    expect(gated.enabled({ state: S, ctx: CTX, view: VIEW })).toBe(true);
+    expect(enabled).toHaveBeenCalledWith({
+      state: S,
+      ctx: CTX,
+      view: VIEW,
+      fade: expect.objectContaining({ sdss: 1, glade: 0 }),
+    });
   });
 
   it('all items at 0 → enabled and pickEnabled are false and the inner is never called', () => {
     const { gated, enabled, pickEnabled } = makeSurvey([]);
     const CTX = ctx();
-    expect(gated.enabled(S, CTX, VIEW)).toBe(false);
-    expect(gated.pickEnabled!(S, CTX, VIEW)).toBe(false);
+    expect(gated.enabled({ state: S, ctx: CTX, view: VIEW })).toBe(false);
+    expect(gated.pickEnabled!({ state: S, ctx: CTX, view: VIEW })).toBe(false);
     expect(enabled).not.toHaveBeenCalled();
     expect(pickEnabled).not.toHaveBeenCalled();
   });
@@ -70,8 +70,8 @@ describe('gatePassByFade', () => {
     ) as readonly VisibilityEntry[];
     const { gated, enabled, pickEnabled } = makeSurvey(GALAXY_CATALOG_IDS, banded);
     const CTX = ctx();
-    expect(gated.enabled(S, CTX, VIEW)).toBe(false);
-    expect(gated.pickEnabled!(S, CTX, VIEW)).toBe(false);
+    expect(gated.enabled({ state: S, ctx: CTX, view: VIEW })).toBe(false);
+    expect(gated.pickEnabled!({ state: S, ctx: CTX, view: VIEW })).toBe(false);
     expect(enabled).not.toHaveBeenCalled();
     expect(pickEnabled).not.toHaveBeenCalled();
   });

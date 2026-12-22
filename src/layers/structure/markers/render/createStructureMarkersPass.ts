@@ -28,7 +28,7 @@ export function createStructureMarkersPass(
 
     pickRenderers: () => ({ markers: renderer }),
 
-    enabled(_state, ctx, _view, fade) {
+    enabled({ ctx, fade }) {
       // Value before plan: the (hdr, NEAR0) group must empty from the handed value alone,
       // without reading this frame's plans. The PLANNED list, never the renderer's marker
       // count: `draw` uploads the instances.
@@ -38,7 +38,7 @@ export function createStructureMarkersPass(
 
     // The pick program derives its own frame context, which no plan row has filled, so the
     // pick gate reads the instances the last drawn frame uploaded. Invisible => unpickable.
-    pickEnabled(_state, _ctx, _view, fade) {
+    pickEnabled({ fade }) {
       if (batch.total === 0) return false;
       return live(fade);
     },
@@ -47,7 +47,7 @@ export function createStructureMarkersPass(
     // `perView` section is its own submit (`renderFrame`'s view-identity batching). The
     // renderer rebases on the eye it packed; pick reuses those instances through the same
     // rebase, so draw and pick cannot diverge.
-    draw(pass, view, ctx, _state, { markers }) {
+    draw({ pass, view, ctx, renderers: { markers } }) {
       drawStructureMarkers(
         pass,
         markers,
@@ -62,7 +62,7 @@ export function createStructureMarkersPass(
 
     // One ring-pick draw per category; the renderer ORs each category's `sourceCode` into
     // the packed identity via its own @group(2).
-    drawPick(pass, view, ctx, _state, { markers }) {
+    drawPick({ pass, view, ctx, renderers: { markers } }) {
       drawStructureMarkerPick(
         pass,
         markers,

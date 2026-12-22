@@ -54,13 +54,13 @@ export function texturedBodiesPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ texturedBody: runtime.texturedBodyRenderer }),
 
-    enabled(state, ctx, view) {
+    enabled({ view, ctx, state }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const bodyId = view.slab.frame.hostId;
       return bodySceneBodyPartition(state, ctx, runtime).textured.some((b) => b.id === bodyId);
     },
 
-    draw(pass, view, ctx, state, { texturedBody }) {
+    draw({ pass, view, ctx, state, renderers: { texturedBody } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const body = bodySceneBodyPartition(state, ctx, runtime).textured.find(

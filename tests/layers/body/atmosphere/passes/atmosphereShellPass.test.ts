@@ -153,9 +153,9 @@ describe('atmosphereShellPass.enabled', () => {
   it('is true for earth’s and mars’s own body-m rows, false for the moon’s (no ATMOSPHERE_PARAMS row)', () => {
     const { state, pass } = makeFixture({});
     const ctx = makeCtx();
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('earth')))).toBe(true);
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('mars')))).toBe(true);
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('moon')))).toBe(false);
+    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')) })).toBe(true);
+    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')) })).toBe(true);
+    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('moon')) })).toBe(false);
   });
 
   it('is false for a camera the shell encloses — that row is aerialPerspectivePass’s', () => {
@@ -163,7 +163,7 @@ describe('atmosphereShellPass.enabled', () => {
     // loses its near wall from inside; the two passes split on this one flag.
     const { state, pass } = makeFixture({});
     const ctx = makeCtx(INSIDE_POSE);
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('earth')))).toBe(false);
+    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')) })).toBe(false);
   });
 });
 
@@ -176,7 +176,7 @@ describe('atmosphereShellPass.draw', () => {
     const ctx = makeCtx();
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctx, state, RENDERERS);
+    pass.draw({ pass: PASS_STUB, view, ctx, state, renderers: RENDERERS });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -198,9 +198,27 @@ describe('atmosphereShellPass.draw', () => {
     const { state, pass } = makeFixture({});
     const ctx = makeCtx();
 
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), ctx, state, RENDERERS);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state, RENDERERS);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state, RENDERERS);
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('earth')),
+      ctx,
+      state,
+      renderers: RENDERERS,
+    });
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: RENDERERS,
+    });
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('moon')),
+      ctx,
+      state,
+      renderers: RENDERERS,
+    });
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
 
@@ -238,13 +256,13 @@ describe('atmosphereShellPass.draw', () => {
     const { state, pass } = makeFixture({});
     const view = makeBodyView(asSceneBodyId('mars'));
 
-    pass.draw(
-      PASS_STUB,
-      { ...view, sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab } },
-      makeCtx(),
+    pass.draw({
+      pass: PASS_STUB,
+      view: { ...view, sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab } },
+      ctx: makeCtx(),
       state,
-      RENDERERS,
-    );
+      renderers: RENDERERS,
+    });
 
     const depth = drawSpy.mock.calls[0]![4] as AtmosphereShellDepth;
     expect(depth.view).toBe(ROW_DEPTH_VIEW);
@@ -260,7 +278,13 @@ describe('atmosphereShellPass.draw', () => {
     drawSpy.mockClear();
     const { state, pass } = makeFixture({});
 
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), makeCtx(), state, RENDERERS);
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('earth')),
+      ctx: makeCtx(),
+      state,
+      renderers: RENDERERS,
+    });
 
     const depth = drawSpy.mock.calls[0]![4] as AtmosphereShellDepth;
     expect(depth.frame).toBeNull();

@@ -53,7 +53,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
     drawRenderers: () => ({ bodyGlintRenderer: runtime.bodyGlintRenderer }),
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
-    enabled(state, ctx, _view) {
+    enabled({ ctx, state }) {
       // Opacity 0 means no render: disable rather than pack invisible points.
       if (bodyGlintBackdropFade(ctx.drawCamPos, sceneBodyStates(state, ctx)) <= 0) return false;
       return bodySceneBodyPartition(state, ctx, runtime).glints.length > 0;
@@ -63,7 +63,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
     // `drawPick`), so the row is admitted whenever the Earth caption invites a click
     // even with an empty `glints` branch. Past the backdrop dissolve with no caption,
     // every glint `drawPick` would stamp is skipped, so the row has nothing to pick.
-    pickEnabled(state, ctx, _view) {
+    pickEnabled({ ctx, state }) {
       const backdropFade = bodyGlintBackdropFade(ctx.drawCamPos, sceneBodyStates(state, ctx));
       return (
         (backdropFade > 0 && bodySceneBodyPartition(state, ctx, runtime).glints.length > 0) ||
@@ -71,7 +71,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state, { bodyGlintRenderer }) {
+    draw({ pass, view, ctx, state, renderers: { bodyGlintRenderer } }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       // Live positions from the per-frame snapshot, not the baked record fields.
       const states = sceneBodyStates(state, ctx);
@@ -108,7 +108,7 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
     // carries a priority class (`glintBandClass`: 0 earth, 1 planet, 2 moon) that the
     // `'glint'` variant maps to a pick-depth band (`starPointPick.wesl`), so list
     // order carries no priority.
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
       const states = sceneBodyStates(state, ctx);
 

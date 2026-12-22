@@ -86,16 +86,24 @@ function stateWith(
 
 describe('near0SelectionRingPass.enabled', () => {
   it('is true when a star row is selected and the renderer is present', () => {
-    expect(near0SelectionRingPass.enabled(stateWith(STAR_ROW), CTX, VIEW_STUB)).toBe(true);
+    expect(
+      near0SelectionRingPass.enabled({ state: stateWith(STAR_ROW), ctx: CTX, view: VIEW_STUB }),
+    ).toBe(true);
   });
 
   it('is false when nothing is selected', () => {
-    expect(near0SelectionRingPass.enabled(stateWith(null), CTX, VIEW_STUB)).toBe(false);
+    expect(
+      near0SelectionRingPass.enabled({ state: stateWith(null), ctx: CTX, view: VIEW_STUB }),
+    ).toBe(false);
   });
 
   it('is false for a structure row (the marker pass owns that halo)', () => {
     expect(
-      near0SelectionRingPass.enabled(stateWith(STRUCTURE_ROW as SelectionRowBase), CTX, VIEW_STUB),
+      near0SelectionRingPass.enabled({
+        state: stateWith(STRUCTURE_ROW as SelectionRowBase),
+        ctx: CTX,
+        view: VIEW_STUB,
+      }),
     ).toBe(false);
   });
 
@@ -104,7 +112,9 @@ describe('near0SelectionRingPass.enabled', () => {
   // layers would write the shared renderer in one frame. Gating on the slab
   // keeps it disabled so only the COSMO sibling draws.
   it('is false for a galaxy row (COSMO-tagged halo present, but not this slab)', () => {
-    expect(near0SelectionRingPass.enabled(stateWith(GALAXY_ROW), CTX, VIEW_STUB)).toBe(false);
+    expect(
+      near0SelectionRingPass.enabled({ state: stateWith(GALAXY_ROW), ctx: CTX, view: VIEW_STUB }),
+    ).toBe(false);
   });
 });
 
@@ -161,8 +171,14 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
     } as unknown as FrameView;
 
     const pass = {} as unknown as GPURenderPassEncoder;
-    near0SelectionRingPass.draw(pass, view, ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    near0SelectionRingPass.draw({
+      pass,
+      view,
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -215,8 +231,14 @@ describe('near0SelectionRingPass.draw — live body position', () => {
       drawPxPerRad: 1000,
     } as unknown as FrameView;
 
-    near0SelectionRingPass.draw({} as unknown as GPURenderPassEncoder, view, ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    near0SelectionRingPass.draw({
+      pass: {} as unknown as GPURenderPassEncoder,
+      view,
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
 
     const [, , , , opts] = renderer.draw.mock.calls[0]!;

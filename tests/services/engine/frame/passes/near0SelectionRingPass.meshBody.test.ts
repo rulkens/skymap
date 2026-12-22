@@ -173,15 +173,21 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
   } as unknown as EngineState;
 
   const hostRow = slabs.findIndex((s) => s.frame.kind === 'body-m' && s.frame.hostId === 'earth');
-  missionMeshesPass({ pickCode: missionsPickCode() }).draw(
-    {} as never,
-    slabViewOf(ctx, hostRow),
+  missionMeshesPass({ pickCode: missionsPickCode() }).draw({
+    pass: {} as never,
+    view: slabViewOf(ctx, hostRow),
     ctx,
     state,
-    { meshes: state.gpu.meshBodyRenderer! as never },
-  );
-  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {
-    selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    renderers: { meshes: state.gpu.meshBodyRenderer! as never },
+  });
+  near0SelectionRingPass.draw({
+    pass: {} as never,
+    view: slabViewOf(ctx, NEAR0),
+    ctx,
+    state,
+    renderers: {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    },
   });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;

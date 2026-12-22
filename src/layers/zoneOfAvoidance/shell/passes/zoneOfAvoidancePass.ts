@@ -25,11 +25,11 @@ export function zoneOfAvoidancePass(
     drawRenderers: () => ({ band: runtime.renderer }),
     pickRenderers: () => ({ band: runtime.renderer }),
     enabled: () => true,
-    pickEnabled: (_state, ctx) => ctx.snapshot.focusBlend === 0,
+    pickEnabled: ({ ctx }) => ctx.snapshot.focusBlend === 0,
 
     // `view` unused: the 'zoa' target is a downsample of the canvas, so its
     // rays are the canvas frustum's (`ctx.frustum`), not the SlabView's vp.
-    draw(pass, _view, ctx, state, { band }, fade) {
+    draw({ pass, ctx, state, renderers: { band }, fade }) {
       drawZoneOfAvoidance(
         pass,
         band,
@@ -43,7 +43,7 @@ export function zoneOfAvoidancePass(
 
     // The pick rays are the canvas frustum's too, and the pick target covers
     // `view.window` of that canvas.
-    drawPick(pass, view, ctx, state, { band }, fade) {
+    drawPick({ pass, view, ctx, state, renderers: { band }, fade }) {
       drawZoneOfAvoidancePick(
         pass,
         band,

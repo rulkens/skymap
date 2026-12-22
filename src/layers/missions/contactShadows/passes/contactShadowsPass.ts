@@ -24,7 +24,7 @@ export const contactShadowsPass: ContentPass = passDef({
   // that runs before anything has cleared its source, or that samples a
   // DIFFERENT row than the one it draws, must not project onto stale or
   // unrelated depth.
-  enabled(state, ctx, view) {
+  enabled({ view, ctx, state }) {
     if (view.sampledDepth?.row !== view.slab) return false;
     if (view.slab.frame.kind !== 'body-m') return false;
     return drawableMeshBodies(state, ctx, view.slab.frame.hostId, MISSION_CRAFT_IDS).some(
@@ -32,7 +32,7 @@ export const contactShadowsPass: ContentPass = passDef({
     );
   },
 
-  draw(pass, view, ctx, state, { meshes }) {
+  draw({ pass, view, ctx, state, renderers: { meshes } }) {
     if (view.slab.frame.kind !== 'body-m') return;
     const hostId = view.slab.frame.hostId;
     const bodyStates = sceneBodyStates(state, ctx);

@@ -36,7 +36,7 @@ describe('the extinction march and its row', () => {
   ] as const)('in the %s view, march and row: %s', (view, on) => {
     const state = { settings: settingsIn(view) } as unknown as PassState;
     const pass = interstellarDustExtinctionPass(runtime);
-    expect(pass.enabled(state, {} as FrameView, {} as SlabView, 1)).toBe(on);
+    expect(pass.enabled({ state, ctx: {} as FrameView, view: {} as SlabView, fade: 1 })).toBe(on);
 
     const engine = {
       settings: settingsIn(view),
@@ -51,7 +51,7 @@ describe('the extinction row', () => {
   // rather than the draw reaching into the runtime for its resource.
   it('declares the glow renderer beside its own, for the shared jitter mask', () => {
     const pass = interstellarDustExtinctionPass(runtime);
-    expect(pass.drawRenderers?.({} as PassState, {} as SlabView)).toEqual({
+    expect(pass.drawRenderers?.({} as PassState)).toEqual({
       extinction: runtime.extinction,
       glow: runtime.renderer,
     });

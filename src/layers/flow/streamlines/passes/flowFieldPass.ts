@@ -19,7 +19,7 @@ export function flowFieldPass(runtime: FlowRuntime): ContentPass<'flow'> {
     // No cube committed → nothing to draw, even mid-fade.
     enabled: () => slotReady(runtime.slot),
 
-    draw(pass, view, _ctx, state, { flow }, fade) {
+    draw({ pass, view, state, renderers: { flow }, fade }) {
       drawFlowRibbons(pass, flow, runtime.sim, view.vp, view.viewportPx, state.settings.flow, fade);
     },
   });

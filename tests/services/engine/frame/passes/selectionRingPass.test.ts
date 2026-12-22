@@ -153,31 +153,31 @@ describe('selectionRingPass.enabled', () => {
   it('returns false when nothing is selected', () => {
     const state = makeStateWithSelection(null);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(false);
+    expect(selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO) })).toBe(false);
   });
 
   it('returns true when renderer is non-null and a galaxy row is selected', () => {
     const state = makeStateWithSelection(galaxyRow());
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(true);
+    expect(selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO) })).toBe(true);
   });
 
   it('is true when the Milky Way row is selected', () => {
     const state = makeStateWithSelection(MILKY_WAY_ROW);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(true);
+    expect(selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO) })).toBe(true);
   });
 
   it('stays false for a structure row (marker pass owns that halo)', () => {
     const state = makeStateWithSelection(structureRow() as SelectionRowBase);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(false);
+    expect(selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO) })).toBe(false);
   });
 
   it('stays false for a star row (its NEAR0 halo belongs to the sibling layer)', () => {
     const state = makeStateWithSelection(STAR_ROW);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(false);
+    expect(selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO) })).toBe(false);
   });
 });
 
@@ -209,8 +209,8 @@ describe('selection-ring slab exclusivity (COSMO vs NEAR0)', () => {
     it(`${name}: never both layers, routes to the right slab`, () => {
       const state = makeStateWithSelection(row);
       const view = slabViewOf(ctx, COSMO);
-      const cosmoEnabled = selectionRingPass.enabled(state, ctx, view);
-      const near0Enabled = near0SelectionRingPass.enabled(state, ctx, view);
+      const cosmoEnabled = selectionRingPass.enabled({ state, ctx, view });
+      const near0Enabled = near0SelectionRingPass.enabled({ state, ctx, view });
       expect(cosmoEnabled && near0Enabled).toBe(false);
       expect(cosmoEnabled).toBe(cosmo);
       expect(near0Enabled).toBe(near0);
@@ -224,8 +224,14 @@ describe('selectionRingPass.draw', () => {
   it('computes ringRadiusPx from the row and forwards to renderer', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
@@ -249,8 +255,14 @@ describe('selectionRingPass.draw', () => {
     const state = makeStateWithSizePx(galaxyRow({ z: 10 }), 4);
     const ctx = makeCtx();
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -264,8 +276,14 @@ describe('selectionRingPass.draw', () => {
   it('draws the ring at MILKY_WAY_CENTER_WORLD for a milkyWay row', () => {
     const state = makeStateWithSizePx(MILKY_WAY_ROW, 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
@@ -283,8 +301,14 @@ describe('selectionRingPass.draw', () => {
   it('calls renderer.draw() exactly once with viewProj + viewport', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -319,8 +343,14 @@ describe('selectionRingPass.draw', () => {
       },
     };
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state, {
-      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
     });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');

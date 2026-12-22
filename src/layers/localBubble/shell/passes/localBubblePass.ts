@@ -21,14 +21,14 @@ export function localBubblePass(runtime: LocalBubbleRuntime): ContentPass<'local
 
     drawRenderers: () => ({ bubble: runtime.renderer }),
 
-    enabled(state) {
+    enabled({ state }) {
       return (
         runtime.slot.current() !== null &&
         clampLocalBubbleIntensity(state.settings.localBubble.intensity) > 0
       );
     },
 
-    draw(pass, view, ctx, state, { bubble }, fade) {
+    draw({ pass, view, ctx, state, renderers: { bubble }, fade }) {
       const mesh = runtime.slot.current();
       if (mesh === null) return;
       const opacity =

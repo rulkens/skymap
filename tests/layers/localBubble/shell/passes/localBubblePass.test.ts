@@ -40,7 +40,14 @@ async function opacityAt(focusBlend: number): Promise<number> {
   const runtime = { renderer, slot: { current: () => MESH } } as unknown as LocalBubbleRuntime;
   const ctx = { snapshot: { focusBlend, focusPickId: null } } as unknown as FrameView;
   const { pass } = fakeRenderPass(device);
-  localBubblePass(runtime).draw(pass, VIEW, ctx, STATE, { bubble: ready(device, renderer)! }, 1);
+  localBubblePass(runtime).draw({
+    pass,
+    view: VIEW,
+    ctx,
+    state: STATE,
+    renderers: { bubble: ready(device, renderer)! },
+    fade: 1,
+  });
   const uniforms = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
   return (uniforms.data as Float32Array)[39]!;
 }

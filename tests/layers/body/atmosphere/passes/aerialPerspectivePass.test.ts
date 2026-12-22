@@ -75,8 +75,8 @@ describe('aerialPerspectivePass.enabled', () => {
     } as unknown as BodyRuntime);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    expect(pass.enabled(STATE, makeCtx(EYE_INSIDE_M), view)).toBe(true);
+    expect(pass.enabled({ state: STATE, ctx: makeCtx(EYE_INSIDE_M), view })).toBe(true);
 
-    expect(pass.enabled(STATE, makeCtx(EYE_OUTSIDE_M), view)).toBe(false);
+    expect(pass.enabled({ state: STATE, ctx: makeCtx(EYE_OUTSIDE_M), view })).toBe(false);
   });
 });

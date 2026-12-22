@@ -25,12 +25,12 @@ export function glintsPassOver(
 
     drawRenderers: () => ({ renderer: renderer }),
 
-    enabled(state, ctx, _view) {
+    enabled({ ctx, state }) {
       if (bodyGlintBackdropFade(ctx.drawCamPos, sceneBodyStates(state, ctx)) <= 0) return false;
       return sceneBodyPartition(state, ctx, roster, () => false).glints.length > 0;
     },
 
-    draw(pass, view, ctx, state, { renderer }) {
+    draw({ pass, view, ctx, state, renderers: { renderer } }) {
       const { glints } = sceneBodyPartition(state, ctx, roster, () => false);
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;

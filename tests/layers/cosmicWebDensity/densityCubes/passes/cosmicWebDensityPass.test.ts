@@ -71,23 +71,23 @@ describe('cosmicWebDensityPass', () => {
     // A march gate shared with the upsample made a converged volume vanish at rest: the retained
     // target holds the mean, so only the march may stop.
     const ctx = ctxPlanning({ draw: false });
-    expect(march.enabled(STATE, ctx, VIEW, FADE)).toBe(false);
-    expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
+    expect(march.enabled({ state: STATE, ctx, view: VIEW, fade: FADE })).toBe(false);
+    expect(upsample.enabled({ state: STATE, ctx, view: VIEW, fade: FADE })).toBe(true);
   });
 
   it("below the cap both draw, and the march hands the renderer the plan's inputs", () => {
     const ctx = ctxPlanning({ draw: true });
-    expect(march.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
-    expect(upsample.enabled(STATE, ctx, VIEW, FADE)).toBe(true);
+    expect(march.enabled({ state: STATE, ctx, view: VIEW, fade: FADE })).toBe(true);
+    expect(upsample.enabled({ state: STATE, ctx, view: VIEW, fade: FADE })).toBe(true);
 
-    march.draw(
-      {} as GPURenderPassEncoder,
-      VIEW,
+    march.draw({
+      pass: {} as GPURenderPassEncoder,
+      view: VIEW,
       ctx,
-      STATE,
-      { field: RUNTIME.renderer } as never,
-      FADE,
-    );
+      state: STATE,
+      renderers: { field: RUNTIME.renderer } as never,
+      fade: FADE,
+    });
     expect(draw).toHaveBeenCalledOnce();
     expect(draw.mock.calls[0]![3].inputs).toEqual(INPUTS);
   });

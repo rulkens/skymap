@@ -176,18 +176,22 @@ describe('starSpheresPass.enabled', () => {
     // sub-pixel at 5 kpc, so the spheres branch is empty (the Sun demotes to
     // a point rather than holding a row alive with an invisible sphere).
     const nearCtx = makeCtx(NEAR_FIELD_CAM);
-    expect(pass.enabled(makeState(), nearCtx, VIEW_STUB, ALL_ON)).toBe(false);
+    expect(pass.enabled({ state: makeState(), ctx: nearCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
+      false,
+    );
     // A camera half an AU off the Sun: the Sun resolves and the
     // spheres branch is non-empty.
     const sunCtx = makeCtx(halfAuFrom(SUN.positionMpc));
-    expect(pass.enabled(makeState(), sunCtx, VIEW_STUB, ALL_ON)).toBe(true);
+    expect(pass.enabled({ state: makeState(), ctx: sunCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
+      true,
+    );
   });
 
   it('finds its stars by their seed refs: a resolved planet alone keeps it off', () => {
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
     const [mars] = positionedOf(SCENE_PLANETS.filter((p) => p.id === 'mars'));
     const ctx = makeCtx(halfAuFrom(mars!.positionMpc), [mars!]);
-    expect(pass.enabled(makeState(), ctx, VIEW_STUB, ALL_ON)).toBe(false);
+    expect(pass.enabled({ state: makeState(), ctx, view: VIEW_STUB, fade: ALL_ON })).toBe(false);
   });
 
   it('is disabled beyond the foreground gate', () => {
@@ -196,9 +200,16 @@ describe('starSpheresPass.enabled', () => {
     // (foreground:0, NEAR0) step can be skipped wholesale.
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
     const state = makeState();
-    expect(pass.enabled(state, makeCtx([0, 0, 0.43]), VIEW_STUB, ALL_ON)).toBe(false);
+    expect(pass.enabled({ state, ctx: makeCtx([0, 0, 0.43]), view: VIEW_STUB, fade: ALL_ON })).toBe(
+      false,
+    );
     expect(
-      pass.enabled(state, makeCtx([0, 0, FOREGROUND_MAX_DISTANCE_MPC]), VIEW_STUB, ALL_ON),
+      pass.enabled({
+        state,
+        ctx: makeCtx([0, 0, FOREGROUND_MAX_DISTANCE_MPC]),
+        view: VIEW_STUB,
+        fade: ALL_ON,
+      }),
     ).toBe(false);
   });
 });
@@ -215,7 +226,14 @@ describe('starSpheresPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(camPos),
+      state: makeState(),
+      renderers: STAR_RECORD,
+      fade: ALL_ON,
+    });
 
     expect(composeMock).toHaveBeenCalledTimes(1);
     const call = composeMock.mock.calls[0]!;
@@ -245,9 +263,16 @@ describe('starSpheresPass.draw', () => {
     const camPos = halfAuFrom(SUN.positionMpc);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), STAR_RECORD, {
-      ...ALL_ON,
-      sun: 0.5,
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
+      state: makeState(),
+      renderers: STAR_RECORD,
+      fade: {
+        ...ALL_ON,
+        sun: 0.5,
+      },
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -264,7 +289,14 @@ describe('starSpheresPass.draw', () => {
     const camPos = halfAuFrom(SIRIUS.positionMpc);
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
-    pass.draw!(PASS_STUB, makeNear0View(camPos), makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
+      state: makeState(),
+      renderers: STAR_RECORD,
+      fade: ALL_ON,
+    });
 
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls[0]![1]).toBe(
@@ -284,7 +316,14 @@ describe('starSpheresPass.draw', () => {
     const view = makeNear0View(camPos);
     const pass = starSpheresPass(makeRuntime({ draw: drawSpy }));
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), makeState(), STAR_RECORD, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(camPos),
+      state: makeState(),
+      renderers: STAR_RECORD,
+      fade: ALL_ON,
+    });
 
     // Exactly the resolved star composed, by identity.
     expect(composeMock).toHaveBeenCalledTimes(1);
@@ -301,14 +340,14 @@ describe('starSpheresPass.draw', () => {
     // Sun alone. The Sun is parsecs away from this camera (sub-pixel), so nothing
     // resolves: no sphere is composed.
     const offSiriusPass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
-    offSiriusPass.draw!(
-      PASS_STUB,
-      makeNear0View(halfAuFrom(SIRIUS.positionMpc)),
-      makeCtx(halfAuFrom(SIRIUS.positionMpc), SUN_ONLY),
-      makeState(),
-      {},
-      ALL_ON,
-    );
+    offSiriusPass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(halfAuFrom(SIRIUS.positionMpc)),
+      ctx: makeCtx(halfAuFrom(SIRIUS.positionMpc), SUN_ONLY),
+      state: makeState(),
+      renderers: {},
+      fade: ALL_ON,
+    });
     expect(composeMock).not.toHaveBeenCalled();
 
     // Camera half an AU off the Sun: it resolves and is the sole composed sphere.
@@ -316,14 +355,14 @@ describe('starSpheresPass.draw', () => {
     const drawSpy = drawStarMock;
     drawSpy.mockClear();
     const onSunPass = starSpheresPass(makeRuntime({ draw: drawSpy }));
-    onSunPass.draw!(
-      PASS_STUB,
-      makeNear0View(halfAuFrom(SUN.positionMpc)),
-      makeCtx(halfAuFrom(SUN.positionMpc), SUN_ONLY),
-      makeState(),
-      {},
-      ALL_ON,
-    );
+    onSunPass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(halfAuFrom(SUN.positionMpc)),
+      ctx: makeCtx(halfAuFrom(SUN.positionMpc), SUN_ONLY),
+      state: makeState(),
+      renderers: {},
+      fade: ALL_ON,
+    });
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls[0]![1]).toBe(SUN.positionMpc);
   });
@@ -361,14 +400,14 @@ describe('starSpheresPass.drawPick', () => {
     const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
-    pass.drawPick!(
-      PASS_STUB,
+    pass.drawPick!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-      ALL_ON,
-    );
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+      fade: ALL_ON,
+    });
 
     // Exactly one sphere pick recorded — only Sirius resolved.
     expect(bodyPickRenderer.drawSphere).toHaveBeenCalledTimes(1);
@@ -398,16 +437,16 @@ describe('starSpheresPass.drawPick', () => {
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
     for (const star of [SUN, SIRIUS]) {
       const camPos = halfAuFrom(star.positionMpc);
-      pass.drawPick!(
-        PASS_STUB,
-        makeNear0View(camPos),
-        makeCtx(camPos),
+      pass.drawPick!({
+        pass: PASS_STUB,
+        view: makeNear0View(camPos),
+        ctx: makeCtx(camPos),
         state,
-        {
+        renderers: {
           picks: bodyPickRenderer,
         } as never,
-        ALL_ON,
-      );
+        fade: ALL_ON,
+      });
     }
     expect(bodyPickRenderer.drawSphere).toHaveBeenCalledTimes(2);
     expect(keys.size).toBe(1);

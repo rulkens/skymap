@@ -21,7 +21,7 @@ export function atmosphereProbeSkyPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
 
-    enabled(state, ctx, view) {
+    enabled({ view, ctx, state }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const bodyId = view.slab.frame.hostId;
       return (
@@ -29,7 +29,7 @@ export function atmosphereProbeSkyPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state, { atmosphere }) {
+    draw({ pass, view, ctx, state, renderers: { atmosphere } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const entry = atmosphereEntry(bodyId, ctx, state);

@@ -79,13 +79,13 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
 
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
-    enabled(_state, ctx, _view, fade) {
+    enabled({ ctx, fade }) {
       // Fade first, sort last — see the module header's gate note.
       if (seededStarsHandedZero(fade)) return false;
       return sceneBodyPresentation(ctx).resolved.some(({ body }) => SEEDED_STAR_REFS.has(body.id));
     },
 
-    draw(pass, view, ctx, _state, { starRenderer }, fade) {
+    draw({ pass, view, ctx, renderers: { starRenderer }, fade }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
 
       // Compose each resolved star's MVP from the slab's f64 vp — see the
@@ -126,7 +126,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     //
     // This row self-binds its own @group(0) pick camera inside `drawSphere` (the
     // sphere pick's per-draw uniform), like every other pickable row.
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
       for (const [i, star] of spheres.entries()) {
         const packedId = packPickWord(runtime.pickCodes.pickCodeOf(star.source), star.seedIndex);
