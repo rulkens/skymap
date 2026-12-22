@@ -31,7 +31,12 @@ function DebugSelectRow<V extends string>({
       <label htmlFor={id} className={styles.label}>
         {label}
       </label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as V)}>
+      <select
+        id={id}
+        className={info === undefined ? undefined : styles.choice}
+        value={value}
+        onChange={(e) => onChange(e.target.value as V)}
+      >
         {options.map((option) => (
           <option key={option} value={option}>
             {option}

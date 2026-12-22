@@ -25,6 +25,12 @@
   flex: 1 1 auto;
 }
 
+/* A select with a help tip fills the row, so the ⓘ sits at the row's end as on the other rows
+   and its tip opens inside the panel. */
+.choice {
+  flex: 1 1 auto;
+}
+
 /* One line whatever it names, so the row keeps its height as the subject changes. */
 .detail {
   display: block;
