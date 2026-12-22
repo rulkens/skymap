@@ -6,9 +6,9 @@ import { ATMOSPHERE_PARAMS } from '../../../../../data/atmosphere/atmospherePara
 import { SCATTERING_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
 import {
   LUT_WORKGROUP_SIZE,
-  MULTI_SCATTER_LUT_SIZE,
   TRANSMITTANCE_LUT_SIZE,
-} from '../../data/lutSizes.constants';
+} from '../../../../../data/atmosphere/atmosphereLut.constants';
+import { MULTI_SCATTER_LUT_SIZE } from '../../data/lutSizes.constants';
 import { scatteringParamsValues } from '../../../../../utils/atmosphere/scatteringParamsValues';
 import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MULTI_SCATTER_LAYOUT } from '../layouts/multiScatterLayout';

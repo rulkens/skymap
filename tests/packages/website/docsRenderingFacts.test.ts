@@ -16,6 +16,7 @@ const grouped = (n: number): string => n.toLocaleString('en');
 const LOD = 'src/layers/galaxyCatalog/lod/data/galaxyLodBands.ts';
 const TILES = 'src/layers/body/surfaceTiles/format/data/surfaceTileParams.ts';
 const SHELL = 'src/layers/body/atmosphere/data/lutSizes.constants.ts';
+const TRANSMITTANCE = 'src/data/atmosphere/atmosphereLut.constants.ts';
 const SLABS = 'src/services/engine/frame/slabs.ts';
 const STARS = 'src/data/octree/octreeFormat.ts';
 // One megaparsec in metres, to the figures a rounded sentence needs.
@@ -73,7 +74,9 @@ describe('rendering rows and the constants behind them', () => {
   it('the atmosphere tables and the haze volume', () => {
     const by = (size: number[]) => size.join(' by ');
     const tables = text('render-atmosphere-tables');
-    expect(tables).toContain(`(${by(sourceNumbers(SHELL, 'TRANSMITTANCE_LUT_SIZE'))} values)`);
+    expect(tables).toContain(
+      `(${by(sourceNumbers(TRANSMITTANCE, 'TRANSMITTANCE_LUT_SIZE'))} values)`,
+    );
     expect(tables).toContain(`(${by(sourceNumbers(SHELL, 'MULTI_SCATTER_LUT_SIZE'))})`);
     expect(tables).toContain(`at ${by(sourceNumbers(SHELL, 'SKY_VIEW_LUT_SIZE'))},`);
     expect(tables).toContain(

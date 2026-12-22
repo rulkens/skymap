@@ -4,7 +4,7 @@ import type { JobFn } from '../../../../../@types/rendering/JobFn';
 import {
   LUT_WORKGROUP_SIZE,
   TRANSMITTANCE_LUT_SIZE,
-} from '../../../../body/atmosphere/data/lutSizes.constants';
+} from '../../../../../data/atmosphere/atmosphereLut.constants';
 import type { AuroraDef } from '../../@types/AuroraDef';
 import { EARTH_TRANSMITTANCE_LAYOUT } from '../layouts/earthTransmittanceLayout';
 

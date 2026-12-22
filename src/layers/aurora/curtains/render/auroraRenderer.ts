@@ -9,7 +9,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { TRANSMITTANCE_LUT_SIZE } from '../../../body/atmosphere/data/lutSizes.constants';
+import { TRANSMITTANCE_LUT_SIZE } from '../../../../data/atmosphere/atmosphereLut.constants';
 import { OVAL_GRID_HEIGHT, OVAL_GRID_WIDTH } from '../../oval/data/ovalGrid.constants';
 import { CURTAIN_FLIPBOOK } from '../data/curtainFlipbook.constants';
 import { DEPOSITION_PROFILE } from '../data/depositionProfile.constants';

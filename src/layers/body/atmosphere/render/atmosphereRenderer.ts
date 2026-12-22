@@ -20,11 +20,8 @@ import {
   SHELL_DEPTH_FRAME_LAYOUT,
   SKY_VIEW_PARAMS_LAYOUT,
 } from '../data/atmosphereStructLayouts.constants';
-import {
-  MULTI_SCATTER_LUT_SIZE,
-  SKY_VIEW_LUT_SIZE,
-  TRANSMITTANCE_LUT_SIZE,
-} from '../data/lutSizes.constants';
+import { MULTI_SCATTER_LUT_SIZE, SKY_VIEW_LUT_SIZE } from '../data/lutSizes.constants';
+import { TRANSMITTANCE_LUT_SIZE } from '../../../../data/atmosphere/atmosphereLut.constants';
 import { aerialApplyAddPipeline } from './pipelines/aerialApplyAddPipeline';
 import { aerialApplyPipeline } from './pipelines/aerialApplyPipeline';
 import { aerialBakePipeline } from './pipelines/aerialBakePipeline';
