@@ -106,13 +106,14 @@ describe('runIsmMapFluid behind an asset slot', () => {
     expect(s.committed()?.req).toEqual(request('a'));
   });
 
-  it('submits the next chunk only after the previous one resolves', async () => {
+  it('keeps at most two chunks outstanding: the third waits for the first', async () => {
     void slot().load(request('a'));
     for (let i = 0; i < 5; i++) await Promise.resolve();
-    expect(calls.chunks).toHaveLength(1);
-    await resolve(1);
     expect(calls.chunks).toHaveLength(2);
-    expect(resolveWork).toHaveLength(1);
+    expect(resolveWork).toHaveLength(2);
+    await resolve(1);
+    expect(calls.chunks).toHaveLength(3);
+    expect(resolveWork).toHaveLength(2);
   });
 
   it('lands nothing when aborted mid-run', async () => {
@@ -120,7 +121,7 @@ describe('runIsmMapFluid behind an asset slot', () => {
     void s.load(request('a'));
     s.cancel();
     await resolve(1);
-    expect(calls.chunks).toHaveLength(1);
+    expect(calls.chunks).toHaveLength(2);
     expect(s.committed()).toBeNull();
   });
 
@@ -129,7 +130,7 @@ describe('runIsmMapFluid behind an asset slot', () => {
     void s.load(request('a'));
     void s.load(request('b'));
     await resolve(1); // a's first chunk: aborted, ends
-    expect(calls.chunks.at(-1)!.from).toBe(0);
+    expect(calls.chunks.filter((c) => c.from === 0)).toHaveLength(2);
     while (resolveWork.length > 0) await resolve(1);
     expect(s.committed()?.req).toEqual(request('b'));
     expect(calls.packs).toBe(1);
