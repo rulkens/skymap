@@ -34,11 +34,10 @@
  * attachment — so a row that declares depth gets a second texture allocated
  * and resized in lockstep with its colour texture. The depth texture is also
  * `TEXTURE_BINDING`, so any `{ sample }` step (`executeFrame`) can bind it as
- * a texture and hand it to its passes as their `sampledDepth` prop — today that is
- * the missions Layer's `contactShadowsPass` alone, reading its OWN row's depth (it compares
- * `sampledDepth.row` against its slab before drawing): each painter-chain row
- * clears its own depth (spec §7.3), so the buffer never holds more than the
- * last-cleared row and can't back a cross-row occlusion test. The caption
+ * a texture and hand it to its passes as their `sampledDepth` prop. Each
+ * painter-chain row clears its own depth (spec §7.3), so the buffer holds only
+ * the last-cleared row and can't back a cross-row occlusion test.
+ * The caption
  * occlusion pass
  * (the `labels-near` pass and the other overlay layers, via
  * `lib/sceneDepth.wesl`) instead reads the COLOUR texture's alpha, which

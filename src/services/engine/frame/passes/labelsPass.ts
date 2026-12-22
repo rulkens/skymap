@@ -39,7 +39,7 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
       return shown !== null && hasClickableRecord(shown.records, shown.frame);
     },
 
-    draw({ pass, view, sampledDepth, ctx, state, renderers: { labels }, sampled }) {
+    draw({ pass, sampledDepth, ctx, state, renderers: { labels }, sampled }) {
       const shown = shownLabelRecords(state, row.slab);
       if (shown === null) return;
       // The joint the renderer binds: the coverage alpha AND the sampled depth the captions

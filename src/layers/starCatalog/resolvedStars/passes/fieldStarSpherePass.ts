@@ -164,7 +164,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
     // fragment packs — so the sphere pick resolves to the SAME star; a star whose
     // chunk has left the pool stamps nothing. Both pick pipelines depth-test +
     // depth-write the shared NEAR0 depth, so the near sphere wins nearest-first.
-    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
+    drawPick({ pass, view, ctx, renderers: { picks: pickRenderer } }) {
       const loaded = currentCatalog(runtime);
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);

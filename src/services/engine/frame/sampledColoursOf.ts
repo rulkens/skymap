@@ -1,5 +1,4 @@
 import type { ReadyFrameContext } from '../../../@types/engine/frame/ReadyFrameContext';
-import { NOTHING_SAMPLED } from '../../../data/rendering/nothingSampled.constants';
 
 /**
  * A pass's `sampled` prop: each row it declares in `samples`, as its colour view if an earlier
@@ -11,8 +10,7 @@ export function sampledColoursOf(
   writtenInView: ReadonlySet<string>,
   renderTargets: ReadyFrameContext['renderTargets'],
 ): { readonly [row: string]: GPUTextureView | null } {
-  if (samples === undefined) return NOTHING_SAMPLED;
   return Object.fromEntries(
-    samples.map((row) => [row, writtenInView.has(row) ? renderTargets.viewOf(row) : null]),
+    (samples ?? []).map((row) => [row, writtenInView.has(row) ? renderTargets.viewOf(row) : null]),
   );
 }

@@ -13,10 +13,6 @@ import type { ShowKey } from '../../animation/ShowKey';
  * the target, the slab and the draw order, so a row and the order cannot
  * disagree.
  *
- * There is deliberately no `deps` bag argument: a pass reads its renderer
- * straight off `state.gpu.*`, which is the end-state the gpu-handle-nullability
- * backlog item wants.
- *
  * **Invariant:** the blend profile baked into the renderer pipeline a `draw`
  * call uses must suit the format + depth of the target its `FRAME_ORDER` line
  * names. Where they differ the pass needs a renderer variant — `drawPick`

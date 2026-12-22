@@ -66,7 +66,7 @@ export function milkyWayPass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDis
     // Composed over the alpha, NOT over `enabled`: the impostor picks in every
     // renderer mode, so the disc stays clickable when the dust is off. It is
     // narrower than the alpha; see `MILKY_WAY_PICK_MIN_DISTANCE_MPC` above.
-    pickEnabled({ view, ctx, fade }) {
+    pickEnabled({ ctx, fade }) {
       if (deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode) === null) return false;
       if (!isPickableUnderFocus(MILKY_WAY_CENTER_WORLD, ctx.snapshot.focus)) return false;
       const camDistMpc = Math.hypot(ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]);

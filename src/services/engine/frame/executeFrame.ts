@@ -1,11 +1,9 @@
 import type { ExecuteFrameArgs } from '../../../@types/engine/frame/ExecuteFrameArgs';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
-import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { PassDrawProps } from '../../../@types/engine/frame/PassDrawProps';
-import type { ReadyRecord } from '../../../@types/rendering/ReadyRecord';
-import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
 import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy';
+import type { GroupedPass } from '../../../@types/engine/frame/GroupedPass';
 import type { SlabView } from '../../../@types/engine/frame/SlabView';
 import type { GpuTimingService } from '../../../@types/gpu/timing/GpuTimingService';
 import type { DepthSampleSource } from '../../../@types/engine/frame/DepthSampleSource';
@@ -290,9 +288,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
             : null;
         // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
         // the first frame its row is wanted; a row still compiling is skipped and votes.
-        const group: ContentPass[] = [];
-        const groupRenderers: ReadyRecord<RendererRecord>[] = [];
-        const groupSampled: PassDrawProps['sampled'][] = [];
+        const group: GroupedPass[] = [];
         for (const l of step.passes) {
           if (
             !l.enabled({ state, ctx: stepCtx, view, sampledDepth }) ||
@@ -303,12 +299,9 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           if (renderers === NOT_BUILT) continue;
           if (renderers === LOADING) pipelinesPending = true;
           else {
-            group.push(l);
-            groupRenderers.push(renderers);
-            // Resolved before this step's target counts as written.
-            groupSampled.push(
-              sampledColoursOf(l.samples, writtenInView, ctx.snapshot.renderTargets),
-            );
+            // `sampled` is resolved before this step's target counts as written.
+            const sampled = sampledColoursOf(l.samples, writtenInView, ctx.snapshot.renderTargets);
+            group.push({ contentPass: l, renderers, sampled });
           }
         }
         if (group.length === 0) break;
@@ -396,8 +389,6 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           dest: destination.dest,
           depth: destination.depth,
           group,
-          groupRenderers,
-          groupSampled,
           view,
           sampledDepth,
           groupKey,
@@ -526,11 +517,7 @@ function renderGroup(
     dest: { readonly view: GPUTextureView; readonly clearValue: GPUColor };
     /** The destination's depth view and its load-op; absent for a depthless destination. */
     depth?: { readonly view: GPUTextureView; readonly loadOp: GPULoadOp };
-    group: readonly ContentPass[];
-    /** `group`'s declared renderers, ready, in the same order. */
-    groupRenderers: readonly ReadyRecord<RendererRecord>[];
-    /** Each pass's own `sampled` prop, in `group` order. */
-    groupSampled: readonly PassDrawProps['sampled'][];
+    group: readonly GroupedPass[];
     view: SlabView;
     sampledDepth: PassDrawProps['sampledDepth'];
     groupKey: string;
@@ -548,14 +535,19 @@ function renderGroup(
     dest,
     depth,
     group,
-    groupRenderers,
-    groupSampled,
     view,
     sampledDepth,
     groupKey,
     captureSlot,
     alreadyTouched,
   } = p;
+
+  const drawInto = (pass: GPURenderPassEncoder, grouped: GroupedPass): void => {
+    const { contentPass, renderers, sampled } = grouped;
+    const startMs = cpuSpans.on ? performance.now() : 0;
+    contentPass.draw({ pass, view, sampledDepth, ctx, state, renderers, sampled });
+    if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
+  };
 
   if (strategy === 'merged') {
     // Tile-local: one pass holds the whole group, so OVER blends read coherent
@@ -572,20 +564,7 @@ function renderGroup(
       // so this spreads to nothing in production merged frames.
       ...timestampSpread(timing, captureSlot ?? groupKey),
     });
-    for (let i = 0; i < group.length; i++) {
-      const contentPass = group[i]!;
-      const startMs = cpuSpans.on ? performance.now() : 0;
-      contentPass.draw({
-        pass,
-        view,
-        sampledDepth,
-        ctx,
-        state,
-        renderers: groupRenderers[i]!,
-        sampled: groupSampled[i]!,
-      });
-      if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
-    }
+    for (const grouped of group) drawInto(pass, grouped);
     pass.end();
     return;
   }
@@ -600,7 +579,8 @@ function renderGroup(
   // encoder, and without the row in the name every row's pass would attach
   // the SAME two query indices — the last one to run silently overwrites the
   // others' timestamps (see `passTimingSlotName`'s doc, slabs.ts).
-  group.forEach((contentPass, i) => {
+  group.forEach((grouped, i) => {
+    const { contentPass } = grouped;
     const touchedBefore = alreadyTouched || i > 0;
     const slot = captureSlot ?? passTimingSlotName(contentPass.name, view.slab.index, ctx.id);
     const pass = encoder.beginRenderPass({
@@ -617,17 +597,7 @@ function renderGroup(
         : {}),
       ...timestampSpread(timing, slot),
     });
-    const startMs = cpuSpans.on ? performance.now() : 0;
-    contentPass.draw({
-      pass,
-      view,
-      sampledDepth,
-      ctx,
-      state,
-      renderers: groupRenderers[i]!,
-      sampled: groupSampled[i]!,
-    });
-    if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
+    drawInto(pass, grouped);
     pass.end();
   });
 }

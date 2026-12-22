@@ -126,7 +126,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     //
     // This row self-binds its own @group(0) pick camera inside `drawSphere` (the
     // sphere pick's per-draw uniform), like every other pickable row.
-    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
+    drawPick({ pass, view, ctx, renderers: { picks: pickRenderer } }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
       for (const [i, star] of spheres.entries()) {
         const packedId = packPickWord(runtime.pickCodes.pickCodeOf(star.source), star.seedIndex);
