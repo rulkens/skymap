@@ -11,8 +11,6 @@ export type AuroraSettings = {
   sheet: SheetLight;
   /** 0 (the lines as seeded) .. BAND_FRAMES - 1. */
   previewStage: number;
-  /** Show the stage the march picks at this instant instead of `previewStage`. */
-  previewFollows: boolean;
   /** The Fluid view's strip: how many times the whole tile's size it is drawn at, and where
    *  along the tile (0..1) it starts. */
   previewZoom: number;

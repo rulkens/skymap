@@ -9,7 +9,6 @@ export const initialState: AuroraSettings = {
   band: BAND_BAKE_DEFAULTS,
   sheet: SHEET_LIGHT_DEFAULTS,
   previewStage: BAND_FRAMES - 1,
-  previewFollows: false,
   previewZoom: 1,
   previewPan: 0,
 };

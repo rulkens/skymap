@@ -5,7 +5,6 @@
 import package::aurora::bandPreview::io::Preview;
 import package::aurora::bandPreview::io::LineSet;
 import package::aurora::bandPreview::io::LineOut;
-import package::aurora::bandPreview::io::shownStage;
 import package::aurora::bandPreview::io::stripClip;
 import package::aurora::io::TORN_CELLS;
 
@@ -28,7 +27,7 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) instance
   if (attributes[segment].w < 0.5) {
     return out;
   }
-  let stage = u32(round(select(lines.stage, shownStage(preview), lines.stage < 0.0)));
+  let stage = u32(round(select(lines.stage, preview.pickedStage, lines.stage < 0.0)));
   let first = stage * preview.pointCount + segment;
   var start = points[first];
   var end = points[first + 1u];

@@ -15,7 +15,6 @@ import { bakeEarthTransmittance } from './curtains/render/jobs/bakeEarthTransmit
 import { uploadCurtainFlipbook } from './curtains/render/jobs/uploadCurtainFlipbook';
 import { bytesOfBase64 } from '../../utils/data/bytesOfBase64';
 import { OVATION_OVAL_BASE64 } from './oval/data/ovationOvalBase64.constants';
-import { meanBandActivity } from './oval/utils/meanBandActivity';
 import { ovalBandTable } from './oval/utils/ovalBandTable';
 
 /**
@@ -59,7 +58,6 @@ export async function create(deps: LayerCoreDeps<AuroraFacts>): Promise<AuroraRu
     bandParams: () => deps.settings().aurora.band,
     upsample: createAdditiveUpsampleRenderer(device, options),
     preview: createBandPreviewRenderer(device, options),
-    bandActivity: meanBandActivity(outline),
     ovalFrames: outline.frames,
   };
 }

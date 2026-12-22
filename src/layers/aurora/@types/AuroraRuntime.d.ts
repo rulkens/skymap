@@ -24,8 +24,6 @@ export type AuroraRuntime = {
   readonly bandParams: () => BandBakeParams;
   readonly upsample: UpsampleRenderer;
   readonly preview: BandPreviewRenderer;
-  /** `meanBandActivity` of the forecast: the stage the preview follows. */
-  readonly bandActivity: number;
   /** `OvalBandTable.frames`: the northern oval's chart, then the southern one's. */
   readonly ovalFrames: readonly [OvalFrame, OvalFrame];
 };

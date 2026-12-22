@@ -32,9 +32,6 @@ export const auroraSlice = createSlice({
     setAuroraPreviewStage: (aurora, action: PayloadAction<number>) => {
       aurora.previewStage = action.payload;
     },
-    setAuroraPreviewFollows: (aurora, action: PayloadAction<boolean>) => {
-      aurora.previewFollows = action.payload;
-    },
     setAuroraPreviewZoom: (aurora, action: PayloadAction<number>) => {
       aurora.previewZoom = action.payload;
     },
@@ -50,7 +47,6 @@ export const {
   setAuroraSheetLight,
   resetAuroraTuning,
   setAuroraPreviewStage,
-  setAuroraPreviewFollows,
   setAuroraPreviewZoom,
   setAuroraPreviewPan,
 } = auroraSlice.actions;

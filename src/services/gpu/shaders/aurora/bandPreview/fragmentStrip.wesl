@@ -7,7 +7,6 @@
 import package::aurora::io::VORTICITY_TOP;
 import package::aurora::bandPreview::io::Preview;
 import package::aurora::bandPreview::io::StripOut;
-import package::aurora::bandPreview::io::shownStage;
 import package::aurora::bandPreview::io::stripHeightPx;
 
 const BACKGROUND: vec3<f32> = vec3<f32>(0.012, 0.012, 0.014);
@@ -35,7 +34,7 @@ fn stroke(distancePx: f32, width: f32) -> f32 {
 
 @fragment
 fn fs(in: StripOut) -> @location(0) vec4<f32> {
-  let stage = (shownStage(preview) + 0.5) / preview.stageCount;
+  let stage = (preview.pickedStage + 0.5) / preview.stageCount;
   let texel = textureSampleLevel(bandFootprint, wrapSampler, vec3<f32>(in.tile, stage), 0.0);
   let coded = texel.g * 2.0 - 1.0;
   var rgb = BACKGROUND + abs(coded) * select(TURNS_OTHER_WAY, TURNS_ONE_WAY, coded > 0.0)

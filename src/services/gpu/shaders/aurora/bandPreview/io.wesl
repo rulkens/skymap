@@ -4,7 +4,6 @@
 // bake's own points. Zoomed, the strip shows a stretch of the tile and grows taller.
 // A debug view: every colour is kept dim, since the strip is drawn into HDR ahead of the bloom.
 
-import package::aurora::io::stageShare;
 import package::aurora::io::MAX_VORTICES;
 
 struct Preview {
@@ -12,11 +11,8 @@ struct Preview {
   // Cells round the tile and across the band.
   size: vec2<f32>,
   stageCount: f32,
-  // The stage shown, unless 'follows' is 1: then the one this instant's swing picks at 'activity'.
+  // The stage shown, 0 .. stageCount - 1.
   pickedStage: f32,
-  follows: f32,
-  swing: f32,
-  activity: f32,
   cellKm: f32,
   // The strip's width in target pixels, from the view's left edge.
   stripWidthPx: f32,
@@ -56,12 +52,6 @@ struct LineOut {
 // The band is 'size.x / size.y' times as long as it is wide.
 fn stripHeightPx(preview: Preview) -> f32 {
   return preview.zoom * preview.stripWidthPx * preview.size.y / preview.size.x;
-}
-
-// The stage shown, 0 .. stageCount - 1; the march's own pick (bandAt in aurora/fragment.wesl).
-fn shownStage(preview: Preview) -> f32 {
-  let followed = stageShare(preview.activity, preview.swing);
-  return mix(preview.pickedStage, followed * (preview.stageCount - 1.0), preview.follows);
 }
 
 // A point of the tile (cells) in clip space; 'cell.x' is from the strip's left edge.

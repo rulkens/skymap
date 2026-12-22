@@ -36,17 +36,12 @@ const ZOOM_HELP =
   'from where Strip from puts its left edge.';
 const FLUID_FIELDS = [...BAND_FLUID_RANGES, ...BAND_WIDTH_RANGES];
 const ZOOMS = [1, 2, 4].map((value) => ({ value, label: `${value}×` }));
-const STAGE_SOURCES = [
-  { value: 'picked', label: 'Picked' },
-  { value: 'playing', label: 'Playing now' },
-] as const;
 
 export type AuroraDebugSectionProps = {
   readonly settings: AuroraSettings;
   /** Undefined until the engine seeds the Layer's facts. */
   readonly facts: AuroraFacts | undefined;
   readonly onDebugViewChange: (view: AuroraDebugView) => void;
-  readonly onPreviewFollowsChange: (follows: boolean) => void;
   readonly onPreviewStageChange: (stage: number) => void;
   readonly onPreviewZoomChange: (zoom: number) => void;
   readonly onPreviewPanChange: (pan: number) => void;
@@ -63,7 +58,6 @@ function AuroraDebugSection({
   settings,
   facts,
   onDebugViewChange,
-  onPreviewFollowsChange,
   onPreviewStageChange,
   onPreviewZoomChange,
   onPreviewPanChange,
@@ -71,8 +65,7 @@ function AuroraDebugSection({
   onSheetChange,
   onReset,
 }: AuroraDebugSectionProps): ReactElement {
-  const { debugView, band, sheet, previewStage, previewFollows, previewZoom, previewPan } =
-    settings;
+  const { debugView, band, sheet, previewStage, previewZoom, previewPan } = settings;
   const stripShown = debugView === 'fluid';
   const status = facts?.bandBaking
     ? 'Baking the band…'
@@ -91,14 +84,6 @@ function AuroraDebugSection({
         info={HELP}
         onChange={onDebugViewChange}
       />
-      <DebugSegmentedRow
-        label="Fluid stage"
-        value={previewFollows ? 'playing' : 'picked'}
-        options={STAGE_SOURCES}
-        info={STAGE_HELP}
-        disabled={!stripShown}
-        onChange={(source) => onPreviewFollowsChange(source === 'playing')}
-      />
       <DebugSlider
         label="Stage"
         value={previewStage}
@@ -106,7 +91,8 @@ function AuroraDebugSection({
         max={BAND_FRAMES - 1}
         step={1}
         readout={`${previewStage + 1}/${BAND_FRAMES}`}
-        disabled={!stripShown || previewFollows}
+        info={STAGE_HELP}
+        disabled={!stripShown}
         onChange={onPreviewStageChange}
       />
       <DebugSegmentedRow

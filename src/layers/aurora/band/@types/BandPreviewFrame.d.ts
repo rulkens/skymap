@@ -15,10 +15,4 @@ export type BandPreviewFrame = {
   readonly pan: number;
   /** The stage picked in the debug panel, 0 the lines as seeded. */
   readonly stage: number;
-  /** Whether to show instead the stage the march picks now, from `swing` and `activity`. */
-  readonly follows: boolean;
-  /** `BandMotion.swing`. */
-  readonly swing: number;
-  /** How disturbed the forecast says the oval is on the whole, 0..1 (`meanBandActivity`). */
-  readonly activity: number;
 };

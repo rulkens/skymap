@@ -7,7 +7,6 @@ import {
   setAuroraBandParams,
   setAuroraSheetLight,
   setAuroraDebugView,
-  setAuroraPreviewFollows,
   setAuroraPreviewPan,
   setAuroraPreviewStage,
   setAuroraPreviewZoom,
@@ -28,7 +27,6 @@ function AuroraDebugSectionContainer(): ReactElement {
       settings={settings}
       facts={facts}
       onDebugViewChange={(view) => dispatch(setAuroraDebugView(view))}
-      onPreviewFollowsChange={(follows) => dispatch(setAuroraPreviewFollows(follows))}
       onPreviewStageChange={(stage) => dispatch(setAuroraPreviewStage(stage))}
       onPreviewZoomChange={(zoom) => dispatch(setAuroraPreviewZoom(zoom))}
       onPreviewPanChange={(pan) => dispatch(setAuroraPreviewPan(pan))}
