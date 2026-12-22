@@ -180,6 +180,7 @@ describe('bodyGlintsPass.enabled', () => {
         state: STATE,
         ctx: makeCtx(CAM_POS, [LIT, UNLIT]),
         view: makeNear0View(CAM_POS),
+        sampledDepth: null,
       }),
     ).toBe(true);
   });
@@ -207,6 +208,7 @@ describe('bodyGlintsPass.enabled — far dissolve (the bite)', () => {
         state: STATE,
         ctx: makeCtx([dMid, 0, 0], [glint]),
         view: makeNear0View(CAM_POS),
+        sampledDepth: null,
       }),
     ).toBe(true);
     expect(
@@ -214,6 +216,7 @@ describe('bodyGlintsPass.enabled — far dissolve (the bite)', () => {
         state: STATE,
         ctx: makeCtx([dGone, 0, 0], [glint]),
         view: makeNear0View(CAM_POS),
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -256,6 +259,7 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
           bodyGlintRenderer: renderer,
         } as never,
         sampled: {},
+        sampledDepth: null,
       });
       const [, instances] = renderer.draw.mock.calls[0]!;
       expect(instances).toHaveLength(1);
@@ -288,10 +292,20 @@ describe('bodyGlintsPass.pickEnabled (Bug B — Earth-stamp-only frame stays in 
   it('is true when Earth is seeded within the caption gate even with an empty glints branch — while enabled is false', () => {
     const view = makeNear0View(camWithin);
     expect(
-      GLINTS.enabled({ state: STATE, ctx: makeCtx(camWithin, [], [], earthWithinGate), view }),
+      GLINTS.enabled({
+        state: STATE,
+        ctx: makeCtx(camWithin, [], [], earthWithinGate),
+        view,
+        sampledDepth: null,
+      }),
     ).toBe(false);
     expect(
-      GLINTS.pickEnabled!({ state: STATE, ctx: makeCtx(camWithin, [], [], earthWithinGate), view }),
+      GLINTS.pickEnabled!({
+        state: STATE,
+        ctx: makeCtx(camWithin, [], [], earthWithinGate),
+        view,
+        sampledDepth: null,
+      }),
     ).toBe(true);
   });
 
@@ -302,6 +316,7 @@ describe('bodyGlintsPass.pickEnabled (Bug B — Earth-stamp-only frame stays in 
         state: STATE,
         ctx: makeCtx(camBeyond, [LIT], [], earthWithinGate),
         view: makeNear0View(camBeyond),
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -312,6 +327,7 @@ describe('bodyGlintsPass.pickEnabled (Bug B — Earth-stamp-only frame stays in 
         state: STATE,
         ctx: makeCtx(camBeyond, [], [], earthWithinGate),
         view: makeNear0View(camBeyond),
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -331,6 +347,7 @@ describe('bodyGlintsPass.draw', () => {
         bodyGlintRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -361,6 +378,7 @@ describe('bodyGlintsPass.draw', () => {
       state: STATE,
       renderers: {},
       sampled: {},
+      sampledDepth: null,
     });
     expect(renderer.draw).not.toHaveBeenCalled();
   });
@@ -677,6 +695,8 @@ describe('bodyGlintsPass Earth stamp follows the Earth caption band', () => {
     );
     expect(viewBandOf(APP_VISIBILITY_REGISTRY, 'label:body', 'earth', ctx) > 0).toBe(captioned);
     expect(stamped).toBe(captioned);
-    expect(GLINTS.pickEnabled!({ state: STATE, ctx, view: makeNear0View(eye) })).toBe(captioned);
+    expect(
+      GLINTS.pickEnabled!({ state: STATE, ctx, view: makeNear0View(eye), sampledDepth: null }),
+    ).toBe(captioned);
   });
 });

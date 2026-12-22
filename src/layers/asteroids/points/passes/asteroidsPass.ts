@@ -103,12 +103,8 @@ export function asteroidsPass(runtime: AsteroidsRuntime): ContentPass<'asteroids
       return asteroidKeplerRows(runtime) !== null && asteroidsDrawn(fade, ctx.snapshot.simDays);
     },
 
-    draw({ pass, view, ctx, state, renderers: { points }, fade }) {
-      const depth = sampledDepthBinding(
-        view.sampledDepth,
-        ctx.bodyPose,
-        ctx.snapshot.renderTargets,
-      );
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { points }, fade }) {
+      const depth = sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets);
       const rows = asteroidKeplerRows(runtime);
       if (rows === null) return;
       drawAsteroidPoints(pass, points, rows, frameOf(view, ctx, state, fade, depth));

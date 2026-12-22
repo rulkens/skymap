@@ -37,7 +37,7 @@ export const sampledTrailsPass = passDef({
     return groups.some((group) => group.rows.some(({ id }) => bodyPresent(id, simDays)));
   },
 
-  draw({ pass, view, ctx, state, renderers: { trails: renderer } }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { trails: renderer } }) {
     const groups = state.sampledTrailGroups;
     const states = sceneBodyStates(state, ctx);
     const upload = uploadedTrailGeometry(renderer);
@@ -97,7 +97,7 @@ export const sampledTrailsPass = passDef({
         viewportPx: view.viewportPx,
         pxPerRad: ctx.drawPxPerRad,
         occluders: sceneOccluderSpheres(state, ctx),
-        depth: sampledDepthBinding(view.sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
+        depth: sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
       },
       draws,
     );

@@ -278,33 +278,26 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // one whose gate returned false — hence the check follows the gate.
         // Empty in production, so the membership lookup is in the noise.
         const disabledPasses = state.settings.debug.disabledPasses;
-        // The frame's ONLY slab resolution — one SlabView per render step,
-        // threaded into every pass in the group. Resolved BEFORE the gate: a
-        // body-row pass's `enabled` reads `view.slab.frame.hostId` off it, and
-        // a `{ sample }` step's `sampledDepth` must be on `view` before the
-        // gate too — missions' `contactShadowsPass.enabled` reads it to tell "my row"
-        // from some other row sampling the same texture. Capture rosters
-        // carry no sample marker (`bodyRowSteps`'s module header), so a
-        // capture step never takes this branch.
-        const slab = slabViewOf(stepCtx, step.slab);
-        const view: SlabView =
+        // The frame's ONLY slab resolution — one SlabView per render step, threaded into
+        // every pass in the group. Resolved BEFORE the gate: a body-row pass's `enabled`
+        // reads `view.slab.frame.hostId` off it, and missions' `contactShadowsPass.enabled`
+        // reads `sampledDepth` to tell "my row" from another row sampling the same texture.
+        // Capture rosters carry no sample marker (`bodyRowSteps`'s module header).
+        const view = slabViewOf(stepCtx, step.slab);
+        const sampledDepth =
           step.capture === undefined && typeof step.depth === 'object'
-            ? {
-                ...slab,
-                sampledDepth: sampledDepthFor(
-                  step.depth.sample,
-                  lastDepthClear,
-                  ctx.snapshot.renderTargets,
-                ),
-              }
-            : slab;
+            ? sampledDepthFor(step.depth.sample, lastDepthClear, ctx.snapshot.renderTargets)
+            : null;
         // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
         // the first frame its row is wanted; a row still compiling is skipped and votes.
         const group: ContentPass[] = [];
         const groupRenderers: ReadyRecord<RendererRecord>[] = [];
         const groupSampled: PassDrawProps['sampled'][] = [];
         for (const l of step.passes) {
-          if (!l.enabled({ state, ctx: stepCtx, view }) || disabledPasses[l.name] === true)
+          if (
+            !l.enabled({ state, ctx: stepCtx, view, sampledDepth }) ||
+            disabledPasses[l.name] === true
+          )
             continue;
           const renderers = readyRecord(device, l.drawRenderers(state), l, 'draw');
           if (renderers === NOT_BUILT) continue;
@@ -406,6 +399,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           groupRenderers,
           groupSampled,
           view,
+          sampledDepth,
           groupKey,
           captureSlot,
           alreadyTouched: destination.alreadyTouched,
@@ -538,6 +532,7 @@ function renderGroup(
     /** Each pass's own `sampled` prop, in `group` order. */
     groupSampled: readonly PassDrawProps['sampled'][];
     view: SlabView;
+    sampledDepth: PassDrawProps['sampledDepth'];
     groupKey: string;
     /** A capture step's one bake-wide slot; overrides both strategies' own slots. */
     captureSlot?: string;
@@ -556,6 +551,7 @@ function renderGroup(
     groupRenderers,
     groupSampled,
     view,
+    sampledDepth,
     groupKey,
     captureSlot,
     alreadyTouched,
@@ -582,6 +578,7 @@ function renderGroup(
       contentPass.draw({
         pass,
         view,
+        sampledDepth,
         ctx,
         state,
         renderers: groupRenderers[i]!,
@@ -624,6 +621,7 @@ function renderGroup(
     contentPass.draw({
       pass,
       view,
+      sampledDepth,
       ctx,
       state,
       renderers: groupRenderers[i]!,

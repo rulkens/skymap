@@ -129,13 +129,17 @@ describe('clipPathDebugPass.enabled', () => {
   it('is false when there is no snapshot', () => {
     const state = makeState({ renderer: makeRendererSpy(), snapshot: null });
     const ctx = makeCtx();
-    expect(clipPathDebugPass.enabled({ state, ctx, view: slabViewOf(ctx, NEAR0) })).toBe(false);
+    expect(
+      clipPathDebugPass.enabled({ state, ctx, view: slabViewOf(ctx, NEAR0), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('is true when renderer + snapshot both present', () => {
     const state = makeState({ renderer: makeRendererSpy(), snapshot: SNAPSHOT });
     const ctx = makeCtx();
-    expect(clipPathDebugPass.enabled({ state, ctx, view: slabViewOf(ctx, NEAR0) })).toBe(true);
+    expect(
+      clipPathDebugPass.enabled({ state, ctx, view: slabViewOf(ctx, NEAR0), sampledDepth: null }),
+    ).toBe(true);
   });
 });
 
@@ -153,6 +157,7 @@ describe('clipPathDebugPass.draw', () => {
         debugLineRenderer: state.gpu.debugLineRenderer! as never,
       },
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.setLines).toHaveBeenCalledOnce();
@@ -184,6 +189,7 @@ describe('clipPathDebugPass.draw', () => {
         debugLineRenderer: state.gpu.debugLineRenderer! as never,
       },
       sampled: {},
+      sampledDepth: null,
     });
 
     const routeSeg = renderer.setLines.mock.calls[0]![0]![0]!;
@@ -211,6 +217,7 @@ describe('clipPathDebugPass.draw', () => {
         debugLineRenderer: state.gpu.debugLineRenderer! as never,
       },
       sampled: {},
+      sampledDepth: null,
     });
 
     const usedVp = renderer.draw.mock.calls[0]![1]! as Float32Array;

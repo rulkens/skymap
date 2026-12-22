@@ -7,13 +7,13 @@
 
 import type { OverlaySceneOcclusion } from '../../../@types/rendering/OverlaySceneOcclusion';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
-import type { SlabView } from '../../../@types/engine/frame/SlabView';
+import type { SampledDepth } from '../../../@types/engine/frame/SampledDepth';
 import { sampledDepthOcclusion } from './sampledDepthOcclusion';
 
 export function overlaySceneOcclusion(
   ctx: FrameView,
   maskView: GPUTextureView | null,
-  view: SlabView,
+  sampledDepth: SampledDepth | null,
 ): OverlaySceneOcclusion | undefined {
-  return maskView === null ? sampledDepthOcclusion(ctx, view) : { kind: 'mask', maskView };
+  return maskView === null ? sampledDepthOcclusion(ctx, sampledDepth) : { kind: 'mask', maskView };
 }

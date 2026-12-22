@@ -232,6 +232,7 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
       state,
       renderers: { pointRenderer: { draw: drawSpy } as never },
       sampled: {},
+      sampledDepth: null,
     });
     const settings = drawSpy.mock.calls[0]![3] as { fadeOpacityOf: (source: string) => number };
     return settings.fadeOpacityOf('sdss');

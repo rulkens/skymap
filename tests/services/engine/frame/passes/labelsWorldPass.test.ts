@@ -30,19 +30,28 @@ function makeState(renderer: unknown, glyphs = 0): EngineState {
 describe('labelsWorldPass', () => {
   it('is off while the renderer is not built', () => {
     expect(
-      labelsWorldPass.enabled({ state: makeState(null), ctx: CTX_STUB, view: VIEW_STUB }),
+      labelsWorldPass.enabled({
+        state: makeState(null),
+        ctx: CTX_STUB,
+        view: VIEW_STUB,
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
   it('is off when no glyphs were fed this frame', () => {
     const state = makeState({}, 0);
-    expect(labelsWorldPass.enabled({ state, ctx: CTX_STUB, view: VIEW_STUB })).toBe(false);
+    expect(
+      labelsWorldPass.enabled({ state, ctx: CTX_STUB, view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('is on with glyphs, and draws with the slab vp, viewport and pixel scale', () => {
     const renderer = {};
     const state = makeState(renderer, 3);
-    expect(labelsWorldPass.enabled({ state, ctx: CTX_STUB, view: VIEW_STUB })).toBe(true);
+    expect(
+      labelsWorldPass.enabled({ state, ctx: CTX_STUB, view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(true);
     labelsWorldPass.draw({
       pass: PASS_STUB,
       view: VIEW_STUB,
@@ -52,6 +61,7 @@ describe('labelsWorldPass', () => {
         label3DRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawLabels3D).toHaveBeenCalledWith(
       PASS_STUB,

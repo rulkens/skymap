@@ -39,7 +39,7 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
       return shown !== null && hasClickableRecord(shown.records, shown.frame);
     },
 
-    draw({ pass, view, ctx, state, renderers: { labels }, sampled }) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { labels }, sampled }) {
       const shown = shownLabelRecords(state, row.slab);
       if (shown === null) return;
       // The joint the renderer binds: the coverage alpha AND the sampled depth the captions
@@ -49,7 +49,7 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
         labels,
         shown.records,
         shown.view,
-        overlaySceneOcclusion(ctx, sampled['dome-occlusion'], view),
+        overlaySceneOcclusion(ctx, sampled['dome-occlusion'], sampledDepth),
       );
     },
 

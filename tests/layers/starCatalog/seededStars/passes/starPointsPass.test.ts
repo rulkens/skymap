@@ -211,13 +211,25 @@ describe('starPointsPass.enabled', () => {
     const renderer = makeRenderer();
     const pass = starPointsPass(makeRuntime(renderer));
     const onSunCtx = makeCtx(halfAuFrom(SUN.positionMpc), ZERO_FOCUS, { sun: true });
-    expect(pass.enabled({ state: makeState(), ctx: onSunCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
-      false,
-    );
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: onSunCtx,
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
     const nearCtx = makeCtx(NEAR_FIELD_CAM);
-    expect(pass.enabled({ state: makeState(), ctx: nearCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
-      true,
-    );
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: nearCtx,
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('is disabled while every seeded set hands 0, even with point stars present', () => {
@@ -230,6 +242,7 @@ describe('starPointsPass.enabled', () => {
         ctx: makeCtx(NEAR_FIELD_CAM),
         view: VIEW_STUB,
         fade: seededOff,
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -274,7 +287,9 @@ describe('the (hdr, NEAR0) render group above the foreground gate', () => {
     const roster = [pointsPass, ...CONTENT_PASSES];
     const groupAt = (ctx: FrameView) =>
       roster.filter(
-        (pass) => hdrNear0.includes(pass.name) && pass.enabled({ state, ctx, view: VIEW_STUB }),
+        (pass) =>
+          hdrNear0.includes(pass.name) &&
+          pass.enabled({ state, ctx, view: VIEW_STUB, sampledDepth: null }),
       );
 
     // Below the gate the point backdrop and the rings both draw. NEAR_ORBIT_CAM, not
@@ -304,6 +319,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -333,6 +349,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     const uploaded = renderer.setStars.mock.calls[0]![0];
@@ -369,6 +386,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);
@@ -392,6 +410,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     pass.draw!({
       pass: PASS_STUB,
@@ -401,6 +420,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect(renderer.setStars).toHaveBeenCalledTimes(2);
     expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toContain(SIRIUS.id);
@@ -414,6 +434,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect(renderer.setStars).toHaveBeenCalledTimes(3);
     const afterClose = renderer.setStars.mock.calls[2]![0].map((star) => star.id);
@@ -439,6 +460,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     const uploaded = renderer.setStars.mock.calls[0]![0];
     const colorOf = (id: string) => uploaded.find((star) => star.id === id)!.color;
@@ -458,6 +480,7 @@ describe('starPointsPass.draw', () => {
         renderers: { points: renderer } as never,
         fade,
         sampled: {},
+        sampledDepth: null,
       });
       return renderer.setStars.mock.calls[0]![0].find((star) => star.id === id)!.color;
     };
@@ -487,6 +510,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     const opts = renderer.draw.mock.calls[0]![3];
@@ -517,6 +541,7 @@ describe('starPointsPass.draw', () => {
       renderers: { points: renderer } as never,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);

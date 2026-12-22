@@ -103,7 +103,7 @@ function stampedIds(camPos: Vec3, focus: FocusUniformsValue = ZERO_FOCUS): numbe
   const { pass } = makePass();
   const { state, drawPoints } = makeState();
   const ctx = makeCtx(camPos, focus);
-  if (!pass.pickEnabled!({ state, ctx, view: makeView(camPos) })) return [];
+  if (!pass.pickEnabled!({ state, ctx, view: makeView(camPos), sampledDepth: null })) return [];
   pass.drawPick!({
     pass: PASS_STUB,
     view: makeView(camPos),
@@ -131,6 +131,7 @@ describe('blackHoleMarkerPass', () => {
         markerRenderer: far.markerRenderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     const [, instances] = far.markerRenderer.draw.mock.calls[0]!;
     expect(instances).toHaveLength(1);
@@ -139,7 +140,12 @@ describe('blackHoleMarkerPass', () => {
 
     const near = makePass();
     expect(
-      near.pass.enabled({ state, ctx: makeCtx(INSIDE_BAND), view: makeView(INSIDE_BAND) }),
+      near.pass.enabled({
+        state,
+        ctx: makeCtx(INSIDE_BAND),
+        view: makeView(INSIDE_BAND),
+        sampledDepth: null,
+      }),
     ).toBe(false);
     near.pass.draw({
       pass: PASS_STUB,
@@ -148,6 +154,7 @@ describe('blackHoleMarkerPass', () => {
       state,
       renderers: {},
       sampled: {},
+      sampledDepth: null,
     });
     expect(near.markerRenderer.draw).not.toHaveBeenCalled();
   });
@@ -172,6 +179,7 @@ describe('blackHoleMarkerPass', () => {
         markerRenderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     const [, instances] = markerRenderer.draw.mock.calls[0]!;
     expect(instances[0].brightness).toBeCloseTo(

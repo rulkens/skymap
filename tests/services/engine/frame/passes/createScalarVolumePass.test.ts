@@ -99,6 +99,7 @@ describe('createScalarVolumePass', () => {
       state: STATE_STUB,
       renderers: DRAWN,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(drawVolumeFields).toHaveBeenCalledTimes(1);
@@ -119,7 +120,9 @@ describe('createScalarVolumePass', () => {
   it('is disabled when liveness returns null, and draws nothing', () => {
     vi.mocked(drawVolumeFields).mockClear();
     const pass = createScalarVolumePass(makeRow({ liveness: () => null }));
-    expect(pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB })).toBe(false);
+    expect(
+      pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(false);
     pass.draw({
       pass: PASS_STUB,
       view: VIEW_STUB,
@@ -127,12 +130,15 @@ describe('createScalarVolumePass', () => {
       state: STATE_STUB,
       renderers: DRAWN,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawVolumeFields).not.toHaveBeenCalled();
   });
 
   it('is enabled when liveness is non-null', () => {
     const pass = createScalarVolumePass(makeRow({ liveness: () => LIVENESS_STUB }));
-    expect(pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB })).toBe(true);
+    expect(
+      pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(true);
   });
 });

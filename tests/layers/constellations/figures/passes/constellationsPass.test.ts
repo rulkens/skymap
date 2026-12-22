@@ -92,6 +92,7 @@ describe('constellationsPass draw', () => {
       renderers: { figures },
       fade: 1,
       sampled: {},
+      sampledDepth: null,
     });
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
   });
@@ -107,6 +108,7 @@ describe('constellationsPass draw', () => {
       renderers: { figures },
       fade: 1,
       sampled: {},
+      sampledDepth: null,
     });
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
   });
@@ -123,6 +125,7 @@ describe('constellationsPass draw', () => {
         renderers: { figures },
         fade: 1,
         sampled: {},
+        sampledDepth: null,
       });
       const fade = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.fade)!;
       return (fade.data as Float32Array)[0]!;

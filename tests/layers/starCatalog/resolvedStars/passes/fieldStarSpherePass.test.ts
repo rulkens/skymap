@@ -179,6 +179,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(cam),
         view: makeNear0View(cam),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(true);
   });
@@ -198,6 +199,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(camAOn),
         view: makeNear0View(camAOn),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(true);
     const camABand = camAt(posA, bandDist);
@@ -207,6 +209,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(camABand),
         view: makeNear0View(camABand),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(true);
 
@@ -222,6 +225,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(camBBand),
         view: makeNear0View(camBBand),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -238,6 +242,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(camOn),
         view: makeNear0View(camOn),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(true);
     const camOff = camAt(starPos, OFF_MPC * 4);
@@ -247,6 +252,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(camOff),
         view: makeNear0View(camOff),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(false);
     // Cleared, not merely hidden: back in the band it stays absent (the prior
@@ -259,6 +265,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(camBand),
         view: makeNear0View(camBand),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -271,6 +278,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx([0, 0, 0]),
         view: makeNear0View([0, 0, 0]),
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -285,6 +293,7 @@ describe('fieldStarSpherePass.enabled', () => {
         ctx: makeCtx(cam),
         view: makeNear0View(cam),
         fade: { ...ALL_ON, gaiaStars },
+        sampledDepth: null,
       });
     expect(enabledAt(0)).toBe(false);
     expect(enabledAt(0.5)).toBe(true);
@@ -302,9 +311,15 @@ describe('fieldStarSpherePass.draw', () => {
     const state = makeState();
 
     // enabled runs first (the executor's contract) → stores the present star.
-    expect(pass.enabled({ state, ctx: makeCtx(cam), view: makeNear0View(cam), fade: ALL_ON })).toBe(
-      true,
-    );
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
     pass.draw!({
       pass: PASS_STUB,
       view: makeNear0View(cam),
@@ -313,6 +328,7 @@ describe('fieldStarSpherePass.draw', () => {
       renderers: STAR_RECORD,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawSpy).toHaveBeenCalledTimes(1);
   });
@@ -326,7 +342,15 @@ describe('fieldStarSpherePass.draw', () => {
     const state = makeState();
     const fade = { ...ALL_ON, gaiaStars: 0.5 };
 
-    expect(pass.enabled({ state, ctx: makeCtx(cam), view: makeNear0View(cam), fade })).toBe(true);
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
     pass.draw!({
       pass: PASS_STUB,
       view: makeNear0View(cam),
@@ -335,6 +359,7 @@ describe('fieldStarSpherePass.draw', () => {
       renderers: STAR_RECORD,
       fade,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawSpy.mock.calls[0]![4]).toBe(0.5);
   });
@@ -353,9 +378,15 @@ describe('fieldStarSpherePass.drawPick', () => {
     const pass = fieldStarSpherePass(makeRuntime(cat));
     const state = makeState({ bodyPickRenderer: { drawSphere } });
 
-    expect(pass.enabled({ state, ctx: makeCtx(cam), view: makeNear0View(cam), fade: ALL_ON })).toBe(
-      true,
-    );
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
     pass.drawPick!({
       pass: PASS_STUB,
       view: makeNear0View(cam),

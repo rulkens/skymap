@@ -55,7 +55,7 @@ export const orbitTrailsPass = passDef<
     return false;
   },
 
-  draw({ pass, view, ctx, state, renderers: { orbits, impostor } }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { orbits, impostor } }) {
     // The shared snapshot, never a re-derivation, welds each trail to its body's instant.
     const states = sceneBodyStates(state, ctx);
     const { select, focus } = state.selection;
@@ -95,6 +95,6 @@ export const orbitTrailsPass = passDef<
         });
       }
     }
-    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state), impostor);
+    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, sampledDepth, ctx, state), impostor);
   },
 });

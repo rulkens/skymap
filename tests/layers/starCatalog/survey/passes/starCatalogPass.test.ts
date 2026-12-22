@@ -124,9 +124,17 @@ describe('starCatalogPass.enabled', () => {
   it("follows its catalog's handed value", () => {
     const pass = starCatalogPass(makeRuntime(null).runtime);
     const ctx = makeCtx(camAtPc(1_000));
-    expect(pass.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: ALL_ON })).toBe(true);
     expect(
-      pass.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: { ...ALL_ON, gaiaStars: 0 } }),
+      pass.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: ALL_ON, sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({
+        state: STATE,
+        ctx,
+        view: VIEW_STUB,
+        fade: { ...ALL_ON, gaiaStars: 0 },
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 });
@@ -146,6 +154,7 @@ describe('starCatalogPass.draw', () => {
       renderers: RENDERERS,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(drawCut).toHaveBeenCalledTimes(2);
@@ -176,6 +185,7 @@ describe('starCatalogPass.draw', () => {
       renderers: RENDERERS,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     pass.drawPick!({
       pass: PASS_STUB,
@@ -206,6 +216,7 @@ describe('starCatalogPass.draw', () => {
       renderers: {},
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawCut).not.toHaveBeenCalled();
   });

@@ -62,7 +62,7 @@ const S extends readonly string[] = readonly []
 
 ## Task 3: `sampledDepth` leaves `SlabView`
 
-- [ ] **Files:** `PassGateProps.d.ts`, `PassDrawProps.d.ts`, `SlabView.d.ts`, `executeFrame.ts`, `pickProgram.ts`, `sampledDepthBinding.ts`, `sampledDepthOcclusion.ts`, `overlaySceneOcclusion.ts`, `orbitTrailView.ts`, the rows reading it (`asteroidsPass`, `satellitesPass`, `aerialPerspectivePass`, `atmosphereShellPass`, `contactShadowsPass`, `occlusionMaskPass`, `sampledTrailsPass`, both selection rings, `labelsPass`, three orbit-trail rows), comments naming `view.sampledDepth` or `SlabView.sampledDepth`, their tests.
+- [x] **Files:** `PassGateProps.d.ts`, `PassDrawProps.d.ts`, `SlabView.d.ts`, `executeFrame.ts`, `pickProgram.ts`, `sampledDepthBinding.ts`, `sampledDepthOcclusion.ts`, `overlaySceneOcclusion.ts`, `orbitTrailView.ts`, the rows reading it (`asteroidsPass`, `satellitesPass`, `aerialPerspectivePass`, `atmosphereShellPass`, `contactShadowsPass`, `occlusionMaskPass`, `sampledTrailsPass`, both selection rings, `labelsPass`, three orbit-trail rows), comments naming `view.sampledDepth` or `SlabView.sampledDepth`, their tests.
 
 ```ts
 /** The depth this step's frame-order line samples, `null` on a step that samples none. */
@@ -75,7 +75,7 @@ readonly sampledDepth: SampledDepth | null;   // PassGateProps and PassDrawProps
 
 ## Task 4: Docs
 
-- [ ] **Files:** `docs/RENDERER.md` (the extinction, dome-mask and aerial lines naming `sampledColour` / `view.sampledDepth`), `.claude/rules/renderers.md` (Rows bullet: methods take one props object; `samples` types `sampled`), `.claude/skills/renderer/SKILL.md` where it shows positional arguments. Rides the commit of the task it documents.
+- [x] **Files:** `docs/RENDERER.md` (the extinction, dome-mask and aerial lines naming `sampledColour` / `view.sampledDepth`), `.claude/rules/renderers.md` (Rows bullet: methods take one props object; `samples` types `sampled`), `.claude/skills/renderer/SKILL.md` where it shows positional arguments. Rides the commit of the task it documents.
 
 ## Definition of Done
 

@@ -102,7 +102,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
     return halo !== null && halo.slab === NEAR0;
   },
 
-  draw({ pass, view, ctx, state, renderers: { selectionRingRenderer } }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { selectionRingRenderer } }) {
     const row = state.selectionRows.select;
     const halo = selectionHaloOf(row);
     if (halo === null) return;
@@ -173,7 +173,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
     // undefined until the body pass has written this frame's `foreground:0`
     // (else the colour is stale and would blank the whole ring), and being the
     // first conjunct it keeps the body partition off those frames entirely.
-    const scene = sampledDepthOcclusion(ctx, view);
+    const scene = sampledDepthOcclusion(ctx, sampledDepth);
     const occluded =
       scene !== undefined &&
       subjectOccludedByBodies({

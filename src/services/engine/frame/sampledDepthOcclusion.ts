@@ -6,16 +6,16 @@
  */
 
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
-import type { SlabView } from '../../../@types/engine/frame/SlabView';
+import type { SampledDepth } from '../../../@types/engine/frame/SampledDepth';
 import type { SampledDepthSceneOcclusion } from '../../../@types/rendering/SampledDepthSceneOcclusion';
 import { sampledDepthBinding } from './sampledDepthBinding';
 
 export function sampledDepthOcclusion(
   ctx: FrameView,
-  view: SlabView,
+  sampledDepth: SampledDepth | null,
 ): SampledDepthSceneOcclusion | undefined {
   if (!ctx.snapshot.renderedTargets.has('foreground:0')) return undefined;
-  const depth = sampledDepthBinding(view.sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets);
+  const depth = sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets);
   return {
     kind: 'sampled-depth',
     colorView: ctx.snapshot.renderTargets.viewOf('foreground:0'),

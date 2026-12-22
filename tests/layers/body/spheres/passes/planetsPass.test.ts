@@ -174,11 +174,30 @@ describe('planetsPass.enabled', () => {
   it('is true for the flat-branch row, false for the textured and glint rows', () => {
     const { state, bodies, planets } = makePartitionFixture();
     const ctx = makeCtx(bodies);
-    expect(planets.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mercury')) })).toBe(
-      true,
-    );
-    expect(planets.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')) })).toBe(false);
-    expect(planets.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('moon')) })).toBe(false);
+    expect(
+      planets.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('mercury')),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      planets.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      planets.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('moon')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -197,6 +216,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
         planetRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     }); // textured row
     planets.draw({
       pass: PASS_STUB,
@@ -207,6 +227,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
         planetRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     }); // glint row
     expect(renderer.draw).not.toHaveBeenCalled();
 
@@ -219,6 +240,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
         planetRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     }); // flat row
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mercury'); // this row's bodyId
@@ -246,6 +268,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
           planetRenderer: planetsRenderer,
         } as never,
         sampled: {},
+        sampledDepth: null,
       });
       if (planetsRenderer.draw.mock.calls.length > beforeP) drawnByPlanets.add(id);
 
@@ -257,6 +280,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
         state,
         renderers: { texturedBody: texturedRenderer } as never,
         sampled: {},
+        sampledDepth: null,
       });
       if (texturedRenderer.draw.mock.calls.length > beforeT) drawnByTextured.add(id);
     }
@@ -286,6 +310,7 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
         planetRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -318,6 +343,7 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
         planetRenderer: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     const [, bodyId, instance] = renderer.draw.mock.calls[0]!;
@@ -342,16 +368,21 @@ describe('planetsPass.pickEnabled (Bug A — textured-only row stays pickable)',
     const { state, bodies, planets } = makePartitionFixture();
     const ctx = makeCtx(bodies);
     const view = makeBodyView(asSceneBodyId('mars'));
-    expect(planets.enabled({ state, ctx, view })).toBe(false);
-    expect(planets.pickEnabled!({ state, ctx, view })).toBe(true);
+    expect(planets.enabled({ state, ctx, view, sampledDepth: null })).toBe(false);
+    expect(planets.pickEnabled!({ state, ctx, view, sampledDepth: null })).toBe(true);
   });
 
   it('is false for the glint row (neither flat nor textured)', () => {
     const { state, bodies, planets } = makePartitionFixture();
     const ctx = makeCtx(bodies);
-    expect(planets.pickEnabled!({ state, ctx, view: makeBodyView(asSceneBodyId('moon')) })).toBe(
-      false,
-    );
+    expect(
+      planets.pickEnabled!({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('moon')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 

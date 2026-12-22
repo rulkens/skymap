@@ -36,7 +36,15 @@ describe('the extinction march and its row', () => {
   ] as const)('in the %s view, march and row: %s', (view, on) => {
     const state = { settings: settingsIn(view) } as unknown as PassState;
     const pass = interstellarDustExtinctionPass(runtime);
-    expect(pass.enabled({ state, ctx: {} as FrameView, view: {} as SlabView, fade: 1 })).toBe(on);
+    expect(
+      pass.enabled({
+        state,
+        ctx: {} as FrameView,
+        view: {} as SlabView,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(on);
 
     const engine = {
       settings: settingsIn(view),

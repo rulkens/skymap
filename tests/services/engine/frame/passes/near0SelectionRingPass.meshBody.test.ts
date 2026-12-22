@@ -180,6 +180,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     state,
     renderers: { meshes: state.gpu.meshBodyRenderer! as never },
     sampled: {},
+    sampledDepth: null,
   });
   near0SelectionRingPass.draw({
     pass: {} as never,
@@ -190,6 +191,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
       selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
     },
     sampled: {},
+    sampledDepth: null,
   });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;

@@ -66,6 +66,7 @@ describe('zoneOfAvoidancePass.draw', () => {
       renderers: { band },
       fade: 0.5,
       sampled: {},
+      sampledDepth: null,
     });
     expect(lastWords()[24]).toBeCloseTo(0.5, 6);
   });
@@ -80,6 +81,7 @@ describe('zoneOfAvoidancePass.draw', () => {
       renderers: { band },
       fade: 0.5,
       sampled: {},
+      sampledDepth: null,
     });
     expect(lastWords()[24]).toBeCloseTo(0.5 * STRONG_RECESSION, 6);
   });
@@ -89,10 +91,22 @@ describe('zoneOfAvoidancePass.pickEnabled', () => {
   it('takes no pick while a focus fades in or is held, and takes it at rest', async () => {
     const { pass } = await build();
     expect(
-      pass.pickEnabled!({ state: liveState(), ctx: makeCtx(0), view: {} as never, fade: 1 }),
+      pass.pickEnabled!({
+        state: liveState(),
+        ctx: makeCtx(0),
+        view: {} as never,
+        fade: 1,
+        sampledDepth: null,
+      }),
     ).toBe(true);
     expect(
-      pass.pickEnabled!({ state: liveState(), ctx: makeCtx(0.05), view: {} as never, fade: 1 }),
+      pass.pickEnabled!({
+        state: liveState(),
+        ctx: makeCtx(0.05),
+        view: {} as never,
+        fade: 1,
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 });

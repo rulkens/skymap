@@ -12,7 +12,7 @@ import { MISSION_CRAFT_IDS } from '../../craft/present/missionCraftIds';
 /**
  * each seated craft's baked contact shadow (the rovers), projected
  * as a box decal onto whatever the row's depth holds (the terrain). It reads
- * the depth its step declared (`view.sampledDepth`), and only when its OWN row
+ * the depth its step declared (`sampledDepth`), and only when its OWN row
  * wrote it — a `{ sample }` step's passes never see a stranger's terrain.
  * Poses as in `drawMeshBodiesOnRow`.
  */
@@ -24,15 +24,15 @@ export const contactShadowsPass: ContentPass = passDef({
   // that runs before anything has cleared its source, or that samples a
   // DIFFERENT row than the one it draws, must not project onto stale or
   // unrelated depth.
-  enabled({ view, ctx, state }) {
-    if (view.sampledDepth?.row !== view.slab) return false;
+  enabled({ view, sampledDepth, ctx, state }) {
+    if (sampledDepth?.row !== view.slab) return false;
     if (view.slab.frame.kind !== 'body-m') return false;
     return drawableMeshBodies(state, ctx, view.slab.frame.hostId, MISSION_CRAFT_IDS).some(
       (body) => MESH_ASSETS[body.meshKey]?.contactDecal !== undefined,
     );
   },
 
-  draw({ pass, view, ctx, state, renderers: { meshes } }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { meshes } }) {
     if (view.slab.frame.kind !== 'body-m') return;
     const hostId = view.slab.frame.hostId;
     const bodyStates = sceneBodyStates(state, ctx);
@@ -40,7 +40,7 @@ export const contactShadowsPass: ContentPass = passDef({
     if (hostState === undefined) return;
     const hostPose = ctx.bodyPose(hostId);
     if (hostPose === null) return;
-    const depthView = view.sampledDepth!.view;
+    const depthView = sampledDepth!.view;
 
     for (const body of drawableMeshBodies(state, ctx, hostId, MISSION_CRAFT_IDS)) {
       const decal = MESH_ASSETS[body.meshKey]?.contactDecal;

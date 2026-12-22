@@ -116,14 +116,24 @@ describe('cloudShellPass.enabled', () => {
   it('is false while the clouds slot is not resident, even well above the fade band', () => {
     const { state, pass } = makeFixture({ draw: vi.fn() }, false);
     expect(
-      pass.enabled({ state, ctx: ctxAtAltitude(10), view: makeBodyView(asSceneBodyId('earth')) }),
+      pass.enabled({
+        state,
+        ctx: ctxAtAltitude(10),
+        view: makeBodyView(asSceneBodyId('earth')),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
   it('is true when resident and well above the fade band', () => {
     const { state, pass } = makeFixture({ draw: vi.fn() }, true);
     expect(
-      pass.enabled({ state, ctx: ctxAtAltitude(10), view: makeBodyView(asSceneBodyId('earth')) }),
+      pass.enabled({
+        state,
+        ctx: ctxAtAltitude(10),
+        view: makeBodyView(asSceneBodyId('earth')),
+        sampledDepth: null,
+      }),
     ).toBe(true);
   });
 
@@ -133,7 +143,12 @@ describe('cloudShellPass.enabled', () => {
     const { state, pass } = makeFixture({ draw: vi.fn() }, true);
     const belowFadeFloor = ctxAtAltitude(CLOUD_SHELL_PARAMS.fadeEndAltitudeRadii / 2);
     expect(
-      pass.enabled({ state, ctx: belowFadeFloor, view: makeBodyView(asSceneBodyId('earth')) }),
+      pass.enabled({
+        state,
+        ctx: belowFadeFloor,
+        view: makeBodyView(asSceneBodyId('earth')),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
@@ -141,7 +156,12 @@ describe('cloudShellPass.enabled', () => {
     // CLOUD_SHELL_PARAMS has no per-body table, so every non-Earth row leaves the pass plan.
     const { state, pass } = makeFixture({ draw: vi.fn() }, true);
     expect(
-      pass.enabled({ state, ctx: ctxAtAltitude(10), view: makeBodyView(asSceneBodyId('mars')) }),
+      pass.enabled({
+        state,
+        ctx: ctxAtAltitude(10),
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 });
@@ -165,6 +185,7 @@ describe('cloudShellPass.draw', () => {
       state,
       renderers: { cloudShell: { draw: drawSpy } } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -191,6 +212,7 @@ describe('cloudShellPass.draw', () => {
         cloudShell: { draw: drawSpy },
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     // Below radiusRatio − 1 (0.002) yet above the fade floor (0.0005): deck visible AND camera inside the shell.
     pass.draw({
@@ -202,6 +224,7 @@ describe('cloudShellPass.draw', () => {
         cloudShell: { draw: drawSpy },
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
@@ -228,6 +251,7 @@ describe('cloudShellPass.draw', () => {
         cloudShell: { draw: drawSpy },
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -252,6 +276,7 @@ describe('cloudShellPass.draw', () => {
         cloudShell: { draw: drawSpy },
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawSpy).not.toHaveBeenCalled();
   });

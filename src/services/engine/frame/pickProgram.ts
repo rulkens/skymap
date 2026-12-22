@@ -339,7 +339,8 @@ export function createPickProgram(deps: {
     // A pass whose `pickRenderers` are not built (or failed) is skipped: a click on it misses. One
     // still compiling is skipped too, but its compiles go to `compiling` so `pick` can hold.
     const pickGated = (pass: ContentPass, view: SlabView): boolean => {
-      if (!(pass.pickEnabled ?? pass.enabled)({ state, ctx, view })) return false;
+      if (!(pass.pickEnabled ?? pass.enabled)({ state, ctx, view, sampledDepth: null }))
+        return false;
       const declared = pass.pickRenderers!(state);
       const renderers = readyRecord(device, declared, pass, 'pick');
       if (renderers === LOADING) {

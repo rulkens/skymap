@@ -60,10 +60,18 @@ describe('milkyWayPass pick vs draw', () => {
   it('a focus sphere that leaves the disc outside takes it out of the pick, not the draw', () => {
     const outside = [0, 0, 0.15] as const satisfies Vec3;
     const recedeAll = makeCtx(outside, { ...RECEDE_ALL_FOCUS_SPHERE, blend: 1 });
-    expect(PASS.enabled({ state: STATE, ctx: recedeAll, view: VIEW_STUB, fade: 1 })).toBe(true);
-    expect(PASS.pickEnabled!({ state: STATE, ctx: recedeAll, view: VIEW_STUB, fade: 1 })).toBe(
-      false,
-    );
+    expect(
+      PASS.enabled({ state: STATE, ctx: recedeAll, view: VIEW_STUB, fade: 1, sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      PASS.pickEnabled!({
+        state: STATE,
+        ctx: recedeAll,
+        view: VIEW_STUB,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
 
     // A sphere holding the Galactic Centre leaves it a target.
     const holding = {
@@ -72,19 +80,47 @@ describe('milkyWayPass pick vs draw', () => {
       physicalRadiusMpc: 0.5,
     };
     const inside = makeCtx(outside, { ...holding, blend: 1 });
-    expect(PASS.pickEnabled!({ state: STATE, ctx: inside, view: VIEW_STUB, fade: 1 })).toBe(true);
+    expect(
+      PASS.pickEnabled!({
+        state: STATE,
+        ctx: inside,
+        view: VIEW_STUB,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('keeps drawing but stops taking clicks once the camera is inside the disc', () => {
     // Well inside the impostor: the disc is DRAWN at full strength here.
     const inside = makeCtx([0, 0, 0.02]);
-    expect(PASS.enabled({ state: STATE, ctx: inside, view: VIEW_STUB, fade: 1 })).toBe(true);
-    expect(PASS.pickEnabled!({ state: STATE, ctx: inside, view: VIEW_STUB, fade: 1 })).toBe(false);
+    expect(
+      PASS.enabled({ state: STATE, ctx: inside, view: VIEW_STUB, fade: 1, sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      PASS.pickEnabled!({
+        state: STATE,
+        ctx: inside,
+        view: VIEW_STUB,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
 
     // Framing the galaxy from outside: draw and pick agree again.
     const outside = makeCtx([0, 0, 0.15]);
-    expect(PASS.enabled({ state: STATE, ctx: outside, view: VIEW_STUB, fade: 1 })).toBe(true);
-    expect(PASS.pickEnabled!({ state: STATE, ctx: outside, view: VIEW_STUB, fade: 1 })).toBe(true);
+    expect(
+      PASS.enabled({ state: STATE, ctx: outside, view: VIEW_STUB, fade: 1, sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      PASS.pickEnabled!({
+        state: STATE,
+        ctx: outside,
+        view: VIEW_STUB,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('stays unpickable wherever the disc is invisible', () => {
@@ -92,17 +128,39 @@ describe('milkyWayPass pick vs draw', () => {
     // an invisible disc cannot come back as a click target. A dissolved disc is handed 0
     // (the distance bands are core's).
     const outside = makeCtx([0, 0, 0.15]);
-    expect(PASS.enabled({ state: STATE, ctx: outside, view: VIEW_STUB, fade: 0 })).toBe(false);
-    expect(PASS.pickEnabled!({ state: STATE, ctx: outside, view: VIEW_STUB, fade: 0 })).toBe(false);
+    expect(
+      PASS.enabled({ state: STATE, ctx: outside, view: VIEW_STUB, fade: 0, sampledDepth: null }),
+    ).toBe(false);
+    expect(
+      PASS.pickEnabled!({
+        state: STATE,
+        ctx: outside,
+        view: VIEW_STUB,
+        fade: 0,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('in v2 the dust draw is off but the pick impostor still picks', () => {
     const outside = makeCtx([0, 0, 0.15]);
-    expect(PASS.enabled({ state: stateFor('v2'), ctx: outside, view: VIEW_STUB, fade: 1 })).toBe(
-      false,
-    );
     expect(
-      PASS.pickEnabled!({ state: stateFor('v2'), ctx: outside, view: VIEW_STUB, fade: 1 }),
+      PASS.enabled({
+        state: stateFor('v2'),
+        ctx: outside,
+        view: VIEW_STUB,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      PASS.pickEnabled!({
+        state: stateFor('v2'),
+        ctx: outside,
+        view: VIEW_STUB,
+        fade: 1,
+        sampledDepth: null,
+      }),
     ).toBe(true);
   });
 });
@@ -118,7 +176,9 @@ describe('milkyWayPass.enabled — apparent-size band', () => {
     // Half the FULL-threshold distance → apparent diameter is twice
     // MILKY_WAY_FADE_FULL_PX, safely full-alpha. Both gates pass.
     const ctx = makeCtx([0, 0, MW_FULL_DIST_MPC / 2]);
-    expect(PASS.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: 1 })).toBe(true);
+    expect(PASS.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: 1, sampledDepth: null })).toBe(
+      true,
+    );
   });
 
   it('returns false once the disc shrinks past the GONE apparent size (no empty render pass)', () => {
@@ -127,6 +187,8 @@ describe('milkyWayPass.enabled — apparent-size band', () => {
     // `enabled` (not just `draw`) skips the empty beginRenderPass +
     // timestamp-write on the split-encoder path.
     const ctx = makeCtx([MW_GONE_DIST_MPC * 2, 0, 0]);
-    expect(PASS.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: 1 })).toBe(false);
+    expect(PASS.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: 1, sampledDepth: null })).toBe(
+      false,
+    );
   });
 });

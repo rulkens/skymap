@@ -74,14 +74,18 @@ describe('texturedDisksPass', () => {
     const state = { settings: { thumbnails: { enabled: false } } } as unknown as EngineState;
     const runtime = { texturedDisks: { lastOutput: { disks: [{}], quads: [] } } } as never;
     const ctx = makeCtx();
-    expect(texturedDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx) })).toBe(false);
+    expect(
+      texturedDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('enabled() returns true when disks array is non-empty', () => {
     const state = { settings: { thumbnails: { enabled: true } } } as unknown as EngineState;
     const runtime = { texturedDisks: { lastOutput: { disks: [{}] } } } as never;
     const ctx = makeCtx();
-    expect(texturedDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx) })).toBe(true);
+    expect(
+      texturedDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx), sampledDepth: null }),
+    ).toBe(true);
   });
 
   it('draw() forwards ctx.viewSlot to drawTexturedDisks as the last arg', () => {
@@ -101,6 +105,7 @@ describe('texturedDisksPass', () => {
         renderer: {},
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawTexturedDisks).toHaveBeenCalledTimes(1);
     expect(vi.mocked(drawTexturedDisks).mock.calls[0]![9]).toBe(3);

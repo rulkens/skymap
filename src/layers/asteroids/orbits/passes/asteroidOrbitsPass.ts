@@ -38,7 +38,7 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
       return selectedAsteroidRows(state.selection, catalog).length > 0;
     },
 
-    draw({ pass, view, ctx, state, renderers: { orbits, impostor }, fade }) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { orbits, impostor }, fade }) {
       const catalog = runtime.slot.current()!.catalog;
       const { simDays } = ctx.snapshot;
       const windowFade = asteroidWindowFade(simDays);
@@ -58,7 +58,13 @@ export function asteroidOrbitsPass(runtime: AsteroidsRuntime): ContentPass<'aste
           ),
         );
       }
-      drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state), impostor);
+      drawOrbitConics(
+        pass,
+        orbits,
+        trails,
+        orbitTrailView(view, sampledDepth, ctx, state),
+        impostor,
+      );
     },
   });
 }

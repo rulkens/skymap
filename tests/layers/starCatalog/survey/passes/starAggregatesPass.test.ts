@@ -105,6 +105,7 @@ describe('starAggregatesPass', () => {
       renderers: RENDERERS,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     const args = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
@@ -126,6 +127,7 @@ describe('starAggregatesPass', () => {
       renderers: RENDERERS,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).viewportPx).toEqual([256, 256]);
     expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).pxPerRad).toBe(600);

@@ -87,13 +87,23 @@ function stateWith(
 describe('near0SelectionRingPass.enabled', () => {
   it('is true when a star row is selected and the renderer is present', () => {
     expect(
-      near0SelectionRingPass.enabled({ state: stateWith(STAR_ROW), ctx: CTX, view: VIEW_STUB }),
+      near0SelectionRingPass.enabled({
+        state: stateWith(STAR_ROW),
+        ctx: CTX,
+        view: VIEW_STUB,
+        sampledDepth: null,
+      }),
     ).toBe(true);
   });
 
   it('is false when nothing is selected', () => {
     expect(
-      near0SelectionRingPass.enabled({ state: stateWith(null), ctx: CTX, view: VIEW_STUB }),
+      near0SelectionRingPass.enabled({
+        state: stateWith(null),
+        ctx: CTX,
+        view: VIEW_STUB,
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
@@ -103,6 +113,7 @@ describe('near0SelectionRingPass.enabled', () => {
         state: stateWith(STRUCTURE_ROW as SelectionRowBase),
         ctx: CTX,
         view: VIEW_STUB,
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -113,7 +124,12 @@ describe('near0SelectionRingPass.enabled', () => {
   // keeps it disabled so only the COSMO sibling draws.
   it('is false for a galaxy row (COSMO-tagged halo present, but not this slab)', () => {
     expect(
-      near0SelectionRingPass.enabled({ state: stateWith(GALAXY_ROW), ctx: CTX, view: VIEW_STUB }),
+      near0SelectionRingPass.enabled({
+        state: stateWith(GALAXY_ROW),
+        ctx: CTX,
+        view: VIEW_STUB,
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 });
@@ -180,6 +196,7 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -241,6 +258,7 @@ describe('near0SelectionRingPass.draw — live body position', () => {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
       sampled: {},
+      sampledDepth: null,
     });
 
     const [, , , , opts] = renderer.draw.mock.calls[0]!;

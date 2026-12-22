@@ -158,7 +158,12 @@ describe('texturedBodiesPass.enabled', () => {
   it('is false for a registry body that is NOT resident (it is flat, drawn by planetsPass)', () => {
     const { state, bodies, textured } = makeFixture(makeRendererSpy(), [bodyAt('mars', 3390000)]);
     expect(
-      textured.enabled({ state, ctx: makeCtx(bodies), view: makeBodyView(asSceneBodyId('mars')) }),
+      textured.enabled({
+        state,
+        ctx: makeCtx(bodies),
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
@@ -169,10 +174,22 @@ describe('texturedBodiesPass.enabled', () => {
       ['mars'],
     );
     const ctx = makeCtx(bodies);
-    expect(textured.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')) })).toBe(true);
-    expect(textured.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('jupiter')) })).toBe(
-      false,
-    );
+    expect(
+      textured.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      textured.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('jupiter')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -193,6 +210,7 @@ describe('texturedBodiesPass.draw', () => {
       state,
       renderers: { texturedBody: renderer } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -226,6 +244,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mars');
@@ -239,6 +258,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     expect(renderer.draw).toHaveBeenCalledTimes(2);
     expect(renderer.draw.mock.calls[1]![1]).toBe('jupiter');
@@ -261,6 +281,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     textured.draw({
       pass: PASS_STUB,
@@ -271,6 +292,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     const u0 = renderer.draw.mock.calls[0]![2];
@@ -323,6 +345,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     overlays['terrain-no-shadows'] = true;
     textured.draw({
@@ -334,6 +357,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     const rectOf = (call: number) => Array.from(renderer.draw.mock.calls[call]![2].horizonRect);
@@ -357,6 +381,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     textured.draw({
       pass: PASS_STUB,
@@ -367,6 +392,7 @@ describe('texturedBodiesPass.draw', () => {
         texturedBody: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     const ring = SCENE_RINGS.find((r) => r.bodyId === 'saturn')!;

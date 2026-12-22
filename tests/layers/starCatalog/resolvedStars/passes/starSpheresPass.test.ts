@@ -175,22 +175,36 @@ describe('starSpheresPass.enabled', () => {
     // sub-pixel at 5 kpc, so the spheres branch is empty (the Sun demotes to
     // a point rather than holding a row alive with an invisible sphere).
     const nearCtx = makeCtx(NEAR_FIELD_CAM);
-    expect(pass.enabled({ state: makeState(), ctx: nearCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
-      false,
-    );
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: nearCtx,
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
     // A camera half an AU off the Sun: the Sun resolves and the
     // spheres branch is non-empty.
     const sunCtx = makeCtx(halfAuFrom(SUN.positionMpc));
-    expect(pass.enabled({ state: makeState(), ctx: sunCtx, view: VIEW_STUB, fade: ALL_ON })).toBe(
-      true,
-    );
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: sunCtx,
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('finds its stars by their seed refs: a resolved planet alone keeps it off', () => {
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
     const [mars] = positionedOf(SCENE_PLANETS.filter((p) => p.id === 'mars'));
     const ctx = makeCtx(halfAuFrom(mars!.positionMpc), [mars!]);
-    expect(pass.enabled({ state: makeState(), ctx, view: VIEW_STUB, fade: ALL_ON })).toBe(false);
+    expect(
+      pass.enabled({ state: makeState(), ctx, view: VIEW_STUB, fade: ALL_ON, sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('is disabled beyond the foreground gate', () => {
@@ -199,15 +213,22 @@ describe('starSpheresPass.enabled', () => {
     // (foreground:0, NEAR0) step can be skipped wholesale.
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
     const state = makeState();
-    expect(pass.enabled({ state, ctx: makeCtx([0, 0, 0.43]), view: VIEW_STUB, fade: ALL_ON })).toBe(
-      false,
-    );
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx([0, 0, 0.43]),
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
     expect(
       pass.enabled({
         state,
         ctx: makeCtx([0, 0, FOREGROUND_MAX_DISTANCE_MPC]),
         view: VIEW_STUB,
         fade: ALL_ON,
+        sampledDepth: null,
       }),
     ).toBe(false);
   });
@@ -233,6 +254,7 @@ describe('starSpheresPass.draw', () => {
       renderers: STAR_RECORD,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(composeMock).toHaveBeenCalledTimes(1);
@@ -274,6 +296,7 @@ describe('starSpheresPass.draw', () => {
         sun: 0.5,
       },
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -298,6 +321,7 @@ describe('starSpheresPass.draw', () => {
       renderers: STAR_RECORD,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(composeMock).toHaveBeenCalledTimes(1);
@@ -326,6 +350,7 @@ describe('starSpheresPass.draw', () => {
       renderers: STAR_RECORD,
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
 
     // Exactly the resolved star composed, by identity.
@@ -351,6 +376,7 @@ describe('starSpheresPass.draw', () => {
       renderers: {},
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect(composeMock).not.toHaveBeenCalled();
 
@@ -367,6 +393,7 @@ describe('starSpheresPass.draw', () => {
       renderers: {},
       fade: ALL_ON,
       sampled: {},
+      sampledDepth: null,
     });
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls[0]![1]).toBe(SUN.positionMpc);

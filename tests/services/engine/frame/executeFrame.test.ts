@@ -925,8 +925,8 @@ describe('executeFrame', () => {
     ];
     const { args, renderTargets } = makeArgs({ program });
     executeFrame(args);
-    const view = sampler.draw.mock.calls[0]![0].view as SlabView;
-    expect(view.sampledDepth).toEqual({ view: renderTargets.farDepthView(), row: null });
+    const { sampledDepth } = sampler.draw.mock.calls[0]![0] as PassDrawProps;
+    expect(sampledDepth).toEqual({ view: renderTargets.farDepthView(), row: null });
   });
 
   it("hands a sampling step the source's depth and the row that last cleared it", () => {
@@ -947,9 +947,9 @@ describe('executeFrame', () => {
     const ctx = makeBodyCtx(['mars', 'venus']);
     const { args, renderTargets } = makeArgs({ program, ctx });
     executeFrame(args);
-    const view = sampler.draw.mock.calls[0]![0].view as SlabView;
-    expect(view.sampledDepth!.view).toBe(renderTargets.depthViewOf('foreground:0'));
-    expect(view.sampledDepth!.row).toBe(ctx.slabs[2]); // Mars's row, not the sampler's own
+    const { sampledDepth } = sampler.draw.mock.calls[0]![0] as PassDrawProps;
+    expect(sampledDepth!.view).toBe(renderTargets.depthViewOf('foreground:0'));
+    expect(sampledDepth!.row).toBe(ctx.slabs[2]); // Mars's row, not the sampler's own
   });
 
   it('opens a sampling step with no depth attachment even on a depth-bearing target', () => {

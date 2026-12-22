@@ -147,7 +147,12 @@ describe('ringsPass.enabled', () => {
   it('is false when the ring strip is NOT resident', () => {
     const { state, rings } = makeFixture(makeRendererSpy(), [saturnBody()], []);
     expect(
-      rings.enabled({ state, ctx: makeCtx(), view: makeBodyView(asSceneBodyId('saturn')) }),
+      rings.enabled({
+        state,
+        ctx: makeCtx(),
+        view: makeBodyView(asSceneBodyId('saturn')),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
@@ -158,8 +163,17 @@ describe('ringsPass.enabled', () => {
       ['saturn-ring'],
     );
     const ctx = makeCtx();
-    expect(rings.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')) })).toBe(false);
-    expect(rings.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('saturn')) })).toBe(true);
+    expect(
+      rings.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')), sampledDepth: null }),
+    ).toBe(false);
+    expect(
+      rings.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('saturn')),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -178,6 +192,7 @@ describe('ringsPass.draw', () => {
         ring: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     rings.draw({
       pass: PASS_STUB,
@@ -188,6 +203,7 @@ describe('ringsPass.draw', () => {
         ring: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -208,6 +224,7 @@ describe('ringsPass.draw', () => {
       state,
       renderers: { ring: renderer } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -233,6 +250,7 @@ describe('ringsPass.draw', () => {
         ring: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(camLocalMock).toHaveBeenCalledTimes(1);
@@ -260,6 +278,7 @@ describe('ringsPass.draw', () => {
         ring: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);

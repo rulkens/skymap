@@ -76,14 +76,18 @@ describe('proceduralDisksPass', () => {
     const state = { settings: { thumbnails: { enabled: false } } } as unknown as EngineState;
     const runtime = { proceduralDisks: { lastOutput: { instances: [{}] } } } as never;
     const ctx = makeCtx();
-    expect(proceduralDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx) })).toBe(false);
+    expect(
+      proceduralDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('enabled() returns true with a non-empty lastOutput', () => {
     const state = { settings: { thumbnails: { enabled: true } } } as unknown as EngineState;
     const runtime = { proceduralDisks: { lastOutput: { instances: [{}] } } } as never;
     const ctx = makeCtx();
-    expect(proceduralDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx) })).toBe(true);
+    expect(
+      proceduralDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx), sampledDepth: null }),
+    ).toBe(true);
   });
 
   it('draw() forwards the planner instances and the focus group to the draw', () => {
@@ -107,6 +111,7 @@ describe('proceduralDisksPass', () => {
         disks: renderer,
       } as never,
       sampled: {},
+      sampledDepth: null,
     });
     expect(drawProceduralDisks).toHaveBeenCalledTimes(1);
     const [, drawn, frame, passed] = vi.mocked(drawProceduralDisks).mock.calls[0]!;

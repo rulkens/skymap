@@ -100,14 +100,10 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
       return opacityOf(ctx.snapshot.simDays) > 0;
     },
 
-    draw({ pass, view, ctx, state, renderers: { points }, fade }) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { points }, fade }) {
       const sweep = runtime.propagator.latest();
       if (sweep === null) return;
-      const depth = sampledDepthBinding(
-        view.sampledDepth,
-        ctx.bodyPose,
-        ctx.snapshot.renderTargets,
-      );
+      const depth = sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets);
       drawSatellitePoints(pass, points, frameOf(view, ctx, state, fade, depth, sweep));
     },
 

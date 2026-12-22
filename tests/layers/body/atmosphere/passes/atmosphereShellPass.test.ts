@@ -152,9 +152,15 @@ describe('atmosphereShellPass.enabled', () => {
   it('is true for earth’s and mars’s own body-m rows, false for the moon’s (no ATMOSPHERE_PARAMS row)', () => {
     const { state, pass } = makeFixture({});
     const ctx = makeCtx();
-    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')) })).toBe(true);
-    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')) })).toBe(true);
-    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('moon')) })).toBe(false);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')), sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')), sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('moon')), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('is false for a camera the shell encloses — that row is aerialPerspectivePass’s', () => {
@@ -162,7 +168,9 @@ describe('atmosphereShellPass.enabled', () => {
     // loses its near wall from inside; the two passes split on this one flag.
     const { state, pass } = makeFixture({});
     const ctx = makeCtx(INSIDE_POSE);
-    expect(pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')) })).toBe(false);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')), sampledDepth: null }),
+    ).toBe(false);
   });
 });
 
@@ -175,7 +183,15 @@ describe('atmosphereShellPass.draw', () => {
     const ctx = makeCtx();
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw({ pass: PASS_STUB, view, ctx, state, renderers: RENDERERS, sampled: {} });
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: RENDERERS,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -204,6 +220,7 @@ describe('atmosphereShellPass.draw', () => {
       state,
       renderers: RENDERERS,
       sampled: {},
+      sampledDepth: null,
     });
     pass.draw({
       pass: PASS_STUB,
@@ -212,6 +229,7 @@ describe('atmosphereShellPass.draw', () => {
       state,
       renderers: RENDERERS,
       sampled: {},
+      sampledDepth: null,
     });
     pass.draw({
       pass: PASS_STUB,
@@ -220,6 +238,7 @@ describe('atmosphereShellPass.draw', () => {
       state,
       renderers: RENDERERS,
       sampled: {},
+      sampledDepth: null,
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
@@ -260,7 +279,8 @@ describe('atmosphereShellPass.draw', () => {
 
     pass.draw({
       pass: PASS_STUB,
-      view: { ...view, sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab } },
+      view,
+      sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab },
       ctx: makeCtx(),
       state,
       renderers: RENDERERS,
@@ -276,7 +296,7 @@ describe('atmosphereShellPass.draw', () => {
 
   it('binds the far placeholder, never the real view, when no depth row resolves', () => {
     // A step with no `{ sample }` marker (a capture face) leaves `sampledDepth`
-    // undefined; pairing a null frame with the real texture would let the
+    // null; pairing a null frame with the real texture would let the
     // fragment unproject live depth through an identity matrix.
     drawSpy.mockClear();
     const { state, pass } = makeFixture({});
@@ -288,6 +308,7 @@ describe('atmosphereShellPass.draw', () => {
       state,
       renderers: RENDERERS,
       sampled: {},
+      sampledDepth: null,
     });
 
     const depth = drawSpy.mock.calls[0]![4] as AtmosphereShellDepth;
