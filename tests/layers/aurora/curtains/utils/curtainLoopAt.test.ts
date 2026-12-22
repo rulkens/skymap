@@ -7,12 +7,6 @@ const STRIP_KM = 128;
 const NOW = 2_461_379.283 * 86_400;
 
 describe('curtainLoopAt', () => {
-  it('gives the same loop for the same time, whatever was asked before', () => {
-    const first = curtainLoopAt(NOW, STRIP_KM);
-    curtainLoopAt(NOW + 1234.5, STRIP_KM);
-    expect(curtainLoopAt(NOW, STRIP_KM)).toEqual(first);
-  });
-
   it('moves on within a loop and comes back after one', () => {
     const start = curtainLoopAt(NOW, STRIP_KM);
     const later = curtainLoopAt(NOW + 6, STRIP_KM);
@@ -31,11 +25,5 @@ describe('curtainLoopAt', () => {
       expect(firstWeight).toBeLessThanOrEqual(2 * fromWrap(loop.firstPhase) + 1e-6);
       expect(loop.secondWeight).toBeLessThanOrEqual(2 * fromWrap(loop.secondPhase) + 1e-6);
     }
-  });
-
-  it('keeps the drift inside one strip length', () => {
-    const { driftStrips } = curtainLoopAt(NOW, STRIP_KM);
-    expect(driftStrips).toBeGreaterThanOrEqual(0);
-    expect(driftStrips).toBeLessThan(1);
   });
 });

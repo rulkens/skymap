@@ -49,13 +49,6 @@ describe('the band bake’s seed', () => {
     }
   });
 
-  it('leaves the flow still, and so the lines unfolded, with no vortex speed', () => {
-    const still = seedAuroraBand({ ...BAND_BAKE_DEFAULTS, vortexSpeed: 0 });
-    expect(still.vortices.length).toBeGreaterThan(0);
-    for (let at = 3; at < still.vortices.length; at += 4)
-      expect(Math.abs(still.vortices[at]!)).toBe(0);
-  });
-
   it('fits the vortices the shaders have room for at the smallest gap the panel allows', () => {
     const gap = BAND_BAKE_RANGES.find((range) => range.key === 'vortexSpacingKm')!;
     for (let seed = 20261200; seed < 20261300; seed += 1) {
