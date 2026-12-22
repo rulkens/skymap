@@ -8,14 +8,13 @@ import { buildDustDispatchInput } from '../placement/utils/buildDustDispatchInpu
 import { buildSpurCloudDispatchInput } from '../placement/utils/buildSpurCloudDispatchInput';
 import { ismMapGridRadiusOrDefault } from '../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../ismMap/data/ismMapAz';
+import { sameFieldKey } from '../stages/utils/sameFieldKey';
 import { uploadFieldComps } from '../utils/uploadFieldComps';
 import { clearIsmMapOutput } from '../ismMap/utils/clearIsmMapOutput';
 import { ismTexture } from '../ismMap/resident/utils/ismTexture';
 import { writeIsmMapGrid } from '../ismMap/utils/writeIsmMapGrid';
 import { dispatchArmCloudFluxWeightSum } from '../ismMap/render/dispatch/dispatchArmCloudFluxWeightSum';
 import { dispatchArmSpurFluxWeightSum } from '../ismMap/render/dispatch/dispatchArmSpurFluxWeightSum';
-import { dispatchIsmMapFluid } from '../ismMap/render/dispatch/dispatchIsmMapFluid';
-import { dispatchIsmMapOutput } from '../ismMap/render/dispatch/dispatchIsmMapOutput';
 import { dispatchOrientation } from '../ismMap/render/dispatch/dispatchOrientation';
 import { dispatchRingMeans } from '../ismMap/render/dispatch/dispatchRingMeans';
 import { dispatchSurvivorSum } from '../ismMap/render/dispatch/dispatchSurvivorSum';
@@ -28,7 +27,7 @@ import { dispatchPlaceSpurCloud } from '../placement/render/dispatch/dispatchPla
 /**
  * The effect half of the analytic field's dependency graph, as data: table order IS the
  * schedule; `after` proves it and supplies the re-run edge, prepended to each row's own key.
- * `ismMap` leads the two scans, so a new galaxy scans once from the final map instead of once
+ * `ismMap` spans frames while its fluid job runs ('pending' drops its recorded key and bumps no token, so everything after it waits) and leads the two scans, so a new galaxy scans once from the final map instead of once
  * per trigger. `sync` rows run before `step` rows within a planner pass; every row gets an
  * encoder and a submit of its own, in table order, which is what lets `ismMap`'s ring means
  * (written in its submit) be read by the later scan and placement rows.
@@ -47,28 +46,30 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
       ctx.input.fieldTuning.ismMapFluid,
       ctx.input.seed,
     ],
-    run: ({ ism, input, model }, encoder) => {
+    run: ({ ism, input, model, ismMap }, encoder, key) => {
       const { geometry, fieldTuning } = input;
       const grid = ismMapGridRadiusOrDefault(geometry);
-      writeIsmMapGrid(ism, grid);
-      if (
-        !geometry ||
-        fieldTuning.ismMap.generator === 'none' ||
-        fieldTuning.ismMapFluid.steps <= 0
-      ) {
-        // No generator (or no galaxy yet): leave nothing stale for the ismMap view to show.
-        clearIsmMapOutput(ism);
-      } else {
-        const pass = encoder.beginComputePass({ label: 'galaxy:ismMapFluidRebuild' });
-        dispatchIsmMapFluid(pass, ism, {
-          fluid: fieldTuning.ismMapFluid,
-          grid,
-          armForcing: model.armForcing,
-          events: model.fluidEvents,
-        });
-        dispatchIsmMapOutput(pass, ism);
-        pass.end();
+      const off =
+        !geometry || fieldTuning.ismMap.generator === 'none' || fieldTuning.ismMapFluid.steps <= 0;
+      if (!ismMap.lastRequest() || !sameFieldKey(ismMap.lastRequest()!.key, key)) {
+        if (off) {
+          // No generator (or no galaxy yet): leave nothing stale for the ismMap view to show.
+          writeIsmMapGrid(ism, grid);
+          clearIsmMapOutput(ism);
+        }
+        const setup = off
+          ? null
+          : {
+              fluid: fieldTuning.ismMapFluid,
+              grid,
+              armForcing: model.armForcing,
+              events: model.fluidEvents,
+            };
+        void ismMap.load({ key, setup });
       }
+      // The slot still serves the previous map until this request lands.
+      const landed = ismMap.committed();
+      if (!landed || !sameFieldKey(landed.req.key, key)) return 'pending';
       if (fieldTuning.ismMap.generator === 'fluid') {
         const pass = encoder.beginComputePass({ label: 'galaxy:ismMapRingMeans' });
         dispatchRingMeans(pass, ism);

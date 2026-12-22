@@ -94,6 +94,56 @@ describe('runFieldStages', () => {
     expect(downstreamRuns).toBe(1);
   });
 
+  it("drops a 'pending' row's key, runs it again, and holds its downstream until it completes", () => {
+    let done = false;
+    let upstreamRuns = 0;
+    let downstreamRuns = 0;
+    const stages = [
+      row({
+        name: 'ismMap',
+        run: () => {
+          upstreamRuns++;
+          return done ? undefined : 'pending';
+        },
+      }),
+      row({ name: 'scan:dust', after: ['ismMap'], run: () => void downstreamRuns++ }),
+    ];
+    const l = ledger();
+    runFieldStages(stages, l, ctx, 'sync');
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(upstreamRuns).toBe(2);
+    expect(l.keys.has('ismMap')).toBe(false);
+    expect(downstreamRuns).toBe(0);
+    done = true;
+    runFieldStages(stages, l, ctx, 'sync');
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(upstreamRuns).toBe(3);
+    expect(downstreamRuns).toBe(1);
+  });
+
+  it('re-runs a completed row that goes pending again on a rebuild, and its downstream with it', () => {
+    let upstreamKey = 1;
+    let pending = false;
+    let downstreamRuns = 0;
+    const stages = [
+      row({
+        name: 'ismMap',
+        key: () => [upstreamKey],
+        run: () => (pending ? 'pending' : undefined),
+      }),
+      row({ name: 'scan:dust', after: ['ismMap'], run: () => void downstreamRuns++ }),
+    ];
+    const l = ledger();
+    runFieldStages(stages, l, ctx, 'sync');
+    upstreamKey = 2;
+    pending = true;
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(downstreamRuns).toBe(1);
+    pending = false;
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(downstreamRuns).toBe(2);
+  });
+
   it('submits one encoder per row that runs, and merges what the rows rebuilt', () => {
     submits.length = 0;
     const grid = { rings: 1, az: 1, rMin: 0, rMax: 1 };
