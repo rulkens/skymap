@@ -5,6 +5,6 @@ export type AuroraDebugView =
   | 'arcs'
   | 'fluid'
   | 'footprint'
-  | 'distance'
+  | 'dye reach'
   | 'height profile'
   | 'step count';

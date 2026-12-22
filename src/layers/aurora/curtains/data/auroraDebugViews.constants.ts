@@ -8,7 +8,7 @@ export const AURORA_DEBUG_VIEWS: readonly AuroraDebugView[] = [
   'arcs',
   'fluid',
   'footprint',
-  'distance',
+  'dye reach',
   'height profile',
   'step count',
 ];

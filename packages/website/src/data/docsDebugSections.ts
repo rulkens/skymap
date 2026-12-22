@@ -71,7 +71,7 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
   {
     heading: 'Aurora',
     shows:
-      'What the aurora pass draws: the finished curtains, or one step of how they are made (the forecast outline, the curtain lines before and after the flow shapes them, one stage of the flow that folds them laid flat along the bottom of the view, the curtains from above, the distance to a centre line, light against height, march steps per pixel). Sliders for that flow, for the fine fluid that rolls every curtain up and stirs its light and for how wide a curtain starts out, all simulated again as they move; for the stage shown and how far the strip is zoomed in; and for how bright the curtains and the strands inside them are. A button puts them back to their defaults.',
+      'What the aurora pass draws: the finished curtains, or one step of how they are made (the forecast outline, the curtain lines before and after the flow shapes them, one stage of the flow that folds them laid flat along the bottom of the view, the curtains from above, how far the nearest curtain light is, light against height, march steps per pixel). Sliders for that flow, for the fine fluid that rolls every curtain up and stirs its light and for how wide a curtain starts out, all simulated again as they move; for the stage shown and how far the strip is zoomed in; and for how bright the curtains and the strands inside them are. A button puts them back to their defaults.',
     file: 'src/layers/aurora/curtains/ui/AuroraDebugSectionContainer.tsx',
   },
   {

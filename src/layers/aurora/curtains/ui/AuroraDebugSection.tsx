@@ -23,9 +23,9 @@ import styles from './AuroraDebugSection.module.css';
 const HELP =
   'What the aurora pass draws. Outline: the forecast grid. Arcs: curtain lines as seeded (blue) ' +
   'and as the flow shaped them (yellow; red where unlit). Fluid: one stage of the band laid flat ' +
-  'along the bottom, for tuning the bake. Footprint: curtains seen from above. Distance: km to ' +
-  'the nearest line. Height profile: green and red light against altitude. Step count: march ' +
-  'steps per pixel, dark few, bright many.';
+  'along the bottom, for tuning the bake. Footprint: curtains seen from above. Dye reach: how ' +
+  'far the nearest curtain light is, brighter for farther. Height profile: green and red light ' +
+  'against altitude. Step count: march steps per pixel, dark few, bright many.';
 const STAGE_HELP =
   'The Fluid view’s strip. Green: the dye, which is the curtains’ light. Colour: which way ' +
   'the fine fluid turns, orange clockwise, blue anticlockwise. Rings: the band flow’s ' +

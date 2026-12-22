@@ -32,7 +32,7 @@ const VIEW_ARCS: u32 = 2u;
 // The march draws as usual in this one: the band preview pass lays its strip over the scene.
 const VIEW_FLUID: u32 = 3u;
 const VIEW_FOOTPRINT: u32 = 4u;
-const VIEW_DISTANCE: u32 = 5u;
+const VIEW_DYE_REACH: u32 = 5u;
 const VIEW_HEIGHT_PROFILE: u32 = 6u;
 const VIEW_STEP_COUNT: u32 = 7u;
 
@@ -92,7 +92,6 @@ const SOFT_STEP_KM: f32 = 60.0;
 const DARK_STEP_KM: f32 = 100.0;
 // Debug views drape on this height, near the deposition peak.
 const DRAPE_HEIGHT_KM: f32 = 105.0;
-const DISTANCE_VIEW_KM: f32 = 300.0;
 
 @group(0) @binding(0) var<uniform> aurora: AuroraUniforms;
 @group(0) @binding(1) var sceneDepth: texture_depth_2d;
@@ -366,8 +365,10 @@ fn drapedView(view: u32, direction: vec3<f32>, distanceKm: f32, pixelAngle: f32)
     let light = textureSampleLevel(bandFootprint, wrapSampler, band.coord, 0.0).r;
     return aurora.greenRgb * (0.4 * light * light * FOOTPRINT_TOP * band.strength * inBand);
   }
-  if (view == VIEW_DISTANCE) {
-    return vec3<f32>(0.5 * clamp(field.y / DISTANCE_VIEW_KM, 0.0, 1.0) * inBand);
+  if (view == VIEW_DYE_REACH) {
+    // Black on the dye, grey with the distance to it, up to DYE_REACH_TEXELS.
+    let reach = textureSampleLevel(bandFootprint, wrapSampler, band.coord, 0.0).b;
+    return vec3<f32>(0.5 * reach * inBand);
   }
   // VIEW_ARCS, over a dim outline: the splines as seeded in blue, and as the flow has shaped them
   // here in yellow where the forecast lights them and dull red where it does not.
@@ -410,7 +411,7 @@ fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
     endKm = min(endKm, sceneRayDistance(in.uv, depth, aurora.depthInvMvp, aurora.depthCamPosKm));
   }
 
-  if (view == VIEW_OUTLINE || view == VIEW_ARCS || view == VIEW_FOOTPRINT || view == VIEW_DISTANCE) {
+  if (view == VIEW_OUTLINE || view == VIEW_ARCS || view == VIEW_FOOTPRINT || view == VIEW_DYE_REACH) {
     let drape = raySphere(aurora.camPosKm, rayDir, centre, aurora.earthRadiusKm + DRAPE_HEIGHT_KM);
     // From outside the near crossing, from below the far one.
     let drapeKm = select(drape.y, drape.x, drape.x > 0.0);
