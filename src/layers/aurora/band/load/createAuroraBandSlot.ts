@@ -14,10 +14,10 @@ import { seedAuroraBand } from '../utils/seedAuroraBand';
  * Earth. The request is the bake's parameters: when they change the slot bakes again in place,
  * the old band drawing until the new one is whole. The bake is the commit and not the load
  * because commits run one after another: two bakes never share the GPU. `held` gets every new
- * band, and null on release.
+ * band, and null on release. A newer request or a release aborts the bake in flight.
  */
 export function createAuroraBandSlot(
-  bake: (seed: BandSeed) => Promise<AuroraBand>,
+  bake: (seed: BandSeed, signal: AbortSignal) => Promise<AuroraBand>,
   held: BandHolder,
 ): AssetSlot<BandSeed, BandBakeParams> {
   const free = (): void => {
@@ -27,8 +27,8 @@ export function createAuroraBandSlot(
   return createAssetSlot<BandSeed, BandBakeParams>({
     name: 'aurora-band',
     fetch: async (params) => seedAuroraBand(params),
-    commit: async (seed) => {
-      const band = await bake(seed);
+    commit: async (seed, signal) => {
+      const band = await bake(seed, signal);
       free();
       held.current = band;
     },

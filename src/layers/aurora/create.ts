@@ -34,7 +34,7 @@ export async function create(deps: LayerCoreDeps<AuroraFacts>): Promise<AuroraRu
   const bandBake = createBandBakeRenderer(device);
   const band: BandHolder = { current: null };
   const bandSlot = createAuroraBandSlot(
-    (seed) => bakeAuroraBand(bandBake, seed, CURTAIN_FLIPBOOK.alongKm),
+    (seed, signal) => bakeAuroraBand(bandBake, seed, CURTAIN_FLIPBOOK.alongKm, signal),
     band,
   );
   bandSlot.subscribe((state) => {
