@@ -88,8 +88,8 @@ The tuning sliders (lod bias, footprint aniso, mean) are gone; the owner's value
 
 ## Out of scope
 
-- The fluid ISM map race (own PR, `docs/backlog/2026-12-08-fluid-ism-map-thread-race.md`). Until
-  it lands, compare shots only inside one page load.
+- The fluid ISM map race (fixed since, in its own PR: the tile event list is sorted). Until
+  it landed, shots could be compared only inside one page load.
 
 ## Definition of Done
 
