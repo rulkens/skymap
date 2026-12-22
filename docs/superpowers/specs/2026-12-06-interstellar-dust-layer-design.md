@@ -1,12 +1,12 @@
 # Interstellar dust Layer: design spec
 
-Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git history has it). Its grill decisions (`docs/grill-sessions/edenhofer-dust-volume-2026-08-19.md`, Q1–Q11) still hold where nothing below replaces them. Rulings of 2026-12-06 are cited as "R1".."R12".
+Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git history has it). Its grill decisions (`docs/grill-sessions/edenhofer-dust-volume-2026-08-19.md`, Q1–Q11) still hold where nothing below replaces them. Rulings of 2026-12-06 are cited as "R1".."R17".
 
 ## What it is
 
 The Edenhofer et al. 2024 3D dust map (A&A 685, A82; Zenodo [10.5281/zenodo.8187943](https://doi.org/10.5281/zenodo.8187943), CC-BY 4.0) as a new Layer, `interstellarDust`:
 
-- **Extinction.** The dust dims and reddens what lies behind it: the Gaia stars per star, and galaxies, the cosmic web and the Milky Way glow as one full column.
+- **Extinction.** The dust dims and reddens the Gaia stars behind it, per star. Galaxies, the cosmic web and the v2 glow take no column (R14).
 - **Glow.** An emissive view of the same field, so its 3D shape shows against empty sky.
 - **Dereddened stars.** Gaia brightnesses lose the Sun-side dust at build time, so runtime extinction is never applied twice.
 
@@ -22,12 +22,17 @@ Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non
 | R4 | v2 analytic dust left alone. No carve now; the two overlap near the Sun while both are on |
 | R5 | Glow view ships now |
 | R6 | Prep refactors as their own PRs, first |
-| R7 | Far objects take one multiply fold, drawn before the stars |
+| R7 | ~~Far objects take one multiply fold, drawn before the stars~~, superseded by R14 |
 | R8 | Dereddening integrates the baked 2 pc cube, the field the runtime marches |
 | R9 | Ground-check shape signed off (3 prep commits, core extinction contract, data-only star change) |
 | R10 | ~~Volumes stay in Mpc~~, superseded by R12 |
 | R11 | Layer `interstellarDust`; R_V stays tunable at runtime (grill Q5 holds); the spec rides prep PR P1 |
 | R12 | Every volume declares its length unit (Mpc down to µm): prep PR P4; `volume-pyramid/v2` and SCFD v4; placement for volumes below about 1 km waits in the backlog |
+| R13 | Galaxy surveys are not dereddened |
+| R14 | No fold: galaxies, the cosmic web and the v2 glow stay undimmed; extinction reaches only the stars. Supersedes R7 |
+| R15 | No inner band: the dust is live from the Sun outward (ask cLFW) |
+| R16 | Layer and Stars PRs land back to back |
+| R17 | March cost accepted at ~1.8 ms at 2800×1800 |
 
 ## Ground preparation
 
@@ -139,7 +144,7 @@ The `edenhofer.cache-dir` registry line names the per-tier cubes; it now names t
 layer.ts  create.ts  destroy.ts  frame.ts  visibility.ts
 sources/edenhofer-dust.ts           DustVolumeSourceEntry row
 load/                               pyramid slot + core detail region host (P1)
-extinction/  render/ passes/        march → extinction row; fold pass
+extinction/  render/ passes/        march → extinction row
 glow/        passes/                second volumeFieldRenderer instance → dust-glow row + additive upsample
 state/  ui/  @types/
 ```
@@ -155,7 +160,7 @@ export const EXTINCTION_TARGET_ID = 'extinction';
 // src/data/rendering/extinctionSlices.ts — fixed, view-independent edges
 export const EXTINCTION_SLICE_EDGES_PC: readonly number[];  // 14 geometric edges, 1 pc .. 12 500 pc; past the box exit τ is constant
 export const EXTINCTION_TAU_MAX_SLICE = 12;                  // 8-bit log1p scale
-export const EXTINCTION_TAU_MAX_COLUMN = 30;                 // 16-bit full column, the fold's input
+export const EXTINCTION_TAU_MAX_COLUMN = 30;                 // 16-bit full column, read past the last edge
 // src/data/rendering/extinctionBuildRv.ts — the R_V the star bake dereddens with
 export const EXTINCTION_BUILD_RV = 3.1;
 // src/utils/rendering/extinctionKRgb.ts — CCM89 A_λ/A_V per channel, k_V = 1
@@ -169,14 +174,14 @@ fn extinctionTauColumn(texel: vec4u) -> f32
 fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 ```
 
-- **Texture (ask SXKY):** one `rgba32uint` 2d texture. It holds 14 slices of τ_V at 8-bit log scale, at geometric edges from 1 pc to 12.5 kpc, plus the full column at 16 bits, which the fold reads. One colour attachment, so no executor change. The encode is dithered with the march jitter, so 8-bit steps show as noise, not bands.
+- **Texture (ask SXKY):** one `rgba32uint` 2d texture. It holds 14 slices of τ_V at 8-bit log scale, at geometric edges from 1 pc to 12.5 kpc, plus the full column at 16 bits, read past the last edge. One colour attachment, so no executor change. The encode is dithered with the march jitter, so 8-bit steps show as noise, not bands.
 - **Why fixed edges:** consumers need no slice uniform; the edges are WGSL constants generated from the TS constants and pinned by a parity test.
 - **Stored value:** cumulative optical depth τ_V, not transmittance. It's monotone in distance, so linear interpolation between edges is sound. Past the last edge it clamps to the full column.
 - **R_V is tunable at runtime (R11, grill Q5).** It's a core setting, `settings.extinction.rv`, defaulting to `EXTINCTION_BUILD_RV`. It's core, not dust-Layer, because star consumers read it and Layers don't read each other's slices. Each consumer packs `extinctionKRgb(rv)` into its own uniform per frame, so the law has one TS home and WGSL only multiplies. The DebugPanel knob sits in the dust Layer's debug section and writes the core setting.
 - **The R_V trade:** with τ_V defined as A_V (`k_V = 1`), changing R_V shifts the reddening hue, not the grey dimming. The view from Earth matches the catalog exactly only at the build value; the knob explores the law away from it. The bake records its R_V in the data manifest.
-- **Who declares the row:** the dust Layer declares it in its `targets`, `allocateWhen` the Layer is shown, at `scale: settings.interstellarDust.extinctionScale` (default 2). Core owns only the id, the layout constants and the WGSL.
+- **Who declares the row:** the dust Layer declares it in its `targets`, `allocateWhen` the Layer is shown, at `scale: settings.interstellarDust.extinction.scale` (default 2). Core owns only the id, the layout constants and the WGSL.
 - **When the dust is off:** `sampledColour(EXTINCTION_TARGET_ID)` returns `null`, so consumers bind a core 1×1×4 placeholder with τ = 0. Consumer code doesn't branch.
-- **Size:** 960×540×16 B ≈ 8.3 MB at 1080p, scale 2. No hardware filtering: stars `textureLoad` their texel, and the fold does a 4-tap bilinear read by hand.
+- **Size:** 960×540×16 B ≈ 8.3 MB at 1080p, scale 2. No hardware filtering: stars `textureLoad` their texel.
 
 ### The extinction march
 
@@ -187,15 +192,10 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 - Step count by tier, like `densityMarchStepsByTier`. The jitter mask is shared with the glow.
 - Frame step: `{ kind: 'render', target: 'extinction', slab: NEAR0, passes: ['interstellar-dust-extinction'] }`, before the hdr NEAR0 step.
 
-### The fold (R7)
+### No fold (R14)
 
-- A pass of the dust Layer, `interstellar-dust-fold`, in the hdr NEAR0 step, after `stellar-streams` and before `light-time-spheres`. `local-bubble` (additive, so its order among additive passes is free) moves after the fold: the bubble shell sits in front of most of the dust.
-- It's fullscreen: it reads the last slice, outputs `exp(-τ_full · k_rgb)`, and blends with `srcFactor: 'dst', dstFactor: 'zero'`.
-- Everything drawn before it (galaxies, cosmic web, v2 glow, v1 disc) takes the full column. Everything drawn after is dimmed per source or not at all.
-- New handle: `createExtinctionFold` beside `additiveUpsample.ts`. It has its own shader, not an upsample, because it computes `exp` from τ.
-- The hdr NEAR0 step declares `samples: [EXTINCTION_TARGET_ID]`.
-- The fold also dims v2 field emission that sits in front of the dust: the glow from within ~1 kpc of the Sun, small next to the disc behind. Accepted.
-- **Rule for every pass before the fold:** its brightness must be intrinsic, not as observed from Earth, or the fold dims it twice. 2MRS stores extinction-corrected K (`tools/parsers/twoMrs.ts:15`) and the v2 glow is a model. Check SDSS and GLADE magnitudes in the feature PR's first task; if they're observed, correct them as part of the step 6 re-bake.
+- R7 is superseded: galaxies, the cosmic web and the v2 glow stay undimmed on screen (owner, 2026-12-06). The v2 model carries its own analytic dust, so measured dust on top would darken it twice anyway (R4).
+- Extinction reaches only the stars, which sample the slices per star. The row has no other consumer.
 
 ### Star consumers
 
@@ -209,7 +209,7 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 
 ### Glow (R5)
 
-- A second `createVolumeFieldRenderer` instance (additive, palette LUT), drawn on NEAR0 into its own `dust-glow` row (half-res) and added to HDR with `createAdditiveUpsample` before the fold.
+- A second `createVolumeFieldRenderer` instance (additive, palette LUT), drawn on NEAR0 into its own `dust-glow` row (half-res) and added to HDR with `createAdditiveUpsample`.
 - It reads the same pyramid texture and the same detail region as the extinction march. The volume streams once.
 - Off by default. The palette is a new `ScalarFieldPaletteId` row ("dust": warm grey to amber).
 
@@ -222,20 +222,23 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 - **Colour floor:** dereddening moves BP−RP bluer. The build already logs clamp counts at the −0.6 floor; if the count grows by more than 0.1 % of stars, widen the colour LUT as its own change.
 - **Data PR order:** the star re-bake needs the dust bricks, so `build-stars` runs after `build-dust-bricks`. The manifest records the dust hash.
 
-## Fade bands
+## Fade band
 
-From grill Q8, unchanged in intent. They live in `interstellarDust/visibility.ts`, Layer-owned, so the old "Prep 1" is gone.
+From grill Q8, with R15. It lives in `interstellarDust/visibility.ts`, Layer-owned, so the old "Prep 1" is gone.
 
 - **Outer:** full while the camera is within 8 kpc of the Sun, gone by 25 kpc. It matches Gaia's crossfade, so the measured stars and their measured dust arrive together.
-- **Inner:** full above 1 pc, gone below 0.1 pc. At planetary zoom nothing marches. The extinction row isn't allocated, so stars get the τ = 0 placeholder, which is right at that scale.
-- The edges are static data, like every other Layer's (ask SXKY).
+- **No inner edge (R15):** the dust is live from the Sun outward. Stars dereddened at build time (R8) need the dust in front of them seen from Earth too, so the pyramid loads and the march runs at planetary zoom.
+- The edge is static data, like every other Layer's (ask SXKY).
 
 ## UI
 
 Q7's split:
 
-- **SettingsPanel:** an "Interstellar dust" section with two checkboxes, the Layer on/off and "Show glow".
-- **DebugPanel:** the glow tuning row (density scale, intensity, contrast, trim, exposure; the palette is fixed), the extinction density scale, `extinctionScale`, march steps and R_V.
+- **SettingsPanel:** an "Interstellar dust" section with the Layer on/off on its header and the "View" select (Extinction, Glow, Density).
+- **DebugPanel:** the same "View" select, bound to the same setting, then only that view's sliders:
+  - **Extinction** (default): the march runs and the stars dim and redden; no volume is drawn. Extinction density scale, `extinction.scale` and R_V.
+  - **Glow:** the emissive volume in the fixed dust palette; the march does not run, so the stars read the 1×1 placeholder, undimmed. Intensity, contrast, trim, density scale, exposure.
+  - **Density:** the same volume through the cosmic web's density palette (`inferno`); no dimming. Density scale and contrast.
 
 Copy goes through the `copy` skill.
 
@@ -243,7 +246,7 @@ Copy goes through the `copy` skill.
 
 Measure before and after with `npm run perf` at the existing Milky Way poses plus two new ones (the Sun looking at Ophiuchus; 500 pc out). Report ms and fps per target.
 
-Budget: the march plus the fold must stay under 1.5 ms GPU at 1080p, medium tier, inside the box. Over budget, the levers in order are extinction scale 3, fewer steps, or skipping the march when the eye ray misses the box. Neutral or negative evidence halts the landing.
+Budget: the march must stay under 1.5 ms GPU at 1080p, medium tier, inside the box. Over budget, the levers in order are extinction scale 3, fewer steps, or skipping the march when the eye ray misses the box. Neutral or negative evidence halts the landing.
 
 ## Testing
 
@@ -261,7 +264,7 @@ All shots run with the v2 Milky Way on, as on/off pairs:
 
 1. From Earth toward Ophiuchus / Sco-Cen, Taurus and Orion: the sky must match today's with the dust on, per R8.
 2. 500 pc out, looking back through the Radcliffe Wave: extinction, then glow.
-3. Face-on above the disc, and edge-on from outside: where the fold meets the v2 disc.
+3. Face-on above the disc, and edge-on from outside: the glow against the v2 disc.
 
 ## Non-goals
 
@@ -279,7 +282,7 @@ All shots run with the v2 Milky Way on, as on/off pairs:
 3. **P3** generic colour sample.
 4. **P4** a length unit per volume: pyramid v2, SCFD v4, re-bakes, and the old dust SCFD path deleted.
 5. **Data:** extractor + `build-dust` / `build-dust-bricks`; R2 rows. Needs P4.
-6. **Feature:** the Layer (pyramid, region, extinction contract + march, fold, glow, UI). Stars untouched.
+6. **Feature:** the Layer (pyramid, region, extinction contract + march, glow, UI). Stars untouched.
 7. **Feature:** star dereddening re-bake together with the star-shader extinction. Both land in one PR, so no build leaves the stars dimmed twice.
 
 Steps 1–4 are pixel-identical; 6 and 7 each get a perf run and a visual-check set.

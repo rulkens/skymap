@@ -23,6 +23,8 @@ export type ScalarFieldPaletteId =
    * Inspired by matplotlib's `coolwarm` / `bwr` colour scheme.
    */
   | 'coolwarm'
+  /** Warm grey to amber, sequential: the interstellar dust glow's fixed palette. */
+  | 'dust'
   /**
    * Polyphorm's shipped gradient set (vendor `bin/data/palette_*.tga`,
    * sampled into anchors — see POLYPHORM_RAMPS in scalarFieldPalettes.ts).

@@ -7,7 +7,7 @@ export function volumePyramidPlacement(
   sidecar: VolumePyramidSidecar,
   baseLevel: 1 | 2,
 ): Pick<GpuVolume, 'placement' | 'gain' | 'nativeBox'> {
-  const { gridDims, unit, voxelSize, origin, frame, dataBox, levelMax } = sidecar;
+  const { gridDims, unit, voxelSize, origin, frame, dataBox, levelMax, codeTop } = sidecar;
   const { originVox, dims } = dataBox;
   const toMpc = VOLUME_UNIT_TO_MPC[unit];
   const voxelMpc = voxelSize * toMpc;
@@ -23,7 +23,7 @@ export function volumePyramidPlacement(
       voxelSize: voxelMpc * 2 ** baseLevel,
       dims: [dims[0] >> baseLevel, dims[1] >> baseLevel, dims[2] >> baseLevel],
     },
-    gain: Math.log1p(levelMax[0]) / Math.log1p(levelMax[baseLevel]),
+    gain: Math.log1p(codeTop) / Math.log1p(levelMax[baseLevel]),
     nativeBox: {
       offset: [originVox[0] / gridDims[0], originVox[1] / gridDims[1], originVox[2] / gridDims[2]],
       scale: [dims[0] / gridDims[0], dims[1] / gridDims[1], dims[2] / gridDims[2]],

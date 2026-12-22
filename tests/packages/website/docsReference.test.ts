@@ -94,6 +94,7 @@ describe('Settings page', () => {
     /^stellarStreams\.(streak|haze)\.\w+$/,
     /^missions\.items\.[\w-]+\.labelEnabled$/,
     /^picking\./,
+    /^extinction\.(rv|redness)$/,
     /^focusMoves\.(eased|geodesic)\./,
     /^labels\.focusedOnly$/,
     /^thumbnails\.enabled$/,
@@ -112,6 +113,7 @@ describe('Settings page', () => {
     /^cosmicWebDensity\.items\.[\w-]+\.(contrast|densityScale|paletteId|trim|exposure|bands|intensity|showLevels)$/,
     /^zoneOfAvoidance\.(intensity|radialFalloff|edgeSharpness|color|labelColor)$/,
     /^probeSpheres\./,
+    /^interstellarDust\.(extinction|glow|density)\.\w+$/,
     /^film\.(letterbox|letterboxAspect|grade\.\w+|glow\.\w+)$/,
   ];
 
