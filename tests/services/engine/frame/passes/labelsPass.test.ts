@@ -41,7 +41,6 @@ const VIEW_STUB = {
   vp: new Float32Array(16),
   viewportPx: [1280, 720],
   sampledDepth: { view: SAMPLED_DEPTH_VIEW, row: null },
-  sampledColour: () => null,
 } as unknown as SlabView;
 
 function makeRenderer(): LabelRenderer {
@@ -134,6 +133,7 @@ describe('labelsPass.draw', () => {
       renderers: {
         labels: renderer,
       } as never,
+      sampled: { 'dome-occlusion': null },
     });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
@@ -159,6 +159,7 @@ describe('labelsPass.draw', () => {
       renderers: {
         labels: renderer,
       } as never,
+      sampled: { 'dome-occlusion': null },
     });
 
     expect(viewOf).not.toHaveBeenCalled();

@@ -20,7 +20,7 @@ Relation to open talks, which this does not settle:
 
 ## Task 1: Props object for draws and gates
 
-- [ ] No behaviour change; `SlabView` keeps its fields in this task.
+- [x] No behaviour change; `SlabView` keeps its fields in this task.
 
 **Files:** types already on the branch: `src/@types/animation/FadeProp.d.ts`, `src/@types/engine/frame/{PassGateProps,PassPickProps,PassDrawProps,ContentPass,ContentPassDefinition,UpsamplePassRow}.d.ts`. Modify every file `tsc` lists: the pass rows, `passDef` users and factories under `src/layers/**` and `src/services/engine/frame/**`, `executeFrame.ts`, `pickProgram.ts`, `gatePassByFade.ts`, `holdUntilEarthMesh.ts`, `maxProgram.ts`; every test that calls a pass or asserts its call arguments.
 
@@ -43,7 +43,7 @@ draw({ pass, view, state, renderers: { flow }, fade }) { … }
 
 ## Task 2: Typed `sampled` prop
 
-- [ ] **Files:** `PassDrawProps.d.ts`, `ContentPassDefinition.d.ts`, `ContentPass.d.ts`, `SlabView.d.ts`, `passDef.ts`, `executeFrame.ts`, `slabs.ts`, `sampledColourFor.ts`, `overlaySceneOcclusion.ts`, `labelsPass.ts`, `createExtinctionPlaceholder.ts` (comment), the tests that stub `sampledColour`, new `tests/services/engine/frame/passDef.test.ts`.
+- [x] **Files:** `PassDrawProps.d.ts`, `ContentPassDefinition.d.ts`, `ContentPass.d.ts`, `SlabView.d.ts`, `passDef.ts`, `executeFrame.ts`, `slabs.ts`, `sampledColourFor.ts`, `overlaySceneOcclusion.ts`, `labelsPass.ts`, `createExtinctionPlaceholder.ts` (comment), the tests that stub `sampledColour`, new `tests/services/engine/frame/passDef.test.ts`.
 
 ```ts
 export type PassDrawProps<K, R, S extends string = string> = PassPickProps<K, R> & {

@@ -172,7 +172,6 @@ function makeNear0View(camPos: Vec3): SlabView {
     slab,
     vp: f32Vp,
     camPos,
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -304,6 +303,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -332,6 +332,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
 
     const uploaded = renderer.setStars.mock.calls[0]![0];
@@ -367,6 +368,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);
@@ -389,6 +391,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
     pass.draw!({
       pass: PASS_STUB,
@@ -397,6 +400,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
     expect(renderer.setStars).toHaveBeenCalledTimes(2);
     expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toContain(SIRIUS.id);
@@ -409,6 +413,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
     expect(renderer.setStars).toHaveBeenCalledTimes(3);
     const afterClose = renderer.setStars.mock.calls[2]![0].map((star) => star.id);
@@ -433,6 +438,7 @@ describe('starPointsPass.draw', () => {
       state: makeState(),
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
     const uploaded = renderer.setStars.mock.calls[0]![0];
     const colorOf = (id: string) => uploaded.find((star) => star.id === id)!.color;
@@ -451,6 +457,7 @@ describe('starPointsPass.draw', () => {
         state: makeState(),
         renderers: { points: renderer } as never,
         fade,
+        sampled: {},
       });
       return renderer.setStars.mock.calls[0]![0].find((star) => star.id === id)!.color;
     };
@@ -479,6 +486,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
 
     const opts = renderer.draw.mock.calls[0]![3];
@@ -508,6 +516,7 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
+      sampled: {},
     });
 
     expect(renderer.setStars).toHaveBeenCalledTimes(1);

@@ -31,7 +31,6 @@ const VIEW: SlabView = {
   slab: SLAB,
   vp: narrowMat4(SLAB_VP),
   camPos: [1, 2, 3],
-  sampledColour: () => null,
   viewportPx: [CANVAS[0], CANVAS[1]],
   window: { originPx: [0, 0], sizePx: CANVAS },
   sampledDepth: { kind: 'test' } as unknown as SlabView['sampledDepth'],

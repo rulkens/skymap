@@ -116,7 +116,6 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -178,6 +177,7 @@ describe('ringsPass.draw', () => {
       renderers: {
         ring: renderer,
       } as never,
+      sampled: {},
     });
     rings.draw({
       pass: PASS_STUB,
@@ -187,6 +187,7 @@ describe('ringsPass.draw', () => {
       renderers: {
         ring: renderer,
       } as never,
+      sampled: {},
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -206,6 +207,7 @@ describe('ringsPass.draw', () => {
       ctx: makeCtx(),
       state,
       renderers: { ring: renderer } as never,
+      sampled: {},
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -230,6 +232,7 @@ describe('ringsPass.draw', () => {
       renderers: {
         ring: renderer,
       } as never,
+      sampled: {},
     });
 
     expect(camLocalMock).toHaveBeenCalledTimes(1);
@@ -256,6 +259,7 @@ describe('ringsPass.draw', () => {
       renderers: {
         ring: renderer,
       } as never,
+      sampled: {},
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);

@@ -125,6 +125,7 @@ describe('createUpsamplePass', () => {
       ctx: makeCtx(offscreenView),
       state: STATE_STUB,
       renderers: { upsample: ready },
+      sampled: {},
     });
 
     expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, ready, offscreenView);

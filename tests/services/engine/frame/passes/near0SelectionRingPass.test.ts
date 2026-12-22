@@ -179,6 +179,7 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -239,6 +240,7 @@ describe('near0SelectionRingPass.draw — live body position', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
 
     const [, , , , opts] = renderer.draw.mock.calls[0]!;

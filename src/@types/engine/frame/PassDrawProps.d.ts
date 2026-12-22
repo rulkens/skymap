@@ -6,4 +6,8 @@ import type { PassPickProps } from './PassPickProps';
 export type PassDrawProps<
   K extends ShowKey = ShowKey,
   R extends RendererRecord = RendererRecord,
-> = PassPickProps<K, R>;
+  S extends string = string,
+> = PassPickProps<K, R> & {
+  /** Each row this pass declares in `samples`: its colour view, or `null` unless an earlier step of THIS view wrote it this frame. */
+  readonly sampled: { readonly [Row in S]: GPUTextureView | null };
+};

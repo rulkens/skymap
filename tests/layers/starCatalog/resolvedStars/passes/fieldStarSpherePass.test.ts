@@ -153,7 +153,6 @@ function makeNear0View(camPos: Vec3): SlabView {
     slab,
     vp: new Float32Array(16),
     camPos,
-    sampledColour: () => null,
     viewportPx: [1280, VIEWPORT_H],
     window: { originPx: [0, 0], sizePx: [1280, VIEWPORT_H] },
   };
@@ -313,6 +312,7 @@ describe('fieldStarSpherePass.draw', () => {
       state,
       renderers: STAR_RECORD,
       fade: ALL_ON,
+      sampled: {},
     });
     expect(drawSpy).toHaveBeenCalledTimes(1);
   });
@@ -334,6 +334,7 @@ describe('fieldStarSpherePass.draw', () => {
       state,
       renderers: STAR_RECORD,
       fade,
+      sampled: {},
     });
     expect(drawSpy.mock.calls[0]![4]).toBe(0.5);
   });

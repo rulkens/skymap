@@ -86,6 +86,7 @@ describe('starAggregateUpsamplePass', () => {
       state: PASS_STATE,
       renderers: { upsample },
       fade: ALL_ON,
+      sampled: {},
     });
     expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, offscreenView);
   });

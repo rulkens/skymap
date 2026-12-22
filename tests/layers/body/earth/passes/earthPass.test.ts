@@ -188,7 +188,6 @@ function makeEarthBodyView(bodyId: 'earth' | 'mars' = 'earth'): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -270,7 +269,6 @@ describe('earthPass.enabled', () => {
           slab: worldMpcView,
           vp: new Float32Array(16),
           camPos: [0, 0, 0],
-          sampledColour: () => null,
           viewportPx: [1, 1],
           window: { originPx: [0, 0], sizePx: [1, 1] },
         },
@@ -328,6 +326,7 @@ describe('earthPass.draw', () => {
       ctx,
       state,
       renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -365,6 +364,7 @@ describe('earthPass.draw', () => {
       ctx,
       state,
       renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
     });
 
     const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
@@ -393,6 +393,7 @@ describe('earthPass.draw', () => {
       ctx,
       state,
       renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
     });
 
     const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
@@ -445,6 +446,7 @@ describe('earthPass.draw', () => {
       ctx: closeCtx,
       state,
       renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
     });
 
     const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
@@ -502,6 +504,7 @@ describe('surfaceTilesPass', () => {
       renderers: {
         earth: runtime.earthRenderer,
       } as never,
+      sampled: {},
     });
     surfaceTilesPass(runtime).draw({
       pass: PASS_STUB,
@@ -511,6 +514,7 @@ describe('surfaceTilesPass', () => {
       renderers: {
         surfaceTiles: runtime.surfaceTileRenderer,
       } as never,
+      sampled: {},
     });
 
     expect(tileDraw).toHaveBeenCalledTimes(1);
@@ -543,6 +547,7 @@ describe('surfaceTilesPass', () => {
       renderers: {
         surfaceTiles: runtime.surfaceTileRenderer,
       } as never,
+      sampled: {},
     });
     expect(tileDraw.mock.calls[0]![1].debugLodOverlay).toBe(false);
 
@@ -557,6 +562,7 @@ describe('surfaceTilesPass', () => {
       renderers: {
         surfaceTiles: runtime.surfaceTileRenderer,
       } as never,
+      sampled: {},
     });
     expect(tileDraw.mock.calls[1]![1].debugLodOverlay).toBe(true);
   });
@@ -591,6 +597,7 @@ describe('surfaceTilesPass', () => {
         renderers: {
           earth: runtime.earthRenderer,
         } as never,
+        sampled: {},
       });
       surfaceTilesPass(runtime).draw({
         pass: PASS_STUB,
@@ -600,6 +607,7 @@ describe('surfaceTilesPass', () => {
         renderers: {
           surfaceTiles: runtime.surfaceTileRenderer,
         } as never,
+        sampled: {},
       });
     }
 
@@ -649,6 +657,7 @@ describe('surfaceTilesPass', () => {
       renderers: {
         surfaceTiles: runtime.surfaceTileRenderer,
       } as never,
+      sampled: {},
     });
     expect(tileDraw.mock.calls[0]![1].tiles).toBe(STUB_CUT);
   });
@@ -710,6 +719,7 @@ describe('earthPass.draw — the base globe is always drawn', () => {
       ctx,
       state,
       renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
     });
     surfaceTilesPass(runtime).draw({
       pass: PASS_STUB,
@@ -719,6 +729,7 @@ describe('earthPass.draw — the base globe is always drawn', () => {
       renderers: {
         surfaceTiles: runtime.surfaceTileRenderer,
       } as never,
+      sampled: {},
     });
 
     expect(baseDraw).toHaveBeenCalledTimes(1);

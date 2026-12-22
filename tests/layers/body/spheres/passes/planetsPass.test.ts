@@ -136,7 +136,6 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -197,6 +196,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
       renderers: {
         planetRenderer: renderer,
       } as never,
+      sampled: {},
     }); // textured row
     planets.draw({
       pass: PASS_STUB,
@@ -206,6 +206,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
       renderers: {
         planetRenderer: renderer,
       } as never,
+      sampled: {},
     }); // glint row
     expect(renderer.draw).not.toHaveBeenCalled();
 
@@ -217,6 +218,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
       renderers: {
         planetRenderer: renderer,
       } as never,
+      sampled: {},
     }); // flat row
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mercury'); // this row's bodyId
@@ -243,6 +245,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
         renderers: {
           planetRenderer: planetsRenderer,
         } as never,
+        sampled: {},
       });
       if (planetsRenderer.draw.mock.calls.length > beforeP) drawnByPlanets.add(id);
 
@@ -253,6 +256,7 @@ describe('planetsPass.draw — one body per row (partition boundary)', () => {
         ctx,
         state,
         renderers: { texturedBody: texturedRenderer } as never,
+        sampled: {},
       });
       if (texturedRenderer.draw.mock.calls.length > beforeT) drawnByTextured.add(id);
     }
@@ -281,6 +285,7 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
       renderers: {
         planetRenderer: renderer,
       } as never,
+      sampled: {},
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -312,6 +317,7 @@ describe('planetsPass.draw — the f64 seam and packed record layout', () => {
       renderers: {
         planetRenderer: renderer,
       } as never,
+      sampled: {},
     });
 
     const [, bodyId, instance] = renderer.draw.mock.calls[0]!;

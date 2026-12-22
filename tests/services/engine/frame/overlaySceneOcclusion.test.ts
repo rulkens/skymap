@@ -25,16 +25,15 @@ function makeCtx(rendered: readonly string[]) {
   return { ctx, viewOf };
 }
 
-/** A step whose passes declare `'dome-occlusion'`, holding `mask` for it; `extra` is the rest of the view. */
-function stepWith(mask: GPUTextureView | null, extra: object = {}): SlabView {
-  return { sampledColour: () => mask, ...extra } as unknown as SlabView;
+function stepWith(extra: object = {}): SlabView {
+  return extra as unknown as SlabView;
 }
 
 describe('overlaySceneOcclusion', () => {
   it('a step with no mask written gets the sampled-depth joint once foreground:0 is drawn', () => {
-    const view = stepWith(null, { sampledDepth: { view: {}, row: null } });
-    expect(overlaySceneOcclusion(makeCtx([]).ctx, view)).toBeUndefined();
-    expect(overlaySceneOcclusion(makeCtx(['foreground:0']).ctx, view)).toEqual({
+    const view = stepWith({ sampledDepth: { view: {}, row: null } });
+    expect(overlaySceneOcclusion(makeCtx([]).ctx, null, view)).toBeUndefined();
+    expect(overlaySceneOcclusion(makeCtx(['foreground:0']).ctx, null, view)).toEqual({
       kind: 'sampled-depth',
       colorView: FOREGROUND_VIEW,
       depthView: FAR_DEPTH_VIEW,
@@ -44,7 +43,7 @@ describe('overlaySceneOcclusion', () => {
 
   it('a view that wrote the mask gets the mask, and never reads foreground:0', () => {
     const { ctx, viewOf } = makeCtx(['foreground:0']);
-    expect(overlaySceneOcclusion(ctx, stepWith(MASK_VIEW))).toEqual({
+    expect(overlaySceneOcclusion(ctx, MASK_VIEW, stepWith())).toEqual({
       kind: 'mask',
       maskView: MASK_VIEW,
     });

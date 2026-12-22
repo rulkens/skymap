@@ -39,12 +39,18 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
       return shown !== null && hasClickableRecord(shown.records, shown.frame);
     },
 
-    draw({ pass, view, ctx, state, renderers: { labels } }) {
+    draw({ pass, view, ctx, state, renderers: { labels }, sampled }) {
       const shown = shownLabelRecords(state, row.slab);
       if (shown === null) return;
       // The joint the renderer binds: the coverage alpha AND the sampled depth the captions
       // clip their glyphs against.
-      drawLabels(pass, labels, shown.records, shown.view, overlaySceneOcclusion(ctx, view));
+      drawLabels(
+        pass,
+        labels,
+        shown.records,
+        shown.view,
+        overlaySceneOcclusion(ctx, sampled['dome-occlusion'], view),
+      );
     },
 
     // Grace-padded ink boxes stamped with the SAME packed id the subject's own geometry pick

@@ -226,7 +226,6 @@ function makeNear0View(sampledRow: Slab | null = makeDepthRow()): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
     sampledDepth: { view: DEPTH_VIEW_STUB, row: sampledRow },
@@ -419,6 +418,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
 
     const n = composeMock.mock.calls.length;
@@ -484,6 +484,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
 
     const [, args] = renderer.draw.mock.calls[0]!;
@@ -513,6 +514,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
     const [, args] = renderer.draw.mock.calls[0]!;
     const { occluders } = args;
@@ -546,6 +548,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
 
     const [, { depth }] = renderer.draw.mock.calls[0]!;
@@ -579,6 +582,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
     expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
     expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
@@ -592,6 +596,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
     expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
     expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
@@ -612,6 +617,7 @@ describe('orbitTrailsPass.draw', () => {
       ctx: makeDrawCtx(),
       state: makeState(renderer, { groups }),
       renderers: { orbits: renderer } as never,
+      sampled: {},
     });
     const [, args] = renderer.draw.mock.calls[0]!;
     const { count } = args;
@@ -649,6 +655,7 @@ describe('orbitTrailsPass.draw', () => {
           selection: selection as Partial<EngineState['selection']>,
         }),
         renderers: { orbits: renderer } as never,
+        sampled: {},
       });
       expect(renderer.draw.mock.calls[0]![1].count).toBe(expected);
     },
@@ -691,6 +698,7 @@ describe('orbitTrailsPass.draw', () => {
       ctx,
       state: makeState(renderer),
       renderers: { orbits: renderer } as never,
+      sampled: {},
     });
 
     // Expected Moon centre = Earth's SNAPSHOT position + the Moon's focus-relative offset at t. The
@@ -766,6 +774,7 @@ describe('orbitTrailsPass.draw', () => {
           orbitTrailGroups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
         } as unknown as EngineState,
         renderers: { orbits: renderer } as never,
+        sampled: {},
       });
 
       const [, args] = renderer.draw.mock.calls[0]!;
@@ -832,6 +841,7 @@ describe('orbitTrailsPass.draw', () => {
           orbitTrailGroups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
         } as unknown as EngineState,
         renderers: { orbits: renderer } as never,
+        sampled: {},
       });
 
       const [, args] = renderer.draw.mock.calls[0]!;
@@ -875,6 +885,7 @@ describe('orbitTrailsPass.draw', () => {
           orbitTrailGroups: [{ show: 'orbitTrails', rows: [el], fade: () => 1 }],
         } as unknown as EngineState,
         renderers: { orbits: renderer } as never,
+        sampled: {},
       });
 
       const [, args] = renderer.draw.mock.calls[0]!;
@@ -929,6 +940,7 @@ describe('orbitTrailsPass.draw', () => {
       ctx,
       state: makeState(renderer),
       renderers: { orbits: renderer } as never,
+      sampled: {},
     });
 
     const moonEl = ORBITAL_ELEMENTS.find((e) => e.id === 'moon')!;
@@ -961,6 +973,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
 
     // Every S-star conic centres within its own a·e of Sgr A* (1.4e-7 Mpc at the
@@ -1003,6 +1016,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
     expect(renderer.draw).not.toHaveBeenCalled();
     expect(composeMock).not.toHaveBeenCalled(); // culled before composing Ginv
@@ -1025,6 +1039,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
     const baselineCount = renderer.draw.mock.calls[0]![1].count;
     expect(baselineCount).toBeGreaterThan(1); // need a second composed orbit to single out below
@@ -1048,6 +1063,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: {
         orbits: renderer,
       } as never,
+      sampled: {},
     });
     expect(renderer.draw.mock.calls[0]![1].count).toBe(baselineCount - 1);
 
@@ -1076,6 +1092,7 @@ describe('orbitTrailsPass.draw', () => {
       ctx: makeDrawCtx(),
       state: makeState(renderer, { impostorOn: true }),
       renderers: { orbits: renderer, impostor } as never,
+      sampled: {},
     });
     expect(renderer.draw.mock.calls[0]![1].impostor).toBe(impostor);
   });

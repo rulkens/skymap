@@ -98,6 +98,7 @@ describe('createScalarVolumePass', () => {
       ctx: makeCtx(),
       state: STATE_STUB,
       renderers: DRAWN,
+      sampled: {},
     });
 
     expect(drawVolumeFields).toHaveBeenCalledTimes(1);
@@ -125,6 +126,7 @@ describe('createScalarVolumePass', () => {
       ctx: makeCtx(),
       state: STATE_STUB,
       renderers: DRAWN,
+      sampled: {},
     });
     expect(drawVolumeFields).not.toHaveBeenCalled();
   });

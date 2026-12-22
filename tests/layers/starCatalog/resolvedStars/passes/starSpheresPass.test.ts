@@ -150,7 +150,6 @@ function makeNear0View(camPos: Vec3): SlabView {
     slab,
     vp: f32Vp,
     camPos,
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -233,6 +232,7 @@ describe('starSpheresPass.draw', () => {
       state: makeState(),
       renderers: STAR_RECORD,
       fade: ALL_ON,
+      sampled: {},
     });
 
     expect(composeMock).toHaveBeenCalledTimes(1);
@@ -273,6 +273,7 @@ describe('starSpheresPass.draw', () => {
         ...ALL_ON,
         sun: 0.5,
       },
+      sampled: {},
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -296,6 +297,7 @@ describe('starSpheresPass.draw', () => {
       state: makeState(),
       renderers: STAR_RECORD,
       fade: ALL_ON,
+      sampled: {},
     });
 
     expect(composeMock).toHaveBeenCalledTimes(1);
@@ -323,6 +325,7 @@ describe('starSpheresPass.draw', () => {
       state: makeState(),
       renderers: STAR_RECORD,
       fade: ALL_ON,
+      sampled: {},
     });
 
     // Exactly the resolved star composed, by identity.
@@ -347,6 +350,7 @@ describe('starSpheresPass.draw', () => {
       state: makeState(),
       renderers: {},
       fade: ALL_ON,
+      sampled: {},
     });
     expect(composeMock).not.toHaveBeenCalled();
 
@@ -362,6 +366,7 @@ describe('starSpheresPass.draw', () => {
       state: makeState(),
       renderers: {},
       fade: ALL_ON,
+      sampled: {},
     });
     expect(composeMock).toHaveBeenCalledTimes(1);
     expect(composeMock.mock.calls[0]![1]).toBe(SUN.positionMpc);

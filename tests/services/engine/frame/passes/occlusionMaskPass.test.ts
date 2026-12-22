@@ -49,6 +49,7 @@ describe('occlusionMaskPass', () => {
       ctx,
       state,
       renderers: { mask },
+      sampled: {},
     });
     expect(drawOcclusionMask).not.toHaveBeenCalled();
   });
@@ -58,7 +59,14 @@ describe('occlusionMaskPass', () => {
     const pass = {} as GPURenderPassEncoder;
     // A world-frame row has no km frame (`sampledDepthKmFrame`), so the joint carries the
     // far placeholder; what matters here is that the draw happens at this view's size.
-    occlusionMaskPass.draw({ pass, view: sampling(makeSlab()), ctx, state, renderers: { mask } });
+    occlusionMaskPass.draw({
+      pass,
+      view: sampling(makeSlab()),
+      ctx,
+      state,
+      renderers: { mask },
+      sampled: {},
+    });
     const calls = vi.mocked(drawOcclusionMask).mock.calls;
     expect(calls).toHaveLength(1);
     expect(calls[0]![0]).toBe(pass);

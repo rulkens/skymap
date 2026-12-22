@@ -61,7 +61,6 @@ function makeView(ctx: FrameView): SlabView {
     slab: makeCosmoSlab(),
     vp: ctx.vp as unknown as Float32Array,
     camPos: [ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]],
-    sampledColour: () => null,
     viewportPx: [ctx.canvasSize.width, ctx.canvasSize.height],
     window: { originPx: [0, 0], sizePx: [ctx.canvasSize.width, ctx.canvasSize.height] },
   };
@@ -107,6 +106,7 @@ describe('proceduralDisksPass', () => {
       renderers: {
         disks: renderer,
       } as never,
+      sampled: {},
     });
     expect(drawProceduralDisks).toHaveBeenCalledTimes(1);
     const [, drawn, frame, passed] = vi.mocked(drawProceduralDisks).mock.calls[0]!;

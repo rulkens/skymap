@@ -65,6 +65,7 @@ describe('zoneOfAvoidancePass.draw', () => {
       state: liveState(),
       renderers: { band },
       fade: 0.5,
+      sampled: {},
     });
     expect(lastWords()[24]).toBeCloseTo(0.5, 6);
   });
@@ -78,6 +79,7 @@ describe('zoneOfAvoidancePass.draw', () => {
       state: liveState(),
       renderers: { band },
       fade: 0.5,
+      sampled: {},
     });
     expect(lastWords()[24]).toBeCloseTo(0.5 * STRONG_RECESSION, 6);
   });

@@ -14,9 +14,12 @@ export type ContentPassDefinition<
   K extends ShowKey,
   D extends RendererRecord,
   Pk extends RendererRecord,
-> = Pick<ContentPass<K>, 'name' | 'enabled' | 'pickTarget' | 'pickEnabled' | 'fade' | 'samples'> & {
+  S extends readonly string[] = readonly [],
+> = Pick<ContentPass<K>, 'name' | 'enabled' | 'pickTarget' | 'pickEnabled' | 'fade'> & {
+  /** `ContentPass.samples`, kept literal so it names the keys of `draw`'s `sampled`. */
+  readonly samples?: S;
   drawRenderers(state: PassState): D;
-  draw(props: PassDrawProps<K, D>): void;
+  draw(props: PassDrawProps<K, D, S[number]>): void;
 } & (
     | { readonly drawPick?: undefined; readonly pickRenderers?: undefined }
     | {

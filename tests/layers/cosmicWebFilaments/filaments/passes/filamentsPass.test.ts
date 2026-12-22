@@ -80,6 +80,7 @@ async function draw(ctx: FrameView, state: EngineState, handed: number) {
     state,
     renderers: { skeleton: ready(device, renderer)! },
     fade: handed,
+    sampled: {},
   });
   const written = (buffer: GPUBuffer) =>
     device.calls.writeBuffer.find((w) => w.buffer === buffer)!.data as Float32Array;

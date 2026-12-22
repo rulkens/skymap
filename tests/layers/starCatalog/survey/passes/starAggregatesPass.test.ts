@@ -86,7 +86,6 @@ function makeNear0View(): SlabView {
     slab: makeSlab(),
     vp: new Float32Array(16),
     camPos: [0, 0, 0],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -105,6 +104,7 @@ describe('starAggregatesPass', () => {
       state: STATE,
       renderers: RENDERERS,
       fade: ALL_ON,
+      sampled: {},
     });
 
     const args = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
@@ -125,6 +125,7 @@ describe('starAggregatesPass', () => {
       state: STATE,
       renderers: RENDERERS,
       fade: ALL_ON,
+      sampled: {},
     });
     expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).viewportPx).toEqual([256, 256]);
     expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).pxPerRad).toBe(600);

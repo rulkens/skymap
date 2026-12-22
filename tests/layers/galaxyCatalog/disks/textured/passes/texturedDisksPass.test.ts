@@ -59,7 +59,6 @@ function makeView(ctx: FrameView): SlabView {
     slab: makeCosmoSlab(),
     vp: ctx.vp as unknown as Float32Array,
     camPos: [ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]],
-    sampledColour: () => null,
     viewportPx: [ctx.canvasSize.width, ctx.canvasSize.height],
     window: { originPx: [0, 0], sizePx: [ctx.canvasSize.width, ctx.canvasSize.height] },
   };
@@ -101,6 +100,7 @@ describe('texturedDisksPass', () => {
       renderers: {
         renderer: {},
       } as never,
+      sampled: {},
     });
     expect(drawTexturedDisks).toHaveBeenCalledTimes(1);
     expect(vi.mocked(drawTexturedDisks).mock.calls[0]![9]).toBe(3);

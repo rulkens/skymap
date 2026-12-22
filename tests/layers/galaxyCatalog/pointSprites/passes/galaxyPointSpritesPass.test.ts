@@ -182,6 +182,7 @@ describe('galaxyPointSpritesPass.draw', () => {
       state,
       renderers: { pointRenderer: {} } as never,
       fade: FULL,
+      sampled: {},
     });
     expect(drawSpy).toHaveBeenCalledTimes(1);
     // Selection lives on arg[3].selectedPacked (the GalaxyPointDrawSettings
@@ -203,6 +204,7 @@ describe('galaxyPointSpritesPass.draw', () => {
       state,
       renderers: { pointRenderer: {} } as never,
       fade: FULL,
+      sampled: {},
     });
     const drawSettings = drawSpy.mock.calls[0]![4] as Record<string, unknown>;
     expect(drawSettings.selectedPacked).toBe(0xffffffff >>> 0);
@@ -218,6 +220,7 @@ describe('galaxyPointSpritesPass.draw', () => {
       state,
       renderers: { pointRenderer: {} } as never,
       fade: makeGalaxyCatalogFade({ sdss: 0.5, famousGalaxy: 0.25 }),
+      sampled: {},
     });
     const settings = drawSpy.mock.calls[0]![4] as Record<string, unknown>;
     const fadeOf = settings.fadeOpacityOf as (source: string) => number;
@@ -237,6 +240,7 @@ describe('galaxyPointSpritesPass.draw', () => {
       state,
       renderers: { pointRenderer: {} } as never,
       fade: FULL,
+      sampled: {},
     });
     const call = drawSpy.mock.calls[0]!;
     expect(call[0]).toBe(PASS_STUB);

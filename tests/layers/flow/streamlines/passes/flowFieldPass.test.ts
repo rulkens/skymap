@@ -46,7 +46,6 @@ function makeView(): SlabView {
     slab: makeCosmoSlab(),
     vp: new Float32Array(16),
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -108,6 +107,7 @@ describe('flowFieldPass.draw', () => {
       state,
       renderers: { flow: renderer } as never,
       fade: 0.42,
+      sampled: {},
     });
     expect(drawFlowRibbons).toHaveBeenCalledWith(
       PASS_STUB,

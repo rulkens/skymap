@@ -107,6 +107,7 @@ describe('horizonShellPass.draw', () => {
       state: STATE_STUB,
       renderers: { shell },
       fade: 0.37,
+      sampled: {},
     });
 
     const upload = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;

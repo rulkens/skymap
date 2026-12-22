@@ -42,7 +42,7 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
    */
   drawRenderers(state: PassState): RendererRecord;
   /**
-   * Colour rows `draw` reads through `view.sampledColour`. Static, so `checkFrameOrder` can
+   * Colour rows `draw` reads as `sampled[row]`. Static, so `checkFrameOrder` can
    * require the row's writer line to precede every line that runs this row.
    */
   readonly samples?: readonly string[];

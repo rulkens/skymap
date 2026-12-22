@@ -47,6 +47,7 @@ async function opacityAt(focusBlend: number): Promise<number> {
     state: STATE,
     renderers: { bubble: ready(device, renderer)! },
     fade: 1,
+    sampled: {},
   });
   const uniforms = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
   return (uniforms.data as Float32Array)[39]!;

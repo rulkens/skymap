@@ -141,7 +141,6 @@ function makeNear0View(camPos: Vec3): SlabView {
     slab,
     vp: f32Vp,
     camPos,
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -256,6 +255,7 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
         renderers: {
           bodyGlintRenderer: renderer,
         } as never,
+        sampled: {},
       });
       const [, instances] = renderer.draw.mock.calls[0]!;
       expect(instances).toHaveLength(1);
@@ -330,6 +330,7 @@ describe('bodyGlintsPass.draw', () => {
       renderers: {
         bodyGlintRenderer: renderer,
       } as never,
+      sampled: {},
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
@@ -359,6 +360,7 @@ describe('bodyGlintsPass.draw', () => {
       ctx: makeCtx(CAM_POS, [UNLIT]),
       state: STATE,
       renderers: {},
+      sampled: {},
     });
     expect(renderer.draw).not.toHaveBeenCalled();
   });

@@ -51,6 +51,7 @@ describe('labelsWorldPass', () => {
       renderers: {
         label3DRenderer: renderer,
       } as never,
+      sampled: {},
     });
     expect(drawLabels3D).toHaveBeenCalledWith(
       PASS_STUB,

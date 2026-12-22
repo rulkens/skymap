@@ -70,6 +70,7 @@ describe('zoneOfAvoidanceUpsamplePass.draw', () => {
       state: {} as EngineState,
       renderers: { upsample },
       fade: 1,
+      sampled: {},
     });
 
     expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, ZOA_VIEW);

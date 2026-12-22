@@ -87,6 +87,7 @@ describe('cosmicWebDensityPass', () => {
       state: STATE,
       renderers: { field: RUNTIME.renderer } as never,
       fade: FADE,
+      sampled: {},
     });
     expect(draw).toHaveBeenCalledOnce();
     expect(draw.mock.calls[0]![3].inputs).toEqual(INPUTS);

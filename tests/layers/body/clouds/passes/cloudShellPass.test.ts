@@ -75,7 +75,6 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -165,6 +164,7 @@ describe('cloudShellPass.draw', () => {
       ctx,
       state,
       renderers: { cloudShell: { draw: drawSpy } } as never,
+      sampled: {},
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
@@ -190,6 +190,7 @@ describe('cloudShellPass.draw', () => {
       renderers: {
         cloudShell: { draw: drawSpy },
       } as never,
+      sampled: {},
     });
     // Below radiusRatio − 1 (0.002) yet above the fade floor (0.0005): deck visible AND camera inside the shell.
     pass.draw({
@@ -200,6 +201,7 @@ describe('cloudShellPass.draw', () => {
       renderers: {
         cloudShell: { draw: drawSpy },
       } as never,
+      sampled: {},
     });
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
@@ -225,6 +227,7 @@ describe('cloudShellPass.draw', () => {
       renderers: {
         cloudShell: { draw: drawSpy },
       } as never,
+      sampled: {},
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -248,6 +251,7 @@ describe('cloudShellPass.draw', () => {
       renderers: {
         cloudShell: { draw: drawSpy },
       } as never,
+      sampled: {},
     });
     expect(drawSpy).not.toHaveBeenCalled();
   });

@@ -1148,7 +1148,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/services/engine/frame/resolveStrategy.ts',
   'src/services/engine/frame/restartRequested.ts',
   'src/services/engine/frame/runPlanSteps.ts',
-  'src/services/engine/frame/sampledColourFor.ts',
   'src/services/engine/frame/sampledDepthBinding.ts',
   'src/services/engine/frame/sampledDepthFor.ts',
   'src/services/engine/frame/sampledDepthOcclusion.ts',

@@ -2,6 +2,7 @@ import type { ExecuteFrameArgs } from '../../../@types/engine/frame/ExecuteFrame
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
+import type { PassDrawProps } from '../../../@types/engine/frame/PassDrawProps';
 import type { ReadyRecord } from '../../../@types/rendering/ReadyRecord';
 import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
 import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy';
@@ -27,7 +28,7 @@ import { ready } from '../../gpu/ready';
 import { drawComposite } from '../../gpu/renderers/compositor/render/draw/drawComposite';
 import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
 import { sampledDepthFor } from './sampledDepthFor';
-import { sampledColourFor } from './sampledColourFor';
+import { sampledColoursOf } from './sampledColoursOf';
 import { restartRequested } from './restartRequested';
 import { depthClearValueFor } from '../../../utils/gpu/depthClearValueFor';
 import { clearValueOf } from '../../../utils/gpu/clearValueOf';
@@ -286,7 +287,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
         // carry no sample marker (`bodyRowSteps`'s module header), so a
         // capture step never takes this branch.
         const slab = slabViewOf(stepCtx, step.slab);
-        const sampled: SlabView =
+        const view: SlabView =
           step.capture === undefined && typeof step.depth === 'object'
             ? {
                 ...slab,
@@ -297,18 +298,11 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
                 ),
               }
             : slab;
-        const view: SlabView = {
-          ...sampled,
-          sampledColour: sampledColourFor(
-            step.passes.flatMap((pass) => pass.samples ?? []),
-            writtenInView,
-            ctx.snapshot.renderTargets,
-          ),
-        };
         // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
         // the first frame its row is wanted; a row still compiling is skipped and votes.
         const group: ContentPass[] = [];
         const groupRenderers: ReadyRecord<RendererRecord>[] = [];
+        const groupSampled: PassDrawProps['sampled'][] = [];
         for (const l of step.passes) {
           if (!l.enabled({ state, ctx: stepCtx, view }) || disabledPasses[l.name] === true)
             continue;
@@ -318,6 +312,10 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           else {
             group.push(l);
             groupRenderers.push(renderers);
+            // Resolved before this step's target counts as written.
+            groupSampled.push(
+              sampledColoursOf(l.samples, writtenInView, ctx.snapshot.renderTargets),
+            );
           }
         }
         if (group.length === 0) break;
@@ -406,6 +404,7 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
           depth: destination.depth,
           group,
           groupRenderers,
+          groupSampled,
           view,
           groupKey,
           captureSlot,
@@ -536,6 +535,8 @@ function renderGroup(
     group: readonly ContentPass[];
     /** `group`'s declared renderers, ready, in the same order. */
     groupRenderers: readonly ReadyRecord<RendererRecord>[];
+    /** Each pass's own `sampled` prop, in `group` order. */
+    groupSampled: readonly PassDrawProps['sampled'][];
     view: SlabView;
     groupKey: string;
     /** A capture step's one bake-wide slot; overrides both strategies' own slots. */
@@ -553,6 +554,7 @@ function renderGroup(
     depth,
     group,
     groupRenderers,
+    groupSampled,
     view,
     groupKey,
     captureSlot,
@@ -577,7 +579,14 @@ function renderGroup(
     for (let i = 0; i < group.length; i++) {
       const contentPass = group[i]!;
       const startMs = cpuSpans.on ? performance.now() : 0;
-      contentPass.draw({ pass, view, ctx, state, renderers: groupRenderers[i]! });
+      contentPass.draw({
+        pass,
+        view,
+        ctx,
+        state,
+        renderers: groupRenderers[i]!,
+        sampled: groupSampled[i]!,
+      });
       if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
     }
     pass.end();
@@ -612,7 +621,14 @@ function renderGroup(
       ...timestampSpread(timing, slot),
     });
     const startMs = cpuSpans.on ? performance.now() : 0;
-    contentPass.draw({ pass, view, ctx, state, renderers: groupRenderers[i]! });
+    contentPass.draw({
+      pass,
+      view,
+      ctx,
+      state,
+      renderers: groupRenderers[i]!,
+      sampled: groupSampled[i]!,
+    });
     if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
     pass.end();
   });

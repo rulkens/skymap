@@ -113,7 +113,6 @@ function makeNear0View(camPos: Vec3): SlabView {
     slab: makeSlab(),
     vp: new Float32Array(16),
     camPos,
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -146,6 +145,7 @@ describe('starCatalogPass.draw', () => {
       state: STATE,
       renderers: RENDERERS,
       fade: ALL_ON,
+      sampled: {},
     });
 
     expect(drawCut).toHaveBeenCalledTimes(2);
@@ -175,6 +175,7 @@ describe('starCatalogPass.draw', () => {
       state: STATE,
       renderers: RENDERERS,
       fade: ALL_ON,
+      sampled: {},
     });
     pass.drawPick!({
       pass: PASS_STUB,
@@ -204,6 +205,7 @@ describe('starCatalogPass.draw', () => {
       state: STATE,
       renderers: {},
       fade: ALL_ON,
+      sampled: {},
     });
     expect(drawCut).not.toHaveBeenCalled();
   });

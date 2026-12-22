@@ -35,10 +35,4 @@ export type SlabView = {
   readonly window: PickWindow;
   /** Present only on a `{ sample }` step. */
   readonly sampledDepth?: SampledDepth;
-  /**
-   * A row a pass of this step declares in `samples`: its colour view, or `null` unless an
-   * earlier step of THIS view wrote it this frame (in any batch), which mono rigs and capture
-   * views never do. Throws on a row no pass of the step declares.
-   */
-  readonly sampledColour: (row: string) => GPUTextureView | null;
 };

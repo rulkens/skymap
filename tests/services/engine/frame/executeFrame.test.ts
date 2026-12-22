@@ -38,6 +38,7 @@ import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { GpuTimingService } from '../../../../src/@types/gpu/timing/GpuTimingService';
 import type { TimingSlotName } from '../../../../src/@types/gpu/timing/TimingSlotName';
+import type { PassDrawProps } from '../../../../src/@types/engine/frame/PassDrawProps';
 import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
@@ -847,7 +848,7 @@ describe('executeFrame', () => {
     expect(depthOpOf(env, after)).toBe('clear');
   });
 
-  describe('sampledColour', () => {
+  describe('sampled', () => {
     const writer = () => makeContentPass({ name: 'writer' });
     const reads = (...samples: string[]) => makeContentPass({ name: 'reader', samples });
     const read = (reader: ContentPass, slab: number): FrameStep => ({
@@ -863,7 +864,7 @@ describe('executeFrame', () => {
       passes: [pass],
     });
     const colourOf = (reader: SpyPass, call: number, row = 'cosmic-web-density') =>
-      (reader.draw.mock.calls[call]![0].view as SlabView).sampledColour(row);
+      (reader.draw.mock.calls[call]![0] as PassDrawProps).sampled[row];
 
     it('hands a declared row only once an earlier step has written it', () => {
       const reader = reads('cosmic-web-density');
@@ -896,11 +897,18 @@ describe('executeFrame', () => {
       expect(colourOf(reader, 0)).toBeNull();
     });
 
-    it('throws for a row no pass of the step declares', () => {
+    it('hands each pass only the rows it declares itself', () => {
       const reader = reads('cosmic-web-density');
-      const { args } = makeArgs({ program: [write(writer()), read(reader, COSMO)] });
+      const other = makeContentPass({ name: 'other' });
+      const { args } = makeArgs({
+        program: [
+          write(writer()),
+          { kind: 'render', target: 'swap', slab: COSMO, passes: [reader, other] },
+        ],
+      });
       executeFrame(args);
-      expect(() => colourOf(reader, 0, 'hdr')).toThrow(/'hdr'/);
+      expect(colourOf(reader, 0)).toBe(DENSITY_VIEW);
+      expect((other.draw.mock.calls[0]![0] as PassDrawProps).sampled).toEqual({});
     });
   });
 

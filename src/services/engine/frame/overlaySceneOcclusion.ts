@@ -2,8 +2,7 @@
  * overlaySceneOcclusion — the one resolution of what a swap-target overlay binds at
  * group(1), read off the step alone (no rig lookup). A view that wrote the dome mask gets
  * it and never `foreground:0`, which on a rig of several views holds the last view only;
- * any other view gets the sampled-depth joint. The calling pass must declare
- * `'dome-occlusion'` in its `samples`.
+ * any other view gets the sampled-depth joint.
  */
 
 import type { OverlaySceneOcclusion } from '../../../@types/rendering/OverlaySceneOcclusion';
@@ -13,8 +12,8 @@ import { sampledDepthOcclusion } from './sampledDepthOcclusion';
 
 export function overlaySceneOcclusion(
   ctx: FrameView,
+  maskView: GPUTextureView | null,
   view: SlabView,
 ): OverlaySceneOcclusion | undefined {
-  const maskView = view.sampledColour('dome-occlusion');
   return maskView === null ? sampledDepthOcclusion(ctx, view) : { kind: 'mask', maskView };
 }

@@ -45,6 +45,7 @@ describe('stellarStreamsHazePass', () => {
       state: STATE,
       renderers: { streams: ready(device, renderer)! },
       fade: 1,
+      sampled: {},
     });
     const words = device.calls.writeBuffer[0]!.data as Float32Array;
     // The camera prefix: viewportPx at f32 16..17, pxPerRad at 18.

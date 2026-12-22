@@ -232,6 +232,7 @@ describe('selectionRingPass.draw', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
@@ -263,6 +264,7 @@ describe('selectionRingPass.draw', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -284,6 +286,7 @@ describe('selectionRingPass.draw', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
@@ -309,6 +312,7 @@ describe('selectionRingPass.draw', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -351,6 +355,7 @@ describe('selectionRingPass.draw', () => {
       renderers: {
         selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
       },
+      sampled: {},
     });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');

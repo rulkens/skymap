@@ -123,7 +123,6 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -193,6 +192,7 @@ describe('texturedBodiesPass.draw', () => {
       ctx,
       state,
       renderers: { texturedBody: renderer } as never,
+      sampled: {},
     });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
@@ -225,6 +225,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     expect(renderer.draw.mock.calls[0]![1]).toBe('mars');
@@ -237,6 +238,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
     expect(renderer.draw).toHaveBeenCalledTimes(2);
     expect(renderer.draw.mock.calls[1]![1]).toBe('jupiter');
@@ -258,6 +260,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
     textured.draw({
       pass: PASS_STUB,
@@ -267,6 +270,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
 
     const u0 = renderer.draw.mock.calls[0]![2];
@@ -318,6 +322,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
     overlays['terrain-no-shadows'] = true;
     textured.draw({
@@ -328,6 +333,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
 
     const rectOf = (call: number) => Array.from(renderer.draw.mock.calls[call]![2].horizonRect);
@@ -350,6 +356,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
     textured.draw({
       pass: PASS_STUB,
@@ -359,6 +366,7 @@ describe('texturedBodiesPass.draw', () => {
       renderers: {
         texturedBody: renderer,
       } as never,
+      sampled: {},
     });
 
     const ring = SCENE_RINGS.find((r) => r.bodyId === 'saturn')!;

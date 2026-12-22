@@ -152,6 +152,7 @@ describe('clipPathDebugPass.draw', () => {
       renderers: {
         debugLineRenderer: state.gpu.debugLineRenderer! as never,
       },
+      sampled: {},
     });
 
     expect(renderer.setLines).toHaveBeenCalledOnce();
@@ -182,6 +183,7 @@ describe('clipPathDebugPass.draw', () => {
       renderers: {
         debugLineRenderer: state.gpu.debugLineRenderer! as never,
       },
+      sampled: {},
     });
 
     const routeSeg = renderer.setLines.mock.calls[0]![0]![0]!;
@@ -208,6 +210,7 @@ describe('clipPathDebugPass.draw', () => {
       renderers: {
         debugLineRenderer: state.gpu.debugLineRenderer! as never,
       },
+      sampled: {},
     });
 
     const usedVp = renderer.draw.mock.calls[0]![1]! as Float32Array;
