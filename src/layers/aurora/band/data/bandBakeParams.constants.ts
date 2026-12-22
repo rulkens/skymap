@@ -102,12 +102,11 @@ export const BAND_FLUID_RANGES: readonly SliderField<keyof BandBakeParams>[] = [
   {
     key: 'fluidSteps',
     label: 'Sim steps',
-    min: 0,
+    min: 1,
     max: 24,
     step: 1,
     format: (v) => String(v),
-    title:
-      'Fine fluid steps between two of the 16 stages; 0 turns it off and the dye rides the band’s flow alone. The bake takes longer with more',
+    title: 'Fine fluid steps between two of the 16 stages. The bake takes longer with more',
   },
   {
     key: 'fluidShear',

@@ -1,3 +1,22 @@
+import {
+  BAND_CELL_KM,
+  BAND_FINE_CELLS,
+  BAND_HEIGHT_CELLS,
+  BAND_REACH_KM,
+  BAND_WIDTH_CELLS,
+} from '../../band/data/auroraBand.constants';
+
+/** The band flow's grid and the fine fluid's, cells along the band and across it. */
+export const BAND_SIZE = [BAND_WIDTH_CELLS, BAND_HEIGHT_CELLS] as const;
+export const BAND_FINE_SIZE = [
+  BAND_WIDTH_CELLS * BAND_FINE_CELLS,
+  BAND_HEIGHT_CELLS * BAND_FINE_CELLS,
+] as const;
+/** `BAND_REACH_KM` in band cells. */
+export const BAND_REACH_CELLS = BAND_REACH_KM / BAND_CELL_KM;
+/** Bytes of one element of the bake's storage arrays: a `vec2<f32>`, and an `f32` or `u32`. */
+export const BAND_VEC2_BYTES = 8;
+export const BAND_SCALAR_BYTES = 4;
 /** The shaders' `@workgroup_size`s (`shaders/aurora/bandBake/io.wesl`). */
 export const WORKGROUP = 8;
 export const LINE_WORKGROUP = 64;

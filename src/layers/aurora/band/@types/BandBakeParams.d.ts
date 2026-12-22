@@ -20,8 +20,7 @@ export type BandBakeParams = {
   readonly shearSpeed: number;
   /** Solver steps between two kept stages: how far the flow runs. */
   readonly stepsPerStage: number;
-  /** Fine fluid steps between two kept stages; 0 turns that fluid off, and the dye rides the
-   *  band's flow alone. */
+  /** Fine fluid steps between two kept stages, at least 1. */
   readonly fluidSteps: number;
   /** Half the velocity jump across a curtain's sheet that the fine fluid starts from, in its
    *  cells per step: what rolls the sheet up. */
