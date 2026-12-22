@@ -51,7 +51,9 @@ export const MILKY_WAY_GALAXY_PARAMS: GalaxyParams = {
     // the boxy bulge alone. Pinned rather than drawn because the draw landed at
     // 2.6°, all but along our line of sight — the one orientation the real bar
     // is known not to have. `barStrength` still sets the LENGTH (4.41 kpc here).
-    barAngleDeg: 27,
+    // Negative: the model's +z is l=90 (`milkyWayModelMatrix`), and the near end,
+    // on -x, lies at positive longitude.
+    barAngleDeg: -27,
     // Old-star (K-band) light traces only TWO arms — Scutum-Centaurus and
     // Perseus — while young tracers (HII/CO/masers) ride all four (Drimmel &
     // Spergel 2001). armCount is 4 for the young structure, and armTable's
