@@ -92,7 +92,6 @@ const EXPAND_STEP: { [K in FrameStepSpec['kind']]: ExpandStep<K> } = {
       slab,
       passes: resolvePassNames(spec.passes, passes),
       ...(spec.depth === undefined ? {} : { depth: spec.depth }),
-      ...(spec.samples === undefined ? {} : { samples: spec.samples }),
       ...(spec.slot === undefined ? {} : { slot: spec.slot }),
       ...(spec.restartPlanner === undefined ? {} : { restartPlanner: spec.restartPlanner }),
     })),
@@ -141,7 +140,6 @@ function sameGroup(a: FrameStep, b: FrameStep): boolean {
     a.capture?.key === b.capture?.key &&
     a.capture?.face === b.capture?.face &&
     depthKeyOf(a.depth) === depthKeyOf(b.depth) &&
-    (a.samples ?? []).join() === (b.samples ?? []).join() &&
     a.restartPlanner === b.restartPlanner
   );
 }

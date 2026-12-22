@@ -242,27 +242,34 @@ describe('checkFrameOrder', () => {
     ).toThrow(/'hdr'/);
   });
 
-  it('rejects a samples row no earlier line writes', () => {
-    const read: FrameStepSpec = {
-      kind: 'render',
-      target: 'swap',
-      slab: 0,
-      samples: ['hdr'],
-      passes: ['a'],
-    };
+  describe('a pass that declares samples', () => {
+    const reader = { ...fakePass('a'), samples: ['hdr'] };
+    const read: FrameStepSpec = { kind: 'render', target: 'swap', slab: 0, passes: ['a'] };
     const write: FrameStepSpec = { kind: 'render', target: 'hdr', slab: 0, passes: ['b'] };
     const check = (steps: FrameStepSpec[]) => () =>
       checkFrameOrder(
         [[section(steps)]],
-        [fakePass('a'), fakePass('b')],
+        [reader, fakePass('b')].filter((pass) =>
+          steps.some((step) => step.kind === 'render' && step.passes.includes(pass.name)),
+        ),
         NO_COMPUTES,
         NO_PLANNERS,
         TARGETS,
       );
-    expect(check([read, write])).toThrow(
-      "checkFrameOrder: step samples 'hdr', which no earlier line of its program writes",
-    );
-    expect(check([write, read])).not.toThrow();
+
+    it('rejects a reader line before the writer line of its program', () => {
+      expect(check([read, write])).toThrow(
+        "checkFrameOrder: a pass on this line samples 'hdr', which its program writes only on a later line",
+      );
+    });
+
+    it('accepts the writer line first', () => {
+      expect(check([write, read])).not.toThrow();
+    });
+
+    it('accepts a program that never writes the row: its readers get null', () => {
+      expect(check([read])).not.toThrow();
+    });
   });
 
   it('throws naming a contributed planner no plan line runs', () => {

@@ -16,7 +16,7 @@ export type ContentPassDefinition<
   K extends ShowKey,
   D extends RendererRecord,
   Pk extends RendererRecord,
-> = Pick<ContentPass<K>, 'name' | 'enabled' | 'pickTarget' | 'pickEnabled' | 'fade'> & {
+> = Pick<ContentPass<K>, 'name' | 'enabled' | 'pickTarget' | 'pickEnabled' | 'fade' | 'samples'> & {
   drawRenderers(state: PassState, view: SlabView): D;
   draw(
     pass: GPURenderPassEncoder,
