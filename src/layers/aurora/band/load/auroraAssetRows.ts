@@ -16,7 +16,7 @@ export function auroraAssetRows(
 ): readonly AssetWiringRow<unknown, unknown, AuroraAssetKey>[] {
   return [
     {
-      key: 'auroraBand',
+      key: 'aurora-band',
       slot: runtime.bandSlot,
       req: runtime.bandParams,
       demand: { near: NEAR },

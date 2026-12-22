@@ -13,7 +13,7 @@ import { CURTAIN_FLIPBOOK } from './curtains/data/curtainFlipbook.constants';
 import { createAuroraRenderer } from './curtains/render/auroraRenderer';
 import { bakeEarthTransmittance } from './curtains/render/jobs/bakeEarthTransmittance';
 import { uploadCurtainFlipbook } from './curtains/render/jobs/uploadCurtainFlipbook';
-import { bytesOfBase64 } from './curtains/utils/bytesOfBase64';
+import { bytesOfBase64 } from '../../utils/data/bytesOfBase64';
 import { OVATION_OVAL_BASE64 } from './oval/data/ovationOvalBase64.constants';
 import { meanBandActivity } from './oval/utils/meanBandActivity';
 import { ovalBandTable } from './oval/utils/ovalBandTable';

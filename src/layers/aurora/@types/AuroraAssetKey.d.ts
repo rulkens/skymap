@@ -1,2 +1,2 @@
 /** The asset rows this Layer authors. */
-export type AuroraAssetKey = 'auroraBand' | 'aurora-jitter-mask';
+export type AuroraAssetKey = 'aurora-band' | 'aurora-jitter-mask';

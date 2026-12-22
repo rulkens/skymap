@@ -7,7 +7,7 @@ import type { AuroraDef } from '../../@types/AuroraDef';
 import type { AuroraUniformValues } from '../../@types/AuroraUniformValues';
 import { AURORA_LAYOUT } from '../layouts/auroraLayout';
 import { AURORA_LUT_SAMPLER } from '../samplers/auroraLutSampler';
-import { AURORA_WRAP_SAMPLER } from '../samplers/auroraWrapSampler';
+import { AURORA_WRAP_SAMPLER } from '../../../band/render/samplers/auroraWrapSampler';
 import { AURORA_UNIFORMS } from '../uniforms/auroraUniforms';
 
 /** One fullscreen march through `bound.band`, into the open pass. */

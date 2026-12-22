@@ -3,6 +3,7 @@ import type { BandSeed } from '../@types/BandSeed';
 import type { BandSpline } from '../@types/BandSpline';
 import { mulberry32 } from '../../../../../packages/shared/src/utils/random/mulberry32';
 import { BAND_CELL_KM, BAND_PATCH_KM } from '../data/auroraBand.constants';
+import { lerp } from '../../../../../packages/shared/src/utils/math/lerp';
 import { smoothstep } from '../../../../utils/math/smoothstep';
 
 /** Points per seeded segment. A multiple of four: the footprint raster merges segments in runs
@@ -49,24 +50,24 @@ export function bandLinePoints(
       const segment = Math.min(Math.floor(at / SUBDIVISIONS), segments - 1);
       const blend = at / SUBDIVISIONS - segment;
       const along = (values: Float64Array, stride: number, offset: number): number =>
-        values[segment * stride + offset]! * (1 - blend) +
-        values[(segment + 1) * stride + offset]! * blend;
+        lerp(values[segment * stride + offset]!, values[(segment + 1) * stride + offset]!, blend);
       const label = along(spline.labels, 1, 0);
       const patch = (label - firstLabel) / BAND_PATCH_KM;
       const low = Math.floor(patch);
       const stretch = (label - firstLabel) / params.widthLengthKm;
       const narrow = Math.floor(stretch);
-      const widthKm =
-        widthsKm[narrow]! +
-        (widthsKm[narrow + 1]! - widthsKm[narrow]!) * smoothstep(0, 1, stretch - narrow);
+      const widthKm = lerp(
+        widthsKm[narrow]!,
+        widthsKm[narrow + 1]!,
+        smoothstep(0, 1, stretch - narrow),
+      );
       points[slot * 2] = along(spline.points, 2, 0);
       points[slot * 2 + 1] = along(spline.points, 2, 1);
       attributes[slot * 4] = label;
       attributes[slot * 4 + 1] =
         spline.brightness *
         Math.sqrt(params.widthMinKm / widthKm) *
-        (spline.patches[low]! +
-          (spline.patches[low + 1]! - spline.patches[low]!) * smoothstep(0, 1, patch - low)) *
+        lerp(spline.patches[low]!, spline.patches[low + 1]!, smoothstep(0, 1, patch - low)) *
         smoothstep(0, END_FADE_KM, label - firstLabel) *
         smoothstep(0, END_FADE_KM, lastLabel - label);
       attributes[slot * 4 + 2] = widthKm / BAND_CELL_KM;

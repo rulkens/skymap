@@ -4,6 +4,7 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
 import type { BandPreviewRenderer } from '../@types/BandPreviewRenderer';
 import { SEEDED_LINE_SET, SHOWN_LINE_SET } from '../data/bandPreviewLineSets.constants';
+import { bandPreviewLineSetBlock } from '../utils/bandPreviewLineSetBlock';
 import { bandPreviewLinesPipeline } from './pipelines/bandPreviewLinesPipeline';
 import { bandPreviewStripPipeline } from './pipelines/bandPreviewStripPipeline';
 import { BAND_PREVIEW_LINE_SET_UNIFORMS } from './uniforms/bandPreviewLineSetUniforms';
@@ -28,10 +29,10 @@ export function createBandPreviewRenderer(
       resources: {
         uniforms: uniformBuffer(BAND_PREVIEW_UNIFORMS.size),
         seededLines: uniformBuffer(BAND_PREVIEW_LINE_SET_UNIFORMS.size, {
-          initial: new Float32Array(SEEDED_LINE_SET),
+          initial: bandPreviewLineSetBlock(SEEDED_LINE_SET),
         }),
         shownLines: uniformBuffer(BAND_PREVIEW_LINE_SET_UNIFORMS.size, {
-          initial: new Float32Array(SHOWN_LINE_SET),
+          initial: bandPreviewLineSetBlock(SHOWN_LINE_SET),
         }),
       },
     }),

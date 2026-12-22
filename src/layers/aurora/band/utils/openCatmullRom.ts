@@ -1,4 +1,5 @@
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import { catmullRom } from '../../../../utils/math/catmullRom';
 
 /**
  * A point on the open uniform Catmull-Rom spline through `points`. `position`
@@ -15,10 +16,6 @@ export function openCatmullRom(points: readonly Vec2[], position: number): Vec2 
   const end = at(1);
   const after = at(2);
   const axis = (index: 0 | 1): number =>
-    0.5 *
-    (2 * start[index] +
-      (end[index] - before[index]) * along +
-      (2 * before[index] - 5 * start[index] + 4 * end[index] - after[index]) * along * along +
-      (3 * start[index] - before[index] - 3 * end[index] + after[index]) * along * along * along);
+    catmullRom(before[index], start[index], end[index], after[index], along);
   return [axis(0), axis(1)];
 }

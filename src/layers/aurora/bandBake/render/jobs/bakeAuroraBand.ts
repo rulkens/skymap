@@ -56,7 +56,7 @@ import { BAND_PRESSURE_LAYOUTS } from '../layouts/bandPressureLayouts';
 import { BAND_STROKES_LAYOUT } from '../layouts/bandStrokesLayout';
 import { DYE_REACH_LAYOUTS } from '../layouts/dyeReachLayouts';
 import { FINE_FLUID_LAYOUTS } from '../layouts/fineFluidLayouts';
-import { BAND_TILE_SAMPLER } from '../samplers/bandTileSampler';
+import { AURORA_WRAP_SAMPLER } from '../../../band/render/samplers/auroraWrapSampler';
 
 /**
  * Bakes a seed into a new band, which the caller owns: the band's flow from its vortices, and
@@ -222,7 +222,7 @@ export const bakeAuroraBand: JobFn<
   );
   scratch.push(strokeTile);
   const strokeView = strokeTile.createView({ label: 'aurora-band-strokes-view' });
-  const tileSampler = sampler(device, BAND_TILE_SAMPLER);
+  const tileSampler = sampler(device, AURORA_WRAP_SAMPLER);
 
   const field = createTextureResource(
     device,

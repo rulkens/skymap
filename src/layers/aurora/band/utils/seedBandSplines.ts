@@ -40,16 +40,21 @@ export function seedBandSplines(
   const main = slant(0.02, 0.5, -40, 20, 3);
 
   const lines: readonly BandLineDraft[] = [
-    // from, to (fractions of the tile), offset from the band's middle, brightness, folds
-    [0.02, 0.5, main, 1, true],
-    [0.3, 0.9, slant(0.3, 0.9, 44, 26, 2), 0.8, false],
-    [0.56, 0.98, slant(0.56, 0.98, 6, -40, 3), 0.9, true],
+    { from: 0.02, to: 0.5, offset: main, brightness: 1, folds: true },
+    { from: 0.3, to: 0.9, offset: slant(0.3, 0.9, 44, 26, 2), brightness: 0.8, folds: false },
+    { from: 0.56, to: 0.98, offset: slant(0.56, 0.98, 6, -40, 3), brightness: 0.9, folds: true },
     // The branch: leaves the main sheet and runs on level while that climbs away.
-    [0.14, 0.36, (x) => main(x) - 30 * smoothstep(0.15 * width, 0.3 * width, x), 0.6, false],
-    [0.72, 0.86, slant(0.72, 0.86, -8, 4, 1), 0.6, false],
+    {
+      from: 0.14,
+      to: 0.36,
+      offset: (x) => main(x) - 30 * smoothstep(0.15 * width, 0.3 * width, x),
+      brightness: 0.6,
+      folds: false,
+    },
+    { from: 0.72, to: 0.86, offset: slant(0.72, 0.86, -8, 4, 1), brightness: 0.6, folds: false },
   ];
 
-  const splines = lines.map(([from, to, offset, brightness, folds]) => {
+  const splines = lines.map(({ from, to, offset, brightness, folds }) => {
     const start = from * width;
     const controlCount = Math.max(Math.round(((to - from) * width) / CONTROL_SPACING), 2);
     const control = Array.from({ length: controlCount + 1 }, (_, index): Vec2 => {

@@ -1,7 +1,7 @@
 import type { JobFn } from '../../../../../@types/rendering/JobFn';
 import type { AuroraDef } from '../../@types/AuroraDef';
 import { CURTAIN_FLIPBOOK } from '../../data/curtainFlipbook.constants';
-import { bytesOfBase64 } from '../../utils/bytesOfBase64';
+import { bytesOfBase64 } from '../../../../../utils/data/bytesOfBase64';
 
 /** Fills the pleat strip: a 3D texture, which a texture spec's initial contents cannot say. */
 export const uploadCurtainFlipbook: JobFn<AuroraDef, [], void> = async (aurora) => {

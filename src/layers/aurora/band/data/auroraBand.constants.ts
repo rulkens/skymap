@@ -7,6 +7,8 @@
 export const BAND_WIDTH_CELLS = 1024;
 export const BAND_HEIGHT_CELLS = 128;
 export const BAND_CELL_KM = 8;
+/** The pattern's periodic length along the oval. */
+export const BAND_TILE_KM = BAND_WIDTH_CELLS * BAND_CELL_KM;
 /** The fine fluid's cells, which are the footprint texture's texels, per cell each way: 4 km,
  *  so an eddy 20 km across is five of them (`FINE_CELLS` in `shaders/aurora/io.wesl`). */
 export const BAND_FINE_CELLS = 2;

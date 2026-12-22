@@ -1,4 +1,4 @@
-import type { CurtainFlipbook } from '../@types/aurora/CurtainFlipbook';
+import type { CurtainFlipbook } from './@types/CurtainFlipbook';
 import { createCurtainFluid } from './createCurtainFluid';
 import { stepCurtainFluid } from './stepCurtainFluid';
 
