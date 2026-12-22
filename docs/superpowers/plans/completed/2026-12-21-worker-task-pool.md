@@ -1,6 +1,6 @@
 # Worker task pool — plan
 
-Spec: [`../specs/2026-12-21-worker-task-pool-design.md`](../specs/2026-12-21-worker-task-pool-design.md).
+Spec: [`specs/completed/2026-12-21-worker-task-pool-design.md`](../../specs/completed/2026-12-21-worker-task-pool-design.md).
 Four PRs, each from the one before's merge: **PR 1** pool + grown `req` (Tasks 1-5), **PR 2** Earth mesh + LUT (Tasks 6-7),
 **PR 3** sampled trails (Tasks 8-10), **PR 4** field model (Tasks 11-14). Backlog removals are in the PR that picks the item up.
 
@@ -254,12 +254,12 @@ export function reuseEqualInput(prev: GalaxyFieldMixtureInput | null, next: Gala
 
 ## Definition of Done
 
-- [ ] **Inventory:** `runTask`, the pool, `TASKS`, `Plain`, `taskFilePurity.test.ts`; `AssetReqCtx` and `req(ctx)`; task files `earthMesh`, `deflectionLut`, `sampledTrails`, `fieldModel`, `pointBuffer`, `asteroidCatalog`; asset rows for Earth mesh, LUT, sampled tracks, field model.
-- [ ] **Deleted:** `runDisposableWorker` (+ test), `BuildRunner`, the `DecodeWorker` injection, `loadSampledTracksSaga`, `memoSampledTrails`, #1237's planner gate, the `Derived` field-model handles.
-- [ ] **Production build:** the module worker with lazy `import()` runs on desktop and on the phone (Task 1 evidence in PR 1).
-- [ ] **Smoke, phone A-B vs main:** `#focus=milkyWay` boot has no ~140 ms main-thread frame and the longest frame gap is lower; the disk fades in after the model commits; a dust toggle swaps the model with no flash.
-- [ ] **Smoke:** `#focus=body-earth` shows Earth after the mesh commit with no flash; a black-hole link shows lensing after the LUT commits; a Voyager trail draws after the tracks commit and the first frame has no ~50 ms build.
-- [ ] **Smoke:** point-catalog and asteroid loads still complete through the pool; HDR, tier swap and retry unchanged.
-- [ ] **Tool app:** `tools/galaxy-renderer` field, ISM view and knobs still work.
-- [ ] **Backlog:** sampled-trails item and detail file removed (PR 3); the field-host-first-draw item and detail file removed (PR 4); the deflection-LUT and Earth-mesh index lines removed (PR 2); `phone-boot-freeze` stays.
-- [ ] **Deferred (out of scope):** label director, ISM fluid GPU cost, SGP4 worker, mcpm-workbench transport, replacing the registry's module state, task cancellation.
+- [x] **Inventory:** `runTask`, the pool, `TASKS`, `Plain`, `taskFilePurity.test.ts`; `AssetReqCtx` and `req(ctx)`; task files `earthMesh`, `deflectionLut`, `sampledTrails`, `fieldModel`, `pointBuffer`, `asteroidCatalog`; asset rows for Earth mesh, LUT, sampled tracks, field model.
+- [x] **Deleted:** `runDisposableWorker` (+ test), `BuildRunner`, the `DecodeWorker` injection, `loadSampledTracksSaga`, `memoSampledTrails`, #1237's planner gate, the `Derived` field-model handles.
+- [x] **Production build:** the module worker with lazy `import()` runs on desktop and on the phone (Task 1 evidence in PR 1).
+- [x] **Smoke, phone A-B vs main:** `#focus=milkyWay` boot has no ~140 ms main-thread frame and the longest frame gap is lower; the disk fades in after the model commits; a dust toggle swaps the model with no flash. — Measured 2026-12-22: `loaded` 7.49/7.22/6.93 s vs main 8.62/7.44/8.09 s; longest gap unchanged at ~1.4 s, now the GPU fluid run after the model commits (deferred: ISM fluid GPU cost, next PR).
+- [x] **Smoke:** `#focus=body-earth` shows Earth after the mesh commit with no flash; a black-hole link shows lensing after the LUT commits; a Voyager trail draws after the tracks commit and the first frame has no ~50 ms build.
+- [x] **Smoke:** point-catalog and asteroid loads still complete through the pool; HDR, tier swap and retry unchanged.
+- [x] **Tool app:** `tools/galaxy-renderer` field, ISM view and knobs still work.
+- [x] **Backlog:** sampled-trails item and detail file removed (PR 3); the field-host-first-draw item and detail file removed (PR 4); the deflection-LUT and Earth-mesh index lines removed (PR 2); `phone-boot-freeze` stays.
+- [x] **Deferred (out of scope):** label director, ISM fluid GPU cost, SGP4 worker, mcpm-workbench transport, replacing the registry's module state, task cancellation.

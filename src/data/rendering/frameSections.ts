@@ -152,8 +152,8 @@ export const SCENE: FrameSection = {
         'structure-markers-cosmo',
       ],
     },
-    // The dust's extinction row (τ to fixed distance edges), ahead of the two star steps that
-    // sample it (`samples`); capture steps declare nothing, so captured stars stay undimmed.
+    // The dust's extinction row (τ to fixed distance edges), ahead of the two steps whose passes
+    // sample it; a capture view never writes it, so captured stars stay undimmed.
     {
       kind: 'render',
       target: EXTINCTION_TARGET_ID,
@@ -167,7 +167,6 @@ export const SCENE: FrameSection = {
       target: 'star-aggregates',
       slab: NEAR0,
       passes: ['star-aggregates'],
-      samples: [EXTINCTION_TARGET_ID],
     },
     // Milky-Way twin: additive billboards at reduced res (a summed glow field is smooth,
     // so cost drops by the divisor squared). Precedes the hdr NEAR0 step, where its
@@ -236,7 +235,6 @@ export const SCENE: FrameSection = {
         'structure-markers-near',
         'constellations',
       ],
-      samples: [EXTINCTION_TARGET_ID],
     },
     // The blackHoles lens blends OVER, so position matters both ways: after the roster
     // so captured rays occlude accumulated light and escaping rays sample this frame's
@@ -403,8 +401,7 @@ function overlays({
   readonly selectionRings: boolean;
   readonly occlusion: 'sampled-depth' | 'mask';
 }): FrameSection {
-  const occludedBy =
-    occlusion === 'mask' ? { samples: ['dome-occlusion'] } : { depth: { sample: 'foreground:0' } };
+  const occludedBy = occlusion === 'mask' ? {} : { depth: { sample: 'foreground:0' } };
   return {
     scope: 'once',
     steps: [

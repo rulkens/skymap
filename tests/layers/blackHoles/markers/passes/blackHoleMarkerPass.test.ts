@@ -77,6 +77,7 @@ function makeView(camPos: Vec3): SlabView {
     slab: makeSlab({ vp: Float64Array.from({ length: 16 }, (_, i) => i + 0.5) }),
     vp: new Float32Array(16),
     camPos,
+    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };

@@ -226,6 +226,7 @@ function makeNear0View(sampledRow: Slab | null = makeDepthRow()): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
+    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
     sampledDepth: { view: DEPTH_VIEW_STUB, row: sampledRow },

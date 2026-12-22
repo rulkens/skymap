@@ -18,7 +18,7 @@ describe('extinctionBindGroup', () => {
     const row = {} as GPUTextureView;
     const law = { rv: 3.1, redness: 1 };
     extinctionBindGroup(extinction, { sampledColour: () => row } as unknown as SlabView, law);
-    extinctionBindGroup(extinction, {} as SlabView, law);
+    extinctionBindGroup(extinction, { sampledColour: () => null } as unknown as SlabView, law);
     const resources = device.calls.createBindGroup.map((d) =>
       [...d.entries].map((e) => e.resource),
     );
@@ -29,7 +29,7 @@ describe('extinctionBindGroup', () => {
   it('writes kRgb once per change, with the stretched law when only redness moves', () => {
     const device = fakeGpuDevice();
     const extinction = createExtinctionRenderer(device, 'test');
-    const view = {} as SlabView;
+    const view = { sampledColour: () => null } as unknown as SlabView;
     extinctionBindGroup(extinction, view, { rv: 3.1, redness: 2 });
     extinctionBindGroup(extinction, view, { rv: 3.1, redness: 2 });
     expect(kRgbWrites(device)).toHaveLength(1);

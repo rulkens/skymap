@@ -131,10 +131,12 @@ function makeContentPass(init: {
   // Per-row gate for a body-roster pass: reads the resolved view (e.g. its
   // `slab.frame.hostId`) instead of the constant `enabled` flag above.
   enabledFor?: (view: SlabView) => boolean;
+  samples?: readonly string[];
   log?: string[];
 }): SpyPass {
   return {
     name: init.name,
+    ...(init.samples === undefined ? {} : { samples: init.samples }),
     drawRenderers: () => ({}),
     enabled: vi.fn<ContentPass['enabled']>((_state, _ctx, view) =>
       init.enabledFor ? init.enabledFor(view) : (init.enabled ?? true),
@@ -847,15 +849,11 @@ describe('executeFrame', () => {
 
   describe('sampledColour', () => {
     const writer = () => makeContentPass({ name: 'writer' });
-    const read = (
-      reader: ContentPass,
-      slab: number,
-      samples = ['cosmic-web-density'],
-    ): FrameStep => ({
+    const reads = (...samples: string[]) => makeContentPass({ name: 'reader', samples });
+    const read = (reader: ContentPass, slab: number): FrameStep => ({
       kind: 'render',
       target: 'swap',
       slab,
-      samples,
       passes: [reader],
     });
     const write = (pass: ContentPass): FrameStep => ({
@@ -865,10 +863,10 @@ describe('executeFrame', () => {
       passes: [pass],
     });
     const colourOf = (reader: SpyPass, call: number, row = 'cosmic-web-density') =>
-      (reader.draw.mock.calls[call]![1] as SlabView).sampledColour?.(row);
+      (reader.draw.mock.calls[call]![1] as SlabView).sampledColour(row);
 
     it('hands a declared row only once an earlier step has written it', () => {
-      const reader = makeContentPass({ name: 'reader' });
+      const reader = reads('cosmic-web-density');
       const { args } = makeArgs({
         program: [read(reader, COSMO), write(writer()), read(reader, NEAR0)],
       });
@@ -879,7 +877,7 @@ describe('executeFrame', () => {
     });
 
     it('returns null for a row written only in an earlier view', () => {
-      const reader = makeContentPass({ name: 'reader' });
+      const reader = reads('cosmic-web-density');
       const a = makeArgs({ program: [write(writer())] }).args;
       executeFrame(a);
       const b = makeArgs({ program: [read(reader, COSMO), write(writer()), read(reader, NEAR0)] });
@@ -891,20 +889,18 @@ describe('executeFrame', () => {
     // A gated-off writer (the dust march outside its extinction view) leaves its readers on their
     // placeholder: marking the row written before the empty-group check would hand a stale image.
     it('returns null for a row whose writer step drew nothing', () => {
-      const reader = makeContentPass({ name: 'reader' });
+      const reader = reads('cosmic-web-density');
       const off = makeContentPass({ name: 'writer', enabled: false });
       const { args } = makeArgs({ program: [write(off), read(reader, NEAR0)] });
       executeFrame(args);
       expect(colourOf(reader, 0)).toBeNull();
     });
 
-    it('returns undefined for an undeclared row', () => {
-      const reader = makeContentPass({ name: 'reader' });
-      const { args } = makeArgs({
-        program: [write(writer()), read(reader, COSMO, ['hdr'])],
-      });
+    it('throws for a row no pass of the step declares', () => {
+      const reader = reads('cosmic-web-density');
+      const { args } = makeArgs({ program: [write(writer()), read(reader, COSMO)] });
       executeFrame(args);
-      expect(colourOf(reader, 0)).toBeUndefined();
+      expect(() => colourOf(reader, 0, 'hdr')).toThrow(/'hdr'/);
     });
   });
 

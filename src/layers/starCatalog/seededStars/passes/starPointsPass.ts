@@ -22,6 +22,7 @@ import { projectToScreenPx } from '../../../../utils/camera/projection/projectTo
 import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
 import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
 import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
 /** The regime whose satellites the Galactic Centre's click target covers. */
 const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
@@ -100,6 +101,7 @@ const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
 export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'star-points',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'starCatalog',
     // Deliberately OFF the sky-cubemap capture roster: the S-stars need
     // finite-distance lensing rather than an at-infinity cubemap — see

@@ -35,10 +35,9 @@ const CUTOFF_SIGMA_MULT: f32 = 4.3;
 // slop. A false positive here only costs one extra event in the shared
 // list; a false negative would visibly clip a kernel, so this errs wide.
 const TILE_CULL_MARGIN: f32 = 2.0;
-// Comfortably above the ~75-event active window the current tuning
-// produces (ISM_MAP_FLUID_MAX_EVENTS's own budget) — can only bind if
-// tuning changes to pack far more simultaneous events into one tile's
-// reach. Overflow silently drops the excess event, same "truncate, don't
+// The active window is up to 258 events; the worst tile holds 27 at defaults,
+// so this has headroom and only binds if tuning packs far more events into one
+// tile's reach. Overflow silently drops the excess event, same "truncate, don't
 // resample" contract as ISM_MAP_FLUID_MAX_EVENTS.
 const TILE_EVENT_CAP: u32 = 128u;
 
@@ -326,6 +325,21 @@ fn cs(
   }
   workgroupBarrier();
   let cullCount = min(atomicLoad(&sharedEventCount), TILE_EVENT_CAP);
+
+  // atomicAdd slot order is scheduling-dependent and composedVelocity's float
+  // sum is order-sensitive, so fix one order.
+  if (localIndex == 0u) {
+    for (var sortSlot = 1u; sortSlot < cullCount; sortSlot++) {
+      let sortKey = sharedEventIdx[sortSlot];
+      var insertSlot = sortSlot;
+      while (insertSlot > 0u && sharedEventIdx[insertSlot - 1u] > sortKey) {
+        sharedEventIdx[insertSlot] = sharedEventIdx[insertSlot - 1u];
+        insertSlot--;
+      }
+      sharedEventIdx[insertSlot] = sortKey;
+    }
+  }
+  workgroupBarrier();
 
   if (any(gid.xy >= dims)) {
     return;

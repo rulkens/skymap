@@ -6,6 +6,7 @@ import { extinctionBindGroup } from '../../../../services/gpu/renderers/extincti
 import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
 import { drawStarPick } from '../../octreeCut/render/draw/drawStarPick';
 import { snapshotStarPickSlots } from '../utils/snapshotStarPickSlots';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
 /**
  * Draws the octree cut's LEAF stream (real stars) into HDR at full
@@ -17,6 +18,7 @@ import { snapshotStarPickSlots } from '../utils/snapshotStarPickSlots';
 export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'star-catalog',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'starCatalog',
 
     drawRenderers: () => ({ survey: runtime.renderer, extinction: runtime.extinction }),

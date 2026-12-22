@@ -4,6 +4,7 @@ import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
 import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
 import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
 /**
  * the survey star AGGREGATE stream, drawn LINEAR into the
@@ -18,6 +19,7 @@ import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
 export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'star-aggregates',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'starCatalog',
 
     drawRenderers: () => ({ survey: runtime.renderer, extinction: runtime.extinction }),

@@ -18,7 +18,6 @@ import { bodyRowSteps } from './bodyRowSteps';
 import { resolvePassNames } from './resolvePassNames';
 import { COSMO, NEAR0, isBodySlabIndex } from './slabs';
 import { depthKeyOf } from '../../../utils/render/depthKeyOf';
-import { samplesUnion } from '../../../utils/render/samplesUnion';
 
 export type FrameInputs = {
   readonly tone: ToneMap;
@@ -93,7 +92,6 @@ const EXPAND_STEP: { [K in FrameStepSpec['kind']]: ExpandStep<K> } = {
       slab,
       passes: resolvePassNames(spec.passes, passes),
       ...(spec.depth === undefined ? {} : { depth: spec.depth }),
-      ...(spec.samples === undefined ? {} : { samples: spec.samples }),
       ...(spec.slot === undefined ? {} : { slot: spec.slot }),
       ...(spec.restartPlanner === undefined ? {} : { restartPlanner: spec.restartPlanner }),
     })),
@@ -164,12 +162,7 @@ function mergeAdjacent(steps: readonly FrameStep[]): readonly FrameStep[] {
       previous.kind === 'render' &&
       step.kind === 'render'
     ) {
-      const samples = samplesUnion(previous.samples, step.samples);
-      merged[merged.length - 1] = {
-        ...previous,
-        passes: [...previous.passes, ...step.passes],
-        ...(samples === undefined ? {} : { samples }),
-      };
+      merged[merged.length - 1] = { ...previous, passes: [...previous.passes, ...step.passes] };
       continue;
     }
     merged.push(step);

@@ -1,6 +1,6 @@
 /**
  * The v1 glow takes the dust's full column through its view's extinction group: the row where
- * its step samples it, the τ = 0 placeholder elsewhere (`extinctionBindGroup`), which leaves
+ * this view wrote it, the τ = 0 placeholder elsewhere (`extinctionBindGroup`), which leaves
  * the glow bit for bit.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -57,12 +57,12 @@ describe('milkyWayUpsamplePass', () => {
     });
   });
 
-  it('draws on a step that samples the extinction row, beside the v2 composite', () => {
+  it('samples the extinction row, on the step beside the v2 composite', () => {
     const step = SCENE.steps.find(
       (s) => s.kind === 'render' && s.passes.includes('milky-way-upsample'),
     );
     expect(step?.kind === 'render' && step.passes).toContain('milky-way-field');
-    expect(step?.kind === 'render' && step.samples).toContain(EXTINCTION_TARGET_ID);
+    expect(milkyWayUpsamplePass({} as MilkyWayRuntime).samples).toContain(EXTINCTION_TARGET_ID);
   });
 
   it.each([3.1, 5])('leaves the glow bit for bit under the placeholder (R_V %s)', (rv) => {

@@ -26,6 +26,8 @@ const PLAN: FieldFramePlan = {
 
 const TUNING = {} as FieldHostTuning;
 const INPUT = { seed: 1 };
+const SLOT = { current: () => COMMITTED };
+const COMMITTED = { input: INPUT, model: {}, seq: 1 };
 
 vi.mock('../../../src/layers/milkyWay/field/stages/utils/syncField', () => ({
   syncField: vi.fn(() => ({ pending: false, rebuilt: {} })),
@@ -41,7 +43,8 @@ function makeRuntime(cloudPending = false) {
   return {
     cloud: { inFlight: cloudPending },
     field: {},
-    fieldState: { active: false, input: { tuning: TUNING, value: INPUT } },
+    fieldState: { active: false, committed: COMMITTED },
+    fieldModelSlot: SLOT,
     fieldTuningFor: () => TUNING,
     requestRender: () => {},
   } as unknown as MilkyWayRuntime;
@@ -117,23 +120,6 @@ describe('milkyWay frame planner', () => {
       1,
     );
     expect(result.loading).toBe(true);
-  });
-
-  it('builds the field only once the disk is visible, and keeps it after it fades out', () => {
-    const runtime = makeRuntime();
-    const planner = milkyWayPlanner(runtime);
-    const state = stateStub(true, 1, 'v2');
-    vi.mocked(syncField).mockClear();
-    const hidden = planner.plan(snapshotStub, viewsStub, state, 0);
-    expect(vi.mocked(syncField).mock.calls[0]![2]).toBeNull();
-    expect(hidden.value).toBeNull();
-    expect(hidden.loading).toBe(false);
-    planner.plan(snapshotStub, viewsStub, state, 0.4);
-    expect(vi.mocked(syncField).mock.calls[1]![2]).toBe(TUNING);
-    // The sync's on edge marks it built; a fade back to 0 must not release it.
-    runtime.fieldState.active = true;
-    expect(planner.plan(snapshotStub, viewsStub, state, 0).value).not.toBeNull();
-    expect(vi.mocked(syncField).mock.calls[2]![2]).toBe(TUNING);
   });
 
   it('plans with the eye in the galaxy frame: the Sun sits in the disc plane', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createDerived } from '../../../../src/services/gpu/lib/createDerived';
+import { createDerived } from '../../../src/utils/cache/createDerived';
 
 describe('createDerived', () => {
   it('does not compute before the first read', () => {

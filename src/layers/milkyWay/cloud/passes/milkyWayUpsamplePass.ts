@@ -15,10 +15,12 @@ import { drawExtinctedUpsample } from '../../../../services/gpu/renderers/upsamp
 import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
 import { MILKY_WAY_AGGREGATE_TARGET } from '../render/milkyWayAggregateTarget';
 import { isMilkyWayCloudLive } from '../present/isMilkyWayCloudLive';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
 export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'milkyWayDisk'> {
   return passDef({
     name: 'milky-way-upsample',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'milkyWayDisk',
     drawRenderers: () => ({
       extinctedUpsample: runtime.extinctedUpsample,

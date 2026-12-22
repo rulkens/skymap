@@ -8,6 +8,7 @@ import { encodeFieldComposites } from '../host/render/encodeFieldComposites';
 import { milkyWayFieldAlpha } from '../present/milkyWayFieldAlpha';
 import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
 import { fieldRenderersFor } from '../utils/fieldRenderersFor';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
 /**
  * the `milky-way-field` composite: the field's reduced-res targets added into HDR, each dimmed by
@@ -23,6 +24,7 @@ export function milkyWayFieldPass(
 ): ContentPass<'milkyWayDisk'> {
   return passDef({
     name: 'milky-way-field',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'milkyWayDisk',
     enabled: (state, ctx, _view, fade) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,

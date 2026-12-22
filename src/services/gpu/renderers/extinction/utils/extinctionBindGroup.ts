@@ -28,7 +28,7 @@ export function extinctionBindGroup(
     device.queue.writeBuffer(resources.kRgb, 0, written);
   }
   return bindGroup(device, EXTINCTION_LAYOUT, {
-    extinctionRow: view.sampledColour?.(EXTINCTION_TARGET_ID) ?? resources.placeholder,
+    extinctionRow: view.sampledColour(EXTINCTION_TARGET_ID) ?? resources.placeholder,
     extinctionKRgb: resources.kRgb,
   });
 }

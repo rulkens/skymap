@@ -5,6 +5,9 @@ import type { ExtinctionRenderer } from '../../../services/gpu/renderers/extinct
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { FieldRig } from '../field/stages/@types/FieldRig';
 import type { FieldState } from '../field/stages/@types/FieldState';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { FieldModelAsset } from '../field/@types/FieldModelAsset';
+import type { GalaxyFieldMixtureInput } from '../field/mixture/@types/GalaxyFieldMixtureInput';
 import type { FieldHostTuning } from '../field/host/@types/FieldHostTuning';
 
 /**
@@ -26,6 +29,11 @@ export type MilkyWayRuntime = {
   readonly field: FieldRig;
   /** The field's app facts. Only `milkyWayPlanner` syncs it; the field's passes read the planner's value instead. */
   readonly fieldState: FieldState;
+  /**
+   * The field model's slot: the demand loop loads it, the planner reads its committed value. Its
+   * request and value are null under v1, which has no field to model.
+   */
+  readonly fieldModelSlot: AssetSlot<FieldModelAsset | null, GalaxyFieldMixtureInput | null>;
   /** The host tuning for a `dust` setting: stable identity per value, so an unchanged frame re-tunes nothing. */
   readonly fieldTuningFor: (dust: boolean) => FieldHostTuning;
   readonly requestRender: () => void;

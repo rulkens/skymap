@@ -175,6 +175,7 @@ function makeNear0View(camPos: Vec3): SlabView {
     slab,
     vp: f32Vp,
     camPos,
+    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
