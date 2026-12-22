@@ -7,8 +7,6 @@ import type { IsmMapFluidDispatchInput } from '../@types/IsmMapFluidDispatchInpu
 import { ISM_MAP_AZ } from '../../data/ismMapAz';
 import { ISM_MAP_RINGS } from '../../data/ismMapRings';
 import { ISM_MAP_WORKGROUP_SIZE } from '../../data/ismMapWorkgroupSize';
-import { buildGalaxyIsmMapArmForcing } from '../../utils/buildGalaxyIsmMapArmForcing';
-import { buildGalaxyIsmMapFluidEvents } from '../../utils/buildGalaxyIsmMapFluidEvents';
 import { ismTexture } from '../../resident/utils/ismTexture';
 import { ismMapFluidEventWindow } from '../../utils/ismMapFluidEventWindow';
 import { packIsmMapFluidEvents } from '../../utils/packIsmMapFluidEvents';
@@ -26,16 +24,15 @@ const GROUPS_Y = ISM_MAP_RINGS / ISM_MAP_WORKGROUP_SIZE;
  * The fluid generator: N advection steps, then its straight repack into the map. A step is two
  * dispatches in the one pass (velocity into `fluidVelocity`, then advect and difference it); a
  * storage write is ordered against a later read within a pass. Step 0 only seeds, so it skips
- * the velocity dispatch. The inputs (constants, forcing, events, step index) are uploaded here
+ * the velocity dispatch. The constants, forcing field, events and step index are uploaded here
  * because they exist only for this rebuild.
  */
 export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispatchInput]> = (
   pass,
   ism,
-  { geometry, tuning, seed, grid },
+  { fluid, grid, armForcing, events },
 ) => {
   const { device, resources, pipelines } = ism;
-  const fluid = tuning.ismMapFluid;
   const [stateA, stateB] = [ismTexture(ism, 'fluidStateA'), ismTexture(ism, 'fluidStateB')];
   const velocity = ismTexture(ism, 'fluidVelocity');
   const starsVelocity = ismTexture(ism, 'fluidStarsVelocity');
@@ -47,11 +44,10 @@ export const dispatchIsmMapFluid: DispatchFn<IsmMapDef, [input: IsmMapFluidDispa
   });
   device.queue.writeTexture(
     { texture: ismTexture(ism, 'armForcing') },
-    buildGalaxyIsmMapArmForcing(geometry, tuning),
+    armForcing,
     { bytesPerRow: ISM_MAP_AZ * 4 },
     [ISM_MAP_AZ, ISM_MAP_RINGS],
   );
-  const events = buildGalaxyIsmMapFluidEvents(geometry, tuning, seed);
   const packedEvents = packIsmMapFluidEvents(events);
   // A zero-length write and bind range is valid: an empty run satisfies no event's age window.
   if (packedEvents.byteLength > 0) device.queue.writeBuffer(resources.fluidEvents, 0, packedEvents);

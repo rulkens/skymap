@@ -9,6 +9,7 @@ import { MILKY_WAY_ENTRY } from './sources/milky-way';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { createFieldRig } from './field/stages/utils/createFieldRig';
 import { createFieldState } from './field/stages/utils/createFieldState';
+import { createFieldModelSlot } from './field/model/utils/createFieldModelSlot';
 import { milkyWayFieldHostTuningFor } from './field/host/utils/milkyWayFieldHostTuningFor';
 import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
 
@@ -33,6 +34,7 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     hdrFormat: HDR_TARGET_FORMAT,
     dustMapFormat: DUST_MAP_FORMAT,
   });
+  const fieldTuningFor = milkyWayFieldHostTuningFor();
   return {
     pickCode,
     pickRenderer,
@@ -43,7 +45,8 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     additiveUpsample,
     field,
     fieldState: createFieldState(field.ism, deps.requestRender),
-    fieldTuningFor: milkyWayFieldHostTuningFor(),
+    fieldModelSlot: createFieldModelSlot(deps.requestRender),
+    fieldTuningFor,
     requestRender: deps.requestRender,
   };
 }
