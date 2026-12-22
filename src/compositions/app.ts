@@ -18,6 +18,7 @@ import { cosmicWebFilamentsLayer } from '../layers/cosmicWebFilaments/layer';
 import { earthScenesLayer } from '../layers/earthScenes/layer';
 import { flowLayer } from '../layers/flow/layer';
 import { galaxyCatalogLayer } from '../layers/galaxyCatalog/layer';
+import { interstellarDustLayer } from '../layers/interstellarDust/layer';
 import { lightTimeLayer } from '../layers/lightTime/layer';
 import { localBubbleLayer } from '../layers/localBubble/layer';
 import { milkyWayLayer } from '../layers/milkyWay/layer';
@@ -41,6 +42,7 @@ export const APP_COMPOSITION = {
     asteroidsLayer,
     zoneOfAvoidanceLayer,
     localBubbleLayer,
+    interstellarDustLayer,
     stellarStreamsLayer,
     lightTimeLayer,
     cosmicHorizonLayer,
@@ -65,6 +67,7 @@ export const APP_COMPOSITION = {
     typeof asteroidsLayer,
     typeof zoneOfAvoidanceLayer,
     typeof localBubbleLayer,
+    typeof interstellarDustLayer,
     typeof stellarStreamsLayer,
     typeof lightTimeLayer,
     typeof cosmicHorizonLayer,

@@ -9,12 +9,11 @@
  */
 
 import { launchChromium } from '../utils/browser/launchChromium';
-import { bootHookedPage } from '../utils/browser/bootHookedPage';
+import { bootPerfScenario } from './bootPerfScenario';
 import { warnIfWrongCheckout } from '../utils/browser/warnIfWrongCheckout';
 import { argValue } from '../utils/cli/argValue';
 import type { PerfWindow } from '../../src/state/perf/@types/PerfWindow';
 import { PERF_SCENARIOS } from './perfScenarios';
-import { appUrl } from '../utils/browser/appUrl';
 
 const VIEWPORT = { width: 1400, height: 900 };
 
@@ -33,7 +32,7 @@ async function main(): Promise<void> {
       const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 });
       try {
         const page = await context.newPage();
-        await bootHookedPage(page, appUrl(url, { search: 'perf', hash: '' }));
+        await bootPerfScenario(page, url, scenario);
         await warnIfWrongCheckout(page);
         const rows = await page.evaluate(
           async (args) => {

@@ -26,7 +26,7 @@ what does each pass cost, is a pass fragment- or vertex-bound, what does a catal
 ## Usage
 
 ```bash
-npm run perf                                        # all 11 scenarios, 30 frames, dpr 2
+npm run perf                                        # every scenario, 30 frames, dpr 2
 npm run perf -- --scenario solar-system --frames 60 # one scenario (repeatable flag)
 npm run perf -- --tier large                        # measure at a specific catalog tier
 npm run perf -- --compare-tiers                     # each scenario at small/medium/large
@@ -72,11 +72,15 @@ Progress goes to stderr in both modes, so stdout is pure JSON.
 
 ## Scenarios
 
-Poses live in `tools/perf/perfScenarios.ts` — eleven regimes from `earth-surface` to
-`full-survey`, all captured from real flights. Each scenario's `framed` is a camera **arm**: the
+Poses live in `tools/perf/perfScenarios.ts` — regimes from `earth-surface` to
+`full-survey`, captured from real flights (the two `dust-*` poses are computed from galactic l, b). Each scenario's `framed` is a camera **arm**: the
 world arm via `absoluteArm({ target, yaw, pitch, distance })`, or a body/site arm as its own
 literal. Keep poses stable — the value of the harness is comparing runs across commits, which
 dies if the poses drift.
+
+A scenario may also set `hash` (a hash body the page boots with, e.g. `layers=interstellarDust`)
+and `actions` (store actions dispatched after boot, for settings no link carries, such as the v2
+Milky Way renderer). `perf` and `perf:cpu` both apply them through `bootPerfScenario`.
 
 Two ways to author one:
 

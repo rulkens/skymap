@@ -25,6 +25,8 @@ const SIDECAR: VolumePyramidSidecar = {
   frame: 'equatorial-cartesian',
   dataBox: { originVox: [0, 0, 0], dims: [96, 96, 96] },
   levelMax: [1, 1, 1, 1],
+  codeCurve: 'log1p',
+  codeTop: 1,
 };
 const ASTC = VOLUME_PYRAMID_FORMATS[0]!;
 const emptyIndex = (count: number) =>

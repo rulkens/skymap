@@ -103,8 +103,10 @@ describe('createScalarVolumePass', () => {
   it('declares the LEVELS twins only while a field shows levels', () => {
     const off = createScalarVolumePass(makeRow({ levelsWanted: () => false }));
     const on = createScalarVolumePass(makeRow({ levelsWanted: () => true }));
+    const none = createScalarVolumePass(makeRow({ levels: undefined, levelsWanted: undefined }));
     expect(off.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual(DRAWN);
     expect(on.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual({ field: RENDERER, levels: LEVELS });
+    expect(none.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual(DRAWN);
   });
 
   it('is disabled when liveness returns null, and draws nothing', () => {
