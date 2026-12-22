@@ -5,11 +5,13 @@
 // distance is to the nearest dye of its own stage or either neighbour: blended, it then never
 // overstates how far the blended dye is.
 
-import package::aurora::io::DYE_REACH_CELLS;
+import package::aurora::io::DYE_REACH_TEXELS;
 import package::aurora::io::DYE_FLOOR;
 import package::aurora::bandBake::io::Kept;
+import package::aurora::bandBake::io::WORKGROUP;
+import package::aurora::bandBake::io::wrapped;
+import package::aurora::bandBake::io::outside;
 
-const WORKGROUP: u32 = 8u;
 const NONE: u32 = 0xffffffffu;
 
 struct Reach {
@@ -33,10 +35,6 @@ struct Flood {
 @group(0) @binding(5) var<storage, read_write> nearestOut: array<u32>;
 @group(0) @binding(6) var footprint: texture_storage_3d<rgba8unorm, write>;
 
-fn outside(cell: vec3<u32>) -> bool {
-  return cell.x >= reach.size.x || cell.y >= reach.size.y;
-}
-
 // Dye over FOOTPRINT_TOP, 0 below the floor: the march must find none where the distance
 // says there is none.
 fn dyeOf(stage: u32, index: u32) -> f32 {
@@ -46,7 +44,7 @@ fn dyeOf(stage: u32, index: u32) -> f32 {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn seedReach(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, reach.size)) {
     return;
   }
   let index = cell.y * reach.size.x + cell.x;
@@ -58,7 +56,7 @@ fn seedReach(@builtin(global_invocation_id) cell: vec3<u32>) {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn floodReach(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, reach.size)) {
     return;
   }
   let size = vec2<i32>(reach.size);
@@ -71,7 +69,7 @@ fn floodReach(@builtin(global_invocation_id) cell: vec3<u32>) {
       if (asked.y < 0 || asked.y >= size.y) {
         continue;
       }
-      asked.x = ((asked.x % size.x) + size.x) % size.x;
+      asked.x = wrapped(asked.x, size.x);
       let found = nearestIn[u32(asked.y * size.x + asked.x)];
       if (found == NONE) {
         continue;
@@ -91,7 +89,7 @@ fn floodReach(@builtin(global_invocation_id) cell: vec3<u32>) {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn writeStage(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, reach.size)) {
     return;
   }
   let index = cell.y * reach.size.x + cell.x;
@@ -101,7 +99,7 @@ fn writeStage(@builtin(global_invocation_id) cell: vec3<u32>) {
     var offset = vec2<f32>(vec2<i32>(i32(found & 0xffffu), i32(found >> 16u)) - vec2<i32>(cell.xy));
     offset.x -= f32(reach.size.x) * round(offset.x / f32(reach.size.x));
     // Rounded down to what eight bits hold, never up.
-    away = floor(min(length(offset) / DYE_REACH_CELLS, 1.0) * 255.0) / 255.0;
+    away = floor(min(length(offset) / DYE_REACH_TEXELS, 1.0) * 255.0) / 255.0;
   }
   let vorticity = f32(snapshots[kept.stage * reach.size.x * reach.size.y + index] >> 16u) / 65535.0;
   // The square root: eight bits then hold a wide body's dim skirt.

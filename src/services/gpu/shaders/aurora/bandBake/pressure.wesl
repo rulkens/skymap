@@ -5,7 +5,10 @@
 // The equation per cell: the sum over its neighbours of (their pressure - its own) = y, with
 // x periodic and no neighbour past a wall.
 
-const WORKGROUP: u32 = 8u;
+import package::aurora::bandBake::io::WORKGROUP;
+import package::aurora::bandBake::io::wrapped;
+import package::aurora::bandBake::io::outside;
+
 const DAMPING: f32 = 0.8;
 
 struct Level {
@@ -19,17 +22,9 @@ struct Level {
 // restrictResidual: the finer level. prolongCorrection: the coarser one.
 @group(0) @binding(3) var<storage, read> other: array<vec2<f32>>;
 
-fn wrapped(col: i32, width: i32) -> i32 {
-  return ((col % width) + width) % width;
-}
-
-fn outside(cell: vec3<u32>) -> bool {
-  return cell.x >= level.size.x || cell.y >= level.size.y;
-}
-
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn smoothPressure(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, level.size)) {
     return;
   }
   let size = vec2<i32>(level.size);
@@ -69,7 +64,7 @@ fn fineResidual(col: i32, row: i32) -> f32 {
 // the coarse cell is twice as wide: that is their sum. The coarse pressure starts at 0.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn restrictResidual(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, level.size)) {
     return;
   }
   let col = i32(cell.x) * 2;
@@ -87,7 +82,7 @@ fn coarsePressure(col: i32, row: i32) -> f32 {
 // Adds the coarser level's answer, read bilinearly between its cell centres.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn prolongCorrection(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, level.size)) {
     return;
   }
   let place = (vec2<f32>(cell.xy) + 0.5) * 0.5 - 0.5;

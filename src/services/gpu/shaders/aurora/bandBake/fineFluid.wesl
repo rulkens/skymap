@@ -9,10 +9,14 @@
 
 import package::aurora::io::FOOTPRINT_TOP;
 import package::aurora::io::VORTICITY_TOP;
+import package::aurora::io::FINE_CELLS;
+import package::aurora::io::genuineSheet;
 import package::aurora::bandBake::io::Kept;
+import package::aurora::bandBake::io::WORKGROUP;
+import package::aurora::bandBake::io::LINE_WORKGROUP;
+import package::aurora::bandBake::io::wrapped;
+import package::aurora::bandBake::io::outside;
 
-const WORKGROUP: u32 = 8u;
-const LINE_WORKGROUP: u32 = 64u;
 // The seeded noise is smooth over this many cells: within the range of eddies that grow.
 const NOISE_CELLS: f32 = 8.0;
 // Which buffer a staggered read is from.
@@ -21,8 +25,6 @@ const VELOCITY: u32 = 1u;
 
 struct Fine {
   size: vec2<u32>,
-  // Fine cells per band cell.
-  scale: f32,
   // Band solver steps per fine step.
   backgroundStep: f32,
   // Half the jump across a sheet, and how wide the turn between its sides is.
@@ -67,8 +69,7 @@ struct Fine {
 @group(0) @binding(15) var<uniform> kept: Kept;
 
 fn cellIndex(col: i32, row: i32) -> u32 {
-  let width = i32(fine.size.x);
-  return u32(row) * fine.size.x + u32(((col % width) + width) % width);
+  return u32(row) * fine.size.x + u32(wrapped(col, i32(fine.size.x)));
 }
 
 fn faces(source: u32, col: i32, row: i32) -> vec2<f32> {
@@ -131,13 +132,9 @@ fn dyeAt(place: vec2<f32>) -> f32 {
   );
 }
 
-fn outside(cell: vec3<u32>) -> bool {
-  return cell.x >= fine.size.x || cell.y >= fine.size.y;
-}
-
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn seedDye(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   dyeOut[cell.y * fine.size.x + cell.x] = min(textureLoad(strokes, cell.xy, 0).r, FOOTPRINT_TOP);
@@ -146,7 +143,7 @@ fn seedDye(@builtin(global_invocation_id) cell: vec3<u32>) {
 // -1..1 from a lattice point, the seed and which of the two components it is for.
 fn latticeNoise(lattice: vec2<i32>, component: u32) -> f32 {
   let period = i32(f32(fine.size.x) / NOISE_CELLS);
-  var state = u32(((lattice.x % period) + period) % period) * 0x9e3779b9u
+  var state = u32(wrapped(lattice.x, period)) * 0x9e3779b9u
     + u32(lattice.y + 4096) * 0x85ebca6bu + fine.seed * 0xc2b2ae35u + component * 0x27d4eb2fu;
   state = (state ^ (state >> 16u)) * 0x7feb352du;
   state = (state ^ (state >> 15u)) * 0x846ca68bu;
@@ -176,7 +173,7 @@ fn fieldAt(place: vec2<f32>) -> vec4<f32> {
 fn seededVelocity(place: vec2<f32>) -> vec2<f32> {
   let field = fieldAt(place);
   // The signed distance's slope, taken a band cell either way: its texels are that size.
-  let reach = fine.scale;
+  let reach = FINE_CELLS;
   let slope = vec2<f32>(
     fieldAt(place + vec2<f32>(reach, 0.0)).x - fieldAt(place - vec2<f32>(reach, 0.0)).x,
     fieldAt(place + vec2<f32>(0.0, reach)).x - fieldAt(place - vec2<f32>(0.0, reach)).x,
@@ -186,9 +183,7 @@ fn seededVelocity(place: vec2<f32>) -> vec2<f32> {
   if (steep > 1e-5) {
     along = vec2<f32>(-slope.y, slope.x) / steep;
   }
-  // Midway between two curtains the interpolated signed distance crosses zero with no sheet
-  // there (aurora/fragment.wesl's sheetAt): the unsigned one tells.
-  let genuine = 1.0 - smoothstep(0.9, 1.6, (field.y - abs(field.x)) / (fine.cellKm * fine.scale));
+  let genuine = genuineSheet(field, fine.cellKm * FINE_CELLS);
   let lit = min(textureSampleLevel(strokes, tileSampler, place / vec2<f32>(fine.size), 0.0).r, 1.0);
   // Held to where tanh has flattened: some GPUs return no number for a large argument.
   let shear = tanh(clamp(field.x / (fine.shearCells * fine.cellKm), -8.0, 8.0)) * genuine;
@@ -198,7 +193,7 @@ fn seededVelocity(place: vec2<f32>) -> vec2<f32> {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn seedShear(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let corner = vec2<f32>(cell.xy);
@@ -209,7 +204,7 @@ fn seedShear(@builtin(global_invocation_id) cell: vec3<u32>) {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn carrierOf(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let index = cell.y * fine.size.x + cell.x;
@@ -229,7 +224,7 @@ fn carriedVelocity(cell: vec3<u32>, way: f32) -> vec2<f32> {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn carryVelocity(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   velocityOut[cell.y * fine.size.x + cell.x] = carriedVelocity(cell, -1.0);
@@ -237,7 +232,7 @@ fn carryVelocity(@builtin(global_invocation_id) cell: vec3<u32>) {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn returnVelocity(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   velocityOut[cell.y * fine.size.x + cell.x] = carriedVelocity(cell, 1.0);
@@ -265,7 +260,7 @@ fn acrossBounds(place: vec2<f32>) -> vec2<f32> {
 // MacCormack's correction for the velocity, as correctDye below.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn correctVelocity(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let index = cell.y * fine.size.x + cell.x;
@@ -292,7 +287,7 @@ fn curlAt(col: i32, row: i32) -> f32 {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn carryDye(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let centre = vec2<f32>(cell.xy) + 0.5;
@@ -301,7 +296,7 @@ fn carryDye(@builtin(global_invocation_id) cell: vec3<u32>) {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn returnDye(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let centre = vec2<f32>(cell.xy) + 0.5;
@@ -312,7 +307,7 @@ fn returnDye(@builtin(global_invocation_id) cell: vec3<u32>) {
 // held between the four cells the step read from, so no new peak or hollow appears.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn correctDye(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let index = cell.y * fine.size.x + cell.x;
@@ -333,15 +328,15 @@ fn advectPoints(@builtin(global_invocation_id) invocation: vec3<u32>) {
   if (invocation.x >= arrayLength(&pointsIn)) {
     return;
   }
-  let point = pointsIn[invocation.x] * fine.scale;
+  let point = pointsIn[invocation.x] * FINE_CELLS;
   let middle = point + 0.5 * carrierAt(point);
-  pointsOut[invocation.x] = (point + carrierAt(middle)) / fine.scale;
+  pointsOut[invocation.x] = (point + carrierAt(middle)) / FINE_CELLS;
 }
 
 // A stage's dye, and the curl of the fine velocity for the band preview.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn keepStage(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, fine.size)) {
     return;
   }
   let index = cell.y * fine.size.x + cell.x;

@@ -4,9 +4,13 @@
 // the distance is then measured to the segments around it, so it is exact to the polyline and a
 // sheet a fraction of a cell thick can be drawn from it. Periodic along x.
 
-const WORKGROUP: u32 = 8u;
-const LINE_WORKGROUP: u32 = 64u;
-const TAU: f32 = 6.283185307179586;
+import package::aurora::io::TORN_CELLS;
+import package::aurora::bandBake::io::WORKGROUP;
+import package::aurora::bandBake::io::LINE_WORKGROUP;
+import package::aurora::bandBake::io::wrapped;
+import package::aurora::bandBake::io::outside;
+import package::lib::math::TAU;
+
 // A cell's seed is a key: how near its centre the point lies in the top bits, the point's
 // number plus one below, so the largest key is the nearest point and 0 is "no point".
 const POINT_BITS: u32 = 23u;
@@ -16,9 +20,6 @@ const NEARNESS_STEPS: f32 = 511.0;
 // either way until this far from it, cells, or this many of them.
 const SEARCH_CELLS: f32 = 1.5;
 const SEARCH_SEGMENTS: i32 = 48;
-// The fine fluid pulls neighbouring points apart where it tears a line: a segment longer than
-// this, cells, is no line.
-const TORN_CELLS: f32 = 3.0;
 
 struct Grid {
   // Cells.
@@ -34,7 +35,7 @@ struct Grid {
 
 @group(0) @binding(0) var<uniform> grid: Grid;
 @group(0) @binding(1) var<storage, read> points: array<vec2<f32>>;
-// x label (km along the line as seeded), y brightness, z glow (cells), w link: 1 a segment
+// x label (km along the line as seeded), y brightness, z width (cells), w link: 1 a segment
 // runs on to the next point, 0 the line ends here, -1 padding.
 @group(0) @binding(2) var<storage, read> attributes: array<vec4<f32>>;
 @group(0) @binding(3) var<storage, read_write> seeds: array<atomic<u32>>;
@@ -52,14 +53,9 @@ fn seedNearest(@builtin(global_invocation_id) invocation: vec3<u32>) {
   if (cell.y < 0.0 || cell.y >= f32(grid.size.y)) {
     return;
   }
-  let width = i32(grid.size.x);
-  let col = u32(((i32(cell.x) % width) + width) % width);
+  let col = u32(wrapped(i32(cell.x), i32(grid.size.x)));
   let nearness = u32((1.0 - min(length(place - cell - 0.5) / 0.7072, 1.0)) * NEARNESS_STEPS);
   atomicMax(&seeds[u32(cell.y) * grid.size.x + col], (nearness << POINT_BITS) | (invocation.x + 1u));
-}
-
-fn outside(cell: vec3<u32>) -> bool {
-  return cell.x >= grid.size.x || cell.y >= grid.size.y;
 }
 
 // 'toCentre' takes a point to the cell's centre by the short way round.
@@ -71,7 +67,7 @@ fn toCentre(point: vec2<f32>, centre: vec2<f32>) -> vec2<f32> {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn floodNearest(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, grid.size)) {
     return;
   }
   let size = vec2<i32>(grid.size);
@@ -85,7 +81,7 @@ fn floodNearest(@builtin(global_invocation_id) cell: vec3<u32>) {
       continue;
     }
     for (var stepCol = -1; stepCol <= 1; stepCol += 1) {
-      let col = (((i32(cell.x) + stepCol * jump) % size.x) + size.x) % size.x;
+      let col = wrapped(i32(cell.x) + stepCol * jump, size.x);
       let seed = nearestIn[row * size.x + col] & POINT_MASK;
       if (seed == 0u) {
         continue;
@@ -130,7 +126,7 @@ fn segmentHit(first: u32, point: vec2<f32>) -> Hit {
 
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn measureLines(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, grid.size)) {
     return;
   }
   let centre = vec2<f32>(cell.xy) + 0.5;

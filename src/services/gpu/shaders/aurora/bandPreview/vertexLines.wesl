@@ -7,11 +7,10 @@ import package::aurora::bandPreview::io::LineSet;
 import package::aurora::bandPreview::io::LineOut;
 import package::aurora::bandPreview::io::shownStage;
 import package::aurora::bandPreview::io::stripClip;
+import package::aurora::io::TORN_CELLS;
 
 // Half the line's width, CSS pixels; the quad is a target pixel wider each side, for the feather.
 const HALF_WIDTH: f32 = 0.75;
-// distance.wesl's: a segment the fluid has torn is not drawn.
-const TORN_CELLS: f32 = 3.0;
 
 @group(0) @binding(0) var<uniform> preview: Preview;
 // AuroraBand.linePoints and .lineAttributes.
@@ -33,6 +32,7 @@ fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) instance
   let first = stage * preview.pointCount + segment;
   var start = points[first];
   var end = points[first + 1u];
+  // A segment the fluid has torn is not drawn.
   if (distance(start, end) > TORN_CELLS) {
     return out;
   }

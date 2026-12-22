@@ -1,5 +1,21 @@
 // aurora/bandBake/io.wesl — shared by the bake's stages: the draw that lays the curtain lines
-// down as strokes (the dye the fine fluid starts from), and the stage two compute files keep.
+// down as strokes (the dye the fine fluid starts from), the stage two compute files keep, and
+// what the compute files share.
+
+// The compute stages' workgroup sizes; the baker's dispatch counts follow them
+// (bandBake.constants.ts).
+const WORKGROUP: u32 = 8u;
+const LINE_WORKGROUP: u32 = 64u;
+
+// A column on the periodic axis.
+fn wrapped(col: i32, width: i32) -> i32 {
+  return ((col % width) + width) % width;
+}
+
+// Whether an invocation lies past a grid its dispatch was rounded up to cover.
+fn outside(cell: vec2<u32>, size: vec2<u32>) -> bool {
+  return any(cell >= size);
+}
 
 struct Kept {
   // The stage a snapshot is written as, or read back as.

@@ -169,7 +169,6 @@ export const bakeAuroraBand: JobFn<
   const fineBlock = (label: string, bandPace: number): GPUBuffer =>
     uniform(label, FINE_LAYOUT, {
       size: fineSize,
-      scale: BAND_FINE_CELLS,
       backgroundStep: bandPace,
       shearSpeed: seed.fluidShear,
       shearCells: SHEET_SHEAR_CELLS,

@@ -8,14 +8,16 @@
 //
 // Texture reads: per ray, the scene depth, the jitter mask and one transmittance lookup; per march
 // step, the band field, the band footprint (the dye) and the height profiles, plus two pleat-strip taps
-// where a pixel is narrower than PLEAT_FAR_KM only (and two loads of the band table, a buffer).
+// where the sheet is drawn (nearer the eye than SHEET_FAR_KM) and a pixel is narrower than
+// PLEAT_FAR_KM (and two loads of the band table, a buffer).
 
-import package::aurora::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::aurora::io::AuroraUniforms;
 import package::aurora::io::FOOTPRINT_TOP;
-import package::aurora::io::DYE_REACH_CELLS;
+import package::aurora::io::DYE_REACH_TEXELS;
 import package::aurora::io::FINE_CELLS;
-import package::aurora::io::SWING_SHARE;
+import package::aurora::io::genuineSheet;
+import package::aurora::io::stageShare;
 import package::lib::math::TAU;
 import package::lib::math::PI;
 import package::lib::util::raySphere;
@@ -63,6 +65,9 @@ const RAY_STRETCH: f32 = 2.5;
 // detail: whole nearer the eye than the first distance, gone past the second.
 const SHEET_NEAR_KM: f32 = 120.0;
 const SHEET_FAR_KM: f32 = 260.0;
+// How far round the tile, in tiles, the southern oval reads from the northern one, so the two
+// are not twins.
+const HEMISPHERE_TILE_OFFSET: f32 = 0.37;
 // The dye is a grid of texels: inside it a step crosses at most this much ground, about half
 // of one.
 const DYE_STEP_KM: f32 = 2.5;
@@ -150,10 +155,9 @@ fn bandAt(direction: vec3<f32>) -> BandPoint {
   band.widthKm = forecast.y;
   band.strength = forecast.z;
   band.activity = forecast.w;
-  let stage = clamp(forecast.w * (1.0 - SWING_SHARE) + SWING_SHARE * aurora.bandSwing, 0.0, 1.0);
+  let stage = stageShare(forecast.w, aurora.bandSwing);
   band.coord = vec3<f32>(
-    // The south reads the pattern from another place, so the two ovals are not twins.
-    turn * aurora.bandTiles + aurora.bandDriftTiles + 0.37 * f32(hemisphere),
+    turn * aurora.bandTiles + aurora.bandDriftTiles + HEMISPHERE_TILE_OFFSET * f32(hemisphere),
     band.offsetKm / (aurora.bandSize.y * aurora.bandCellKm) + 0.5,
     stageCoord(stage),
   );
@@ -194,13 +198,10 @@ fn emissionColour(heightKm: f32) -> vec3<f32> {
 
 // The thin sheet's cross-section, for samples 'footprintKm' apart. It is about a km thick, so a
 // coarser march would step over it and draw dots: it is widened to the sample spacing at the
-// same total light. 'field' is a bandField texel. Two neighbouring curtains' signed distances
-// cross zero midway between them when interpolated; the unsigned distance does not, and tells
-// that false sheet from a real one.
+// same total light. 'field' is a bandField texel.
 fn sheetAt(field: vec4<f32>, footprintKm: f32) -> f32 {
   let spreadKm = max(SHEET_KM, 0.7 * footprintKm);
-  let genuine = 1.0 - smoothstep(0.9, 1.6, (field.y - abs(field.x)) / aurora.bandCellKm);
-  return exp(-field.x * field.x / (spreadKm * spreadKm)) * (SHEET_KM / spreadKm) * genuine;
+  return exp(-field.x * field.x / (spreadKm * spreadKm)) * (SHEET_KM / spreadKm) * genuineSheet(field, aurora.bandCellKm);
 }
 
 struct Emission {
@@ -237,9 +238,9 @@ fn emissionAt(positionKm: vec3<f32>, footprintKm: f32, pixelKm: f32, eyeKm: f32)
   let posts = pow(0.5 + 0.5 * sin(5.0 * phase + 2.0 * sin(2.0 * phase)), 3.0);
   let rays = posts * smoothstep(RAY_FROM, RAY_FULLY, dye);
   // The pleats: only a close view resolves them, and only then are they read.
-  if (pixelKm < PLEAT_FAR_KM) {
+  if (emission.sheets > 0.0 && pixelKm < PLEAT_FAR_KM) {
     let pleats = stripFlux(labelPhase / TAU, field.x, band.activity)
-      * (1.0 - smoothstep(0.9, 1.6, (field.y - abs(field.x)) / aurora.bandCellKm));
+      * genuineSheet(field, aurora.bandCellKm);
     let pleated = mix(pleats, sheet, PLEAT_FLOOR);
     sheet = mix(pleated, sheet, smoothstep(PLEAT_NEAR_KM, PLEAT_FAR_KM, pixelKm));
   }
@@ -263,7 +264,7 @@ fn emissionAt(positionKm: vec3<f32>, footprintKm: f32, pixelKm: f32, eyeKm: f32)
     + aurora.redRgb * (profiles.g * RED * red);
   emission.soft = curtain + DIFFUSE * diffuse + RED * red;
   // Kept two texels short of the dye, for the texture's filtering.
-  let dyeKm = (light.b * DYE_REACH_CELLS - 2.0) * (aurora.bandCellKm / FINE_CELLS) * band.metric * SKIP_SAFETY;
+  let dyeKm = (light.b * DYE_REACH_TEXELS - 2.0) * (aurora.bandCellKm / FINE_CELLS) * band.metric * SKIP_SAFETY;
   emission.reachKm = max(
     max(dyeKm, abs(band.offsetKm) - halfAcrossKm),
     DARK_STEP_KM * step(band.strength, 0.0),
@@ -332,8 +333,7 @@ fn insetAt(uv: vec2<f32>, origin: vec2<f32>, size: vec2<f32>, local: ptr<functio
 
 // A centre line of the band field as a line 'widthKm' wide.
 fn centreLine(field: vec4<f32>, widthKm: f32) -> f32 {
-  let genuine = 1.0 - smoothstep(0.9, 1.6, (field.y - abs(field.x)) / aurora.bandCellKm);
-  return (1.0 - smoothstep(0.5 * widthKm, widthKm, abs(field.x))) * genuine;
+  return (1.0 - smoothstep(0.5 * widthKm, widthKm, abs(field.x))) * genuineSheet(field, aurora.bandCellKm);
 }
 
 // The two height profiles, left to right over the shell, on three decades like the paper's
@@ -382,7 +382,7 @@ fn drapedView(view: u32, direction: vec3<f32>, distanceKm: f32, pixelAngle: f32)
 }
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   // One target pixel's angle, in radians at the screen centre: the ray spans 'rayAcrossU' over uv 0..1.
   let pixelAngle = length(aurora.rayAcrossU) * abs(dpdx(in.uv.x));
   let view = u32(aurora.debugView);
@@ -443,7 +443,7 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
 
   // Blue noise: turns the step banding into grain the upsample's four taps smooth out.
   let maskSize = textureDimensions(jitterMask).x;
-  let maskTexel = vec2<u32>(in.clip.xy) % vec2<u32>(maskSize);
+  let maskTexel = vec2<u32>(in.pos.xy) % vec2<u32>(maskSize);
   let jitter = textureLoad(jitterMask, vec2<u32>(maskTexel.x, u32(aurora.curtainLoop.w) * maskSize + maskTexel.y), 0).r;
 
   let farEnd = min(outer.y, endKm);

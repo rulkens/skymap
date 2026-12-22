@@ -1,4 +1,5 @@
-// aurora/io.wesl — shared between the aurora march's vertex and fragment stages.
+// aurora/io.wesl — the march's uniforms, and what the march, the band bake and the band preview
+// must agree on.
 
 // The band footprint texture holds its value over this, so 1 is the brightest a knot is kept.
 const FOOTPRINT_TOP: f32 = 2.0;
@@ -8,18 +9,34 @@ const SWING_SHARE: f32 = 0.4;
 // as 0.5 + 0.5 * sign * sqrt(size over this): a debug channel, read by the band preview only.
 const VORTICITY_TOP: f32 = 0.25;
 // The fine fluid's cells, which are the footprint's texels, per band cell each way
-// (BAND_FINE_CELLS).
+// (BAND_FINE_CELLS in auroraBand.constants.ts).
 const FINE_CELLS: f32 = 2.0;
 // Its third channel: the distance to the nearest dye, over this many of its texels
 // (BAND_DYE_REACH_TEXELS); 1 where there is none that near.
-const DYE_REACH_CELLS: f32 = 64.0;
+const DYE_REACH_TEXELS: f32 = 64.0;
 // Dye fainter than this share of FOOTPRINT_TOP is stored as none, so that distance bounds
 // all the light there is.
 const DYE_FLOOR: f32 = 0.002;
+// The flow starts from at most this many vortices (BAND_MAX_VORTICES).
+const MAX_VORTICES: u32 = 32u;
+// The fine fluid pulls neighbouring points apart where it tears a line: a segment longer than
+// this, band cells, is no line.
+const TORN_CELLS: f32 = 3.0;
+// A curtain's sheet is whole while the unsigned distance exceeds the signed one's size by no
+// more than the first, and gone past the second; band cells.
+const GENUINE_FULL_CELLS: f32 = 0.9;
+const GENUINE_NONE_CELLS: f32 = 1.6;
 
-struct VSOut {
-  @builtin(position) clip: vec4<f32>,
-  @location(0) uv: vec2<f32>,
+// Two neighbouring curtains' signed distances cross zero midway between them when
+// interpolated, with no sheet there; the unsigned distance does not, and tells. 'field' is a
+// bandField texel.
+fn genuineSheet(field: vec4<f32>, cellKm: f32) -> f32 {
+  return 1.0 - smoothstep(GENUINE_FULL_CELLS, GENUINE_NONE_CELLS, (field.y - abs(field.x)) / cellKm);
+}
+
+// Where in the flow's stages (0..1) a stretch stands: its activity, plus the slow swing.
+fn stageShare(activity: f32, swing: f32) -> f32 {
+  return clamp(activity * (1.0 - SWING_SHARE) + SWING_SHARE * swing, 0.0, 1.0);
 }
 
 // Everything is in Earth's BODY-FIXED axes and km; the ray is

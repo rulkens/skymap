@@ -13,7 +13,7 @@ export const BAND_TILE_KM = BAND_WIDTH_CELLS * BAND_CELL_KM;
  *  so an eddy 20 km across is five of them (`FINE_CELLS` in `shaders/aurora/io.wesl`). */
 export const BAND_FINE_CELLS = 2;
 /** The footprint keeps the distance to the nearest dye up to this many of its texels: past the
- *  march's longest step (`DYE_REACH_CELLS` in `shaders/aurora/io.wesl`). */
+ *  march's longest step (`DYE_REACH_TEXELS` in `shaders/aurora/io.wesl`). */
 export const BAND_DYE_REACH_TEXELS = 64;
 /** Stages of the flow kept, calm first. */
 export const BAND_FRAMES = 16;
@@ -23,5 +23,5 @@ export const BAND_TILES = 2;
 export const BAND_REACH_KM = 480;
 /** A curtain's brightness is drawn afresh every this many km along it (`BandSpline.patches`). */
 export const BAND_PATCH_KM = 160;
-/** The flow starts from at most this many vortices (`MAX_VORTICES` in `bandBake/flow.wesl`). */
+/** The flow starts from at most this many vortices (`MAX_VORTICES` in `shaders/aurora/io.wesl`). */
 export const BAND_MAX_VORTICES = 32;

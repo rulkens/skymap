@@ -1,4 +1,4 @@
-/** The shaders' `@workgroup_size`s. */
+/** The shaders' `@workgroup_size`s (`shaders/aurora/bandBake/io.wesl`). */
 export const WORKGROUP = 8;
 export const LINE_WORKGROUP = 64;
 /** Smoothing passes on the way down a V-cycle, on the way up, and on its coarsest level. */

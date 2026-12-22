@@ -6,9 +6,10 @@
 // are cells and velocities cells per step, so there is no time step.
 
 import package::aurora::io::FINE_CELLS;
-
-const WORKGROUP: u32 = 8u;
-const MAX_VORTICES: u32 = 32u;
+import package::aurora::io::MAX_VORTICES;
+import package::aurora::bandBake::io::WORKGROUP;
+import package::aurora::bandBake::io::wrapped;
+import package::aurora::bandBake::io::outside;
 
 struct Flow {
   size: vec2<u32>,
@@ -28,8 +29,7 @@ struct Flow {
 @group(0) @binding(4) var<storage, read_write> pressureOut: array<vec2<f32>>;
 
 fn cellIndex(col: i32, row: i32) -> u32 {
-  let width = i32(flow.size.x);
-  return u32(row) * flow.size.x + u32(((col % width) + width) % width);
+  return u32(row) * flow.size.x + u32(wrapped(col, i32(flow.size.x)));
 }
 
 fn alongCell(col: i32, row: i32) -> f32 {
@@ -88,13 +88,9 @@ fn seededVelocity(place: vec2<f32>) -> vec2<f32> {
   return velocity;
 }
 
-fn outside(cell: vec3<u32>) -> bool {
-  return cell.x >= flow.size.x || cell.y >= flow.size.y;
-}
-
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn seedFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, flow.size)) {
     return;
   }
   let corner = vec2<f32>(cell.xy);
@@ -107,7 +103,7 @@ fn seedFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
 // interpolation already diffuses.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn advectFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, flow.size)) {
     return;
   }
   let index = cell.y * flow.size.x + cell.x;
@@ -123,7 +119,7 @@ fn advectFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
 // What flows out of each cell: the pressure solve's right-hand side, with the pressure at 0.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn divergenceOf(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, flow.size)) {
     return;
   }
   let col = i32(cell.x);
@@ -137,7 +133,7 @@ fn divergenceOf(@builtin(global_invocation_id) cell: vec3<u32>) {
 // taking them off leaves exactly the divergence the solve has not removed.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn projectFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
-  if (outside(cell)) {
+  if (outside(cell.xy, flow.size)) {
     return;
   }
   let col = i32(cell.x);
@@ -157,7 +153,7 @@ fn projectFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn spreadFlow(@builtin(global_invocation_id) cell: vec3<u32>) {
   let fineSize = flow.size * u32(FINE_CELLS);
-  if (cell.x >= fineSize.x || cell.y >= fineSize.y) {
+  if (outside(cell.xy, fineSize)) {
     return;
   }
   let corner = vec2<f32>(cell.xy) / FINE_CELLS;
