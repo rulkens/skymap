@@ -116,6 +116,7 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
+    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };

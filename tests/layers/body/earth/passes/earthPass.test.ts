@@ -188,6 +188,7 @@ function makeEarthBodyView(bodyId: 'earth' | 'mars' = 'earth'): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
+    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -266,6 +267,7 @@ describe('earthPass.enabled', () => {
         slab: worldMpcView,
         vp: new Float32Array(16),
         camPos: [0, 0, 0],
+        sampledColour: () => null,
         viewportPx: [1, 1],
         window: { originPx: [0, 0], sizePx: [1, 1] },
       }),

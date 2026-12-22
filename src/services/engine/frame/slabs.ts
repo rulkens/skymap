@@ -39,6 +39,7 @@ import { nearestSphereFaceM } from '../../../utils/occlusion/nearestSphereFaceM'
 import { timingSlotForView } from '../../../utils/frame/timingSlotForView';
 import type { HostFrameSphere } from '../../../@types/scene/HostFrameSphere';
 import type { ImagePlaneBasis } from '../../../@types/camera/pose/ImagePlaneBasis';
+import { sampledColourFor } from './sampledColourFor';
 import { orbitForwardOf } from '../../../utils/camera/orbitPose/orbitForwardOf';
 
 /** Near-field slab: origin-relative near-Earth bodies (Sun, Earth), drawn in f64. */
@@ -401,5 +402,7 @@ export function slabViewOf(ctx: FrameView, slabIndex: number): SlabView {
     camPos: [ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]],
     viewportPx: [ctx.canvasSize.width, ctx.canvasSize.height],
     window: { originPx: [0, 0], sizePx: [ctx.canvasSize.width, ctx.canvasSize.height] },
+    // The executor replaces this per render step; a view built here declares nothing.
+    sampledColour: (row) => sampledColourFor([], new Set(), ctx.snapshot.renderTargets)(row),
   };
 }
