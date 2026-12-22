@@ -19,6 +19,7 @@ export const BAND_BAKE_DEFAULTS: BandBakeParams = {
   widthLengthKm: 300,
 };
 
+// Tuning knobs (these rows and the two lists below): delete when the look settles.
 /** The debug panel's rows. Every range stays inside what the bake survives: lines keep within
  *  the band, a vortex spans at least a few cells, and the solver's steps stay under a cell. */
 export const BAND_BAKE_RANGES: readonly SliderField<keyof BandBakeParams>[] = [
