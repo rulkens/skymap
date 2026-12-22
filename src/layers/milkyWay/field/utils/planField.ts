@@ -12,10 +12,9 @@ export function planField(
   targetIds: readonly FieldTargetId[],
   eye: Readonly<Vec3>,
 ): FieldFramePlan {
-  const input = state.input?.value;
-  if (!input) throw new Error('planField: the field has not synced yet');
+  if (!state.committed) throw new Error('planField: the field has not synced yet');
   return planFieldFrame(
-    state.model.hiiPack.get(input).segments,
+    state.committed.model.hiiPack.segments,
     targetIds,
     eye,
     tuning.geometry.outerRadius,

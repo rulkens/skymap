@@ -18,8 +18,7 @@ export function buildDigDispatchInput(
   return {
     seed: ctx.input.seed,
     budget,
-    reservationOffset:
-      findHiiSegment(ctx.model.hiiPack.get(ctx.input).segments, 'hii:dig')?.first ?? 0,
+    reservationOffset: findHiiSegment(ctx.model.hiiPack.segments, 'hii:dig')?.first ?? 0,
     generatorIsFluid: ctx.input.fieldTuning.ismMap.generator === 'fluid',
     cdfRings: ISM_MAP_RINGS,
     cdfAz: ISM_MAP_AZ,

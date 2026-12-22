@@ -29,7 +29,7 @@ export function buildDustDispatchInput(
   return {
     seed: ctx.input.seed,
     budget,
-    dustOffset: ctx.model.fieldPack.get(ctx.input).counts.emission,
+    dustOffset: ctx.model.fieldPack.counts.emission,
     generatorIsFluid: forceGeneratorIsFluid ?? ctx.input.fieldTuning.ismMap.generator === 'fluid',
     grid: { rings: ISM_MAP_RINGS, az: ISM_MAP_AZ, rMin: grid.rMin, rMax: grid.rMax },
     warp: {

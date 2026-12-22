@@ -22,6 +22,9 @@ import { destroyField } from '../../../../src/layers/milkyWay/field/stages/utils
 import { encodeField } from '../../../../src/layers/milkyWay/field/utils/encodeField';
 import { fieldDrawable } from '../../../../src/layers/milkyWay/field/stages/utils/fieldDrawable';
 import { planField } from '../../../../src/layers/milkyWay/field/utils/planField';
+import { createFieldModelSlot } from '../../../../src/layers/milkyWay/field/model/utils/createFieldModelSlot';
+import { fieldMixtureInputOf } from '../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
+import { sameRequest } from '../../../../src/utils/loading/sameRequest';
 import { syncField } from '../../../../src/layers/milkyWay/field/stages/utils/syncField';
 import { drawFieldOverlay } from '../../../../src/layers/milkyWay/field/overlay/render/draw/drawFieldOverlay';
 import { readbackOrientation } from '../../../../src/layers/milkyWay/field/ismMap/render/jobs/readbackOrientation';
@@ -171,6 +174,9 @@ export async function createGalaxyEngine(
   });
   // The ISM copy's landing is the seeding view's cue; `model` is in scope by the time it fires.
   const fieldState = createFieldState(rig.ism, () => model.noteIsmMapLanded());
+  // The tool's field model, built by the worker pool from the same slot the app uses. The tool
+  // draws every frame, so a landing needs no render request.
+  const fieldModelSlot = createFieldModelSlot(() => {});
   const fieldProbe = createFieldProbe(rig, fieldState);
   // The tool has no frame executor to gate on declarations: land every field pipeline at setup.
   await Promise.all([rig.field, rig.ism, rig.placement, rig.overlay!].map(compileAllSpecs));
@@ -479,7 +485,19 @@ export async function createGalaxyEngine(
     // step, then one plan the encode and the composites both read.
     const { bubblesLive } = model.ensureFresh();
     const hostTuning = fieldHostTuning(frameView);
-    const { rebuilt } = syncField(rig, fieldState, hostTuning, () => model.noteIsmMapLanded());
+    if (hostTuning) {
+      // Every knob edit reaches the worker as a new input; the slot keeps the old model drawing
+      // until the new one lands.
+      const input = fieldMixtureInputOf(hostTuning);
+      // One build in flight: a drag's newer inputs wait, and the latest goes out when it lands.
+      const busy = ['loading', 'committing'].includes(fieldModelSlot.state().kind);
+      if (!busy && !sameRequest(fieldModelSlot.lastRequest(), input)) {
+        void fieldModelSlot.load(input);
+      }
+    }
+    const { rebuilt } = syncField(rig, fieldState, hostTuning, fieldModelSlot, () =>
+      model.noteIsmMapLanded(),
+    );
     if (rebuilt.orientationGrid) model.noteOrientationRebuilt(rebuilt.orientationGrid);
     const fieldReady = ready(device, rig.field);
     const ismReady = ready(device, rig.ism);
@@ -492,7 +510,7 @@ export async function createGalaxyEngine(
       fieldReady !== null &&
       ismReady !== null &&
       overlayReady !== null &&
-      fieldDrawable(rig);
+      fieldDrawable(rig, fieldState);
     const plan =
       fieldLive && hostTuning
         ? planField(fieldState, hostTuning, FIELD_TARGET_IDS, frameView.camera.eye)
@@ -718,6 +736,7 @@ export async function createGalaxyEngine(
       destroyRenderer(bloomRenderer);
       destroyRenderer(compositorRenderer);
       destroyRenderer(aggregateUpsampleRenderer);
+      fieldModelSlot.cancel();
       destroyField(rig, fieldState);
       armRidgeDebugSample.dispose();
       ismMapDustCdfScanDebugSample.dispose();
