@@ -11,7 +11,7 @@ export const SHEET_LIGHT_DEFAULTS: SheetLight = {
 export const SHEET_LIGHT_RANGES: readonly SliderField<keyof SheetLight>[] = [
   {
     key: 'strandGain',
-    label: 'Strands',
+    label: 'Strand brightness',
     min: 0,
     max: 12,
     step: 0.25,
