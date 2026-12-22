@@ -1,5 +1,3 @@
-import { mat4d, vec4d } from 'wgpu-matrix';
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { AuroraRuntime } from '../../@types/AuroraRuntime';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
@@ -8,6 +6,7 @@ import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStat
 import { SECONDS_PER_DAY } from '../../../../data/time/secondsPerDay';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { auroraFrameOf } from '../present/auroraFrameOf';
+import { deriveAuroraLiveness } from '../present/deriveAuroraLiveness';
 import { auroraUniformValues } from '../present/auroraUniformValues';
 import { drawAurora } from '../render/draw/drawAurora';
 
@@ -22,17 +21,7 @@ export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
 
     drawRenderers: () => ({ aurora: runtime.renderer }),
 
-    enabled(state, ctx) {
-      // Without the baked band there is nothing to march, and the target need not be cleared.
-      // Before the mask lands a march shows the zero mask's step grid; a mask the loader gave
-      // up on draws unjittered rather than keeping the aurora off for the session.
-      const mask = runtime.jitterMaskSlot.state().kind;
-      return (
-        (mask === 'ready' || mask === 'error') &&
-        runtime.band.current !== null &&
-        sceneBodyStates(state, ctx).has(SCENE_EARTH.id)
-      );
-    },
+    enabled: (state, ctx) => deriveAuroraLiveness(runtime, state, ctx),
 
     draw(pass, view, ctx, state, { aurora }, fade) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id);

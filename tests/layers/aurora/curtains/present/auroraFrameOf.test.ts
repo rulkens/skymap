@@ -28,8 +28,7 @@ describe('auroraFrameOf', () => {
   });
   const rayAt = (u: number, v: number): number[] => {
     const ray = [0, 1, 2].map(
-      (axis) =>
-        frame.rayBase[axis]! + u * frame.rayAcrossU[axis]! + v * frame.rayAcrossV[axis]!,
+      (axis) => frame.rayBase[axis]! + u * frame.rayAcrossU[axis]! + v * frame.rayAcrossV[axis]!,
     );
     const length = Math.hypot(...ray);
     return ray.map((value) => value / length);
