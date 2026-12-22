@@ -715,6 +715,55 @@ function buildSteps(url: string, sections: SectionRow[]): readonly ExerciseStep[
       },
     },
     {
+      // The fluid generator is a pure function of its params, so the boot map and
+      // a rebuild at the same params must match bit for bit. Rebuilds via a
+      // `steps` nudge and back, since an unchanged tuning does not rebuild.
+      name: 'readback:ismMapFluidDeterminism',
+      run: async (page) => {
+        await settleFrames(page, SETTLE_FRAMES);
+        const result = await page.evaluate(async (fluid) => {
+          const bridge = (globalThis as unknown as { __probeEngine?: GalaxyEngineHandle })
+            .__probeEngine;
+          if (!bridge) return { ok: false as const, reason: 'no __probeEngine' };
+          const first = bridge.getIsmMapData();
+          if (!first) return { ok: false as const, reason: 'getIsmMapData() is still null' };
+          const t0 = performance.now();
+          let second = first;
+          for (const steps of [fluid.steps - 1, fluid.steps]) {
+            const prev = bridge.getIsmMapData();
+            bridge.setFieldTuning({ ismMapFluid: { ...fluid, steps } });
+            for (let i = 0; i < 600 && bridge.getIsmMapData() === prev; i++) {
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            second = bridge.getIsmMapData() ?? first;
+          }
+          const ms = performance.now() - t0;
+          if (!second || second === first) {
+            return { ok: false as const, reason: 'the rebuilt map never landed' };
+          }
+          let differing = 0;
+          let firstDiff = -1;
+          for (let i = 0; i < first.data.length; i++) {
+            if (first.data[i] !== second.data[i]) {
+              if (firstDiff < 0) firstDiff = i;
+              differing++;
+            }
+          }
+          return { ok: true as const, differing, firstDiff, total: first.data.length, ms };
+        }, DEFAULT_GALAXY_FIELD_TUNING.ismMapFluid);
+        if (!result.ok) throw new Error(`readback:ismMapFluidDeterminism — ${result.reason}`);
+        if (result.differing > 0) {
+          throw new Error(
+            `readback:ismMapFluidDeterminism — ${result.differing} of ${result.total} floats differ ` +
+              `between two builds at the same params (first at ${result.firstDiff})`,
+          );
+        }
+        console.error(
+          `  readback:ismMapFluidDeterminism two builds bit-identical (${result.total} floats, two rebuilds ${result.ms.toFixed(0)} ms)`,
+        );
+      },
+    },
+    {
       // A numeric-validation exception (armRidge.wesl has no
       // non-GPU path to check its output against) — same shape as
       // `readback:ringMeans` above, minus the ismMap generator dependency:
