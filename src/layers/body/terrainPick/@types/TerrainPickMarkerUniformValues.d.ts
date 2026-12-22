@@ -1,4 +1,4 @@
-import type { UniformValues } from '../../@types/UniformValues';
+import type { UniformValues } from '../../../../@types/rendering/UniformValues';
 import type { TERRAIN_PICK_MARKER_UNIFORMS } from '../render/uniforms/terrainPickMarkerUniforms';
 
 /**

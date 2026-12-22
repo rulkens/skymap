@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
-import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
-import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';
+import { ATMOSPHERE_PARAMS } from '../../../src/data/atmosphere/atmosphereParams';
+import { SCENE_EARTH } from '../../../src/data/bodies/sceneEarth';
+import { SCENE_PLANETS } from '../../../src/data/bodies/scenePlanets';
 
 /**
  * Structural drift-catchers (spec §10): they iterate the whole table, so new rows are covered.

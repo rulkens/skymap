@@ -8,12 +8,12 @@
  * actually drawn. Earth's `exposure` seeds `settings.earth.atmosphereExposure` and is read there.
  */
 
-import { SCALE_UNITS } from '../../../../data/scaleUnits';
-import { innerBoundRadiusM } from '../../../../utils/occlusion/innerBoundRadiusM';
-import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
-import { SCENE_PLANETS } from '../../../../data/bodies/scenePlanets';
-import type { AtmosphereParams } from '../@types/AtmosphereParams';
-import type { PlanetBody } from '../../../../@types/scene/PlanetBody';
+import { SCALE_UNITS } from '../scaleUnits';
+import { innerBoundRadiusM } from '../../utils/occlusion/innerBoundRadiusM';
+import { SCENE_EARTH } from '../bodies/sceneEarth';
+import { SCENE_PLANETS } from '../bodies/scenePlanets';
+import type { AtmosphereParams } from '../../@types/atmosphere/AtmosphereParams';
+import type { PlanetBody } from '../../@types/scene/PlanetBody';
 
 // Throws at module load on a typo'd id: an unresolved seed would otherwise silently
 // mis-size or mis-colour the shell rather than fail.

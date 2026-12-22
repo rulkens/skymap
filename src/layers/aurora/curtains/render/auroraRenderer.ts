@@ -9,7 +9,6 @@ import { rendererDef } from '../../../../services/gpu/rendererDef';
 import { storageBuffer } from '../../../../services/gpu/resources/storageBuffer';
 import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
-import { SCATTERING_PARAMS_LAYOUT } from '../../../body/atmosphere/data/atmosphereStructLayouts.constants';
 import { TRANSMITTANCE_LUT_SIZE } from '../../../body/atmosphere/data/lutSizes.constants';
 import { OVAL_GRID_HEIGHT, OVAL_GRID_WIDTH } from '../../oval/data/ovalGrid.constants';
 import { CURTAIN_FLIPBOOK } from '../data/curtainFlipbook.constants';
@@ -19,6 +18,7 @@ import { heightProfileTexels } from '../utils/heightProfileTexels';
 import { auroraMarchPipeline } from './pipelines/auroraMarchPipeline';
 import { EARTH_TRANSMITTANCE_PIPELINE } from './pipelines/earthTransmittancePipeline';
 import { AURORA_UNIFORMS } from './uniforms/auroraUniforms';
+import { EARTH_SCATTERING_UNIFORMS } from './uniforms/earthScatteringUniforms';
 
 /**
  * A fullscreen raymarch of the auroral curtains into the reduced-res `aurora`
@@ -40,7 +40,7 @@ export function createAuroraRenderer(
       },
       resources: {
         uniforms: uniformBuffer(AURORA_UNIFORMS.size),
-        scattering: uniformBuffer(SCATTERING_PARAMS_LAYOUT.size, {
+        scattering: uniformBuffer(EARTH_SCATTERING_UNIFORMS.size, {
           initial: earthScatteringParams(),
         }),
         oval: textureSpec(

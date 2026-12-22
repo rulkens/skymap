@@ -4,7 +4,7 @@
  * overrides are no-ops at the default.
  */
 
-import { ATMOSPHERE_PARAMS } from '../../atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../data/atmosphere/atmosphereParams';
 import { EARTH_SURFACE_PARAMS } from '../../surfaceTiles/format/data/earthSurfaceParams';
 import type { EarthSettings } from '../../@types/EarthSettings';
 

@@ -1,4 +1,4 @@
-import type { AtmosphereConstituent } from '../@types/AtmosphereConstituent';
+import type { AtmosphereConstituent } from '../../../../@types/atmosphere/AtmosphereConstituent';
 
 /**
  * scatteringColumnAbove — 0..1, the share of the scattering column (channel-mean scatter ×

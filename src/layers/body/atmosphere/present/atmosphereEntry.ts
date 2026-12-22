@@ -11,7 +11,7 @@ import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { PositionedId } from '../../../../@types/scene/PositionedId';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
-import { ATMOSPHERE_PARAMS } from '../data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../data/atmosphere/atmosphereParams';
 import { ATMOSPHERE_BODIES } from '../data/atmosphereBodies';
 import { bodySlabCamLocal } from '../../../../utils/camera/bodyCompose/bodySlabCamLocal';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';

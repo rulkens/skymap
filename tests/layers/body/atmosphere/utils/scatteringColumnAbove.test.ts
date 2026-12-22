@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { scatteringColumnAbove } from '../../../../../src/layers/body/atmosphere/utils/scatteringColumnAbove';
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../src/data/atmosphere/atmosphereParams';
 
 const earth = ATMOSPHERE_PARAMS.earth!.constituents;
 const mars = ATMOSPHERE_PARAMS.mars!.constituents;

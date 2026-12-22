@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { atmosphereEntry } from '../../../../../src/layers/body/atmosphere/present/atmosphereEntry';
 import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../src/data/atmosphere/atmosphereParams';
 import { IDENTITY_MAT3 } from '../../../../../src/utils/math/identityMat3';
 import { outerBoundRadiusM } from '../../../../../src/utils/occlusion/outerBoundRadiusM';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';

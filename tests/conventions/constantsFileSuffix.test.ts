@@ -274,7 +274,7 @@ const ALLOWED: readonly string[] = [
   'src/layers/blackHoles/markers/data/blackHoleCaptionPriority.ts',
   'src/layers/blackHoles/markers/data/blackHoles.ts',
   'src/layers/body/atmosphere/data/atmosphereBodies.ts',
-  'src/layers/body/atmosphere/data/atmosphereParams.ts',
+  'src/data/atmosphere/atmosphereParams.ts',
   'src/layers/body/atmosphere/data/froxelVolume.ts',
   'src/layers/body/atmosphere/data/probeFaceDepthState.ts',
   'src/layers/body/atmosphere/data/skyViewLutSizeByTier.ts',

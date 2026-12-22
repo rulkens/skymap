@@ -1,6 +1,6 @@
-import type { AtmosphereParams } from '../@types/AtmosphereParams';
-import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { MAX_CONSTITUENTS } from '../data/maxConstituents.constants';
+import type { AtmosphereParams } from '../../@types/atmosphere/AtmosphereParams';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
+import { MAX_CONSTITUENTS } from '../../data/atmosphere/maxConstituents.constants';
 
 const UNUSED_SLOT = {
   scatter: [0, 0, 0] as Vec3,

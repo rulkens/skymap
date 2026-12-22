@@ -13,7 +13,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { SCENE_EARTH } from '../../../../../../src/data/bodies/sceneEarth';
-import { ATMOSPHERE_PARAMS } from '../../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../../src/data/atmosphere/atmosphereParams';
 import { BODY_SLAB_ROWS } from '../../../../../../src/layers/body/slabs/present/bodySlabRows';
 import { makeSlab } from '../../../../../fixtures/makeSlab';
 import { seededBodyStates } from '../../../../../helpers/frame/seededBodyStates';
