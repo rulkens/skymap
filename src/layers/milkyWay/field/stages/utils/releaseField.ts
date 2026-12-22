@@ -23,7 +23,7 @@ export function releaseField(rig: FieldRig, state: FieldState): void {
   state.ledger.keys.clear();
   state.ledger.tokens.clear();
   state.ismCopy.release();
-  state.input = null;
+  state.committed = null;
   state.youngMean = null;
   state.active = false;
 }

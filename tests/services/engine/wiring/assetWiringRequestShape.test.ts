@@ -17,7 +17,8 @@ import type { AssetReqCtx } from '../../../../src/@types/loading/AssetReqCtx';
 // A row's `req` never reads the runtime, only its `slot:` field does; any depth of property
 // access or call on this stand-in answers with itself, so every Layer's `assets` builds rows.
 const runtimeStub: never = new Proxy(function () {}, {
-  get: () => runtimeStub,
+  // A row may compare a stub value (`x > 0`), so it converts to a number.
+  get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : runtimeStub),
   apply: () => runtimeStub,
 }) as never;
 

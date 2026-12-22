@@ -16,7 +16,7 @@ export function blackHolesAssetRows(
       req: () => undefined,
       demand: 'always', // the Layer has no show switch (only a label entry), so nothing narrower to follow
       // Behind the catalogs: the lens never shows at boot, and each worker cold start holds a queue slot.
-      priority: 88,
+      priority: 91, // after the galaxy catalog (90); the dust volume holds 88
       // No `gates`: the LUT is shared by every hole, not one item's whole drawn data.
     },
   ];

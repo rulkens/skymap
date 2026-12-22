@@ -47,8 +47,8 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
       ctx.input.fieldTuning.ismMapFluid,
       ctx.input.seed,
     ],
-    run: ({ ism, input }, encoder) => {
-      const { geometry, fieldTuning, seed } = input;
+    run: ({ ism, input, model }, encoder) => {
+      const { geometry, fieldTuning } = input;
       const grid = ismMapGridRadiusOrDefault(geometry);
       writeIsmMapGrid(ism, grid);
       if (
@@ -60,7 +60,12 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
         clearIsmMapOutput(ism);
       } else {
         const pass = encoder.beginComputePass({ label: 'galaxy:ismMapFluidRebuild' });
-        dispatchIsmMapFluid(pass, ism, { geometry, tuning: fieldTuning, seed, grid });
+        dispatchIsmMapFluid(pass, ism, {
+          fluid: fieldTuning.ismMapFluid,
+          grid,
+          armForcing: model.armForcing,
+          events: model.fluidEvents,
+        });
         dispatchIsmMapOutput(pass, ism);
         pass.end();
       }
@@ -145,22 +150,18 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     name: 'upload:field',
     phase: 'sync',
     after: [],
-    key: (ctx) => [ctx.model.fieldPack.get(ctx.input)],
+    key: (ctx) => [ctx.model.fieldPack],
     run: (ctx) => {
-      uploadFieldComps(
-        ctx,
-        ctx.field.resources.fieldComps,
-        ctx.model.fieldPack.get(ctx.input).packed,
-      );
+      uploadFieldComps(ctx, ctx.field.resources.fieldComps, ctx.model.fieldPack.packed);
     },
   },
   {
     name: 'upload:hii',
     phase: 'sync',
     after: [],
-    key: (ctx) => [ctx.model.hiiPack.get(ctx.input)],
+    key: (ctx) => [ctx.model.hiiPack],
     run: (ctx) => {
-      uploadFieldComps(ctx, ctx.field.resources.hiiComps, ctx.model.hiiPack.get(ctx.input).packed);
+      uploadFieldComps(ctx, ctx.field.resources.hiiComps, ctx.model.hiiPack.packed);
     },
   },
   {
@@ -209,15 +210,11 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     name: 'place:dust',
     phase: 'step',
     after: ['orientation:tex', 'scan:dust', 'upload:field'],
-    wanted: (ctx) => ctx.model.dustBudget.get(ctx.input) !== null,
-    key: (ctx) => [
-      ctx.model.dustBudget.get(ctx.input),
-      ctx.input.seed,
-      ctx.input.fieldTuning.ismMap.generator,
-    ],
+    wanted: (ctx) => ctx.model.dustBudget !== null,
+    key: (ctx) => [ctx.model.dustBudget, ctx.input.seed, ctx.input.fieldTuning.ismMap.generator],
     run: (ctx, encoder) => {
       const geo = ctx.input.geometry;
-      const budget = ctx.model.dustBudget.get(ctx.input);
+      const budget = ctx.model.dustBudget;
       if (!geo || !budget) return;
       const place = encoder.beginComputePass({ label: 'galaxy:placeDust' });
       dispatchPlaceDust(place, ctx.placement, buildDustDispatchInput(ctx, geo, budget));
@@ -237,15 +234,11 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     name: 'place:spur',
     phase: 'step',
     after: ['upload:field'],
-    wanted: (ctx) => ctx.model.centralField.get(ctx.input).spurCloudReservation !== null,
-    key: (ctx) => [
-      ctx.model.centralField.get(ctx.input),
-      ctx.input.seed,
-      ctx.input.fieldTuning.arms,
-    ],
+    wanted: (ctx) => ctx.model.centralField.spurCloudReservation !== null,
+    key: (ctx) => [ctx.model.centralField, ctx.input.seed, ctx.input.fieldTuning.arms],
     run: (ctx, encoder) => {
       const geo = ctx.input.geometry;
-      const reservation = ctx.model.centralField.get(ctx.input).spurCloudReservation;
+      const reservation = ctx.model.centralField.spurCloudReservation;
       if (!geo || !reservation) return;
       const place = encoder.beginComputePass({ label: 'galaxy:placeArmSpurCloud' });
       dispatchPlaceSpurCloud(
@@ -266,15 +259,11 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     name: 'place:arm',
     phase: 'step',
     after: ['upload:field'],
-    wanted: (ctx) => ctx.model.centralField.get(ctx.input).armCloudReservation !== null,
-    key: (ctx) => [
-      ctx.model.centralField.get(ctx.input),
-      ctx.input.seed,
-      ctx.input.fieldTuning.arms,
-    ],
+    wanted: (ctx) => ctx.model.centralField.armCloudReservation !== null,
+    key: (ctx) => [ctx.model.centralField, ctx.input.seed, ctx.input.fieldTuning.arms],
     run: (ctx, encoder) => {
       const geo = ctx.input.geometry;
-      const reservation = ctx.model.centralField.get(ctx.input).armCloudReservation;
+      const reservation = ctx.model.centralField.armCloudReservation;
       if (!geo || !reservation) return;
       const place = encoder.beginComputePass({ label: 'galaxy:placeArmCloud' });
       dispatchPlaceArmCloud(
@@ -295,20 +284,20 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
     name: 'place:dig',
     phase: 'step',
     after: ['scan:dig', 'upload:hii'],
-    wanted: (ctx) => ctx.model.digBudget.get(ctx.input) !== null,
+    wanted: (ctx) => ctx.model.digBudget !== null,
     // `hiiPack` is redundant with the `upload:hii` edge as the table stands (that row keys on
     // exactly this node and has no `wanted`). Declared anyway: this dispatch writes at the segment
     // table's `hii:dig` offset, so a `wanted` added to `upload:hii` later must not leave the DIG
     // span silently misaddressed.
     key: (ctx) => [
-      ctx.model.digBudget.get(ctx.input),
-      ctx.model.hiiPack.get(ctx.input),
+      ctx.model.digBudget,
+      ctx.model.hiiPack,
       ctx.input.seed,
       ctx.input.fieldTuning.ismMap.generator,
     ],
     run: (ctx, encoder) => {
       const geo = ctx.input.geometry;
-      const budget = ctx.model.digBudget.get(ctx.input);
+      const budget = ctx.model.digBudget;
       if (!geo || !budget) return;
       const pass = encoder.beginComputePass({ label: 'galaxy:placeDigVeil' });
       dispatchPlaceDigVeil(pass, ctx.placement, buildDigDispatchInput(ctx, geo, budget));
