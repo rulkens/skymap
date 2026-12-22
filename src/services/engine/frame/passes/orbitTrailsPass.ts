@@ -33,7 +33,7 @@ export const orbitTrailsPass = passDef<
     ...orbitImpostorRenderers(state, state.gpu.orbitTrailImpostorRenderer),
   }),
 
-  enabled(state, ctx, _view) {
+  enabled({ ctx, state }) {
     if (state.gpu.orbitTrailRenderer === null) return false;
     if (state.orbitTrailGroups.every((group) => group.fade(ctx) === 0)) return false;
     // Whole-layer cull: `draw`'s CULL_PX test bounded per region at the NEAREST possible distance.
@@ -55,7 +55,7 @@ export const orbitTrailsPass = passDef<
     return false;
   },
 
-  draw(pass, view, ctx, state, { orbits, impostor }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { orbits, impostor } }) {
     // The shared snapshot, never a re-derivation, welds each trail to its body's instant.
     const states = sceneBodyStates(state, ctx);
     const { select, focus } = state.selection;
@@ -95,6 +95,6 @@ export const orbitTrailsPass = passDef<
         });
       }
     }
-    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state), impostor);
+    drawOrbitConics(pass, orbits, trails, orbitTrailView(view, sampledDepth, ctx, state), impostor);
   },
 });

@@ -86,7 +86,6 @@ function makeNear0View(): SlabView {
     slab: makeSlab(),
     vp: new Float32Array(16),
     camPos: [0, 0, 0],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -98,7 +97,16 @@ describe('starAggregatesPass', () => {
   it('records the AGGREGATE stream, sized to the half-res offscreen without mutating the shared view', () => {
     const { runtime, drawCut } = makeRuntime();
     const view = makeNear0View();
-    starAggregatesPass(runtime).draw!(PASS_STUB, view, makeCtx(), STATE, RENDERERS, ALL_ON);
+    starAggregatesPass(runtime).draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(),
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const args = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
     expect(args.stream).toBe('aggregate');
@@ -111,14 +119,16 @@ describe('starAggregatesPass', () => {
 
   it('sizes against the capture face during a capture draw', () => {
     const { runtime, drawCut } = makeRuntime();
-    starAggregatesPass(runtime).draw!(
-      PASS_STUB,
-      makeNear0View(),
-      makeCtx(true),
-      STATE,
-      RENDERERS,
-      ALL_ON,
-    );
+    starAggregatesPass(runtime).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      ctx: makeCtx(true),
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).viewportPx).toEqual([256, 256]);
     expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).pxPerRad).toBe(600);
   });

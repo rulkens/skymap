@@ -15,12 +15,12 @@ export const skyCubemapBlitPass = passDef({
 
   drawRenderers: (state) => ({ blit: state.gpu.cubeFaceBlitRenderer }),
 
-  enabled(state, ctx) {
+  enabled({ ctx, state }) {
     if (state.gpu.cubeFaceBlitRenderer === null) return false;
     return skyCaptureBandAlpha('solarSystem', state, ctx) > 0;
   },
 
-  draw(pass, _view, ctx, _state, { blit }) {
+  draw({ pass, ctx, renderers: { blit } }) {
     // A face view always carries `deriveView`'s turned basis; optional on the type.
     const basis = ctx.cam.poseBasis;
     if (basis === undefined) {

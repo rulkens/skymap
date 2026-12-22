@@ -25,11 +25,11 @@ export function stellarStreamsPass(runtime: StellarStreamsRuntime): ContentPass<
 
     pickRenderers: () => ({ ribbons: runtime.ribbonPick }),
 
-    enabled(state) {
+    enabled({ state }) {
       return stellarStreamsLookLive(runtime, state.settings.stellarStreams.streak);
     },
 
-    draw(pass, view, ctx, state, { streams }, fade) {
+    draw({ pass, view, ctx, state, renderers: { streams }, fade }) {
       drawStellarStreams(
         pass,
         streams,
@@ -46,7 +46,7 @@ export function stellarStreamsPass(runtime: StellarStreamsRuntime): ContentPass<
     },
 
     // The same windowed `vp`/`viewportPx` as `draw`, so the ribbon lands under the streaks.
-    drawPick(pass, view, ctx, _state, { ribbons }) {
+    drawPick({ pass, view, ctx, renderers: { ribbons } }) {
       const meta = runtime.meta();
       if (meta === null) return;
       const { recede, focusedStream } = stellarStreamsFocus(ctx, runtime.pickCode, meta);

@@ -91,7 +91,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
 
-  enabled(state, _ctx, _view) {
+  enabled({ state }) {
     if (state.gpu.selectionRingRenderer === null) return false;
     const row = state.selectionRows.select;
     // A row drives THIS ring iff its kind's ring is in the NEAR0 slab. The slab
@@ -102,7 +102,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
     return halo !== null && halo.slab === NEAR0;
   },
 
-  draw(pass, view, ctx, state, { selectionRingRenderer }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { selectionRingRenderer } }) {
     const row = state.selectionRows.select;
     const halo = selectionHaloOf(row);
     if (halo === null) return;
@@ -173,7 +173,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
     // undefined until the body pass has written this frame's `foreground:0`
     // (else the colour is stale and would blank the whole ring), and being the
     // first conjunct it keeps the body partition off those frames entirely.
-    const scene = sampledDepthOcclusion(ctx, view);
+    const scene = sampledDepthOcclusion(ctx, sampledDepth);
     const occluded =
       scene !== undefined &&
       subjectOccludedByBodies({

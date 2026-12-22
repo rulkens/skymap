@@ -19,6 +19,6 @@ export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'mil
     sourceTargetId: 'mw-aggregate',
     fade: 'milkyWayDisk',
     handleOf: () => runtime.additiveUpsample,
-    enabled: (state, ctx, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
+    enabled: ({ state, ctx, fade }) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
   });
 }

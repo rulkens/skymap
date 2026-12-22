@@ -77,7 +77,6 @@ function makeView(camPos: Vec3): SlabView {
     slab: makeSlab({ vp: Float64Array.from({ length: 16 }, (_, i) => i + 0.5) }),
     vp: new Float32Array(16),
     camPos,
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -104,10 +103,16 @@ function stampedIds(camPos: Vec3, focus: FocusUniformsValue = ZERO_FOCUS): numbe
   const { pass } = makePass();
   const { state, drawPoints } = makeState();
   const ctx = makeCtx(camPos, focus);
-  if (!pass.pickEnabled!(state, ctx, makeView(camPos))) return [];
-  pass.drawPick!(PASS_STUB, makeView(camPos), ctx, state, {
-    picks: state.gpu.bodyPickRenderer,
-  } as never);
+  if (!pass.pickEnabled!({ state, ctx, view: makeView(camPos), sampledDepth: null })) return [];
+  pass.drawPick!({
+    pass: PASS_STUB,
+    view: makeView(camPos),
+    ctx,
+    state,
+    renderers: {
+      picks: state.gpu.bodyPickRenderer,
+    } as never,
+  });
   return drawPoints.mock.calls.flatMap(([, args]) =>
     (args as { points: { packedId: number }[] }).points.map((point) => point.packedId),
   );
@@ -117,17 +122,40 @@ describe('blackHoleMarkerPass', () => {
   it('marker brightness is full far out and zero inside the lens band', () => {
     const { state } = makeState();
     const far = makePass();
-    far.pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH), state, {
-      markerRenderer: far.markerRenderer,
-    } as never);
+    far.pass.draw({
+      pass: PASS_STUB,
+      view: makeView(FROM_EARTH),
+      ctx: makeCtx(FROM_EARTH),
+      state,
+      renderers: {
+        markerRenderer: far.markerRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     const [, instances] = far.markerRenderer.draw.mock.calls[0]!;
     expect(instances).toHaveLength(1);
     expect(instances[0].brightness).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity, 6);
     expect(Array.from(instances[0].color)).toEqual(BLACK_HOLES[0]!.glintTint);
 
     const near = makePass();
-    expect(near.pass.enabled(state, makeCtx(INSIDE_BAND), makeView(INSIDE_BAND))).toBe(false);
-    near.pass.draw(PASS_STUB, makeView(INSIDE_BAND), makeCtx(INSIDE_BAND), state, {});
+    expect(
+      near.pass.enabled({
+        state,
+        ctx: makeCtx(INSIDE_BAND),
+        view: makeView(INSIDE_BAND),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    near.pass.draw({
+      pass: PASS_STUB,
+      view: makeView(INSIDE_BAND),
+      ctx: makeCtx(INSIDE_BAND),
+      state,
+      renderers: {},
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(near.markerRenderer.draw).not.toHaveBeenCalled();
   });
 
@@ -142,9 +170,17 @@ describe('blackHoleMarkerPass', () => {
   it('a focus sphere that leaves the hole outside dims its marker and takes it out of the pick', () => {
     const { state } = makeState();
     const { pass, markerRenderer } = makePass();
-    pass.draw(PASS_STUB, makeView(FROM_EARTH), makeCtx(FROM_EARTH, RECEDE_ALL), state, {
-      markerRenderer,
-    } as never);
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeView(FROM_EARTH),
+      ctx: makeCtx(FROM_EARTH, RECEDE_ALL),
+      state,
+      renderers: {
+        markerRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     const [, instances] = markerRenderer.draw.mock.calls[0]!;
     expect(instances[0].brightness).toBeCloseTo(
       BLACK_HOLES[0]!.glintBaseIntensity * FOCUS_DIM_FLOOR,

@@ -59,7 +59,6 @@ function makeView(ctx: FrameView): SlabView {
     slab: makeCosmoSlab(),
     vp: ctx.vp as unknown as Float32Array,
     camPos: [ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]],
-    sampledColour: () => null,
     viewportPx: [ctx.canvasSize.width, ctx.canvasSize.height],
     window: { originPx: [0, 0], sizePx: [ctx.canvasSize.width, ctx.canvasSize.height] },
   };
@@ -75,14 +74,18 @@ describe('texturedDisksPass', () => {
     const state = { settings: { thumbnails: { enabled: false } } } as unknown as EngineState;
     const runtime = { texturedDisks: { lastOutput: { disks: [{}], quads: [] } } } as never;
     const ctx = makeCtx();
-    expect(texturedDisksPass(runtime).enabled(state, ctx, makeView(ctx))).toBe(false);
+    expect(
+      texturedDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('enabled() returns true when disks array is non-empty', () => {
     const state = { settings: { thumbnails: { enabled: true } } } as unknown as EngineState;
     const runtime = { texturedDisks: { lastOutput: { disks: [{}] } } } as never;
     const ctx = makeCtx();
-    expect(texturedDisksPass(runtime).enabled(state, ctx, makeView(ctx))).toBe(true);
+    expect(
+      texturedDisksPass(runtime).enabled({ state, ctx, view: makeView(ctx), sampledDepth: null }),
+    ).toBe(true);
   });
 
   it('draw() forwards ctx.viewSlot to drawTexturedDisks as the last arg', () => {
@@ -93,9 +96,17 @@ describe('texturedDisksPass', () => {
       focusBindGroup: {} as GPUBindGroup,
     } as never;
     const ctx = { ...makeCtx(), viewSlot: 3 };
-    texturedDisksPass(runtime).draw({} as GPURenderPassEncoder, makeView(ctx), ctx, state, {
-      renderer: {},
-    } as never);
+    texturedDisksPass(runtime).draw({
+      pass: {} as GPURenderPassEncoder,
+      view: makeView(ctx),
+      ctx,
+      state,
+      renderers: {
+        renderer: {},
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawTexturedDisks).toHaveBeenCalledTimes(1);
     expect(vi.mocked(drawTexturedDisks).mock.calls[0]![9]).toBe(3);
   });

@@ -23,14 +23,14 @@ export function milkyWayFieldPass(
   return passDef({
     name: 'milky-way-field',
     fade: 'milkyWayDisk',
-    enabled: (state, ctx, _view, fade) =>
+    enabled: ({ ctx, state, fade }) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
     drawRenderers: (state) => ({
       additiveUpsample: runtime.additiveUpsample,
       ...fieldRenderersFor(runtime, state),
     }),
-    draw(pass, _view, ctx, _state, { additiveUpsample }) {
+    draw({ pass, ctx, renderers: { additiveUpsample } }) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;
       encodeFieldComposites(

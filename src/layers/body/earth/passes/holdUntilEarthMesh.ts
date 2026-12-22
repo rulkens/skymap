@@ -9,11 +9,11 @@ import type { BodyRuntime } from '../../@types/BodyRuntime';
 export function holdUntilEarthMesh(runtime: BodyRuntime, pass: ContentPass): ContentPass {
   return {
     ...pass,
-    enabled: (state, ctx, view, ...fade) =>
+    enabled: (props) =>
       !(
-        view.slab.frame.kind === 'body-m' &&
-        view.slab.frame.hostId === 'earth' &&
+        props.view.slab.frame.kind === 'body-m' &&
+        props.view.slab.frame.hostId === 'earth' &&
         runtime.earthMeshSlot.committed() === null
-      ) && pass.enabled(state, ctx, view, ...fade),
+      ) && pass.enabled(props),
   };
 }

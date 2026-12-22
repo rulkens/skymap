@@ -17,11 +17,11 @@ export const labelsWorldPass: ContentPass = passDef({
 
   drawRenderers: (state) => ({ label3DRenderer: state.gpu.label3DRenderer }),
 
-  enabled(state) {
+  enabled({ state }) {
     return state.gpu.label3DRenderer !== null && state.subsystems.label3DGlyphs.count > 0;
   },
 
-  draw(pass, view, ctx, state, { label3DRenderer }) {
+  draw({ pass, view, ctx, state, renderers: { label3DRenderer } }) {
     drawLabels3D(
       pass,
       label3DRenderer,

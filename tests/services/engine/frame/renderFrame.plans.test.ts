@@ -211,7 +211,7 @@ describe('renderFrame — plan rows', () => {
     }
   });
 
-  it('sampledColour sees a row its own view wrote in an earlier batch', () => {
+  it('a sampled colour sees a row its own view wrote in an earlier batch', () => {
     const stubPass = { name: 'stub-pass', enabled: () => true, draw: vi.fn() };
     const section = {
       scope: 'perView',

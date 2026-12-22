@@ -75,7 +75,6 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -116,14 +115,26 @@ function makeFixture(renderer: unknown, resident: boolean) {
 describe('cloudShellPass.enabled', () => {
   it('is false while the clouds slot is not resident, even well above the fade band', () => {
     const { state, pass } = makeFixture({ draw: vi.fn() }, false);
-    expect(pass.enabled(state, ctxAtAltitude(10), makeBodyView(asSceneBodyId('earth')))).toBe(
-      false,
-    );
+    expect(
+      pass.enabled({
+        state,
+        ctx: ctxAtAltitude(10),
+        view: makeBodyView(asSceneBodyId('earth')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('is true when resident and well above the fade band', () => {
     const { state, pass } = makeFixture({ draw: vi.fn() }, true);
-    expect(pass.enabled(state, ctxAtAltitude(10), makeBodyView(asSceneBodyId('earth')))).toBe(true);
+    expect(
+      pass.enabled({
+        state,
+        ctx: ctxAtAltitude(10),
+        view: makeBodyView(asSceneBodyId('earth')),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('is false once the camera descends below the fade-out altitude — resident and well above sub-pixel notwithstanding', () => {
@@ -131,13 +142,27 @@ describe('cloudShellPass.enabled', () => {
     // fade-end altitude, not the edge, to stay clear of distance→altitude roundoff.
     const { state, pass } = makeFixture({ draw: vi.fn() }, true);
     const belowFadeFloor = ctxAtAltitude(CLOUD_SHELL_PARAMS.fadeEndAltitudeRadii / 2);
-    expect(pass.enabled(state, belowFadeFloor, makeBodyView(asSceneBodyId('earth')))).toBe(false);
+    expect(
+      pass.enabled({
+        state,
+        ctx: belowFadeFloor,
+        view: makeBodyView(asSceneBodyId('earth')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('is false for a body-m row that is not Earth’s own, even resident and well above the fade band', () => {
     // CLOUD_SHELL_PARAMS has no per-body table, so every non-Earth row leaves the pass plan.
     const { state, pass } = makeFixture({ draw: vi.fn() }, true);
-    expect(pass.enabled(state, ctxAtAltitude(10), makeBodyView(asSceneBodyId('mars')))).toBe(false);
+    expect(
+      pass.enabled({
+        state,
+        ctx: ctxAtAltitude(10),
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -153,7 +178,15 @@ describe('cloudShellPass.draw', () => {
     const ctx = ctxAtAltitude(midAltitudeRadii);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctx, state, { cloudShell: { draw: drawSpy } } as never);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { cloudShell: { draw: drawSpy } } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawSpy).toHaveBeenCalledTimes(1);
     const [, uniforms] = drawSpy.mock.calls[0]!;
@@ -170,13 +203,29 @@ describe('cloudShellPass.draw', () => {
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state, {
-      cloudShell: { draw: drawSpy },
-    } as never);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: ctxAtAltitude(10),
+      state,
+      renderers: {
+        cloudShell: { draw: drawSpy },
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     // Below radiusRatio − 1 (0.002) yet above the fade floor (0.0005): deck visible AND camera inside the shell.
-    pass.draw(PASS_STUB, view, ctxAtAltitude(0.001), state, {
-      cloudShell: { draw: drawSpy },
-    } as never);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: ctxAtAltitude(0.001),
+      state,
+      renderers: {
+        cloudShell: { draw: drawSpy },
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
     expect(drawSpy.mock.calls[0]![2]).toBe(false);
@@ -193,9 +242,17 @@ describe('cloudShellPass.draw', () => {
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctxAtAltitude(10), state, {
-      cloudShell: { draw: drawSpy },
-    } as never);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: ctxAtAltitude(10),
+      state,
+      renderers: {
+        cloudShell: { draw: drawSpy },
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -210,9 +267,17 @@ describe('cloudShellPass.draw', () => {
   it('is a no-op for a body-m row that is not Earth’s own', () => {
     const drawSpy = vi.fn();
     const { state, pass } = makeFixture({ draw: drawSpy }, true);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctxAtAltitude(10), state, {
-      cloudShell: { draw: drawSpy },
-    } as never);
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx: ctxAtAltitude(10),
+      state,
+      renderers: {
+        cloudShell: { draw: drawSpy },
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawSpy).not.toHaveBeenCalled();
   });
 });

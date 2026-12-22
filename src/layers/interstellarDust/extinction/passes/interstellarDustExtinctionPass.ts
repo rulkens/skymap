@@ -32,7 +32,7 @@ export function interstellarDustExtinctionPass(
 
     // Before the mask lands the march would show its unjittered step grid; a mask the loader gave
     // up on marches unjittered rather than keeping the dust off for the session.
-    enabled(state) {
+    enabled({ state }) {
       const mask = runtime.jitterMaskSlot.state().kind;
       return (
         state.settings.interstellarDust.view === 'extinction' &&
@@ -41,7 +41,7 @@ export function interstellarDustExtinctionPass(
       );
     },
 
-    draw(pass, view, ctx, state, { extinction, glow }, fade) {
+    draw({ pass, view, ctx, state, renderers: { extinction, glow }, fade }) {
       const committed = runtime.volume.committed();
       if (committed === null) return;
       const volume = committed.value;

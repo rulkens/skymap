@@ -28,7 +28,7 @@ export function filamentsPass(
 
     enabled: () => true,
 
-    draw(pass, view, ctx, state, { skeleton }, fade) {
+    draw({ pass, view, ctx, state, renderers: { skeleton }, fade }) {
       drawFilaments(
         pass,
         skeleton,

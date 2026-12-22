@@ -448,7 +448,7 @@ describe('renderFrame', () => {
       name: 'stub-overlay',
       drawRenderers: () => ({}),
       enabled: () => true,
-      draw: vi.fn((_pass: unknown, _view: unknown, ctx: FrameView) => {
+      draw: vi.fn(({ ctx }: { ctx: FrameView }) => {
         seenContentFact.push(ctx.snapshot.renderedTargets.has('hdr'));
       }),
     };

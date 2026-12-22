@@ -18,7 +18,7 @@ export function cosmicWebDensityUpsamplePass(
     sourceTargetId: 'cosmic-web-density',
     fade: 'cosmicWebDensity',
     handleOf: () => runtime.upsample,
-    enabled: (state, ctx, fade) =>
+    enabled: ({ state, ctx, fade }) =>
       deriveCosmicWebDensityLiveness(runtime, state, ctx, fade) !== null,
   });
 }

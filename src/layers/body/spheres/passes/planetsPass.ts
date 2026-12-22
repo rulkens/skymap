@@ -32,7 +32,7 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
     drawRenderers: () => ({ planetRenderer: runtime.planetRenderer }),
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
-    enabled(state, ctx, view) {
+    enabled({ view, ctx, state }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const bodyId = view.slab.frame.hostId;
       return bodySceneBodyPartition(state, ctx, runtime).flat.some((p) => p.id === bodyId);
@@ -40,14 +40,14 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
 
     // Wider than `enabled`: the sole pick site for `flat` and `textured`, so a
     // textured-only row must stay pickable while its visual row leaves the pass plan.
-    pickEnabled(state, ctx, view) {
+    pickEnabled({ view, ctx, state }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const bodyId = view.slab.frame.hostId;
       const { flat, textured } = bodySceneBodyPartition(state, ctx, runtime);
       return flat.some((p) => p.id === bodyId) || textured.some((p) => p.id === bodyId);
     },
 
-    draw(pass, view, ctx, state, { planetRenderer }) {
+    draw({ pass, view, ctx, state, renderers: { planetRenderer } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const planet = bodySceneBodyPartition(state, ctx, runtime).flat.find((p) => p.id === bodyId);
@@ -75,7 +75,7 @@ export function planetsPass(runtime: BodyRuntime): ContentPass {
 
     // The packed id carries the STABLE `SCENE_PLANETS` index, not a slot in any
     // resolved subset (`seedIndexOfBody`); -1 (absent) is skipped, else it aliases body 0.
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const { flat, textured } = bodySceneBodyPartition(state, ctx, runtime);

@@ -31,10 +31,8 @@ const VIEW: SlabView = {
   slab: SLAB,
   vp: narrowMat4(SLAB_VP),
   camPos: [1, 2, 3],
-  sampledColour: () => null,
   viewportPx: [CANVAS[0], CANVAS[1]],
   window: { originPx: [0, 0], sizePx: CANVAS },
-  sampledDepth: { kind: 'test' } as unknown as SlabView['sampledDepth'],
 };
 
 describe('windowedSlabView', () => {
@@ -58,7 +56,6 @@ describe('windowedSlabView', () => {
   it('windowedSlabView keeps camPos and every other slab field', () => {
     const windowed = windowedSlabView(VIEW, CURSOR, CANVAS);
     expect(windowed.camPos).toBe(VIEW.camPos);
-    expect(windowed.sampledDepth).toBe(VIEW.sampledDepth);
     const { vp: _vp, ...rest } = windowed.slab;
     const { vp: _origVp, ...origRest } = SLAB;
     expect(rest).toEqual(origRest);

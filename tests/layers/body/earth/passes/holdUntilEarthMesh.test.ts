@@ -11,9 +11,30 @@ const pass = { name: 'p', enabled: vi.fn(() => true) } as unknown as ContentPass
 describe('holdUntilEarthMesh', () => {
   it("keeps a pass off Earth's row until the mesh commits, and leaves other rows alone", () => {
     const held = holdUntilEarthMesh(runtimeWith(false), pass);
-    expect(held.enabled({} as never, {} as never, viewOf('earth'))).toBe(false);
-    expect(held.enabled({} as never, {} as never, viewOf('mars'))).toBe(true);
+    expect(
+      held.enabled({
+        state: {} as never,
+        ctx: {} as never,
+        view: viewOf('earth'),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      held.enabled({
+        state: {} as never,
+        ctx: {} as never,
+        view: viewOf('mars'),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
     const open = holdUntilEarthMesh(runtimeWith(true), pass);
-    expect(open.enabled({} as never, {} as never, viewOf('earth'))).toBe(true);
+    expect(
+      open.enabled({
+        state: {} as never,
+        ctx: {} as never,
+        view: viewOf('earth'),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });

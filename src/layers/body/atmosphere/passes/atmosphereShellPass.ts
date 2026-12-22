@@ -20,7 +20,7 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ atmosphere: runtime.atmosphereRenderer }),
 
-    enabled(state, ctx, view) {
+    enabled({ view, ctx, state }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       const bodyId = view.slab.frame.hostId;
       return (
@@ -28,7 +28,7 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
       );
     },
 
-    draw(pass, view, ctx, state, { atmosphere }) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { atmosphere } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;
       const entry = atmosphereEntry(bodyId, ctx, state);
@@ -40,7 +40,7 @@ export function atmosphereShellPass(runtime: BodyRuntime): ContentPass {
         entry.body.id,
         atmosphereShellUniforms(entry, view.slab, ctx, state),
         {
-          ...sampledDepthBinding(view.sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
+          ...sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
           viewportPx: view.viewportPx,
           // The fragment marches in atmosphere-top units; the depth reconstructs km.
           kmToLocal: 1 / entry.params.atmosphereTopKm,

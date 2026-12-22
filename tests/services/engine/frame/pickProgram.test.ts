@@ -42,6 +42,7 @@ import { makeSlab } from '../../../fixtures/makeSlab';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
+import type { PassGateProps } from '../../../../src/@types/engine/frame/PassGateProps';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
@@ -694,7 +695,7 @@ describe('createPickProgram', () => {
     const received: Array<{ slabIndex: number; view: SlabView }> = [];
     const recordAs =
       (slabIndex: number): ContentPass['drawPick'] =>
-      (_pass, view) =>
+      ({ view }) =>
         received.push({ slabIndex, view });
     const passes = [
       makeContentPass({ slab: COSMO, enabled: true, drawPick: recordAs(COSMO) }),
@@ -735,7 +736,7 @@ describe('createPickProgram', () => {
     const gatedViews: SlabView[] = [];
     const pass = {
       ...makeContentPass({ slab: COSMO, enabled: false, drawPick: vi.fn() }),
-      pickEnabled: (_state: EngineState, _ctx: FrameView, view: SlabView) => {
+      pickEnabled: ({ view }: PassGateProps) => {
         gatedViews.push(view);
         return true;
       },
@@ -762,7 +763,7 @@ describe('createPickProgram', () => {
       makeContentPass({
         slab: COSMO,
         enabled: true,
-        drawPick: (_pass, view) => windows.push(view.window),
+        drawPick: ({ view }) => windows.push(view.window),
       }),
     ];
     const program = createPickProgram({
@@ -781,7 +782,7 @@ describe('createPickProgram', () => {
     const { device } = makeDevice();
     vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
     const views: SlabView[] = [];
-    const record: ContentPass['drawPick'] = (_pass, view) => views.push(view);
+    const record: ContentPass['drawPick'] = ({ view }) => views.push(view);
     const passes = [
       makeContentPass({ slab: COSMO, enabled: true, drawPick: record }),
       makeContentPass({ slab: NEAR0, enabled: true, drawPick: record }),
