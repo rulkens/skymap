@@ -42,9 +42,10 @@ import { startStarGrainBake } from '../../../../../../src/layers/milkyWay/field/
 const rig = { volumes: {}, field: { resources: {} } } as unknown as FieldRig;
 const fieldState = (): FieldState =>
   ({
+    fluid: { key: null, next: 0, msPerStep: null, inFlight: false, requestRender: () => {} },
     grain: { contrast: null, running: false, abort: null },
     bake: { running: false, failed: false, abort: null },
-    ledger: { keys: new Map(), tokens: new Map() },
+    ledger: { keys: new Map(), tokens: new Map(), pending: new Set() },
     ismCopy: { release: () => {} },
   }) as unknown as FieldState;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

@@ -8,14 +8,13 @@ import { buildDustDispatchInput } from '../placement/utils/buildDustDispatchInpu
 import { buildSpurCloudDispatchInput } from '../placement/utils/buildSpurCloudDispatchInput';
 import { ismMapGridRadiusOrDefault } from '../ismMap/utils/ismMapGridRadiusOrDefault';
 import { ISM_MAP_AZ } from '../ismMap/data/ismMapAz';
+import { advanceIsmMapFluid } from '../stages/utils/advanceIsmMapFluid';
 import { uploadFieldComps } from '../utils/uploadFieldComps';
 import { clearIsmMapOutput } from '../ismMap/utils/clearIsmMapOutput';
 import { ismTexture } from '../ismMap/resident/utils/ismTexture';
 import { writeIsmMapGrid } from '../ismMap/utils/writeIsmMapGrid';
 import { dispatchArmCloudFluxWeightSum } from '../ismMap/render/dispatch/dispatchArmCloudFluxWeightSum';
 import { dispatchArmSpurFluxWeightSum } from '../ismMap/render/dispatch/dispatchArmSpurFluxWeightSum';
-import { dispatchIsmMapFluid } from '../ismMap/render/dispatch/dispatchIsmMapFluid';
-import { dispatchIsmMapOutput } from '../ismMap/render/dispatch/dispatchIsmMapOutput';
 import { dispatchOrientation } from '../ismMap/render/dispatch/dispatchOrientation';
 import { dispatchRingMeans } from '../ismMap/render/dispatch/dispatchRingMeans';
 import { dispatchSurvivorSum } from '../ismMap/render/dispatch/dispatchSurvivorSum';
@@ -28,7 +27,7 @@ import { dispatchPlaceSpurCloud } from '../placement/render/dispatch/dispatchPla
 /**
  * The effect half of the analytic field's dependency graph, as data: table order IS the
  * schedule; `after` proves it and supplies the re-run edge, prepended to each row's own key.
- * `ismMap` leads the two scans, so a new galaxy scans once from the final map instead of once
+ * `ismMap` spans frames while its fluid runs ('pending' keeps its token still, so everything after it waits) and leads the two scans, so a new galaxy scans once from the final map instead of once
  * per trigger. `sync` rows run before `step` rows within a planner pass; every row gets an
  * encoder and a submit of its own, in table order, which is what lets `ismMap`'s ring means
  * (written in its submit) be read by the later scan and placement rows.
@@ -47,7 +46,8 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
       ctx.input.fieldTuning.ismMapFluid,
       ctx.input.seed,
     ],
-    run: ({ ism, input, model }, encoder) => {
+    run: (ctx, encoder, key) => {
+      const { ism, input } = ctx;
       const { geometry, fieldTuning } = input;
       const grid = ismMapGridRadiusOrDefault(geometry);
       writeIsmMapGrid(ism, grid);
@@ -58,16 +58,9 @@ export const GALAXY_FIELD_STAGES: readonly FieldStage[] = [
       ) {
         // No generator (or no galaxy yet): leave nothing stale for the ismMap view to show.
         clearIsmMapOutput(ism);
-      } else {
-        const pass = encoder.beginComputePass({ label: 'galaxy:ismMapFluidRebuild' });
-        dispatchIsmMapFluid(pass, ism, {
-          fluid: fieldTuning.ismMapFluid,
-          grid,
-          armForcing: model.armForcing,
-          events: model.fluidEvents,
-        });
-        dispatchIsmMapOutput(pass, ism);
-        pass.end();
+        ctx.fluid.key = null;
+      } else if (advanceIsmMapFluid(ctx, key, grid) === 'pending') {
+        return 'pending';
       }
       if (fieldTuning.ismMap.generator === 'fluid') {
         const pass = encoder.beginComputePass({ label: 'galaxy:ismMapRingMeans' });

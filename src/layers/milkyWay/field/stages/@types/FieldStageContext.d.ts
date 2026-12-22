@@ -3,6 +3,7 @@ import type { IsmMapDef } from '../../ismMap/@types/IsmMapDef';
 import type { GalaxyFieldMixtureInput } from '../../mixture/@types/GalaxyFieldMixtureInput';
 import type { FieldVolumesDef } from '../../volumes/@types/FieldVolumesDef';
 import type { PlacementDef } from '../../placement/@types/PlacementDef';
+import type { FieldFluidRun } from './FieldFluidRun';
 import type { GalaxyFieldModel } from '../../@types/GalaxyFieldModel';
 import type { GalaxyFieldRenderer } from '../../@types/GalaxyFieldRenderer';
 
@@ -18,4 +19,6 @@ export type FieldStageContext = {
   readonly volumes: Ready<FieldVolumesDef>;
   readonly ism: Ready<IsmMapDef>;
   readonly placement: Ready<PlacementDef>;
+  /** The fluid rebuild's progress, which outlives the frame the row ran in. */
+  readonly fluid: FieldFluidRun;
 };

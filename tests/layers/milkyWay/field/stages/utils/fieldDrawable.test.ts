@@ -16,8 +16,25 @@ vi.mock('../../../../../../src/layers/milkyWay/field/ismMap/resident/utils/ismMa
 }));
 
 const rig = { volumes: {}, ism: {} } as unknown as FieldRig;
+const ledger = (landed: boolean) => ({
+  keys: new Map(landed ? [['ismMap', []]] : []),
+  tokens: new Map(),
+});
 
 it('the field is not drawable before its model commits, even with the GPU half ready', () => {
-  expect(fieldDrawable(rig, { committed: null } as FieldState)).toBe(false);
-  expect(fieldDrawable(rig, { committed: {} } as FieldState)).toBe(true);
+  expect(
+    fieldDrawable(rig, { committed: null, ledger: ledger(true) } as unknown as FieldState),
+  ).toBe(false);
+  expect(fieldDrawable(rig, { committed: {}, ledger: ledger(true) } as unknown as FieldState)).toBe(
+    true,
+  );
+});
+
+it('the field draws nothing until the first ISM map has landed', () => {
+  expect(
+    fieldDrawable(rig, { committed: {}, ledger: ledger(false) } as unknown as FieldState),
+  ).toBe(false);
+  expect(fieldDrawable(rig, { committed: {}, ledger: ledger(true) } as unknown as FieldState)).toBe(
+    true,
+  );
 });

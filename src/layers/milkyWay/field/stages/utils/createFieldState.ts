@@ -13,9 +13,10 @@ import { readbackIsmMap } from '../../ismMap/render/jobs/readbackIsmMap';
 export function createFieldState(ism: IsmMapRenderer, requestRender: () => void): FieldState {
   return {
     committed: null,
-    ledger: { keys: new Map(), tokens: new Map() },
+    ledger: { keys: new Map(), tokens: new Map(), pending: new Set() },
     active: false,
     bake: { running: false, failed: false, abort: null },
+    fluid: { key: null, next: 0, msPerStep: null, inFlight: false, requestRender },
     grain: { contrast: null, running: false, abort: null },
     ismCopy: createAssetSlot<GalaxyIsmMap, GalaxyIsmMapGridRadius>({
       name: 'galaxy:ismMapCopy',

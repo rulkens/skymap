@@ -11,5 +11,5 @@ export function fieldStageContext(rig: FieldRig, state: FieldState): FieldStageC
   const placement = ready(device, rig.placement);
   if (!state.committed || !volumes || !ism || !placement) return null;
   const { input, model } = state.committed;
-  return { device, input, model, field: rig.field, volumes, ism, placement };
+  return { device, input, model, field: rig.field, volumes, ism, placement, fluid: state.fluid };
 }

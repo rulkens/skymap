@@ -12,7 +12,7 @@ const ctx = {
     queue: { submit: (buffers: unknown[]) => submits.push(buffers) },
   },
 } as unknown as FieldStageContext;
-const ledger = (): FieldStageLedger => ({ keys: new Map(), tokens: new Map() });
+const ledger = (): FieldStageLedger => ({ keys: new Map(), tokens: new Map(), pending: new Set() });
 const row = (patch: Partial<FieldStage> & Pick<FieldStage, 'name'>): FieldStage => ({
   phase: 'sync',
   after: [],
@@ -91,6 +91,33 @@ describe('runFieldStages', () => {
     expect(downstreamRuns).toBe(0);
     shouldThrow = false;
     runFieldStages(stages, l, ctx, 'sync');
+    expect(downstreamRuns).toBe(1);
+  });
+
+  it("records nothing for a 'pending' row, runs it again, and holds its downstream until it completes", () => {
+    let done = false;
+    let upstreamRuns = 0;
+    let downstreamRuns = 0;
+    const stages = [
+      row({
+        name: 'ismMap',
+        run: () => {
+          upstreamRuns++;
+          return done ? undefined : 'pending';
+        },
+      }),
+      row({ name: 'scan:dust', after: ['ismMap'], run: () => void downstreamRuns++ }),
+    ];
+    const l = ledger();
+    runFieldStages(stages, l, ctx, 'sync');
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(upstreamRuns).toBe(2);
+    expect(l.keys.has('ismMap')).toBe(false);
+    expect(downstreamRuns).toBe(0);
+    done = true;
+    runFieldStages(stages, l, ctx, 'sync');
+    runFieldStages(stages, l, ctx, 'sync');
+    expect(upstreamRuns).toBe(3);
     expect(downstreamRuns).toBe(1);
   });
 
