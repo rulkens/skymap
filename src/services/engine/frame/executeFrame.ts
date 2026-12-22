@@ -297,17 +297,14 @@ export function executeFrame(args: ExecuteFrameArgs): boolean {
                 ),
               }
             : slab;
-        const view: SlabView =
-          step.samples === undefined
-            ? sampled
-            : {
-                ...sampled,
-                sampledColour: sampledColourFor(
-                  step.samples,
-                  writtenInView,
-                  ctx.snapshot.renderTargets,
-                ),
-              };
+        const view: SlabView = {
+          ...sampled,
+          sampledColour: sampledColourFor(
+            step.passes.flatMap((pass) => pass.samples ?? []),
+            writtenInView,
+            ctx.snapshot.renderTargets,
+          ),
+        };
         // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
         // the first frame its row is wanted; a row still compiling is skipped and votes.
         const group: ContentPass[] = [];

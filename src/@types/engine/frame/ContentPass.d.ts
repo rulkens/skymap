@@ -48,6 +48,11 @@ export type ContentPass<K extends ShowKey = ShowKey> = {
    */
   drawRenderers(state: PassState, view: SlabView): RendererRecord;
   /**
+   * Colour rows `draw` reads through `view.sampledColour`. Static, so `checkFrameOrder` can
+   * require the row's writer line to precede every line that runs this row.
+   */
+  readonly samples?: readonly string[];
+  /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime
    * is owned by the executor's render step.

@@ -24,6 +24,9 @@ export function labelsPass(row: LabelsPassRow): ContentPass {
 
     pickRenderers: (state) => ({ picks: state.gpu[row.pickRenderer] }),
 
+    // Written by the dome's `occlusion-mask` resample; mono lists none and reads null.
+    samples: ['dome-occlusion'],
+
     enabled(state, _ctx, _view) {
       return state.gpu[row.renderer] !== null && shownLabelRecords(state, row.slab) !== null;
     },

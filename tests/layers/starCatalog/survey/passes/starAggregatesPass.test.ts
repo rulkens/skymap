@@ -86,6 +86,7 @@ function makeNear0View(): SlabView {
     slab: makeSlab(),
     vp: new Float32Array(16),
     camPos: [0, 0, 0],
+    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
