@@ -31,7 +31,7 @@
 }
 
 @media (hover: hover) {
-  .segment:hover:not(:has(:checked)) {
+  .segment:hover:not(:has(:checked), :has(:disabled)) {
     background: color-mix(in srgb, var(--color-accent) 12%, transparent);
     color: var(--color-fg-base);
   }
@@ -57,6 +57,15 @@
 .radio:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
+}
+
+/* The ⓘ stays at full strength: it says how to enable the row. */
+.root:has(.radio:disabled) :is(.label, .track) {
+  opacity: 0.4;
+}
+
+.radio:disabled {
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {

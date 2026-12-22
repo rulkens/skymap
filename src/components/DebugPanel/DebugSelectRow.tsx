@@ -3,7 +3,8 @@
  * one of a few named modes. Reuses the slider row's classes so it lines up with range and colour rows.
  */
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import DebugInfoTip from './DebugInfoTip';
 import styles from './DebugSlider.module.css';
 
 export type DebugSelectRowProps<V extends string> = {
@@ -11,6 +12,8 @@ export type DebugSelectRowProps<V extends string> = {
   readonly value: V;
   readonly options: readonly V[];
   readonly title?: string;
+  /** Adds the ⓘ help tip at the row's end, as `DebugSlider`'s. */
+  readonly info?: string;
   readonly onChange: (value: V) => void;
 };
 
@@ -19,19 +22,24 @@ function DebugSelectRow<V extends string>({
   value,
   options,
   title,
+  info,
   onChange,
 }: DebugSelectRowProps<V>): ReactNode {
+  const id = useId();
   return (
-    <label className={styles.root} title={title}>
-      <span className={styles.label}>{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as V)}>
+    <div className={styles.root} title={title}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as V)}>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
         ))}
       </select>
-    </label>
+      {info !== undefined && <DebugInfoTip label={label} info={info} />}
+    </div>
   );
 }
 

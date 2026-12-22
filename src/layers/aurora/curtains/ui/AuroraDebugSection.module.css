@@ -1,5 +1,5 @@
 /*
- * AuroraDebugSectionContainer — the band bake's status line. One line of fixed height, always
+ * AuroraDebugSection — the band bake's status line. One line of fixed height, always
  * there, so a bake starting or ending moves nothing below it.
  */
 
