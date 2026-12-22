@@ -196,11 +196,11 @@ fn emissionColour(heightKm: f32) -> vec3<f32> {
   return mix(aurora.fringeRgb, aurora.greenRgb, smoothstep(FRINGE_BOTTOM_KM, FRINGE_TOP_KM, heightKm));
 }
 
-// The thin sheet's cross-section, for samples 'footprintKm' apart. It is about a km thick, so a
+// The thin sheet's cross-section, for samples 'spacingKm' apart. It is about a km thick, so a
 // coarser march would step over it and draw dots: it is widened to the sample spacing at the
 // same total light. 'field' is a bandField texel.
-fn sheetAt(field: vec4<f32>, footprintKm: f32) -> f32 {
-  let spreadKm = max(SHEET_KM, 0.7 * footprintKm);
+fn sheetAt(field: vec4<f32>, spacingKm: f32) -> f32 {
+  let spreadKm = max(SHEET_KM, 0.7 * spacingKm);
   return exp(-field.x * field.x / (spreadKm * spreadKm)) * (SHEET_KM / spreadKm) * genuineSheet(field, aurora.bandCellKm);
 }
 
@@ -216,9 +216,9 @@ struct Emission {
   sheets: f32,
 }
 
-// 'footprintKm' is the spacing of the samples, 'pixelKm' a pixel's width here, 'eyeKm' how far
+// 'spacingKm' is the spacing of the samples, 'pixelKm' a pixel's width here, 'eyeKm' how far
 // the eye is.
-fn emissionAt(positionKm: vec3<f32>, footprintKm: f32, pixelKm: f32, eyeKm: f32) -> Emission {
+fn emissionAt(positionKm: vec3<f32>, spacingKm: f32, pixelKm: f32, eyeKm: f32) -> Emission {
   let radiusKm = length(positionKm);
   let band = bandAt(positionKm / radiusKm);
   let field = textureSampleLevel(bandField, wrapSampler, band.coord, 0.0);
@@ -229,7 +229,7 @@ fn emissionAt(positionKm: vec3<f32>, footprintKm: f32, pixelKm: f32, eyeKm: f32)
 
   var emission: Emission;
   emission.sheets = 1.0 - smoothstep(SHEET_NEAR_KM, SHEET_FAR_KM, eyeKm);
-  var sheet = sheetAt(field, footprintKm);
+  var sheet = sheetAt(field, spacingKm);
   // The posts ride on the pleat phase of the nearest line, which the fluid carries with the
   // dye, so they keep their place on the curtain and slide with the pleats; the nested sine
   // spaces them unevenly.

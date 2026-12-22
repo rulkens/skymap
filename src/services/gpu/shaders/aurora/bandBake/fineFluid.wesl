@@ -55,7 +55,7 @@ struct Fine {
 @group(0) @binding(9) var<storage, read_write> pointsOut: array<vec2<f32>>;
 // flow.wesl's spreadFlow: the band's flow on this grid, fine cells per band step.
 @group(0) @binding(10) var<storage, read> background: array<vec2<f32>>;
-// The lines' strokes at this grid's size (vertexFootprint.wesl).
+// The lines' strokes at this grid's size (vertexStrokes.wesl).
 @group(0) @binding(11) var strokes: texture_2d<f32>;
 // correctVelocity: the velocity carried a step on, and that carried back again.
 @group(0) @binding(16) var<storage, read> carriedFlow: array<vec2<f32>>;

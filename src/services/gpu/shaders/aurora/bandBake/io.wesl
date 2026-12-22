@@ -31,7 +31,7 @@ struct Raster {
   narrowCells: f32,
 }
 
-// A soft round mark: a stroke of the footprint.
+// A soft round mark: one stroke of a curtain line.
 struct SplatOut {
   @builtin(position) clip: vec4<f32>,
   // From the mark's centre, cells.

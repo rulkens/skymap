@@ -1,4 +1,4 @@
-// aurora/bandBake/vertexFootprint.wesl — the curtain lines as seeded (stage 0 only), as soft
+// aurora/bandBake/vertexStrokes.wesl — the curtain lines as seeded (stage 0 only), as soft
 // strokes, one quad per stretch of line, added up, as the paper rasterises its splines (section
 // 3.2). They seed the fine fluid's dye and, drawn wide, its shear. A stroke's weight is its stretch's length, so a straight line peaks at
 // its brightness however its points are spaced, and where a curtain folds back on itself the

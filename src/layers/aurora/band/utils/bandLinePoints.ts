@@ -6,8 +6,8 @@ import { BAND_CELL_KM, BAND_PATCH_KM } from '../data/auroraBand.constants';
 import { lerp } from '../../../../../packages/shared/src/utils/math/lerp';
 import { smoothstep } from '../../../../utils/math/smoothstep';
 
-/** Points per seeded segment. A multiple of four: the footprint raster merges segments in runs
- *  of four (`vertexFootprint.wesl`), so a line's segments must come in whole runs. */
+/** Points per seeded segment. A multiple of four: the stroke raster merges segments in runs of
+ *  four (`vertexStrokes.wesl`), so a line's segments must come in whole runs. */
 const SUBDIVISIONS = 8;
 /** Slots after a line's last point, so the next line starts on a run of four. */
 const PADDING = 3;

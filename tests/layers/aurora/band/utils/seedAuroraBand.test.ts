@@ -65,7 +65,7 @@ describe('the band bake’s seed', () => {
     }
   });
 
-  // `vertexFootprint.wesl` merges segments in runs of four and reads a run's first link only.
+  // `vertexStrokes.wesl` merges segments in runs of four and reads a run's first link only.
   it('lays every line out in whole runs of four segments, then padding', () => {
     const links = first.attributes.filter((_, index) => index % 4 === 3);
     expect(links.length % 4).toBe(0);

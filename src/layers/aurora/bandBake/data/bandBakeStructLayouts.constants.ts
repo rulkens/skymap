@@ -3,7 +3,7 @@ import DYE_REACH from '../../../../services/gpu/shaders/aurora/bandBake/dyeReach
 import FINE_FLUID from '../../../../services/gpu/shaders/aurora/bandBake/fineFluid.wesl?static';
 import FLOW from '../../../../services/gpu/shaders/aurora/bandBake/flow.wesl?static';
 import PRESSURE from '../../../../services/gpu/shaders/aurora/bandBake/pressure.wesl?static';
-import STROKES from '../../../../services/gpu/shaders/aurora/bandBake/vertexFootprint.wesl?static';
+import STROKES from '../../../../services/gpu/shaders/aurora/bandBake/vertexStrokes.wesl?static';
 
 /** The uniform structs the bake writes, laid out by the shaders that bind them. */
 export const FLOW_LAYOUT = FLOW.structs.Flow.uniform;

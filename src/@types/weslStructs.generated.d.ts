@@ -113,7 +113,7 @@ declare module '*/aurora/bandBake/pressure.wesl?static' {
   export default shader;
 }
 
-declare module '*/aurora/bandBake/vertexFootprint.wesl?static' {
+declare module '*/aurora/bandBake/vertexStrokes.wesl?static' {
   type L<V> = import('../../packages/shared/src/@types/rendering/pipelines/StructLayout').StructLayout<V>;
   const shader: import('../../packages/shared/src/@types/rendering/pipelines/ShaderSource').ShaderSource & { readonly structs: { readonly Raster: { readonly uniform: L<{ readonly size: readonly [number, number] | Float32Array; readonly shearCells: number; readonly narrowCells: number }> } }; readonly bindings: { readonly 0: { readonly raster: { readonly binding: 0; readonly entries: "vs"; readonly kind: "uniform"; readonly type: "Raster" }; readonly points: { readonly binding: 1; readonly entries: "vs"; readonly kind: "storage"; readonly type: "vec2<f32>"; readonly access: "read" }; readonly attributes: { readonly binding: 2; readonly entries: "vs"; readonly kind: "storage"; readonly type: "vec4<f32>"; readonly access: "read" } } }; readonly vertexInputs: { readonly vs: {  } } };
   export default shader;

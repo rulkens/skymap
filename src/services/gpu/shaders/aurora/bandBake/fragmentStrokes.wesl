@@ -1,4 +1,4 @@
-// aurora/bandBake/fragmentFootprint.wesl — one stroke's Gaussian; the pipeline adds them up.
+// aurora/bandBake/fragmentStrokes.wesl — one stroke's Gaussian; the pipeline adds them up.
 
 import package::aurora::bandBake::io::SplatOut;
 
