@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { doneToggled } from '../../../../tools/famous-curator/ui/state/document/documentSlice';
+import {
+  curveDrawn,
+  doneToggled,
+  undone,
+} from '../../../../tools/famous-curator/ui/state/document/documentSlice';
 import {
   galaxyRequested,
   viewClosed,
@@ -108,5 +112,20 @@ describe('trace view sagas', () => {
     store.dispatch(curvePicked(0));
     expect(store.getState().document.history.now.arms![1]!.parent).toBe('arm-1');
     expect(store.getState().selection).toMatchObject({ curve: 1, pending: null });
+  });
+
+  it('survives undoing the arm a join is waiting on, and still saves', async () => {
+    const store = await opened();
+    const points = [0, 0.4].map((angle) => ({ angle, radius: 0.5 }));
+    store.dispatch(curveDrawn(points));
+    store.dispatch(curveDrawn(points.map((p) => ({ ...p, angle: p.angle + 1 }))));
+    store.dispatch(selectionChanged({ curve: 1, pending: 'join' }));
+    store.dispatch(undone());
+    expect(store.getState().selection).toMatchObject({ curve: null, pending: null });
+    // What a stale selection would have asked for.
+    store.dispatch(selectionChanged({ curve: 1, pending: 'join' }));
+    store.dispatch(curvePicked(0));
+    store.dispatch(viewClosed());
+    expect(writes()).toEqual(['PUT /api/trace/annotation/m1']);
   });
 });

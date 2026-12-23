@@ -1,6 +1,8 @@
 import { put, select, takeEvery } from 'typed-redux-saga';
 import type { TraceRootState } from '../../../@types/trace/TraceRootState';
-import { curvesJoined, parentSet } from '../document/documentSlice';
+import { curvesJoined, parentSet, redone, undone } from '../document/documentSlice';
+import { selectCentre } from '../document/selectCentre';
+import { selectCurves } from '../document/selectCurves';
 import { curvePicked, selectionChanged } from './selectionSlice';
 
 function* pickSaga({ payload: index }: ReturnType<typeof curvePicked>) {
@@ -19,6 +21,22 @@ function* pickSaga({ payload: index }: ReturnType<typeof curvePicked>) {
   yield* put(selectionChanged({ pending: null, curve }));
 }
 
+/** A step through history can take away what is selected, and what a pick was waiting on. */
+function* reselectSaga() {
+  const state = yield* select((s: TraceRootState) => s);
+  const { curve, node, ellipse } = state.selection;
+  const held = curve === null ? undefined : selectCurves(state)[curve];
+  yield* put(
+    selectionChanged({
+      pending: null,
+      curve: held ? curve : null,
+      node: held && node !== null && held.nodes[node] ? node : null,
+      ellipse: ellipse !== null && selectCentre(state)[ellipse] ? ellipse : null,
+    }),
+  );
+}
+
 export function* watchPickSaga() {
+  yield* takeEvery([undone, redone], reselectSaga);
   yield* takeEvery(curvePicked, pickSaga);
 }

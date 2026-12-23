@@ -76,7 +76,7 @@ function withCurve(
   index: number,
   change: (curve: GalaxyArmCurve) => GalaxyArmCurve,
 ): readonly GalaxyArmCurve[] {
-  return all.map((c, i) => (i === index ? change(c) : c));
+  return all[index] ? all.map((c, i) => (i === index ? change(c) : c)) : all;
 }
 
 function withNodeAt(
@@ -152,13 +152,15 @@ export const documentSlice = createSlice({
       ...all,
       curveFromPoints(points, newCurveId(all, 'arm')),
     ]),
-    curveDeleted: editingCurves<number>((all, index) => removeCurve(all, all[index]!.id)),
+    curveDeleted: editingCurves<number>((all, index) =>
+      all[index] ? removeCurve(all, all[index].id) : all,
+    ),
     nodeRemoved: editingCurves<{ curve: number; node: number }>((all, { curve, node }) => {
-      const nodes = removeNode(all[curve]!.nodes, node);
+      const nodes = all[curve] && removeNode(all[curve].nodes, node);
       return nodes ? withCurve(all, curve, (c) => ({ ...c, nodes })) : all;
     }),
     curveSplit: editingCurves<{ curve: number; node: number }>((all, { curve, node }) =>
-      splitCurve(all, all[curve]!.id, node),
+      all[curve] ? splitCurve(all, all[curve].id, node) : all,
     ),
     curveKindCycled: editingCurves<number>((all, index) =>
       withCurve(all, index, (c) => ({
@@ -170,10 +172,12 @@ export const documentSlice = createSlice({
       withCurve(all, index, (c) => ({ ...c, parent: null })),
     ),
     parentSet: editingCurves<{ curve: number; parent: number }>((all, { curve, parent }) =>
-      withCurve(all, curve, (c) => ({ ...c, parent: all[parent]!.id, kind: 'spur' })),
+      all[parent]
+        ? withCurve(all, curve, (c) => ({ ...c, parent: all[parent]!.id, kind: 'spur' }))
+        : all,
     ),
     curvesJoined: editingCurves<{ held: number; hit: number }>((all, { held, hit }) =>
-      joinCurves(all, all[held]!.id, all[hit]!.id),
+      all[held] && all[hit] ? joinCurves(all, all[held].id, all[hit].id) : all,
     ),
     outlineAdded: editing<GalaxyOutline>((doc, outline, base) => ({
       ...doc,
