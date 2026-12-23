@@ -71,6 +71,19 @@ describe('GalaxyList', () => {
     expect(m33.querySelector('[data-testid="disk-indicator"]')).toBeNull();
   });
 
+  it('marks an unreadable galaxy, and says why there is no list', () => {
+    render(
+      <GalaxyList
+        galaxies={[{ ...ENTRY('m51'), unreadable: true }]}
+        activeId={undefined}
+        onSelect={vi.fn()}
+        error="no seed"
+      />,
+    );
+    expect(screen.getByText('unreadable').closest('[data-galaxy-id]')).not.toBeNull();
+    expect(screen.getByRole('alert').textContent).toBe('no seed');
+  });
+
   afterEach(() => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });

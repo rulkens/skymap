@@ -9,6 +9,9 @@ import {
 import {
   flushRequested,
   retryRequested,
+  saveFailed,
+  saveSlice,
+  saveWritten,
 } from '../../../../tools/famous-curator/ui/state/save/saveSlice';
 import { createTraceStore } from '../../../../tools/famous-curator/ui/store/createTraceStore';
 
@@ -20,11 +23,13 @@ const disc = { centerPx: [50, 50], radiusPx: 40, paDeg: 0, axisRatio: 1 };
 const writes: { url: string; base: string }[] = [];
 let answer = 200;
 let listAnswer = 200;
+let broken: string | undefined;
 
 beforeEach(() => {
   writes.length = 0;
   answer = 200;
   listAnswer = 200;
+  broken = undefined;
   localStorage.clear();
   URL.revokeObjectURL = () => {};
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -39,7 +44,13 @@ beforeEach(() => {
       const body = listAnswer === 200 ? { subjects } : { error: 'no seed' };
       return new Response(JSON.stringify(body), { status: listAnswer });
     }
-    const subject = { id, photo: { disc }, annotation: null, annotationHash: 'h0' };
+    const subject = {
+      id,
+      photo: { disc },
+      annotation: null,
+      annotationHash: 'h0',
+      annotationError: broken,
+    };
     return new Response(JSON.stringify({ ...subject, trace: null, dust: null }));
   });
 });
@@ -74,6 +85,15 @@ describe('a write that fails', () => {
     await vi.waitFor(() => expect(store.getState().save.failed).toBeNull());
     store.dispatch(galaxyRequested('m2'));
     expect(store.getState().list.activeId).toBe('m2');
+  });
+
+  it('is not forgotten when another galaxy is written', () => {
+    const failure = { id: 'm1', annotation: null, conflict: false, message: 'disk full' };
+    const state = [saveFailed(failure), saveWritten({ id: 'm2', hash: 'h1' })].reduce(
+      saveSlice.reducer,
+      saveSlice.getInitialState(),
+    );
+    expect(state.failed).toEqual(failure);
   });
 
   it('sends the hash of the file it loaded, then of the one it last wrote', async () => {
@@ -111,4 +131,12 @@ it('reports a galaxy list that cannot be read', async () => {
   const { store } = createTraceStore();
   store.dispatch(viewOpened());
   await vi.waitFor(() => expect(store.getState().list.error).toBe('no seed'));
+});
+
+it('does not open a galaxy whose file cannot be read', async () => {
+  broken = 'bad JSON';
+  const { store } = createTraceStore();
+  store.dispatch(viewOpened());
+  await vi.waitFor(() => expect(store.getState().subject.error).toMatch(/m1\.json.*bad JSON/));
+  expect(store.getState().subject.subject).toBeNull();
 });
