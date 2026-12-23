@@ -51,8 +51,8 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
     dispatch(viewOpened());
     const leave = (): void => void dispatch(flushRequested());
     window.addEventListener('pagehide', leave);
-    // Back or a typed address would drop this view, and unwritten work with it. In the capture
-    // phase, so the address is put back before `Root` reads it.
+    // Back or a typed address would drop this view, and unwritten work with it. `popstate` comes
+    // before every `hashchange` listener, so the address is put back before `Root` reads it.
     const hold = (): void => {
       if (location.hash.startsWith('#trace')) return;
       const { save, list } = store.getState();
@@ -61,9 +61,9 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
       history.replaceState(null, '', `#trace/${list.activeId}`);
       if (!save.failed) dispatch(leaveRequested(wanted));
     };
-    window.addEventListener('hashchange', hold, true);
+    window.addEventListener('popstate', hold);
     return () => {
-      window.removeEventListener('hashchange', hold, true);
+      window.removeEventListener('popstate', hold);
       window.removeEventListener('pagehide', leave);
       dispatch(viewClosed());
     };

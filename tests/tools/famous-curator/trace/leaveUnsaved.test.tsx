@@ -68,6 +68,18 @@ describe('leaving the trace view by the address', () => {
     expect(screen.getByText('disk full')).toBeTruthy();
   });
 
+  // Chromium ran `Root`'s listener before this view's, and React unmounted the view in between.
+  it('puts the address back before any hashchange listener reads it', async () => {
+    const seen: string[] = [];
+    const read = (): void => void seen.push(location.hash);
+    window.addEventListener('hashchange', read, true);
+    await edited();
+    await screen.findByText('disk full', {}, { timeout: 3000 });
+    await leave();
+    window.removeEventListener('hashchange', read, true);
+    expect(seen).toEqual(['#trace/m1']);
+  });
+
   it('writes a waiting change first, then goes', async () => {
     answer = 200;
     await edited();
