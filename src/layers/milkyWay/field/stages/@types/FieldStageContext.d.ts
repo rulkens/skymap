@@ -3,6 +3,8 @@ import type { IsmMapDef } from '../../ismMap/@types/IsmMapDef';
 import type { GalaxyFieldMixtureInput } from '../../mixture/@types/GalaxyFieldMixtureInput';
 import type { FieldVolumesDef } from '../../volumes/@types/FieldVolumesDef';
 import type { PlacementDef } from '../../placement/@types/PlacementDef';
+import type { AssetSlot } from '../../../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { IsmMapFluidRequest } from '../../ismMap/render/@types/IsmMapFluidRequest';
 import type { GalaxyFieldModel } from '../../@types/GalaxyFieldModel';
 import type { GalaxyFieldRenderer } from '../../@types/GalaxyFieldRenderer';
 
@@ -18,4 +20,6 @@ export type FieldStageContext = {
   readonly volumes: Ready<FieldVolumesDef>;
   readonly ism: Ready<IsmMapDef>;
   readonly placement: Ready<PlacementDef>;
+  /** The fluid rebuild, which outlives the frame the row ran in. */
+  readonly ismMap: AssetSlot<null, IsmMapFluidRequest>;
 };

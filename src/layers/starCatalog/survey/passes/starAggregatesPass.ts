@@ -24,9 +24,9 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
 
     drawRenderers: () => ({ survey: runtime.renderer, extinction: runtime.extinction }),
 
-    enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
+    enabled: ({ ctx, state, fade }) => starCatalogVisible(runtime, fade, state, ctx),
 
-    draw(pass, view, ctx, state, { survey, extinction }) {
+    draw({ pass, view, ctx, state, renderers: { survey, extinction }, sampled }) {
       // The DESTINATION target's size, not the canvas: STAR_GLOW_MIN_PX floors the
       // radius in pixels OF THE TARGET RASTERISED, so the canvas size would put the
       // floor sub-texel here (dropout and flicker). A capture face's synthetic ctx
@@ -45,7 +45,7 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
         { ...view, viewportPx: [vw, vh] },
         ctx,
         'aggregate',
-        extinctionBindGroup(extinction, view, state.settings.extinction),
+        extinctionBindGroup(extinction, sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
       );
     },
   });

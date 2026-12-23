@@ -29,9 +29,9 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
       extinction: runtime.extinction,
     }),
 
-    enabled: (state, ctx, _view, fade) => starCatalogVisible(runtime, fade, state, ctx),
+    enabled: ({ ctx, state, fade }) => starCatalogVisible(runtime, fade, state, ctx),
 
-    draw(pass, view, ctx, state, { survey, extinction }) {
+    draw({ pass, view, ctx, state, renderers: { survey, extinction }, sampled }) {
       drawStarCut(
         pass,
         survey,
@@ -40,11 +40,12 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
         view,
         ctx,
         'leaf',
-        extinctionBindGroup(extinction, view, state.settings.extinction),
+        extinctionBindGroup(extinction, sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
       );
     },
 
-    drawPick(pass, view, ctx, state, { pick, survey, extinction }) {
+    // The pick reads no extinction row: stars pick undimmed, through the placeholder.
+    drawPick({ pass, view, ctx, state, renderers: { pick, survey, extinction } }) {
       const { inputs } = runtime.frameCut;
       if (inputs === null) return;
       snapshotStarPickSlots(runtime.surveys);
@@ -58,7 +59,7 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
         ctx.drawPxPerRad,
         ctx.snapshot.focus,
         runtime.pickCodes.pickCodeOf('gaiaStars'),
-        extinctionBindGroup(extinction, view, state.settings.extinction),
+        extinctionBindGroup(extinction, null, state.settings.extinction),
       );
     },
   });

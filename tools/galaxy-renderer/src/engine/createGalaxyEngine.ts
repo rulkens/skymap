@@ -1,4 +1,3 @@
-import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
 import type { GalaxyEngineHandle } from '../../@types/engine/GalaxyEngineHandle';
 import type { GalaxyEngineOptions } from '../../@types/engine/GalaxyEngineOptions';
 import type { InstanceDraw } from '../../@types/engine/InstanceDraw';
@@ -242,14 +241,7 @@ export async function createGalaxyEngine(
   );
   const aggregateUpsample = ready(device, aggregateUpsampleRenderer)!;
   const fieldUpsample = ready(device, fieldUpsampleRenderer)!;
-  const noExtinction = extinctionBindGroup(
-    extinctionRenderer,
-    { sampledColour: () => null } as unknown as SlabView,
-    {
-      rv: 3.1,
-      redness: 1,
-    },
-  );
+  const noExtinction = extinctionBindGroup(extinctionRenderer, null, { rv: 3.1, redness: 1 });
   const bloom = ready(device, bloomRenderer)!;
   const compositor = ready(device, compositorRenderer)!;
 

@@ -20,8 +20,8 @@ export function createUpsamplePass<K extends ShowKey = ShowKey>(
     name: erased.name,
     fade: erased.fade,
     drawRenderers: (state) => ({ upsample: row.handleOf(state) }),
-    enabled: (state, ctx, _view, fade) => erased.enabled(state, ctx, fade),
-    draw(pass, _view, ctx, _state, { upsample }) {
+    enabled: erased.enabled,
+    draw({ pass, ctx, renderers: { upsample } }) {
       drawUpsample(pass, upsample, ctx.snapshot.renderTargets.viewOf(row.sourceTargetId, ctx.id));
     },
   }) as ContentPass as ContentPass<K>;

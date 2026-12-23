@@ -16,13 +16,13 @@ export const occlusionMaskPass = passDef({
 
   drawRenderers: (state) => ({ mask: state.gpu.occlusionMaskRenderer }),
 
-  enabled(state) {
+  enabled({ state }) {
     return state.gpu.occlusionMaskRenderer !== null;
   },
 
-  draw(pass, view, ctx, _state, { mask }) {
-    if (view.sampledDepth === undefined || view.sampledDepth.row === null) return;
-    const scene = sampledDepthOcclusion(ctx, view);
+  draw({ pass, sampledDepth, ctx, renderers: { mask } }) {
+    if (sampledDepth === null || sampledDepth.row === null) return;
+    const scene = sampledDepthOcclusion(ctx, sampledDepth);
     if (scene === undefined) return;
     drawOcclusionMask(pass, mask, scene, [ctx.canvasSize.width, ctx.canvasSize.height]);
   },

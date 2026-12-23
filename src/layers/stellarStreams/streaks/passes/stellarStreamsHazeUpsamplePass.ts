@@ -17,6 +17,6 @@ export function stellarStreamsHazeUpsamplePass(
     sourceTargetId: 'stellar-streams-haze',
     fade: 'stellarStreams',
     handleOf: () => runtime.hazeUpsample,
-    enabled: (state) => stellarStreamsLookLive(runtime, state.settings.stellarStreams.haze),
+    enabled: ({ state }) => stellarStreamsLookLive(runtime, state.settings.stellarStreams.haze),
   });
 }

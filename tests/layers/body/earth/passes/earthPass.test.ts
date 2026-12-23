@@ -188,7 +188,6 @@ function makeEarthBodyView(bodyId: 'earth' | 'mars' = 'earth'): SlabView {
     slab,
     vp: f32Vp,
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -263,21 +262,35 @@ describe('earthPass.enabled', () => {
     const state = makeState();
     const worldMpcView = makeSlab({ frame: { kind: 'world-mpc', originRelative: true } });
     expect(
-      earthPass(makeRuntime()).enabled(state, NEAR_CTX, {
-        slab: worldMpcView,
-        vp: new Float32Array(16),
-        camPos: [0, 0, 0],
-        sampledColour: () => null,
-        viewportPx: [1, 1],
-        window: { originPx: [0, 0], sizePx: [1, 1] },
+      earthPass(makeRuntime()).enabled({
+        state,
+        ctx: NEAR_CTX,
+        view: {
+          slab: worldMpcView,
+          vp: new Float32Array(16),
+          camPos: [0, 0, 0],
+          viewportPx: [1, 1],
+          window: { originPx: [0, 0], sizePx: [1, 1] },
+        },
+        sampledDepth: null,
       }),
     ).toBe(false);
-    expect(earthPass(makeRuntime()).enabled(state, NEAR_CTX, makeEarthBodyView('mars'))).toBe(
-      false,
-    );
-    expect(earthPass(makeRuntime()).enabled(state, NEAR_CTX, makeEarthBodyView('earth'))).toBe(
-      true,
-    );
+    expect(
+      earthPass(makeRuntime()).enabled({
+        state,
+        ctx: NEAR_CTX,
+        view: makeEarthBodyView('mars'),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      earthPass(makeRuntime()).enabled({
+        state,
+        ctx: NEAR_CTX,
+        view: makeEarthBodyView('earth'),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -318,7 +331,15 @@ describe('earthPass.draw', () => {
     // Fresh ctx, not the shared NEAR_CTX: `toHaveBeenCalledTimes(1)` needs its own memo entry.
     // Well above the cloud-shadow descent-fade band.
     const ctx = makeCtx();
-    globe.draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -349,7 +370,15 @@ describe('earthPass.draw', () => {
     const globe = earthPass(runtime);
 
     const ctx = makeCtx();
-    globe.draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
     const expected = sunDirLocal(
@@ -371,7 +400,15 @@ describe('earthPass.draw', () => {
     const globe = earthPass(runtime);
 
     const ctx = makeCtx();
-    globe.draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
 
@@ -417,7 +454,15 @@ describe('earthPass.draw', () => {
       canvasSize: { width: 1280, height: 720 },
     } as unknown as FrameView;
 
-    globe.draw(PASS_STUB, view, closeCtx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: closeCtx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
     expect(uniforms.cloudShadowStrength).toBeGreaterThan(0);
@@ -466,12 +511,28 @@ describe('surfaceTilesPass', () => {
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
-    earthPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      earth: runtime.earthRenderer,
-    } as never);
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    earthPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        earth: runtime.earthRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(tileDraw).toHaveBeenCalledTimes(1);
     const [pass, args] = tileDraw.mock.calls[0]!;
@@ -495,17 +556,33 @@ describe('surfaceTilesPass', () => {
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(tileDraw.mock.calls[0]![1].debugLodOverlay).toBe(false);
 
     (
       state.settings as unknown as { surfaceTileDebug: { overlays: Record<string, boolean> } }
     ).surfaceTileDebug.overlays['surface-lod-overlay'] = true;
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(tileDraw.mock.calls[1]![1].debugLodOverlay).toBe(true);
   });
 
@@ -531,12 +608,28 @@ describe('surfaceTilesPass', () => {
 
     for (const noShadows of [false, true]) {
       overlays['terrain-no-shadows'] = noShadows;
-      earthPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-        earth: runtime.earthRenderer,
-      } as never);
-      surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-        surfaceTiles: runtime.surfaceTileRenderer,
-      } as never);
+      earthPass(runtime).draw({
+        pass: PASS_STUB,
+        view,
+        ctx: NEAR_CTX,
+        state,
+        renderers: {
+          earth: runtime.earthRenderer,
+        } as never,
+        sampled: {},
+        sampledDepth: null,
+      });
+      surfaceTilesPass(runtime).draw({
+        pass: PASS_STUB,
+        view,
+        ctx: NEAR_CTX,
+        state,
+        renderers: {
+          surfaceTiles: runtime.surfaceTileRenderer,
+        } as never,
+        sampled: {},
+        sampledDepth: null,
+      });
     }
 
     const rectOf = (call: number) => Array.from(globeDraw.mock.calls[call]![1].horizonRect);
@@ -550,11 +643,12 @@ describe('surfaceTilesPass', () => {
     // every vertex position reads it, so a cut drawn without it is undefined geometry.
     const view = makeEarthBodyView('earth');
     const enabledWith = (input: Parameters<typeof makeTiles>[0]) =>
-      surfaceTilesPass(makeRuntime({ surfaceTiles: makeTiles(input) })).enabled(
-        makeState(),
-        NEAR_CTX,
+      surfaceTilesPass(makeRuntime({ surfaceTiles: makeTiles(input) })).enabled({
+        state: makeState(),
+        ctx: NEAR_CTX,
         view,
-      );
+        sampledDepth: null,
+      });
 
     const live = { cut: STUB_CUT, atlasView: ATLAS_VIEW };
     expect(enabledWith(live)).toBe(true);
@@ -576,10 +670,18 @@ describe('surfaceTilesPass', () => {
     });
     const pass = surfaceTilesPass(runtime);
 
-    expect(pass.enabled(makeState(), faceCtx, view)).toBe(true);
-    pass.draw(PASS_STUB, view, faceCtx, makeState(), {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    expect(pass.enabled({ state: makeState(), ctx: faceCtx, view, sampledDepth: null })).toBe(true);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: faceCtx,
+      state: makeState(),
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(tileDraw.mock.calls[0]![1].tiles).toBe(STUB_CUT);
   });
 });
@@ -634,10 +736,26 @@ describe('earthPass.draw — the base globe is always drawn', () => {
     });
 
     const ctx = makeAltitudeCtx(1);
-    earthPass(runtime).draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, ctx, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    earthPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(baseDraw).toHaveBeenCalledTimes(1);
     expect(tileDraw).toHaveBeenCalledTimes(1);
@@ -659,9 +777,15 @@ describe('earthPass.drawPick', () => {
       gpu: { bodyPickRenderer: { drawSphere } },
     } as unknown as EngineState;
 
-    earthPass(makeRuntime()).drawPick!(PASS_STUB, view, ctx, state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    earthPass(makeRuntime()).drawPick!({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
 
     expect(drawSphere).toHaveBeenCalledTimes(1);
     const [pass, args] = drawSphere.mock.calls[0]! as [

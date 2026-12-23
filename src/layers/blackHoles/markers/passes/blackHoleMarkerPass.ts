@@ -36,19 +36,19 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
 
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
-    enabled(state, ctx, _view) {
+    enabled({ ctx, state }) {
       const states = sceneBodyStates(state, ctx);
       return BLACK_HOLES.some(
         (row) => blackHoleMarkerBrightness(row, ctx.drawCamPos, states) > GLINT_MIN_BRIGHTNESS,
       );
     },
 
-    pickEnabled(state, ctx, _view) {
+    pickEnabled({ ctx, state }) {
       if (state.gpu.bodyPickRenderer === null) return false;
       return BLACK_HOLES.some((row) => blackHolePickable(row, state, ctx));
     },
 
-    draw(pass, view, ctx, state, { markerRenderer }) {
+    draw({ pass, view, ctx, state, renderers: { markerRenderer } }) {
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
       const instances: BodyGlint[] = [];
@@ -71,7 +71,7 @@ export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
       drawBodyGlints(pass, markerRenderer, instances, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
     },
 
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       const states = sceneBodyStates(state, ctx);
       const camPos = view.camPos;
       const points: BodyPointPick[] = [];

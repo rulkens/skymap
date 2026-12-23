@@ -60,7 +60,6 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
     slab: makeSlab({ frame: { kind: 'body-m', hostId: bodyId } }),
     vp: new Float32Array(16),
     camPos: [0, 0, 5],
-    sampledColour: () => null,
     viewportPx: [1280, 720],
     window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
@@ -75,8 +74,12 @@ describe('aerialPerspectivePass.enabled', () => {
     } as unknown as BodyRuntime);
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    expect(pass.enabled(STATE, makeCtx(EYE_INSIDE_M), view)).toBe(true);
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_INSIDE_M), view, sampledDepth: null }),
+    ).toBe(true);
 
-    expect(pass.enabled(STATE, makeCtx(EYE_OUTSIDE_M), view)).toBe(false);
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_OUTSIDE_M), view, sampledDepth: null }),
+    ).toBe(false);
   });
 });

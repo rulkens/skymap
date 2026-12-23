@@ -61,20 +61,60 @@ const EMPTY_RENDERER_PASS = passOver(0);
 describe('structureMarkersPass.enabled', () => {
   it('gates on the PLANNED markers, not on what the renderer last uploaded', () => {
     const ctx = planMarkers(makeCtx(), 3);
-    expect(EMPTY_RENDERER_PASS.enabled(STATE_STUB, ctx, VIEW_STUB, COSMIC_LIVE)).toBe(true);
+    expect(
+      EMPTY_RENDERER_PASS.enabled({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: COSMIC_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('an empty planned list leaves the pass plan', () => {
     const ctx = planMarkers(makeCtx(), 0);
-    expect(EMPTY_RENDERER_PASS.enabled(STATE_STUB, ctx, VIEW_STUB, COSMIC_LIVE)).toBe(false);
+    expect(
+      EMPTY_RENDERER_PASS.enabled({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: COSMIC_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('disables once every cosmic category is 0, even with the other scale live', () => {
     const pass = passOver(3);
     const ctx = planMarkers(makeCtx(), 3);
-    expect(pass.enabled(STATE_STUB, ctx, VIEW_STUB, COSMIC_LIVE)).toBe(true);
-    expect(pass.enabled(STATE_STUB, ctx, VIEW_STUB, NONE_LIVE)).toBe(false);
-    expect(pass.enabled(STATE_STUB, ctx, VIEW_STUB, MILKY_WAY_LIVE)).toBe(false);
+    expect(
+      pass.enabled({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: COSMIC_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      pass.enabled({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: NONE_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      pass.enabled({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: MILKY_WAY_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -84,8 +124,32 @@ describe('structureMarkersPass.pickEnabled', () => {
   // reads the renderer's own upload instead.
   it('reads the renderer, never the plan the pick context never ran', () => {
     const ctx = makeCtx();
-    expect(EMPTY_RENDERER_PASS.pickEnabled!(STATE_STUB, ctx, VIEW_STUB, COSMIC_LIVE)).toBe(false);
-    expect(passOver(3).pickEnabled!(STATE_STUB, ctx, VIEW_STUB, COSMIC_LIVE)).toBe(true);
-    expect(passOver(3).pickEnabled!(STATE_STUB, ctx, VIEW_STUB, NONE_LIVE)).toBe(false);
+    expect(
+      EMPTY_RENDERER_PASS.pickEnabled!({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: COSMIC_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      passOver(3).pickEnabled!({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: COSMIC_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      passOver(3).pickEnabled!({
+        state: STATE_STUB,
+        ctx,
+        view: VIEW_STUB,
+        fade: NONE_LIVE,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });

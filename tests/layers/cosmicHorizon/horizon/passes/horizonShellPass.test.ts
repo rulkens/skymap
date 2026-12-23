@@ -100,14 +100,16 @@ describe('horizonShellPass.draw', () => {
     const ctx = makeCtx();
     const { pass, commands } = fakeRenderPass(device);
 
-    horizonShellPass({ renderer } as unknown as CosmicHorizonRuntime).draw(
+    horizonShellPass({ renderer } as unknown as CosmicHorizonRuntime).draw({
       pass,
-      slabViewOf(ctx, COSMO),
+      view: slabViewOf(ctx, COSMO),
       ctx,
-      STATE_STUB,
-      { shell },
-      0.37,
-    );
+      state: STATE_STUB,
+      renderers: { shell },
+      fade: 0.37,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const upload = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
     const f32 = upload.data as Float32Array;

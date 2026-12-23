@@ -26,7 +26,7 @@ export function milkyWayFieldPass(
     name: 'milky-way-field',
     samples: [EXTINCTION_TARGET_ID],
     fade: 'milkyWayDisk',
-    enabled: (state, ctx, _view, fade) =>
+    enabled: ({ ctx, state, fade }) =>
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
     drawRenderers: (state) => ({
@@ -34,13 +34,13 @@ export function milkyWayFieldPass(
       extinction: runtime.extinction,
       ...fieldRenderersFor(runtime, state),
     }),
-    draw(pass, view, ctx, state, { extinctedUpsample, extinction }) {
+    draw({ pass, ctx, state, renderers: { extinctedUpsample, extinction }, sampled }) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;
       encodeFieldComposites(
         pass,
         extinctedUpsample,
-        extinctionBindGroup(extinction, view, state.settings.extinction),
+        extinctionBindGroup(extinction, sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
         plan,
         fieldRenderTargetsOf(ctx.snapshot.renderTargets),
       );

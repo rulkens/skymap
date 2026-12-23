@@ -19,7 +19,7 @@ export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ marker: runtime.terrainPickMarkerRenderer }),
 
-    enabled(state, _ctx, view) {
+    enabled({ view, state }) {
       if (!state.settings.terrainPickMarker.enabled) return false;
       if (runtime.terrainPickCursor.texPx === null) return false;
       if (view.slab.frame.kind !== 'body-m') return false;
@@ -28,7 +28,7 @@ export function terrainPickMarkerPass(runtime: BodyRuntime): ContentPass {
       return runtime.surfaceTiles.plan.cut.length > 0;
     },
 
-    draw(pass, view, ctx, state, { marker }) {
+    draw({ pass, view, ctx, state, renderers: { marker } }) {
       const cursorTexPx = runtime.terrainPickCursor.texPx;
       if (cursorTexPx === null || view.slab.frame.kind !== 'body-m') return;
       const bodyId = view.slab.frame.hostId;

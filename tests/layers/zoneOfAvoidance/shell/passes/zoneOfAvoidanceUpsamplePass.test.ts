@@ -63,7 +63,16 @@ describe('zoneOfAvoidanceUpsamplePass.draw', () => {
     const pass = zoneOfAvoidanceUpsamplePass(makeRuntime());
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
-    pass.draw(PASS_STUB, view, ctx, {} as EngineState, { upsample }, 1);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state: {} as EngineState,
+      renderers: { upsample },
+      fade: 1,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, ZOA_VIEW);
   });

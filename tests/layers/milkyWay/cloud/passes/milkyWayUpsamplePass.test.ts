@@ -7,7 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
-import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { ExtinctionSettings } from '../../../../../src/@types/settings/ExtinctionSettings';
 import type { MilkyWayRuntime } from '../../../../../src/layers/milkyWay/@types/MilkyWayRuntime';
 import { milkyWayUpsamplePass } from '../../../../../src/layers/milkyWay/cloud/passes/milkyWayUpsamplePass';
@@ -24,8 +23,12 @@ vi.mock(
   () => ({ drawExtinctedUpsample: upsampleDraw }),
 );
 vi.mock('../../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
-  extinctionBindGroup: (_: unknown, view: SlabView, extinction: ExtinctionSettings) => ({
-    view,
+  extinctionBindGroup: (
+    _: unknown,
+    row: GPUTextureView | null,
+    extinction: ExtinctionSettings,
+  ) => ({
+    row,
     extinction,
   }),
 }));
@@ -43,16 +46,23 @@ describe('milkyWayUpsamplePass', () => {
         renderTargets: { viewOf: (id: string) => (id === 'mw-aggregate' ? aggregateView : null) },
       },
     } as unknown as FrameView;
-    const view = {} as SlabView;
+    const row = {} as GPUTextureView;
     const extinction: ExtinctionSettings = { rv: 3.6, redness: 1.5 };
     const state = { settings: { extinction } } as unknown as PassState;
     const pass = {} as GPURenderPassEncoder;
     const renderers = { extinctedUpsample: {}, extinction: {} };
 
-    milkyWayUpsamplePass(runtime).draw(pass, view, ctx, state, renderers as never, 1);
+    milkyWayUpsamplePass(runtime).draw({
+      pass,
+      ctx,
+      state,
+      renderers,
+      fade: 1,
+      sampled: { [EXTINCTION_TARGET_ID]: row },
+    } as never);
 
     expect(upsampleDraw).toHaveBeenCalledWith(pass, renderers.extinctedUpsample, aggregateView, {
-      view,
+      row,
       extinction,
     });
   });

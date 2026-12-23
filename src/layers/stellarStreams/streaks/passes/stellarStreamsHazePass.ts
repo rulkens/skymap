@@ -23,11 +23,11 @@ export function stellarStreamsHazePass(
 
     drawRenderers: () => ({ streams: runtime.renderer }),
 
-    enabled(state) {
+    enabled({ state }) {
       return stellarStreamsLookLive(runtime, state.settings.stellarStreams.haze);
     },
 
-    draw(pass, view, ctx, state, { streams }, fade) {
+    draw({ pass, view, ctx, state, renderers: { streams }, fade }) {
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf('stellar-streams-haze');
       drawStellarStreams(
         pass,

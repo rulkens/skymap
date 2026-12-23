@@ -112,14 +112,22 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     // Fade before the sort, so the sort is not run at all when the camera is far.
-    enabled(_state, ctx, _view, fade) {
+    enabled({ ctx, fade }) {
       if (seededStarsHandedZero(fade)) return false;
       return sceneBodyPresentation(ctx).unresolved.some(({ body }) =>
         SEEDED_STAR_REFS.has(body.id),
       );
     },
 
-    draw(pass, view, ctx, state, { points: pointRenderer, extinction }, catalogFade) {
+    draw({
+      pass,
+      view,
+      ctx,
+      state,
+      renderers: { points: pointRenderer, extinction },
+      fade: catalogFade,
+      sampled,
+    }) {
       const stars = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       // Rebase into the camera-relative frame in f64 so the f32 upload carries no
@@ -192,7 +200,11 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         // already is the target's — no offscreen-height rescale needed here.
         pxPerRad: ctx.drawPxPerRad,
         viewSlot: ctx.viewSlot,
-        extinction: extinctionBindGroup(extinction, view, state.settings.extinction),
+        extinction: extinctionBindGroup(
+          extinction,
+          sampled[EXTINCTION_TARGET_ID],
+          state.settings.extinction,
+        ),
       });
     },
 
@@ -216,7 +228,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // `draw` uses — the fade colour scale is a visual-only concern the pick
     // omits (pick has no opacity; the `enabled` gate already drops the whole
     // layer once every seeded set hands 0).
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       const points = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       const camPos = view.camPos;

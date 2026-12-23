@@ -225,13 +225,15 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
       camPos: SURVEY_CAM_POS,
     } as unknown as SlabView;
     // Through core's gate, which resolves the value the pass is handed.
-    gatePassByFade(galaxyPointSpritesPass(runtime), state).draw(
-      {} as unknown as GPURenderPassEncoder,
+    gatePassByFade(galaxyPointSpritesPass(runtime), state).draw({
+      pass: {} as unknown as GPURenderPassEncoder,
       view,
       ctx,
       state,
-      { pointRenderer: { draw: drawSpy } as never },
-    );
+      renderers: { pointRenderer: { draw: drawSpy } as never },
+      sampled: {},
+      sampledDepth: null,
+    });
     const settings = drawSpy.mock.calls[0]![3] as { fadeOpacityOf: (source: string) => number };
     return settings.fadeOpacityOf('sdss');
   }

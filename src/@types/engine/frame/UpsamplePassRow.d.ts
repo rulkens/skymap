@@ -1,8 +1,7 @@
 import type { UpsampleRenderer } from '../../rendering/UpsampleRenderer';
-import type { FadeParam } from '../../animation/FadeParam';
 import type { ShowKey } from '../../animation/ShowKey';
+import type { PassGateProps } from './PassGateProps';
 import type { PassState } from './PassState';
-import type { FrameView } from './FrameView';
 
 // `K` and `fade` forward to the produced `ContentPass<K>`: `enabled` gets its handed value.
 /**
@@ -18,5 +17,5 @@ export type UpsamplePassRow<K extends ShowKey = ShowKey> = {
   /** This frame's blit handle, or null (pre-bootstrap, or a gate the row owns). */
   handleOf(state: PassState): UpsampleRenderer | null;
   /** Shared liveness gate; forwarded verbatim to `ContentPass.enabled`. */
-  enabled(state: PassState, ctx: FrameView, ...fade: FadeParam<K, ShowKey>): boolean;
+  enabled(props: PassGateProps<K>): boolean;
 } & ([ShowKey] extends [K] ? { readonly fade?: K } : { readonly fade: K });

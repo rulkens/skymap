@@ -96,24 +96,20 @@ export function satellitesPass(runtime: SatellitesRuntime): ContentPass<'satelli
 
     pickRenderers: () => ({ pick: runtime.pickRenderer }),
 
-    enabled(_state, ctx) {
+    enabled({ ctx }) {
       return opacityOf(ctx.snapshot.simDays) > 0;
     },
 
-    draw(pass, view, ctx, state, { points }, fade) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { points }, fade }) {
       const sweep = runtime.propagator.latest();
       if (sweep === null) return;
-      const depth = sampledDepthBinding(
-        view.sampledDepth,
-        ctx.bodyPose,
-        ctx.snapshot.renderTargets,
-      );
+      const depth = sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets);
       drawSatellitePoints(pass, points, frameOf(view, ctx, state, fade, depth, sweep));
     },
 
     pickTarget: 'overlay',
 
-    drawPick(pass, view, ctx, state, { pick }, fade) {
+    drawPick({ pass, view, ctx, state, renderers: { pick }, fade }) {
       const sweep = runtime.propagator.latest();
       if (sweep === null) return;
       const depth = { frame: null, view: ctx.snapshot.renderTargets.farDepthView() };

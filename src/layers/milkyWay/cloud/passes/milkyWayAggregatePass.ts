@@ -25,11 +25,11 @@ export function milkyWayAggregatePass(runtime: MilkyWayRuntime): ContentPass<'mi
 
     // The cloud part also gates `mw-aggregate`'s allocation, so this pass and
     // the upsample never read a released row.
-    enabled: (state, ctx, _view, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
+    enabled: ({ ctx, state, fade }) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
 
     drawRenderers: () => ({ cloud: runtime.cloudRenderer }),
 
-    draw(pass, view, ctx, state, { cloud }, fade) {
+    draw({ pass, view, ctx, state, renderers: { cloud }, fade }) {
       const fadeAlpha = deriveMilkyWayCloudAlpha(ctx, fade, runtime.pickCode);
       if (fadeAlpha === null || runtime.cloud.buffers === null) return;
 

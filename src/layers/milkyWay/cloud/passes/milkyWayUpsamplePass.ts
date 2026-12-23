@@ -26,13 +26,13 @@ export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'mil
       extinctedUpsample: runtime.extinctedUpsample,
       extinction: runtime.extinction,
     }),
-    enabled: (state, ctx, _view, fade) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
-    draw(pass, view, ctx, state, { extinctedUpsample, extinction }) {
+    enabled: ({ state, ctx, fade }) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
+    draw({ pass, ctx, state, renderers: { extinctedUpsample, extinction }, sampled }) {
       drawExtinctedUpsample(
         pass,
         extinctedUpsample,
         ctx.snapshot.renderTargets.viewOf(MILKY_WAY_AGGREGATE_TARGET.id, ctx.id),
-        extinctionBindGroup(extinction, view, state.settings.extinction),
+        extinctionBindGroup(extinction, sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
       );
     },
   });

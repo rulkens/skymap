@@ -24,7 +24,7 @@ export function constellationsPass(runtime: ConstellationsRuntime): ContentPass<
     drawRenderers: () => ({ figures: runtime.renderer }),
     enabled: () => true,
 
-    draw(pass, view, ctx, state, { figures }, fade) {
+    draw({ pass, view, ctx, state, renderers: { figures }, fade }) {
       // `constellationsSlot`'s commit owns the upload; this pass never uploads.
       const artifact = runtime.slot.current();
       if (artifact === null) return;

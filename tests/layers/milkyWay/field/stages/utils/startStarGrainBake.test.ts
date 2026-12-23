@@ -42,6 +42,7 @@ import { startStarGrainBake } from '../../../../../../src/layers/milkyWay/field/
 const rig = { volumes: {}, field: { resources: {} } } as unknown as FieldRig;
 const fieldState = (): FieldState =>
   ({
+    ismMap: { release: () => {}, state: () => ({ kind: 'idle' }) },
     grain: { contrast: null, running: false, abort: null },
     bake: { running: false, failed: false, abort: null },
     ledger: { keys: new Map(), tokens: new Map() },

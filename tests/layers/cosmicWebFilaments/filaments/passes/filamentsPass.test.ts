@@ -73,14 +73,16 @@ async function draw(ctx: FrameView, state: EngineState, handed: number) {
   await uploadFilaments(renderer, CLOUD);
   const view = slabViewOf(ctx, COSMO);
   const { pass } = fakeRenderPass(device);
-  filamentsPass({ renderer, slot: {} } as unknown as CosmicWebFilamentsRuntime).draw(
+  filamentsPass({ renderer, slot: {} } as unknown as CosmicWebFilamentsRuntime).draw({
     pass,
     view,
     ctx,
     state,
-    { skeleton: ready(device, renderer)! },
-    handed,
-  );
+    renderers: { skeleton: ready(device, renderer)! },
+    fade: handed,
+    sampled: {},
+    sampledDepth: null,
+  });
   const written = (buffer: GPUBuffer) =>
     device.calls.writeBuffer.find((w) => w.buffer === buffer)!.data as Float32Array;
   return {
@@ -116,6 +118,8 @@ describe('filamentsPass draw', () => {
     } as unknown as EngineState;
     const ctx = makeCtx(0);
     const pass = filamentsPass({ renderer: {}, slot: {} } as unknown as CosmicWebFilamentsRuntime);
-    expect(pass.enabled(state, ctx, slabViewOf(ctx, COSMO), 0.4)).toBe(true);
+    expect(
+      pass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), fade: 0.4, sampledDepth: null }),
+    ).toBe(true);
   });
 });

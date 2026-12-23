@@ -46,7 +46,7 @@ export const selectionRingPass: ContentPass = passDef({
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
 
-  enabled(state, _ctx, _view) {
+  enabled({ state }) {
     if (state.gpu.selectionRingRenderer === null) return false;
     const row = state.selectionRows.select;
     // A row drives THIS ring iff its kind's ring is in the COSMO slab. The slab
@@ -57,7 +57,7 @@ export const selectionRingPass: ContentPass = passDef({
     return halo !== null && halo.slab === COSMO;
   },
 
-  draw(pass, view, ctx, state, { selectionRingRenderer }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { selectionRingRenderer } }) {
     const row = state.selectionRows.select;
     // A null descriptor is the structure arm (it renders its ring through the
     // cluster marker pass).  The descriptor carries both the radius and the
@@ -88,7 +88,7 @@ export const selectionRingPass: ContentPass = passDef({
       { worldPos, ringRadiusPx, alpha: 1 },
       // The ring has no per-subject weight, so handing this over IS the
       // verdict: it attenuates wherever the coverage says a body covers it.
-      sampledDepthOcclusion(ctx, view),
+      sampledDepthOcclusion(ctx, sampledDepth),
     );
   },
 });

@@ -79,14 +79,16 @@ describe('starAggregateUpsamplePass', () => {
     const upsample = { label: 'ready-upsample' } as unknown as Ready<UpsampleDef>;
     const runtime = makeRuntime({ label: 'upsample' });
     const pass = starAggregateUpsamplePass(runtime);
-    pass.draw!(
-      PASS_STUB,
-      VIEW_STUB,
-      makeCtx(offscreenView, inBand),
-      PASS_STATE,
-      { upsample },
-      ALL_ON,
-    );
+    pass.draw!({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(offscreenView, inBand),
+      state: PASS_STATE,
+      renderers: { upsample },
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, offscreenView);
   });
 });

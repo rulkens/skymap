@@ -11,12 +11,12 @@ export const letterboxPass = passDef({
 
   drawRenderers: (state) => ({ letterbox: state.gpu.letterboxRenderer }),
 
-  enabled(state) {
+  enabled({ state }) {
     const { enabled, letterbox } = state.settings.film;
     return state.gpu.letterboxRenderer !== null && enabled && letterbox;
   },
 
-  draw(pass, _view, ctx, state, { letterbox }) {
+  draw({ pass, ctx, state, renderers: { letterbox } }) {
     drawLetterbox(pass, letterbox, ctx.canvasSize, state.settings.film.letterboxAspect);
   },
 });

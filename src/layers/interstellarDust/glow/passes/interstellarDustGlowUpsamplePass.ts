@@ -15,6 +15,6 @@ export function interstellarDustGlowUpsamplePass(
     sourceTargetId: 'dust-glow',
     fade: 'interstellarDust',
     handleOf: () => runtime.upsample,
-    enabled: (state, ctx, fade) => deriveDustGlowLiveness(runtime, state, ctx, fade) !== null,
+    enabled: ({ state, ctx, fade }) => deriveDustGlowLiveness(runtime, state, ctx, fade) !== null,
   });
 }
