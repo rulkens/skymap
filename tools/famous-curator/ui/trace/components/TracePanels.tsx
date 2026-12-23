@@ -21,6 +21,7 @@ import { skyFrame } from '../utils/skyFrame';
 import { unwrappedFrame } from '../utils/unwrappedFrame';
 import { TraceOverlay } from './TraceOverlay';
 import { TracePanel } from './TracePanel';
+import styles from './TracePanels.module.css';
 
 const POLAR_HEIGHT = 1500;
 const POLAR_HOME = { x: 0, y: 0, width: 1000, height: POLAR_HEIGHT };
@@ -146,7 +147,7 @@ export function TracePanels(props: TracePanelsProps) {
         leftHome,
         !view.polar && (
           <button
-            className="curator-pane-button"
+            className={styles.paneButton}
             title="Show polar view (e)"
             onClick={props.onTogglePolar}
           >
@@ -162,7 +163,7 @@ export function TracePanels(props: TracePanelsProps) {
           rightLayers,
           POLAR_HOME,
           <button
-            className="curator-pane-button"
+            className={styles.paneButton}
             title="Hide polar view (e)"
             aria-label="Hide polar view"
             onClick={props.onTogglePolar}

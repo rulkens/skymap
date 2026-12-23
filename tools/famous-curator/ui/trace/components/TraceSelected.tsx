@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
 import { SliderRow } from '../../components/SliderRow';
+import styles from './TraceSelected.module.css';
 
 type TraceSelectedProps = {
   /** Null with no arm selected: the rows stay, disabled, so nothing below them moves. */
@@ -21,9 +22,9 @@ export const TraceSelected = memo(function TraceSelected(props: TraceSelectedPro
   const { kind, width } = props;
   const off = kind === null;
   return (
-    <fieldset>
+    <fieldset className={styles.root}>
       <legend>{props.outline ? `Selected ${props.outline}` : 'Selected arm'}</legend>
-      <div className="curator-facts">
+      <div className={styles.facts}>
         <button disabled={off} title="Kind (t)" onClick={() => props.onKey('t')}>
           {kind ?? 'kind'}
           <kbd>t</kbd>
@@ -42,7 +43,7 @@ export const TraceSelected = memo(function TraceSelected(props: TraceSelectedPro
           width === null ? (
             '–'
           ) : (
-            <i className="curator-width-preview" style={{ height: `${2 + width * 80}px` }} />
+            <i className={styles.widthPreview} style={{ height: `${2 + width * 80}px` }} />
           )
         }
         title="Narrower, wider (- =)"

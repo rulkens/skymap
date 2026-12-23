@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import styles from './Splitter.module.css';
 
 type SplitterProps = {
   label: string;
@@ -10,7 +11,7 @@ export function Splitter({ label, onDrag }: SplitterProps) {
   const lastX = useRef<number | null>(null);
   return (
     <div
-      className="curator-splitter"
+      className={styles.root}
       role="separator"
       aria-orientation="vertical"
       aria-label={label}

@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
 import { KIND_COLOURS } from '../data/kindColours';
 import { armThumbPath } from '../utils/armThumbPath';
+import styles from './TraceArmTile.module.css';
 
 type TraceArmTileProps = {
   curve: GalaxyArmCurve;
@@ -19,7 +20,7 @@ export const TraceArmTile = memo(function TraceArmTile(props: TraceArmTileProps)
   const { curve, index } = props;
   const path = useMemo(() => armThumbPath(curve.nodes, 52, 36), [curve]);
   return (
-    <li>
+    <li className={styles.root}>
       <button
         data-hover={props.hover}
         aria-pressed={props.selected}

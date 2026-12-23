@@ -4,6 +4,7 @@
  * path.
  */
 import { useState } from 'react';
+import styles from './SourceBar.module.css';
 
 export type SourceBarProps = {
   disabled?: boolean;
@@ -20,7 +21,7 @@ export function SourceBar(props: SourceBarProps) {
     if (canFetch) props.onFetch(url);
   };
   return (
-    <div className="curator-source-bar">
+    <div className={styles.root}>
       <label>
         source url to fetch
         <input
@@ -35,7 +36,7 @@ export function SourceBar(props: SourceBarProps) {
         />
       </label>
       <button onClick={submit} disabled={!canFetch}>
-        {props.busy ? <span className="curator-spinner" aria-hidden="true" /> : null}
+        {props.busy ? <span className={styles.spinner} aria-hidden="true" /> : null}
         Fetch
       </button>
     </div>

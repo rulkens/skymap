@@ -22,6 +22,7 @@ import { TraceSelectedContainer } from './TraceSelectedContainer';
 import { TraceStatusBarContainer } from './TraceStatusBarContainer';
 import { TraceToolStripContainer } from './TraceToolStripContainer';
 import { TraceViewSectionContainer } from './TraceViewSectionContainer';
+import styles from './TraceAppContainer.module.css';
 
 const NO_SHAPES: readonly ProposedShape[] = [];
 
@@ -82,7 +83,6 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
   return (
     <CuratorShell
       trace
-      mainClassName="curator-trace"
       list={<TraceGalaxyListContainer />}
       panel={
         <>
@@ -95,9 +95,9 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
       }
     >
       <TraceToolStripContainer onKey={press} />
-      <div className="curator-panels">
+      <div className={styles.panels}>
         {!images ? (
-          <p className="curator-loading">{error ?? 'Loading…'}</p>
+          <p className={styles.loading}>{error ?? 'Loading…'}</p>
         ) : drawing ? (
           <TraceDiscEditorContainer images={images} />
         ) : (

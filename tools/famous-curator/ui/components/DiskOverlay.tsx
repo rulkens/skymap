@@ -9,8 +9,8 @@
  *   arithmetic inside this component.
  *
  * Overlay alignment:
- *   The parent .curator-crop-frame is an inline-block that shrink-wraps
- *   its contents.  The <img className="curator-crop-source"> inside it
+ *   The parent crop frame is an inline-block that shrink-wraps
+ *   its contents.  The crop <img> inside it
  *   renders at its natural (preview) size — display:block, no max-width.
  *   We position the SVG absolutely with inset:0 and set width/height to
  *   100% of the frame, which matches the img exactly.  Using
@@ -47,6 +47,7 @@ import {
   DEPROJECT_MIN_AXIS_RATIO,
   DEFAULT_DISK_MARGIN,
 } from '../../../../src/data/galaxyCatalog/famousCalibration';
+import styles from './DiskOverlay.module.css';
 
 export type DiskOverlayProps = {
   source: { width: number; height: number; previewUrl: string };
@@ -243,16 +244,10 @@ export function DiskOverlay(props: DiskOverlayProps) {
   return (
     <svg
       ref={svgRef}
-      className="curator-disk-overlay"
+      className={styles.root}
       viewBox={`0 0 ${source.width} ${source.height}`}
       // preserveAspectRatio default (xMidYMid meet) — see module comment.
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        pointerEvents: interactive ? 'auto' : 'none',
-      }}
+      style={{ pointerEvents: interactive ? 'auto' : 'none' }}
       onPointerDown={onSvgPointerDown}
       onPointerMove={onSvgPointerMove}
       onPointerUp={onSvgPointerUp}
@@ -285,7 +280,6 @@ export function DiskOverlay(props: DiskOverlayProps) {
           />
           <rect
             data-testid="crop-preview-rect"
-            className="curator-deproject-crop-rect"
             vectorEffect="non-scaling-stroke"
             x={previewRect.x}
             y={previewRect.y}
@@ -301,7 +295,7 @@ export function DiskOverlay(props: DiskOverlayProps) {
         <g style={{ pointerEvents: 'none' }}>
           {/* Major-axis line: centre → edge handle */}
           <line
-            className="curator-disk-axis"
+            className={styles.axis}
             vectorEffect="non-scaling-stroke"
             x1={disk.centerPx[0]}
             y1={disk.centerPx[1]}
@@ -310,7 +304,7 @@ export function DiskOverlay(props: DiskOverlayProps) {
           />
           {/* Ellipse outline: rx = major, ry = minor, rotated by paDeg */}
           <ellipse
-            className="curator-disk-ellipse"
+            className={styles.ellipse}
             vectorEffect="non-scaling-stroke"
             cx={disk.centerPx[0]}
             cy={disk.centerPx[1]}
@@ -327,7 +321,7 @@ export function DiskOverlay(props: DiskOverlayProps) {
         <>
           {/* Center handle */}
           <circle
-            className="curator-disk-handle"
+            className={styles.handle}
             data-handle="center"
             data-testid="disk-handle-center"
             cx={disk.centerPx[0]}
@@ -342,7 +336,7 @@ export function DiskOverlay(props: DiskOverlayProps) {
           {/* Edge (major-axis) handle */}
           {edgePt && (
             <circle
-              className="curator-disk-handle"
+              className={styles.handle}
               data-handle="edge"
               data-testid="disk-handle-edge"
               cx={edgePt[0]}
@@ -358,7 +352,7 @@ export function DiskOverlay(props: DiskOverlayProps) {
           {/* Minor-axis handle */}
           {minorPt && (
             <circle
-              className="curator-disk-handle"
+              className={styles.handle}
               data-handle="minor"
               data-testid="disk-handle-minor"
               cx={minorPt[0]}

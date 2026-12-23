@@ -1,0 +1,37 @@
+/* Segments that read as one control. */
+.group {
+  display: inline-flex;
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.segment {
+  padding: 2px var(--space-3);
+  font-size: 12px;
+  font-family: var(--font-body);
+  border: none;
+  border-radius: 0;
+  background: var(--c-surface2);
+  color: var(--c-muted);
+  cursor: pointer;
+  transition:
+    background 80ms ease,
+    color 80ms ease;
+}
+
+.segment + .segment {
+  border-left: 1px solid var(--c-border);
+}
+
+.segment:hover:not([data-active='true']) {
+  background: #1a2236;
+  color: var(--c-text);
+}
+
+.segment[data-active='true'] {
+  background: var(--c-accent-bg);
+  color: var(--c-accent);
+  cursor: default;
+}

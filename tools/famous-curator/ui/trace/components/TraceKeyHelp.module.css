@@ -1,0 +1,19 @@
+.root {
+  margin: auto;
+  padding: var(--space-4);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+}
+
+.root li {
+  display: grid;
+  grid-template-columns: 8em auto;
+  list-style: none;
+}
+
+.root kbd {
+  color: var(--c-text);
+  font-size: 12px;
+}

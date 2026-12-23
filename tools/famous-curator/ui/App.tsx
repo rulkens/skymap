@@ -36,6 +36,7 @@ import { DiscProposalOverlay } from './discFinder/components/DiscProposalOverlay
 import { useDiscProposal } from './discFinder/hooks/useDiscProposal';
 import { resolveWikipediaMedia } from './wikipediaMedia';
 import type { CommitPhase } from './components/ParamSliders';
+import styles from './App.module.css';
 
 function AppInner() {
   const api = useApi();
@@ -440,7 +441,7 @@ function AppInner() {
         margin={state.disk?.margin}
         downloadOriginalUrl={state.tmpId ? `/api/preview/${state.tmpId}/source.png` : undefined}
       />
-      <div className="curator-meta-row">
+      <div className={styles.metaRow}>
         <MetadataForm
           metadata={state.metadata}
           onChange={(m) => dispatch({ type: 'setMetadata', metadata: m })}

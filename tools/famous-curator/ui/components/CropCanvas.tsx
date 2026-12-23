@@ -48,6 +48,7 @@ import {
 } from '../cropMath';
 import type { Crop, Bounds } from '../cropMath';
 import type { RecipeDisk } from '../../plugin/recipe';
+import styles from './CropCanvas.module.css';
 
 type Handle = 'body' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';
 
@@ -119,7 +120,7 @@ export function CropCanvas(props: CropCanvasProps) {
   // Switching modes doesn't reset either the crop or the disk — they're
   // independent annotations on the same source image.
   const [mode, setMode] = useState<'crop' | 'disk'>('crop');
-  const containerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   // Mutable drag state — not React state because we don't want to re-render
   // on every pointermove (~60 re-renders/s for no visual gain; parent
   // re-renders on onCropChange which is enough).
@@ -128,9 +129,7 @@ export function CropCanvas(props: CropCanvasProps) {
   const startDrag = useCallback(
     (handle: Handle) => (e: PointerEvent<HTMLElement>) => {
       if (!props.source || !props.crop) return;
-      const img = containerRef.current?.querySelector(
-        'img.curator-crop-source',
-      ) as HTMLImageElement | null;
+      const img = imgRef.current;
       if (!img) return;
       // canvasScale: on-screen-px per source-px.  getBoundingClientRect picks
       // up the CSS `transform: scale(zoom)` on the parent stage as well as
@@ -283,7 +282,7 @@ export function CropCanvas(props: CropCanvasProps) {
   if (!props.source || !props.crop) {
     return (
       <div
-        className="curator-crop-canvas curator-crop-canvas--empty"
+        className={`${styles.root} ${styles.empty}`}
         data-testid="curator-crop-dropzone"
         onDrop={onDrop}
         onDragOver={onDragOver}
@@ -302,14 +301,13 @@ export function CropCanvas(props: CropCanvasProps) {
 
   return (
     <div
-      className="curator-crop-canvas"
-      ref={containerRef}
+      className={styles.root}
       data-testid="curator-crop-dropzone"
       onDrop={onDrop}
       onDragOver={onDragOver}
     >
       {/* Controls strip above the stage */}
-      <div className="curator-crop-controls">
+      <div className={styles.controls}>
         <label>
           Zoom{' '}
           <input
@@ -344,9 +342,9 @@ export function CropCanvas(props: CropCanvasProps) {
         {/* Mode toggle: switches between crop-rect interaction and disk-overlay interaction.
             The two modes are mutually exclusive — only one can receive pointer events
             at a time — but both annotations persist independently. */}
-        <span className="curator-mode-toggle" role="group" aria-label="Annotation mode">
+        <span className={styles.modeToggle} role="group" aria-label="Annotation mode">
           <button
-            className="curator-mode-toggle__btn"
+            className={styles.modeButton}
             data-active={mode === 'crop'}
             onClick={() => setMode('crop')}
             title="Crop mode: drag handles to set the crop region"
@@ -354,7 +352,7 @@ export function CropCanvas(props: CropCanvasProps) {
             Crop
           </button>
           <button
-            className="curator-mode-toggle__btn"
+            className={styles.modeButton}
             data-active={mode === 'disk'}
             onClick={() => setMode('disk')}
             title="Disk mode: press and drag to mark galaxy disk extent"
@@ -364,7 +362,7 @@ export function CropCanvas(props: CropCanvasProps) {
         </span>
         {props.downloadOriginalUrl && (
           <a
-            className="curator-crop-download"
+            className={styles.download}
             href={props.downloadOriginalUrl}
             download="source.png"
             title="Download the full-resolution source image"
@@ -387,15 +385,15 @@ export function CropCanvas(props: CropCanvasProps) {
             Download original
           </a>
         )}
-        <span className="curator-crop-readout">
+        <span className={styles.readout}>
           crop {Math.round(props.crop.width)} × {Math.round(props.crop.height)} of{' '}
           {props.source.width} × {props.source.height} source · {props.crop.rotationDeg.toFixed(1)}°
         </span>
       </div>
 
-      <div className="curator-crop-stage">
-        <div className="curator-crop-frame" style={{ transform: `scale(${zoom})` }}>
-          <img className="curator-crop-source" src={props.source.previewUrl} alt="source" />
+      <div className={styles.stage}>
+        <div className={styles.frame} style={{ transform: `scale(${zoom})` }}>
+          <img ref={imgRef} className={styles.source} src={props.source.previewUrl} alt="source" />
 
           {/* Crop overlay — rotated around its center.  Percentages of
               the frame === percentages of the image, so geometry stays
@@ -403,7 +401,7 @@ export function CropCanvas(props: CropCanvasProps) {
               In disk mode, pointer-events:none prevents the crop rect from
               intercepting events meant for the DiskOverlay beneath. */}
           <div
-            className="curator-crop-rect"
+            className={styles.rect}
             style={{
               position: 'absolute',
               left: `${cropPctX}%`,
@@ -421,7 +419,7 @@ export function CropCanvas(props: CropCanvasProps) {
             {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((h) => (
               <span
                 key={h}
-                className={`curator-crop-handle curator-crop-handle--${h}`}
+                className={`${styles.handle} ${styles[h]}`}
                 data-handle={h}
                 onPointerDown={(e) => {
                   e.stopPropagation();
@@ -437,9 +435,9 @@ export function CropCanvas(props: CropCanvasProps) {
                 disk's position angle and owned by the App. */}
             {props.deprojectAspect === undefined && (
               <>
-                <span className="curator-crop-rotate-stem" aria-hidden="true" />
+                <span className={styles.rotateStem} aria-hidden="true" />
                 <span
-                  className="curator-crop-handle curator-crop-handle--rotate"
+                  className={`${styles.handle} ${styles.rotate}`}
                   data-handle="rotate"
                   data-testid="rotate-handle"
                   aria-label="Rotate crop"

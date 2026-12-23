@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import styles from './ToolButton.module.css';
 
 type ToolButtonProps = {
   icon: ReactNode;
@@ -19,7 +20,7 @@ export function ToolButton(props: ToolButtonProps) {
   return (
     <button
       type="button"
-      className="curator-tool"
+      className={styles.root}
       aria-label={props.label}
       aria-pressed={props.pressed}
       data-tip={props.text ? undefined : name}

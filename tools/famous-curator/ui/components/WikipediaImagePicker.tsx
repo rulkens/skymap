@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react';
 import { fetchWikipediaArticleImages, type WikipediaImage } from '../wikipediaArticleImages';
 import { wikipediaArticleUrl, wikipediaCandidateOrder } from '../wikipediaTitle';
+import styles from './WikipediaImagePicker.module.css';
 
 export type WikipediaImagePickerProps = {
   names: ReadonlyArray<string>;
@@ -57,14 +58,14 @@ export function WikipediaImagePicker(props: WikipediaImagePickerProps) {
   }, [props.names]);
 
   return (
-    <fieldset className="curator-wiki-picker">
+    <fieldset className={styles.root}>
       <legend>
         Wikipedia images
         {articleHref && (
           <>
             {' · '}
             <a
-              className="curator-wiki-picker__article-link"
+              className={styles.articleLink}
               href={articleHref}
               target="_blank"
               rel="noopener noreferrer"
@@ -75,22 +76,18 @@ export function WikipediaImagePicker(props: WikipediaImagePickerProps) {
         )}
       </legend>
       {state.kind === 'idle' && (
-        <p className="curator-wiki-picker__hint">Pick a galaxy to see Wikipedia images.</p>
+        <p className={styles.hint}>Pick a galaxy to see Wikipedia images.</p>
       )}
-      {state.kind === 'loading' && <p className="curator-wiki-picker__hint">Loading…</p>}
-      {state.kind === 'empty' && (
-        <p className="curator-wiki-picker__hint">No Wikipedia images found.</p>
-      )}
-      {state.kind === 'error' && (
-        <p className="curator-wiki-picker__hint">Error: {state.message}</p>
-      )}
+      {state.kind === 'loading' && <p className={styles.hint}>Loading…</p>}
+      {state.kind === 'empty' && <p className={styles.hint}>No Wikipedia images found.</p>}
+      {state.kind === 'error' && <p className={styles.hint}>Error: {state.message}</p>}
       {state.kind === 'loaded' && (
-        <div className="curator-wiki-picker__grid">
+        <div className={styles.grid}>
           {state.images.map((img) => (
             <button
               key={img.fileTitle}
               type="button"
-              className="curator-wiki-picker__card"
+              className={styles.card}
               title={img.fileTitle.replace(/^File:/, '').replace(/_/g, ' ')}
               onClick={() => props.onPick(img.articleUrl)}
             >

@@ -13,6 +13,7 @@
  * gives Plan D (styling) a natural CSS scope without a wrapper div.
  */
 import type { MetadataParams } from '../state';
+import styles from './MetadataForm.module.css';
 
 export type MetadataFormProps = {
   metadata: MetadataParams;
@@ -30,7 +31,7 @@ export function MetadataForm(props: MetadataFormProps) {
   // room is at a premium).  aria-label keeps the accessible name
   // present for screen readers without rendering a visible <label>.
   return (
-    <fieldset className="curator-metadata-form">
+    <fieldset className={styles.root}>
       <legend>Attribution</legend>
       <input
         type="url"

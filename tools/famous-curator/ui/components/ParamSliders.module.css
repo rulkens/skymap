@@ -1,0 +1,84 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.section {
+  composes: section from './fieldset.module.css';
+}
+
+.check {
+  composes: check from './controlRow.module.css';
+}
+
+.spinner {
+  composes: spinner from './spinner.module.css';
+}
+
+/* Sticky, so Commit stays in view while the previews below scroll. */
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--c-surface);
+  z-index: 1;
+}
+
+.actions button {
+  flex: 1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 5px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface2);
+  color: var(--c-text);
+  transition:
+    background 100ms ease,
+    opacity 100ms ease;
+  position: relative;
+}
+
+.actions button:hover:not(:disabled) {
+  background: #1f2840;
+}
+
+.actions button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Fully visible while busy, so the spinner reads. */
+.actions button:disabled:has(.spinner) {
+  opacity: 1;
+  cursor: progress;
+}
+
+.actions button:first-child {
+  background: var(--c-accent-bg);
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+.actions button:first-child:hover:not(:disabled) {
+  background: #15305c;
+}
+
+/* The orange dot: crop or StarNet settings changed since the last run. */
+.actions button[data-dirty='true']::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-warning);
+  box-shadow: 0 0 0 2px var(--c-surface2);
+}

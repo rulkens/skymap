@@ -14,13 +14,15 @@
  * The parent App shows a loading indicator during fetches; the PreviewPane
  * only needs to cover the "nothing yet" case before the first Process.
  */
+import styles from './PreviewPane.module.css';
+
 export type PreviewPaneProps = {
   previews: { starless?: string; alpha?: string };
 };
 
 export function PreviewPane(props: PreviewPaneProps) {
   return (
-    <section className="curator-preview-pane">
+    <section className={styles.root}>
       <figure>
         <figcaption>Starless</figcaption>
         {props.previews.starless ? (

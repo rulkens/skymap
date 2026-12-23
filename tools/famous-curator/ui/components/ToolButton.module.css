@@ -1,0 +1,33 @@
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: 12px;
+}
+
+.root svg {
+  flex-shrink: 0;
+}
+
+.root span {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.root[data-tip]:hover::after,
+.root[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  z-index: 10;
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+  color: var(--c-text);
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  pointer-events: none;
+}

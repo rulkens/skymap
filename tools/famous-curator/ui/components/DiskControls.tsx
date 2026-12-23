@@ -22,6 +22,7 @@ import {
   DEFAULT_DISK_MARGIN,
 } from '../../../../src/data/galaxyCatalog/famousCalibration';
 import { SliderRow } from './SliderRow';
+import styles from './DiskControls.module.css';
 
 export type DiskControlsProps = {
   disk: RecipeDisk | undefined;
@@ -41,9 +42,9 @@ export function DiskControls(props: DiskControlsProps) {
   const veryEdgeOn = effectiveAxisRatio < DEPROJECT_MIN_AXIS_RATIO;
 
   return (
-    <fieldset className="curator-disk-controls">
+    <fieldset className={styles.root}>
       <legend>Disk</legend>
-      <label htmlFor="disk-deproject">
+      <label htmlFor="disk-deproject" className={styles.check}>
         <input
           id="disk-deproject"
           type="checkbox"
@@ -67,14 +68,14 @@ export function DiskControls(props: DiskControlsProps) {
         />
       )}
       {veryEdgeOn && (
-        <p className="curator-disk-controls__note" data-testid="deproject-warning">
+        <p className={styles.note} data-testid="deproject-warning">
           Very edge-on (b/a {effectiveAxisRatio.toFixed(2)}) — deprojection will stretch the minor
           axis heavily.
         </p>
       )}
       {/* Resolved b/a readout — shows the maintainer exactly which value the
           pipeline will use when deprojecting, including the catalog fallback. */}
-      <span className="curator-disk-controls__ratio">
+      <span className={styles.ratio}>
         b/a {effectiveAxisRatio.toFixed(2)}
         {disk.axisRatio === undefined && catalogAxisRatio !== undefined ? ' (catalog)' : ''}
       </span>

@@ -1,0 +1,15 @@
+.panels {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 3fr);
+  grid-auto-columns: minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.loading {
+  padding: var(--space-4);
+  color: var(--c-muted);
+}

@@ -16,6 +16,7 @@ import { ALPHA_SLIDER_FIELDS } from '../data/alphaSliderFields';
 import { STARNET_SLIDER_FIELDS } from '../data/starnetSliderFields';
 import type { StarnetParams, AlphaParams, DirtyFlags } from '../state';
 import { SliderRow } from './SliderRow';
+import styles from './ParamSliders.module.css';
 
 export type CommitPhase = 'idle' | 'processing' | 'exporting' | 'building';
 
@@ -73,8 +74,8 @@ export function ParamSliders(props: ParamSlidersProps) {
   const processDirty = props.dirty.crop || props.dirty.starnet;
 
   return (
-    <section className="curator-param-sliders">
-      <fieldset>
+    <section className={styles.root}>
+      <fieldset className={styles.section}>
         <legend>StarNet</legend>
         {STARNET_SLIDER_FIELDS.map(({ key, format, ...range }) => (
           <SliderRow
@@ -87,7 +88,7 @@ export function ParamSliders(props: ParamSlidersProps) {
             }
           />
         ))}
-        <label>
+        <label className={styles.check}>
           <input
             aria-label="upsample"
             type="checkbox"
@@ -97,7 +98,7 @@ export function ParamSliders(props: ParamSlidersProps) {
           upsample
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset className={styles.section}>
         <legend>Alpha</legend>
         {ALPHA_SLIDER_FIELDS.map(({ key, format, ...range }) => (
           <SliderRow
@@ -109,7 +110,7 @@ export function ParamSliders(props: ParamSlidersProps) {
           />
         ))}
       </fieldset>
-      <div className="curator-param-actions">
+      <div className={styles.actions}>
         {/* data-dirty drives the orange-dot affordance in the stylesheet.
             Always "true" or "false" (never omitted) so CSS
             [data-dirty="true"] selectors work unconditionally. */}
@@ -119,7 +120,7 @@ export function ParamSliders(props: ParamSlidersProps) {
           disabled={!props.canCommit || props.commitPhase !== 'idle'}
         >
           {props.commitPhase !== 'idle' ? (
-            <span className="curator-spinner" aria-hidden="true" />
+            <span className={styles.spinner} aria-hidden="true" />
           ) : null}
           {commitLabel(props.commitPhase)}
         </button>

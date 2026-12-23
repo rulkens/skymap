@@ -6,6 +6,7 @@ import BarIcon from '../../../../packages/shared/src/components/icons/BarIcon/Ba
 import DashedCurveIcon from '../../../../packages/shared/src/components/icons/DashedCurveIcon/DashedCurveIcon';
 import DustIcon from '../../../../packages/shared/src/components/icons/DustIcon/DustIcon';
 import ProgressIcon from '../../../../packages/shared/src/components/icons/ProgressIcon/ProgressIcon';
+import styles from './GalaxyList.module.css';
 
 export type GalaxyListProps = {
   galaxies: ReadonlyArray<GalaxyListItem>;
@@ -28,16 +29,16 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
     return props.galaxies.filter((g) => g.names.some((n) => n.toLowerCase().includes(q)));
   }, [props.galaxies, query]);
   return (
-    <div className="curator-galaxy-list-wrap">
+    <div className={styles.root}>
       <input
-        className="curator-galaxy-list__search"
+        className={styles.search}
         type="search"
         placeholder="Search…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         aria-label="Search galaxies"
       />
-      <ul className="curator-galaxy-list" role="list">
+      <ul className={styles.list} role="list">
         {filtered.map((g, at) => {
           // Fall back to raw id if names array is empty — should never happen
           // with valid API data, but guards against malformed seeds.
@@ -56,17 +57,17 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
               onClick={() => props.onSelect(g.id)}
             >
               {g.status && (
-                <span className="curator-galaxy-list__status" title={STATUS[g.status]}>
+                <span className={styles.status} title={STATUS[g.status]}>
                   <ProgressIcon size={14} state={g.status} />
                 </span>
               )}
-              <span className="curator-galaxy-list__name">
+              <span className={styles.name}>
                 {primary}
                 {aliases.map((n) => (
                   // Middle dot (·) separator — same glyph used elsewhere for
                   // attribution chips.  Render each alias in its own muted
                   // span so CSS can style the divider + text uniformly.
-                  <span key={n} className="curator-galaxy-list__alias">
+                  <span key={n} className={styles.alias}>
                     {' · '}
                     {n}
                   </span>
@@ -85,7 +86,7 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
                     : 'Has calibrated disk (flat)';
                   return (
                     <span
-                      className="curator-galaxy-list__disk"
+                      className={styles.mark}
                       title={label}
                       aria-label={label}
                       data-testid="disk-indicator"
@@ -95,17 +96,17 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
                   );
                 })()}
               {g.hasDust && (
-                <span className="curator-galaxy-list__disk" title="has a dust map">
+                <span className={styles.mark} title="has a dust map">
                   <DustIcon size={13} />
                 </span>
               )}
               {g.hasTrace && (
-                <span className="curator-galaxy-list__disk" title="has an automatic trace">
+                <span className={styles.mark} title="has an automatic trace">
                   <DashedCurveIcon size={13} />
                 </span>
               )}
               {g.curated && (
-                <span className="curator-galaxy-list__check" aria-label="curated">
+                <span className={styles.check} aria-label="curated">
                   <CheckIcon size={13} />
                 </span>
               )}
@@ -113,7 +114,7 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
           );
           return heading ? (
             <Fragment key={g.id}>
-              <li className="curator-galaxy-list__group" role="presentation">
+              <li className={styles.group} role="presentation">
                 {heading}
               </li>
               {row}

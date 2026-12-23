@@ -8,6 +8,7 @@ import TrashIcon from '../../../../../packages/shared/src/components/icons/Trash
 import UndoIcon from '../../../../../packages/shared/src/components/icons/UndoIcon/UndoIcon';
 import type { TraceTool } from '../../../@types/trace/TraceTool';
 import { ToolButton } from '../../components/ToolButton';
+import styles from './TraceToolStrip.module.css';
 
 const SIZE = 20;
 
@@ -31,7 +32,7 @@ type TraceToolStripProps = {
 export const TraceToolStrip = memo(function TraceToolStrip(props: TraceToolStripProps) {
   const { active, ready, hasCurve, onTool, onKey } = props;
   return (
-    <div className="curator-tool-strip" role="toolbar" aria-label="Tools">
+    <div className={styles.root} role="toolbar" aria-label="Tools">
       <ToolButton
         icon={<SelectIcon size={SIZE} />}
         label="Select"

@@ -5,6 +5,7 @@ import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import { SliderRow } from '../../components/SliderRow';
 import { DISC_ALIGNMENT_SLIDER_FIELDS } from '../data/discAlignmentSliderFields';
 import { DiscProposalBar } from '../../discFinder/components/DiscProposalBar';
+import styles from './TraceDiscSection.module.css';
 
 type TraceDiscSectionProps = {
   /** Null on a dust map, which has no disc to find in it. */
@@ -27,7 +28,7 @@ export const TraceDiscSection = memo(function TraceDiscSection(props: TraceDiscS
   const { proposal, alignment, drawable } = props;
   if (!proposal && !drawable && !alignment) return null;
   return (
-    <fieldset>
+    <fieldset className={styles.root}>
       <legend>Disc</legend>
       {drawable && (
         <button title="key y" onClick={props.onDraw}>

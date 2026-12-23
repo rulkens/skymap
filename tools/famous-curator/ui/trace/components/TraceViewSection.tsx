@@ -13,6 +13,7 @@ import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings'
 import { SliderRow } from '../../components/SliderRow';
 import { ToolButton } from '../../components/ToolButton';
 import { DUST_SLIDER_FIELDS } from '../data/dustSliderFields';
+import styles from './TraceViewSection.module.css';
 
 const TOGGLES = [
   ['curves', 'Arms', 'c', CurveIcon],
@@ -38,7 +39,7 @@ type TraceViewSectionProps = {
 export const TraceViewSection = memo(function TraceViewSection(props: TraceViewSectionProps) {
   const { view, hasDust, onView } = props;
   return (
-    <fieldset>
+    <fieldset className={styles.root}>
       <legend>View</legend>
       <ToolButton
         icon={<EyeIcon size={16} struck={props.hidden} />}
@@ -48,7 +49,7 @@ export const TraceViewSection = memo(function TraceViewSection(props: TraceViewS
         pressed={props.hidden}
         onClick={props.onToggleHidden}
       />
-      <div className="curator-toggles">
+      <div className={styles.toggles}>
         {TOGGLES.map(([key, label, hint, Glyph]) => (
           <ToolButton
             key={key}

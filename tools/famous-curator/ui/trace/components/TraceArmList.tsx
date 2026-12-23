@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from 'react';
 import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
 import { TraceArmTile } from './TraceArmTile';
+import styles from './TraceArmList.module.css';
 
 type TraceArmListProps = {
   curves: readonly GalaxyArmCurve[];
@@ -41,7 +42,7 @@ export const TraceArmList = memo(function TraceArmList(props: TraceArmListProps)
   const spurs = curves.filter((c) => c.kind === 'spur').length;
 
   return (
-    <fieldset className="curator-arms">
+    <fieldset className={styles.root}>
       <legend>Arms {curves.length - spurs}</legend>
       <div>
         {curves.length === 0 && <p>None yet. Draw one with a.</p>}
