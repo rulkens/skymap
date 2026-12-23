@@ -1,13 +1,6 @@
 /**
  * ParamSliders — StarNet + Alpha controls + a single Commit button.
  *
- * Slider ranges per spec:
- *   stride       16..512  (snap to power-of-2 — UI snaps, server accepts any int)
- *   upsample     bool
- *   blackPoint   0..50
- *   whitePoint   180..255
- *   gamma        0.3..2.0 (log-scaled track via input[type=range] step=0.05)
- *
  * Commit runs the full save: re-process if crop/starnet dirty, export
  * the four-WebP trio + recipe, then rebuild famous.bin.  The button's
  * label tracks the current step so the maintainer can see which phase
@@ -19,6 +12,8 @@
  * /api/process/alpha-only (cheap, ~1 s vs ~30 s).  Grouping them
  * separately visually signals this cost difference to the operator.
  */
+import { ALPHA_SLIDER_FIELDS } from '../data/alphaSliderFields';
+import { STARNET_SLIDER_FIELDS } from '../data/starnetSliderFields';
 import type { StarnetParams, AlphaParams, DirtyFlags } from '../state';
 import { SliderRow } from './SliderRow';
 
@@ -81,17 +76,17 @@ export function ParamSliders(props: ParamSlidersProps) {
     <section className="curator-param-sliders">
       <fieldset>
         <legend>StarNet</legend>
-        <SliderRow
-          label="stride"
-          readout={props.starnet.stride}
-          min="16"
-          max="512"
-          step="1"
-          value={props.starnet.stride}
-          onChange={(e) =>
-            props.onStarnet({ ...props.starnet, stride: snapStride(Number(e.target.value)) })
-          }
-        />
+        {STARNET_SLIDER_FIELDS.map(({ key, format, ...range }) => (
+          <SliderRow
+            key={key}
+            {...range}
+            readout={format(props.starnet[key])}
+            value={props.starnet[key]}
+            onChange={(e) =>
+              props.onStarnet({ ...props.starnet, [key]: snapStride(Number(e.target.value)) })
+            }
+          />
+        ))}
         <label>
           <input
             aria-label="upsample"
@@ -104,33 +99,15 @@ export function ParamSliders(props: ParamSlidersProps) {
       </fieldset>
       <fieldset>
         <legend>Alpha</legend>
-        <SliderRow
-          label="black point"
-          readout={props.alpha.blackPoint}
-          min="0"
-          max="50"
-          step="1"
-          value={props.alpha.blackPoint}
-          onChange={(e) => props.onAlpha({ ...props.alpha, blackPoint: Number(e.target.value) })}
-        />
-        <SliderRow
-          label="white point"
-          readout={props.alpha.whitePoint}
-          min="180"
-          max="255"
-          step="1"
-          value={props.alpha.whitePoint}
-          onChange={(e) => props.onAlpha({ ...props.alpha, whitePoint: Number(e.target.value) })}
-        />
-        <SliderRow
-          label="gamma"
-          readout={props.alpha.gamma.toFixed(2)}
-          min="0.3"
-          max="2.0"
-          step="0.05"
-          value={props.alpha.gamma}
-          onChange={(e) => props.onAlpha({ ...props.alpha, gamma: Number(e.target.value) })}
-        />
+        {ALPHA_SLIDER_FIELDS.map(({ key, format, ...range }) => (
+          <SliderRow
+            key={key}
+            {...range}
+            readout={format(props.alpha[key])}
+            value={props.alpha[key]}
+            onChange={(e) => props.onAlpha({ ...props.alpha, [key]: Number(e.target.value) })}
+          />
+        ))}
       </fieldset>
       <div className="curator-param-actions">
         {/* data-dirty drives the orange-dot affordance in the stylesheet.

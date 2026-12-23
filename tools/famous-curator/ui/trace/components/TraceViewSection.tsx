@@ -12,6 +12,7 @@ import SplitPaneIcon from '../../../../../packages/shared/src/components/icons/S
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
 import { SliderRow } from '../../components/SliderRow';
 import { ToolButton } from '../../components/ToolButton';
+import { DUST_SLIDER_FIELDS } from '../data/dustSliderFields';
 
 const TOGGLES = [
   ['curves', 'Arms', 'c', CurveIcon],
@@ -63,26 +64,15 @@ export const TraceViewSection = memo(function TraceViewSection(props: TraceViewS
           />
         ))}
       </div>
-      <SliderRow
-        label="opacity"
-        title="Dust opacity"
-        disabled={!hasDust}
-        min={0}
-        max={1}
-        step={0.05}
-        value={view.dustOpacity}
-        onChange={(e) => onView({ dustOpacity: Number(e.target.value), dust: true })}
-      />
-      <SliderRow
-        label="wipe"
-        title="Wipe the dust away from the left (w)"
-        disabled={!hasDust}
-        min={0}
-        max={1}
-        step={0.01}
-        value={view.wipe}
-        onChange={(e) => onView({ wipe: Number(e.target.value), dust: true })}
-      />
+      {DUST_SLIDER_FIELDS.map(({ key, ...range }) => (
+        <SliderRow
+          key={key}
+          {...range}
+          disabled={!hasDust}
+          value={view[key]}
+          onChange={(e) => onView({ [key]: Number(e.target.value), dust: true })}
+        />
+      ))}
     </fieldset>
   );
 });

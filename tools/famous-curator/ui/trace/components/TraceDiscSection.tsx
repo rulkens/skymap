@@ -3,6 +3,7 @@ import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
 import type { DiscProposalState } from '../../../@types/discFinder/DiscProposalState';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import { SliderRow } from '../../components/SliderRow';
+import { DISC_ALIGNMENT_SLIDER_FIELDS } from '../data/discAlignmentSliderFields';
 import { DiscProposalBar } from '../../discFinder/components/DiscProposalBar';
 
 type TraceDiscSectionProps = {
@@ -49,34 +50,17 @@ export const TraceDiscSection = memo(function TraceDiscSection(props: TraceDiscS
           )}
         </DiscProposalBar>
       )}
-      {alignment && (
-        <>
+      {alignment &&
+        DISC_ALIGNMENT_SLIDER_FIELDS.map(({ key, format, ...range }) => (
           <SliderRow
-            label="turn"
-            readout={`${Math.round(alignment.rotationDeg)}°`}
-            title="Turns the trace and dust onto this photo"
-            min={-180}
-            max={180}
-            step={1}
-            value={alignment.rotationDeg}
-            onChange={(e) =>
-              props.onAlignment({ ...alignment, rotationDeg: Number(e.target.value) })
-            }
+            key={key}
+            {...range}
+            readout={format(alignment[key])}
+            value={alignment[key]}
+            onChange={(e) => props.onAlignment({ ...alignment, [key]: Number(e.target.value) })}
             onPointerUp={props.onAlignmentEnd}
           />
-          <SliderRow
-            label="scale"
-            readout={alignment.scale.toFixed(2)}
-            title="Scales the trace and dust onto this photo"
-            min={0.4}
-            max={2.5}
-            step={0.01}
-            value={alignment.scale}
-            onChange={(e) => props.onAlignment({ ...alignment, scale: Number(e.target.value) })}
-            onPointerUp={props.onAlignmentEnd}
-          />
-        </>
-      )}
+        ))}
     </fieldset>
   );
 });
