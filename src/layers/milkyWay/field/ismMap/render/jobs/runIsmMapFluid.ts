@@ -14,9 +14,12 @@ import { dispatchIsmMapOutput } from '../dispatch/dispatchIsmMapOutput';
 
 /**
  * The fluid rebuild spread over frames: the setup once, then chunks of steps sized to the GPU
- * budget from the measured ms per step, two in flight so the queue never drains between them. The state textures ping-pong and leave `map` untouched until the
- * last chunk's pack, so a rebuild shows the previous map throughout. The seed step is cheaper
- * than the rest, so only chunks past it are timed. An aborted run lands nothing further.
+ * budget from the average ms per step so far, two in flight so the queue never drains between them.
+ * The average runs from the job's start, not from the last gap: Android resolves
+ * `onSubmittedWorkDone` by polling, so two completions can land in one tick and a last-gap
+ * estimate reads ~0 ms and sizes the next chunk to every remaining step (a ~1 s GPU stall).
+ * The state textures ping-pong and leave `map` untouched until the last chunk's pack, so a
+ * rebuild shows the previous map throughout. An aborted run lands nothing further.
  */
 export const runIsmMapFluid: JobFn<
   IsmMapDef,
@@ -33,7 +36,8 @@ export const runIsmMapFluid: JobFn<
   const aborted = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
   const outstanding: { done: Promise<void>; from: number; count: number }[] = [];
   let msPerStep: number | null = null;
-  let landedAt = performance.now();
+  const startedAt = performance.now();
+  let stepsLanded = 0;
   let next = 0;
   while (next < steps || outstanding.length > 0) {
     while (next < steps && outstanding.length < ISM_MAP_FLUID_CHUNKS_IN_FLIGHT) {
@@ -64,11 +68,10 @@ export const runIsmMapFluid: JobFn<
     const chunk = outstanding.shift()!;
     await chunk.done;
     if (signal.aborted) throw aborted();
-    // The gap between completions, not submit-to-done: a queued chunk waits behind its predecessor.
-    // The seed step is cheaper than the rest, so the chunk holding it is not timed.
-    const now = performance.now();
-    if (chunk.from > 0) msPerStep = (now - landedAt) / chunk.count;
-    landedAt = now;
+    // Average since the start, not the last gap: a batched resolution only shifts time between
+    // chunks. GPU idle between chunks inflates it, which only makes chunks smaller.
+    stepsLanded += chunk.count;
+    msPerStep = (performance.now() - startedAt) / stepsLanded;
   }
   return null;
 };
