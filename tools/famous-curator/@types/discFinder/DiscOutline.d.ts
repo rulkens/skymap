@@ -1,4 +1,4 @@
-import type { DiscGeometry } from '../../../famous-curator/@types/trace/DiscGeometry';
+import type { DiscGeometry } from '../trace/DiscGeometry';
 
 /** The disc found in the working image, before the galaxy's type decides which centre to report. */
 export type DiscOutline = {

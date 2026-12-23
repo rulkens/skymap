@@ -1,5 +1,5 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import { quantileOf } from '../structureTrace/quantileOf';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import { quantileOf } from '../../utils/math/quantileOf';
 import { FINDER_SIZE, FINDER_SKY_QUANTILE } from './discFinder.constants';
 
 /** Box-averaged down to the working size, sky subtracted; `scale` maps back to input pixels. */

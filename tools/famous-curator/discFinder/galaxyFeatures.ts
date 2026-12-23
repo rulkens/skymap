@@ -1,5 +1,5 @@
-import type { BarCandidate } from '../../../@types/matcher/BarCandidate';
-import type { GalaxyMeasures } from '../../../@types/matcher/GalaxyMeasures';
+import type { BarCandidate } from '../@types/discFinder/BarCandidate';
+import type { GalaxyMeasures } from '../@types/discFinder/GalaxyMeasures';
 
 /** The classifiers' inputs, in the order `discFinder.weights` was fitted in. */
 export function galaxyFeatures(

@@ -1,6 +1,6 @@
-import type { DiscGeometry } from '../../../../famous-curator/@types/trace/DiscGeometry';
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import { quantileOf } from '../structureTrace/quantileOf';
+import type { DiscGeometry } from '../@types/trace/DiscGeometry';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import { quantileOf } from '../../utils/math/quantileOf';
 import {
   FINDER_SKY_QUANTILE,
   STANDARD_HALF_WIDTH,

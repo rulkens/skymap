@@ -1,5 +1,5 @@
-import type { GalaxyDiscFinding } from '../../../../galaxy-renderer/@types/matcher/GalaxyDiscFinding';
-import { UNTURNED } from '../../../../galaxy-renderer/src/matcher/discFinder/discFinder.constants';
+import type { GalaxyDiscFinding } from '../../../@types/discFinder/GalaxyDiscFinding';
+import { UNTURNED } from '../../../discFinder/discFinder.constants';
 import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import type { DiscGeometry } from '../../../@types/trace/DiscGeometry';

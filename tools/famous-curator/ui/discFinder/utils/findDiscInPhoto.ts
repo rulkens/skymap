@@ -1,4 +1,4 @@
-import type { GalaxyDiscFinding } from '../../../../galaxy-renderer/@types/matcher/GalaxyDiscFinding';
+import type { GalaxyDiscFinding } from '../../../@types/discFinder/GalaxyDiscFinding';
 import type { DiscFinderReply } from '../../../@types/discFinder/DiscFinderReply';
 
 /** The finding for the photo at `url`, its disc in pixels of an image `width` wide. */

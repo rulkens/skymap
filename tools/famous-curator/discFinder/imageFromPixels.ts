@@ -1,4 +1,4 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
 
 /** sRGB pixels as the finder reads them: linear luma, with the colours kept. */
 export function imageFromPixels(pixels: {

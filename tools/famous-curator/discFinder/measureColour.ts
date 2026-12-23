@@ -1,5 +1,5 @@
-import type { DiscGeometry } from '../../../../famous-curator/@types/trace/DiscGeometry';
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
+import type { DiscGeometry } from '../@types/trace/DiscGeometry';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
 
 /**
  * ln(B/R) and ln(G/R) of the core (inside 0.15 disc radii) and of the disc (0.3 to 0.8),

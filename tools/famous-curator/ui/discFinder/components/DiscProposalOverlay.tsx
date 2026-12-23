@@ -1,5 +1,5 @@
-import type { GalaxyDiscFinding } from '../../../../galaxy-renderer/@types/matcher/GalaxyDiscFinding';
-import { UNTURNED } from '../../../../galaxy-renderer/src/matcher/discFinder/discFinder.constants';
+import type { GalaxyDiscFinding } from '../../../@types/discFinder/GalaxyDiscFinding';
+import { UNTURNED } from '../../../discFinder/discFinder.constants';
 import { discToPhoto } from '../../trace/utils/discToPhoto';
 import { ellipsePoint } from '../../trace/utils/ellipsePoint';
 import { proposedShapes } from '../utils/proposedShapes';

@@ -1,7 +1,7 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { DiscOutline } from '../../../@types/matcher/DiscOutline';
-import type { IsophoteRegion } from '../../../@types/matcher/IsophoteRegion';
-import { quantileOf } from '../structureTrace/quantileOf';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { DiscOutline } from '../@types/discFinder/DiscOutline';
+import type { IsophoteRegion } from '../@types/discFinder/IsophoteRegion';
+import { quantileOf } from '../../utils/math/quantileOf';
 import { blurImage } from './blurImage';
 import { DISC_NOISE_LEVEL, DISC_PEAK_LEVELS, DISC_RADIUS_GAIN } from './discFinder.constants';
 import { findNucleus } from './findNucleus';

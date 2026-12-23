@@ -1,7 +1,7 @@
-import type { TraceEllipse } from '../../../../@types/galaxyStructure/TraceEllipse';
-import type { DiscAlignment } from '../../../../famous-curator/@types/trace/DiscAlignment';
-import type { DiscGeometry } from '../../../../famous-curator/@types/trace/DiscGeometry';
-import { photoToDisc } from '../../../../famous-curator/ui/trace/utils/photoToDisc';
+import type { TraceEllipse } from '../../@types/galaxyStructure/TraceEllipse';
+import type { DiscAlignment } from '../@types/trace/DiscAlignment';
+import type { DiscGeometry } from '../@types/trace/DiscGeometry';
+import { photoToDisc } from '../ui/trace/utils/photoToDisc';
 
 /**
  * An ellipse seen in the photo, given by its centre and the ends of two conjugate

@@ -1,5 +1,5 @@
 import type { TraceEllipse } from '../../../@types/galaxyStructure/TraceEllipse';
-import type { DiscGeometry } from '../../../famous-curator/@types/trace/DiscGeometry';
+import type { DiscGeometry } from '../trace/DiscGeometry';
 import type { GalaxyMorphology } from './GalaxyMorphology';
 
 /**

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setNodeWidth } from '../../../../src/utils/galaxy/structure/curves/nodes/setNodeWidth';
-import { wheelWidthFactor } from '../../../../src/utils/galaxy/structure/curves/nodes/wheelWidthFactor';
+import { wheelWidthFactor } from '../../../../src/utils/input/wheelWidthFactor';
 import { createWheelGesture } from '../../../../src/utils/input/createWheelGesture';
 
 afterEach(() => vi.useRealTimers());

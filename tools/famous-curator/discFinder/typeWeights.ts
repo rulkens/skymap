@@ -1,4 +1,4 @@
-import type { LogisticWeights } from '../../../@types/matcher/LogisticWeights';
+import type { LogisticWeights } from '../@types/discFinder/LogisticWeights';
 
 /** Fitted on EFIGI labels of Legacy Surveys cutouts and their altered copies; rows in `TYPE_CLASSES` order. */
 export const typeWeights: LogisticWeights = {

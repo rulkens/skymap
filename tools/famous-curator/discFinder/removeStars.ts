@@ -1,4 +1,4 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
 import {
   FINDER_STAR_CONTRAST,
   FINDER_STAR_NOISE,

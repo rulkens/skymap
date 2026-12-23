@@ -1,10 +1,10 @@
-import type { BulgeFit } from '../../../@types/matcher/BulgeFit';
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { DiscOutline } from '../../../@types/matcher/DiscOutline';
-import type { DiscRing } from '../../../@types/matcher/DiscRing';
-import type { GalaxyMeasures } from '../../../@types/matcher/GalaxyMeasures';
-import { discToPhoto } from '../../../../famous-curator/ui/trace/utils/discToPhoto';
-import { sampleBilinear } from '../structureTrace/grid/sampleBilinear';
+import type { BulgeFit } from '../@types/discFinder/BulgeFit';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { DiscOutline } from '../@types/discFinder/DiscOutline';
+import type { DiscRing } from '../@types/discFinder/DiscRing';
+import type { GalaxyMeasures } from '../@types/discFinder/GalaxyMeasures';
+import { discToPhoto } from '../ui/trace/utils/discToPhoto';
+import { sampleBilinear } from '../../utils/image/sampleBilinear';
 import { blurImage } from './blurImage';
 import { UNTURNED } from './discFinder.constants';
 

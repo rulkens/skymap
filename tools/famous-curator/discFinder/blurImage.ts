@@ -1,4 +1,4 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
 
 /** Three box passes each way, about a Gaussian of `sigma` pixels. */
 export function blurImage(image: DiscFinderImage, sigma: number): DiscFinderImage {

@@ -1,5 +1,5 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { GalaxyDescription } from '../../../@types/matcher/GalaxyDescription';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { GalaxyDescription } from '../@types/discFinder/GalaxyDescription';
 import { analyseGalaxy } from './analyseGalaxy';
 import { galaxyFeatures } from './galaxyFeatures';
 import { measureColour } from './measureColour';

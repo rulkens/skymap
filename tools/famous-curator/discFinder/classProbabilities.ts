@@ -1,4 +1,4 @@
-import type { LogisticWeights } from '../../../@types/matcher/LogisticWeights';
+import type { LogisticWeights } from '../@types/discFinder/LogisticWeights';
 
 /** Softmax over the rows; a single row is read as a yes-or-no logistic and gives [p]. */
 export function classProbabilities(

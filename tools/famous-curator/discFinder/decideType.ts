@@ -1,4 +1,4 @@
-import type { GalaxyMorphology } from '../../../@types/matcher/GalaxyMorphology';
+import type { GalaxyMorphology } from '../@types/discFinder/GalaxyMorphology';
 import { TYPE_CLASSES, TYPE_UNSURE_SHARE } from './discFinder.constants';
 
 /** Probabilities in `TYPE_CLASSES` order; a close elliptical-lenticular call is left open. */

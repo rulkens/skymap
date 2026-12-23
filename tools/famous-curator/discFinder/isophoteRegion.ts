@@ -1,5 +1,5 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { IsophoteRegion } from '../../../@types/matcher/IsophoteRegion';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { IsophoteRegion } from '../@types/discFinder/IsophoteRegion';
 
 /** The region above `level` holding `seed` (a pixel index), holes included by their moments. */
 export function isophoteRegion(

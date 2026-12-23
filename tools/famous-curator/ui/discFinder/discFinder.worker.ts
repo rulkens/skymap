@@ -1,6 +1,6 @@
 import type { DiscFinderReply } from '../../@types/discFinder/DiscFinderReply';
-import { findGalaxyDisc } from '../../../galaxy-renderer/src/matcher/discFinder/findGalaxyDisc';
-import { imageFromPixels } from '../../../galaxy-renderer/src/matcher/discFinder/imageFromPixels';
+import { findGalaxyDisc } from '../../discFinder/findGalaxyDisc';
+import { imageFromPixels } from '../../discFinder/imageFromPixels';
 import { FINDER_PHOTO_PX } from './discFinder.constants';
 
 // The finder takes seconds on a large photo, so it runs off the page's thread.

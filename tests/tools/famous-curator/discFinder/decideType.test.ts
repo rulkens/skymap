@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideType } from '../../../../../../tools/galaxy-renderer/src/matcher/discFinder/decideType';
+import { decideType } from '../../../../tools/famous-curator/discFinder/decideType';
 
 describe('decideType', () => {
   it('leaves a close elliptical against lenticular call open', () => {

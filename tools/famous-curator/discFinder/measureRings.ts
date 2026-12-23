@@ -1,9 +1,9 @@
-import type { DiscGeometry } from '../../../../famous-curator/@types/trace/DiscGeometry';
-import { discToPhoto } from '../../../../famous-curator/ui/trace/utils/discToPhoto';
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { DiscRing } from '../../../@types/matcher/DiscRing';
-import { sampleBilinear } from '../structureTrace/grid/sampleBilinear';
-import { quantileOf } from '../structureTrace/quantileOf';
+import type { DiscGeometry } from '../@types/trace/DiscGeometry';
+import { discToPhoto } from '../ui/trace/utils/discToPhoto';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { DiscRing } from '../@types/discFinder/DiscRing';
+import { sampleBilinear } from '../../utils/image/sampleBilinear';
+import { quantileOf } from '../../utils/math/quantileOf';
 import { UNTURNED } from './discFinder.constants';
 
 const SAMPLES = 96;

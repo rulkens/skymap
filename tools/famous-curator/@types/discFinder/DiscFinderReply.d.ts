@@ -1,4 +1,4 @@
-import type { GalaxyDiscFinding } from '../../../galaxy-renderer/@types/matcher/GalaxyDiscFinding';
+import type { GalaxyDiscFinding } from './GalaxyDiscFinding';
 
 /** The worker's answer: the finding in pixels of the `width` it resampled the photo to. */
 export type DiscFinderReply =

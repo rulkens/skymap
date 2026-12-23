@@ -1,5 +1,5 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import { sampleBilinear } from '../structureTrace/grid/sampleBilinear';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import { sampleBilinear } from '../../utils/image/sampleBilinear';
 import { blurImage } from './blurImage';
 
 /**

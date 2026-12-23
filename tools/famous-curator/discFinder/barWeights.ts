@@ -1,4 +1,4 @@
-import type { LogisticWeights } from '../../../@types/matcher/LogisticWeights';
+import type { LogisticWeights } from '../@types/discFinder/LogisticWeights';
 
 /** Fitted on EFIGI bar labels of spirals and lenticulars, altered copies included. */
 export const barWeights: LogisticWeights = {

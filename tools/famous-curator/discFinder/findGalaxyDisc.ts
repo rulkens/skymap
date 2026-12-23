@@ -1,7 +1,7 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { DiscGeometry } from '../../../../famous-curator/@types/trace/DiscGeometry';
-import type { GalaxyDiscFinding } from '../../../@types/matcher/GalaxyDiscFinding';
-import { photoToDisc } from '../../../../famous-curator/ui/trace/utils/photoToDisc';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { DiscGeometry } from '../@types/trace/DiscGeometry';
+import type { GalaxyDiscFinding } from '../@types/discFinder/GalaxyDiscFinding';
+import { photoToDisc } from '../ui/trace/utils/photoToDisc';
 import { classProbabilities } from './classProbabilities';
 import { decideType } from './decideType';
 import { describeGalaxy } from './describeGalaxy';

@@ -1,6 +1,6 @@
-import type { DiscFinderImage } from '../../../@types/matcher/DiscFinderImage';
-import type { GalaxyAnalysis } from '../../../@types/matcher/GalaxyAnalysis';
-import type { DiscGeometry } from '../../../../famous-curator/@types/trace/DiscGeometry';
+import type { DiscFinderImage } from '../@types/discFinder/DiscFinderImage';
+import type { GalaxyAnalysis } from '../@types/discFinder/GalaxyAnalysis';
+import type { DiscGeometry } from '../@types/trace/DiscGeometry';
 import { findBar } from './findBar';
 import { findDisc } from './findDisc';
 import { fitBulge } from './fitBulge';

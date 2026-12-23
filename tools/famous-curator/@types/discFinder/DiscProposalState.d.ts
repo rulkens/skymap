@@ -1,4 +1,4 @@
-import type { GalaxyDiscFinding } from '../../../galaxy-renderer/@types/matcher/GalaxyDiscFinding';
+import type { GalaxyDiscFinding } from './GalaxyDiscFinding';
 
 /** Where the "Find disc" action of one galaxy stands. */
 export type DiscProposalState =

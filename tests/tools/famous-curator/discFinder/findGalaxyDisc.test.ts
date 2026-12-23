@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { discToPhoto } from '../../../../../../tools/famous-curator/ui/trace/utils/discToPhoto';
-import { photoToDisc } from '../../../../../../tools/famous-curator/ui/trace/utils/photoToDisc';
-import { findGalaxyDisc } from '../../../../../../tools/galaxy-renderer/src/matcher/discFinder/findGalaxyDisc';
+import { discToPhoto } from '../../../../tools/famous-curator/ui/trace/utils/discToPhoto';
+import { photoToDisc } from '../../../../tools/famous-curator/ui/trace/utils/photoToDisc';
+import { findGalaxyDisc } from '../../../../tools/famous-curator/discFinder/findGalaxyDisc';
 
 const SIZE = 500;
 const UNTURNED = { rotationDeg: 0, scale: 1 };

@@ -1,5 +1,5 @@
-import type { BulgeFit } from '../../../@types/matcher/BulgeFit';
-import type { DiscRing } from '../../../@types/matcher/DiscRing';
+import type { BulgeFit } from '../@types/discFinder/BulgeFit';
+import type { DiscRing } from '../@types/discFinder/DiscRing';
 
 const INDICES = [1, 1.5, 2, 2.5, 3, 4];
 

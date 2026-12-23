@@ -1,5 +1,5 @@
-import type { BarCandidate } from '../../../@types/matcher/BarCandidate';
-import type { DiscRing } from '../../../@types/matcher/DiscRing';
+import type { BarCandidate } from '../@types/discFinder/BarCandidate';
+import type { DiscRing } from '../@types/discFinder/DiscRing';
 import { BAR_END_SHARE, BAR_MAX_RADIUS, BAR_PHASE_TOLERANCE } from './discFinder.constants';
 
 /** Crest-angle difference of a two-fold mode, in (-π/2, π/2]. */

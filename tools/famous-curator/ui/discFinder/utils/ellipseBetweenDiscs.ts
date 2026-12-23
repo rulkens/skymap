@@ -1,6 +1,6 @@
 import type { TraceEllipse } from '../../../../@types/galaxyStructure/TraceEllipse';
-import { toDiscPlane } from '../../../../galaxy-renderer/src/matcher/discFinder/toDiscPlane';
-import { UNTURNED } from '../../../../galaxy-renderer/src/matcher/discFinder/discFinder.constants';
+import { toDiscPlane } from '../../../discFinder/toDiscPlane';
+import { UNTURNED } from '../../../discFinder/discFinder.constants';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import type { DiscGeometry } from '../../../@types/trace/DiscGeometry';
 import { discToPhoto } from '../../trace/utils/discToPhoto';
