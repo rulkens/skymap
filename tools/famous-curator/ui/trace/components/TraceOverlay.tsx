@@ -1,0 +1,138 @@
+import { memo, useMemo } from 'react';
+import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
+import type { GalaxyOutline } from '../../../../../src/@types/galaxy/GalaxyOutline';
+import type { TraceMark } from '../../../../@types/galaxyStructure/TraceMark';
+import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
+import type { PanelFrame } from '../../../@types/trace/PanelFrame';
+import type { TraceDragTarget } from '../../../@types/trace/TraceDragTarget';
+import type { TraceSelection } from '../../../@types/trace/TraceSelection';
+import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
+import type { createCursorStore } from '../utils/createCursorStore';
+import { TraceCursor } from './TraceCursor';
+import { sampleCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/sampleCurve';
+import { curveFromPoints } from '../utils/curveFromPoints';
+import { TraceCurveShape } from './TraceCurveShape';
+import { centreParts } from '../../../../../src/layers/milkyWay/document/utils/centreParts';
+import { TraceEllipseShape } from './TraceEllipseShape';
+import { TraceNodeHandles } from './TraceNodeHandles';
+import { TraceProposalShape } from './TraceProposalShape';
+import { TraceTurns } from './TraceTurns';
+
+export type TraceOverlayProps = {
+  frame: PanelFrame;
+  px: number;
+  view: TraceViewSettings;
+  curves: readonly GalaxyArmCurve[];
+  ghosts: readonly GalaxyArmCurve[];
+  centre: readonly GalaxyOutline[];
+  proposed: readonly ProposedShape[];
+  cursor: ReturnType<typeof createCursorStore>;
+  selection: TraceSelection;
+  hover: number | null;
+  scrolled: number | null;
+  onHover: (curve: number | null) => void;
+  onPick: (curve: number, e: React.PointerEvent<SVGElement>) => void;
+  onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
+};
+
+const ignore = (): void => {};
+
+export const TraceOverlay = memo(function TraceOverlay(props: TraceOverlayProps) {
+  const { frame, px, view, selection } = props;
+  const disc = useMemo(
+    () =>
+      'M' +
+      Array.from({ length: 145 }, (_, i) =>
+        frame.toPanel((i / 144) * 2 * Math.PI, 1).join(' '),
+      ).join('L'),
+    [frame],
+  );
+  return (
+    <>
+      {view.disc && (
+        <path
+          d={disc}
+          fill="none"
+          stroke="#9aa7c0"
+          strokeDasharray="8 6"
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+        />
+      )}
+      <TraceTurns wrap={frame.wrap}>
+        {props.proposed.map((shape) => (
+          <TraceProposalShape key={shape.which} {...shape} frame={frame} px={px} />
+        ))}
+        {view.ellipses &&
+          props.centre.map((ellipse, i) => (
+            <TraceEllipseShape
+              key={i}
+              index={i}
+              kind={centreParts(props.centre).bar === ellipse ? 'bar' : 'bulge'}
+              ellipse={ellipse}
+              frame={frame}
+              px={px}
+              selected={selection.ellipse === i}
+              onGrab={props.onGrab}
+            />
+          ))}
+      </TraceTurns>
+      {view.curves &&
+        props.ghosts.map((curve, i) => (
+          <TraceCurveShape
+            key={`ghost-${i}`}
+            curve={curve}
+            parent={undefined}
+            frame={frame}
+            number={i}
+            state="ghost"
+            band={false}
+            onHover={ignore}
+            onPick={ignore}
+          />
+        ))}
+      {view.curves &&
+        props.curves.map((curve, i) => (
+          <TraceCurveShape
+            key={i}
+            curve={curve}
+            parent={props.curves.find((c) => c.id === curve.parent)}
+            frame={frame}
+            number={i}
+            state={selection.curve === i ? 'selected' : props.hover === i ? 'hover' : 'plain'}
+            band={view.bands || props.scrolled === i}
+            onHover={props.onHover}
+            onPick={props.onPick}
+          />
+        ))}
+      {selection.curve !== null && props.curves[selection.curve] && (
+        <TraceNodeHandles
+          curve={props.curves[selection.curve]!}
+          index={selection.curve}
+          node={selection.node}
+          frame={frame}
+          px={px}
+          onGrab={props.onGrab}
+        />
+      )}
+      {selection.draft && selection.draft.length > 0 && (
+        <g pointerEvents="none">
+          <path
+            d={`M${sampleCurve(curveFromPoints(selection.draft, 'draft').nodes)
+              .map((n) => frame.toPanel(n.angle, n.radius).join(' '))
+              .join('L')}`}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+          />
+          {selection.draft.map((m, i) => {
+            const [x, y] = frame.toPanel(m.angle, m.radius);
+            return <circle key={i} cx={x} cy={y} r={4 * px} fill="#fff" />;
+          })}
+        </g>
+      )}
+      <TraceCursor store={props.cursor} frame={frame} px={px} />
+    </>
+  );
+});

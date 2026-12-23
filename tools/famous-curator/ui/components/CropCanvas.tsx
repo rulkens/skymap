@@ -22,7 +22,7 @@
  * crop coordinates that get persisted.
  */
 import { useCallback, useRef, useState } from 'react';
-import type { PointerEvent, DragEvent } from 'react';
+import type { PointerEvent, DragEvent, ReactNode } from 'react';
 import { DiskOverlay } from './DiskOverlay';
 import {
   resetCrop,
@@ -68,6 +68,8 @@ export type CropCanvasProps = {
   catalogAxisRatio?: number;
   /** Called whenever the disk geometry changes; mirrors onCropChange. */
   onDiskChange: (d: RecipeDisk) => void;
+  /** Drawn over the photo, in the frame that zooms with it. */
+  overlay?: ReactNode;
   /**
    * When set, enables the "Download original" button.  The URL is
    * expected to serve the full-resolution source bytes (PNG); we hint
@@ -468,6 +470,7 @@ export function CropCanvas(props: CropCanvasProps) {
             deprojectAspect={props.deprojectAspect}
             margin={props.margin}
           />
+          {props.overlay}
         </div>
       </div>
     </div>

@@ -3,8 +3,6 @@
  * ParamSliders + PreviewPane + MetadataForm and wires the
  * action callbacks to the reducer + API client.
  *
- * Layout: simple two-column flex.  Plan D styles this.
- *
  * Process-flow wiring:
  *   - Selecting a galaxy resets the workspace.
  *   - Selecting an already-curated galaxy also fetches its recipe.json and
@@ -17,7 +15,6 @@
  *   - Export → /api/export, then markCuratedById to update the list.
  */
 import { useEffect, useReducer, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
 import { useApi } from './apiContext';
 import { reducer, initialState, canCommit } from './state';
 import { seedDeprojectCrop, fitCropToSource, rescaleCrop } from './cropMath';
@@ -25,6 +22,7 @@ import { rescaleDisk } from './diskOverlay';
 import { willDeproject } from '../../famous/deprojectDisk';
 import { DEFAULT_DISK_MARGIN } from '../../../src/data/galaxyCatalog/famousCalibration';
 import type { RecipeDisk } from '../plugin/recipe';
+import { CuratorShell } from './components/CuratorShell';
 import { GalaxyList } from './components/GalaxyList';
 import { SourceBar } from './components/SourceBar';
 import { CropCanvas } from './components/CropCanvas';
@@ -33,77 +31,11 @@ import { PreviewPane } from './components/PreviewPane';
 import { MetadataForm } from './components/MetadataForm';
 import { WikipediaImagePicker } from './components/WikipediaImagePicker';
 import { DiskControls } from './components/DiskControls';
+import { CropFindDisc } from './discFinder/components/CropFindDisc';
+import { DiscProposalOverlay } from './discFinder/components/DiscProposalOverlay';
+import { useDiscProposal } from './discFinder/hooks/useDiscProposal';
 import { resolveWikipediaMedia } from './wikipediaMedia';
 import type { CommitPhase } from './components/ParamSliders';
-
-/**
- * useColumnWidth — sidebar width state with localStorage persistence.
- * The width is clamped to [min, max] on read and on every set, so even a
- * tampered localStorage value can't push the layout to a broken state.
- */
-function useColumnWidth(key: string, initial: number, min: number, max: number) {
-  const [w, setW] = useState<number>(() => {
-    try {
-      const stored = Number(localStorage.getItem(key));
-      if (Number.isFinite(stored) && stored >= min && stored <= max) return stored;
-    } catch {
-      /* localStorage may be unavailable (private mode) — fall through */
-    }
-    return initial;
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, String(w));
-    } catch {
-      /* ignore */
-    }
-  }, [key, w]);
-  const clampedSet = (next: number | ((prev: number) => number)) => {
-    setW((prev) => {
-      const raw = typeof next === 'function' ? next(prev) : next;
-      return Math.max(min, Math.min(max, raw));
-    });
-  };
-  return [w, clampedSet] as const;
-}
-
-/**
- * Splitter — a vertical drag handle between grid columns.  Uses pointer
- * capture so the cursor doesn't escape the handle when dragging fast.
- * `onDrag(dx)` is called with the per-event delta in CSS pixels; the
- * parent decides which column width to apply it to (and whether to invert
- * the sign for right-side handles).
- */
-function Splitter(props: { onDrag: (dx: number) => void; ariaLabel: string }) {
-  const startX = useRef<number | null>(null);
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    startX.current = e.clientX;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (startX.current === null) return;
-    const dx = e.clientX - startX.current;
-    startX.current = e.clientX;
-    if (dx !== 0) props.onDrag(dx);
-  };
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (startX.current !== null) {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-      startX.current = null;
-    }
-  };
-  return (
-    <div
-      className="curator-splitter"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={props.ariaLabel}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-    />
-  );
-}
 
 function AppInner() {
   const api = useApi();
@@ -113,11 +45,10 @@ function AppInner() {
   // need to participate in action-based transitions.
   const [fetchBusy, setFetchBusy] = useState(false);
   const [commitPhase, setCommitPhase] = useState<CommitPhase>('idle');
+  const proposal = useDiscProposal(state.source?.previewUrl, state.source?.width);
   // Resizable sidebars — widths persisted to localStorage so the layout
   // survives a page reload.  Min/max are conservative: too-narrow asides
   // hide controls; too-wide steals room from the crop canvas.
-  const [leftW, setLeftW] = useColumnWidth('curator.leftW', 220, 160, 480);
-  const [rightW, setRightW] = useColumnWidth('curator.rightW', 260, 200, 480);
 
   useEffect(() => {
     let cancelled = false;
@@ -437,15 +368,8 @@ function AppInner() {
   }
 
   return (
-    <div
-      className="curator-app"
-      style={{
-        // 5 grid columns: left aside · splitter · main · splitter · right aside.
-        // Splitter widths are fixed at 5px; everything else flexes around them.
-        gridTemplateColumns: `${leftW}px 5px 1fr 5px ${rightW}px`,
-      }}
-    >
-      <aside>
+    <CuratorShell
+      list={
         <GalaxyList
           galaxies={state.galaxies}
           activeId={state.activeId}
@@ -454,70 +378,84 @@ function AppInner() {
             void resumeGalaxy(id);
           }}
         />
-      </aside>
-      <Splitter ariaLabel="Resize left panel" onDrag={(dx) => setLeftW((w) => w + dx)} />
-      <main>
-        <SourceBar
-          // key=activeId remounts the SourceBar when the user picks a
-          // different galaxy, which clears its local URL-input state.
-          // Without this, a half-typed URL from galaxy A would still
-          // sit in the input after switching to galaxy B.
+      }
+      panel={
+        <>
+          {/* DiskControls renders only when a disk ellipse has been drawn;
+              placing it above ParamSliders groups disk geometry with the
+              other pipeline controls. */}
+          <DiskControls
+            disk={state.disk}
+            catalogAxisRatio={catalogAxisRatio}
+            onDiskChange={onDiskChange}
+          />
+          <ParamSliders
+            starnet={state.starnet}
+            alpha={state.alpha}
+            dirty={state.dirty}
+            canCommit={canCommit(state)}
+            commitPhase={commitPhase}
+            onStarnet={(p) => dispatch({ type: 'setStarnet', starnet: p })}
+            onAlpha={(p) => dispatch({ type: 'setAlpha', alpha: p })}
+            onCommit={() => void onCommit()}
+          />
+          <PreviewPane previews={state.previews} />
+        </>
+      }
+    >
+      <SourceBar
+        // key=activeId remounts the SourceBar when the user picks a
+        // different galaxy, which clears its local URL-input state.
+        // Without this, a half-typed URL from galaxy A would still
+        // sit in the input after switching to galaxy B.
+        key={state.activeId ?? '__none__'}
+        disabled={state.activeId === undefined}
+        busy={fetchBusy}
+        onFetch={(url) => void onFetch(url)}
+      />
+      {state.source && (
+        <CropFindDisc
+          key={state.source.previewUrl}
+          proposal={proposal}
+          disk={state.disk}
+          onDiskChange={onDiskChange}
+          onClearDisk={() => dispatch({ type: 'clearDisk' })}
+        />
+      )}
+      <CropCanvas
+        overlay={
+          state.source &&
+          proposal.state.status === 'done' && (
+            <DiscProposalOverlay finding={proposal.state.finding} source={state.source} />
+          )
+        }
+        source={state.source}
+        crop={state.crop}
+        onCropChange={(c) => dispatch({ type: 'setCrop', crop: c })}
+        onFileDrop={(file) => void onFileDrop(file)}
+        disk={state.disk}
+        catalogAxisRatio={catalogAxisRatio}
+        onDiskChange={onDiskChange}
+        deprojectAspect={deprojectAspect}
+        margin={state.disk?.margin}
+        downloadOriginalUrl={state.tmpId ? `/api/preview/${state.tmpId}/source.png` : undefined}
+      />
+      <div className="curator-meta-row">
+        <MetadataForm
+          metadata={state.metadata}
+          onChange={(m) => dispatch({ type: 'setMetadata', metadata: m })}
+        />
+        <WikipediaImagePicker
+          // Re-keying on activeId clears the picker's loading/error
+          // state cleanly when the user switches galaxies — otherwise
+          // a stale "Loading…" message could linger if the previous
+          // fetch was still pending at switch time.
           key={state.activeId ?? '__none__'}
-          disabled={state.activeId === undefined}
-          busy={fetchBusy}
-          onFetch={(url) => void onFetch(url)}
+          names={state.galaxies.find((g) => g.id === state.activeId)?.names ?? []}
+          onPick={(url) => void onFetch(url)}
         />
-        <CropCanvas
-          source={state.source}
-          crop={state.crop}
-          onCropChange={(c) => dispatch({ type: 'setCrop', crop: c })}
-          onFileDrop={(file) => void onFileDrop(file)}
-          disk={state.disk}
-          catalogAxisRatio={catalogAxisRatio}
-          onDiskChange={onDiskChange}
-          deprojectAspect={deprojectAspect}
-          margin={state.disk?.margin}
-          downloadOriginalUrl={state.tmpId ? `/api/preview/${state.tmpId}/source.png` : undefined}
-        />
-        <div className="curator-meta-row">
-          <MetadataForm
-            metadata={state.metadata}
-            onChange={(m) => dispatch({ type: 'setMetadata', metadata: m })}
-          />
-          <WikipediaImagePicker
-            // Re-keying on activeId clears the picker's loading/error
-            // state cleanly when the user switches galaxies — otherwise
-            // a stale "Loading…" message could linger if the previous
-            // fetch was still pending at switch time.
-            key={state.activeId ?? '__none__'}
-            names={state.galaxies.find((g) => g.id === state.activeId)?.names ?? []}
-            onPick={(url) => void onFetch(url)}
-          />
-        </div>
-      </main>
-      <Splitter ariaLabel="Resize right panel" onDrag={(dx) => setRightW((w) => w - dx)} />
-      <aside>
-        {/* DiskControls renders only when a disk ellipse has been drawn;
-            placing it above ParamSliders groups disk geometry with the
-            other pipeline controls. */}
-        <DiskControls
-          disk={state.disk}
-          catalogAxisRatio={catalogAxisRatio}
-          onDiskChange={onDiskChange}
-        />
-        <ParamSliders
-          starnet={state.starnet}
-          alpha={state.alpha}
-          dirty={state.dirty}
-          canCommit={canCommit(state)}
-          commitPhase={commitPhase}
-          onStarnet={(p) => dispatch({ type: 'setStarnet', starnet: p })}
-          onAlpha={(p) => dispatch({ type: 'setAlpha', alpha: p })}
-          onCommit={() => void onCommit()}
-        />
-        <PreviewPane previews={state.previews} />
-      </aside>
-    </div>
+      </div>
+    </CuratorShell>
   );
 }
 

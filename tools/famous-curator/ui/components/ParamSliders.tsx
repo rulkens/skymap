@@ -20,6 +20,7 @@
  * separately visually signals this cost difference to the operator.
  */
 import type { StarnetParams, AlphaParams, DirtyFlags } from '../state';
+import { SliderRow } from './SliderRow';
 
 export type CommitPhase = 'idle' | 'processing' | 'exporting' | 'building';
 
@@ -80,20 +81,17 @@ export function ParamSliders(props: ParamSlidersProps) {
     <section className="curator-param-sliders">
       <fieldset>
         <legend>StarNet</legend>
-        <label>
-          stride <span>{props.starnet.stride}</span>
-          <input
-            aria-label="stride"
-            type="range"
-            min="16"
-            max="512"
-            step="1"
-            value={props.starnet.stride}
-            onChange={(e) =>
-              props.onStarnet({ ...props.starnet, stride: snapStride(Number(e.target.value)) })
-            }
-          />
-        </label>
+        <SliderRow
+          label="stride"
+          readout={props.starnet.stride}
+          min="16"
+          max="512"
+          step="1"
+          value={props.starnet.stride}
+          onChange={(e) =>
+            props.onStarnet({ ...props.starnet, stride: snapStride(Number(e.target.value)) })
+          }
+        />
         <label>
           <input
             aria-label="upsample"
@@ -106,42 +104,33 @@ export function ParamSliders(props: ParamSlidersProps) {
       </fieldset>
       <fieldset>
         <legend>Alpha</legend>
-        <label>
-          black point <span>{props.alpha.blackPoint}</span>
-          <input
-            aria-label="black point"
-            type="range"
-            min="0"
-            max="50"
-            step="1"
-            value={props.alpha.blackPoint}
-            onChange={(e) => props.onAlpha({ ...props.alpha, blackPoint: Number(e.target.value) })}
-          />
-        </label>
-        <label>
-          white point <span>{props.alpha.whitePoint}</span>
-          <input
-            aria-label="white point"
-            type="range"
-            min="180"
-            max="255"
-            step="1"
-            value={props.alpha.whitePoint}
-            onChange={(e) => props.onAlpha({ ...props.alpha, whitePoint: Number(e.target.value) })}
-          />
-        </label>
-        <label>
-          gamma <span>{props.alpha.gamma.toFixed(2)}</span>
-          <input
-            aria-label="gamma"
-            type="range"
-            min="0.3"
-            max="2.0"
-            step="0.05"
-            value={props.alpha.gamma}
-            onChange={(e) => props.onAlpha({ ...props.alpha, gamma: Number(e.target.value) })}
-          />
-        </label>
+        <SliderRow
+          label="black point"
+          readout={props.alpha.blackPoint}
+          min="0"
+          max="50"
+          step="1"
+          value={props.alpha.blackPoint}
+          onChange={(e) => props.onAlpha({ ...props.alpha, blackPoint: Number(e.target.value) })}
+        />
+        <SliderRow
+          label="white point"
+          readout={props.alpha.whitePoint}
+          min="180"
+          max="255"
+          step="1"
+          value={props.alpha.whitePoint}
+          onChange={(e) => props.onAlpha({ ...props.alpha, whitePoint: Number(e.target.value) })}
+        />
+        <SliderRow
+          label="gamma"
+          readout={props.alpha.gamma.toFixed(2)}
+          min="0.3"
+          max="2.0"
+          step="0.05"
+          value={props.alpha.gamma}
+          onChange={(e) => props.onAlpha({ ...props.alpha, gamma: Number(e.target.value) })}
+        />
       </fieldset>
       <div className="curator-param-actions">
         {/* data-dirty drives the orange-dot affordance in the stylesheet.

@@ -21,6 +21,7 @@ import {
   DEPROJECT_MIN_AXIS_RATIO,
   DEFAULT_DISK_MARGIN,
 } from '../../../../src/data/galaxyCatalog/famousCalibration';
+import { SliderRow } from './SliderRow';
 
 export type DiskControlsProps = {
   disk: RecipeDisk | undefined;
@@ -55,19 +56,15 @@ export function DiskControls(props: DiskControlsProps) {
           hidden until deproject is on.  Falls back to the shared default when
           the disk has no stored margin yet. */}
       {disk.deproject === true && (
-        <label htmlFor="disk-margin" className="curator-disk-controls__margin">
-          Margin
-          <input
-            id="disk-margin"
-            data-testid="margin-slider"
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={disk.margin ?? DEFAULT_DISK_MARGIN}
-            onChange={(e) => onDiskChange({ ...disk, margin: Number(e.target.value) })}
-          />
-        </label>
+        <SliderRow
+          label="Margin"
+          data-testid="margin-slider"
+          min={0}
+          max={1}
+          step={0.05}
+          value={disk.margin ?? DEFAULT_DISK_MARGIN}
+          onChange={(e) => onDiskChange({ ...disk, margin: Number(e.target.value) })}
+        />
       )}
       {veryEdgeOn && (
         <p className="curator-disk-controls__note" data-testid="deproject-warning">

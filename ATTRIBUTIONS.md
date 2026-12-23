@@ -1490,6 +1490,42 @@ paying a fee."
   <https://raw.githubusercontent.com/nekitmm/starnet/master/README.md>
 - **Not verified:** the terms that come with the StarNet2 command-line download.
 
+### Galaxy dust database (tool input, not shipped)
+
+<!-- attribution: id=galaxy-dust; keys=galaxy-dust.* -->
+
+- **What:** JWST MIRI F770W mosaics, Spitzer IRAC 3.6 and 8 um mosaics,
+  Herschel SPIRE 500 um maps of the Magellanic Clouds, Hubble WFPC2 images,
+  Legacy Surveys cutouts, Gaia DR3 star positions and five owner-supplied
+  images, from which the dust maps the trace view shows were extracted.
+- **By:** PHANGS-JWST (Lee et al. 2023, ApJL 944, L17; Williams et al. 2024,
+  ApJS 273, 13), JWST programme 1783 (FEAST), SINGS (Kennicutt et al. 2003,
+  PASP 115, 928), the Spitzer Enhanced Imaging Products, HERITAGE (Meixner et
+  al. 2013, AJ 146, 62), the Hubble Legacy Archive, the DESI Legacy Imaging
+  Surveys, ESA/Gaia/DPAC.
+- **Licence:** Per file, recorded in `data/seeds/galaxy_dust.seed.json`: PHANGS
+  products CC BY 4.0, other MAST mission data public domain, Legacy Surveys
+  images CC BY 4.0, Gaia data CC BY-NC 3.0 IGO. The Spitzer and HERITAGE files
+  are public IRSA releases with an acknowledgement request and no formal
+  licence. The owner-supplied images have no recorded licence.
+- **Use:** Per item
+- **Attribution:** The `credit` of each file in the seed.
+- **Upstream:** <https://archive.stsci.edu/hlsp/phangs/phangs-jwst>,
+  <https://www.legacysurvey.org/viewer>, <https://vizier.cfa.harvard.edu/>,
+  <https://irsa.ipac.caltech.edu/data/SPITZER/SINGS/>,
+  <https://irsa.ipac.caltech.edu/data/Herschel/HERITAGE/>,
+  <https://hla.stsci.edu/>
+- **Enters skymap:** `data/seeds/galaxy_dust.seed.json` lists the files; the
+  maps in `data/raw/galaxy-dust/` are read by the curator's trace view. Nothing
+  from them is built into the app.
+- **Modified:** Deprojected and reduced to dust column maps.
+- **Also (the wider database):** JWST MIRI F770W level-3 mosaics with their
+  off-galaxy background fields from programmes 3707 (PI Leroy), 1783 (PI
+  Adamo), 2016 (PI Seth), 3429 (PI Clark), 3436 (PI Rosolowsky), 9622 and
+  10046, public domain as MAST mission data; PHANGS-JWST products for seven
+  more galaxies, CC BY 4.0. Each row's `credit` names its programme.
+- **Checked:** 2026-12-22
+
 ## Solar-system textures
 
 Raw sources are gitignored; `tools/utils/io/textureSources.ts` and
@@ -3091,6 +3127,22 @@ and where they come from".
 - **Modified:** Yes. Units converted; descriptions shortened.
 - **Checked:** 2026-10-07: <http://atlas.obs-hp.fr/hyperleda/>,
   <https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use>
+
+### Galaxy structure judgements
+
+<!-- attribution: id=seed-galaxy-structures; keys=galaxy-structures.* -->
+
+- **What:** Hand judgements and corrections of the arms, spurs, bars and
+  bulges traced from galaxy images, one file per galaxy.
+- **By:** The project, in the galaxy curator's trace view.
+- **Licence:** Ours (MIT). The images they are drawn over have their own entries.
+- **Use:** Ours (MIT)
+- **Attribution:** None needed.
+- **Upstream:** None; made here.
+- **Enters skymap:** `npm run curate-famous` → `data/seeds/galaxy_structures/`;
+  nothing from it is built into the app.
+- **Modified:** No.
+- **Checked:** 2026-12-22
 
 ### Famous stars, the Sun and constellation overrides
 

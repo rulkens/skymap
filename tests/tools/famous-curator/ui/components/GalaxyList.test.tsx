@@ -4,7 +4,7 @@
  *
  * Props: galaxies, activeId, onSelect.  Done galaxies show a checkmark.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { GalaxyList } from '../../../../../tools/famous-curator/ui/components/GalaxyList';
 
@@ -69,5 +69,22 @@ describe('GalaxyList', () => {
     const m33 = screen.getByText('M33').closest('[data-galaxy-id]')!;
     expect(m31.querySelector('[data-testid="disk-indicator"]')).not.toBeNull();
     expect(m33.querySelector('[data-testid="disk-indicator"]')).toBeNull();
+  });
+
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  // Newer Chrome returns a Promise here; React must not take it for the effect's cleanup.
+  it('survives a scrollIntoView that returns a Promise', () => {
+    Element.prototype.scrollIntoView = vi.fn(() => Promise.resolve()) as () => void;
+    const list = (activeId: string) => (
+      <GalaxyList galaxies={[ENTRY('a'), ENTRY('b')]} activeId={activeId} onSelect={() => {}} />
+    );
+    const { rerender, unmount } = render(list('a'));
+    expect(() => {
+      rerender(list('b'));
+      unmount();
+    }).not.toThrow();
   });
 });

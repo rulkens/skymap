@@ -1,37 +1,30 @@
-/**
- * GalaxyList — left-panel scrollable list.  Each row shows the
- * galaxy's primary display name + a curated-done indicator.  Click to
- * select.
- *
- * Why semantic HTML attributes instead of class-based state?
- * Plan D (styling) hooks into `data-curated` and `aria-current` for
- * CSS selectors rather than requiring style-aware logic here.  This
- * keeps the component purely functional — it maps data to markup and
- * delegates all visual decisions to the stylesheet.
- *
- * The `aria-current` attribute follows WAI-ARIA 1.1: a value of "true"
- * marks the currently selected item in a list.  Assistive technologies
- * announce it as "current" to screen-reader users.
- */
-import { useMemo, useState } from 'react';
-import type { GalaxyListEntry } from '../api';
+/** The galaxy list both views show; a row carries whichever marks its view knows of. */
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
+import type { GalaxyListItem } from '../../@types/GalaxyListItem';
+import CheckIcon from '../../../../src/components/icons/CheckIcon/CheckIcon';
+import BarIcon from '../../../../packages/shared/src/components/icons/BarIcon/BarIcon';
+import DashedCurveIcon from '../../../../packages/shared/src/components/icons/DashedCurveIcon/DashedCurveIcon';
+import DustIcon from '../../../../packages/shared/src/components/icons/DustIcon/DustIcon';
+import ProgressIcon from '../../../../packages/shared/src/components/icons/ProgressIcon/ProgressIcon';
 
 export type GalaxyListProps = {
-  galaxies: ReadonlyArray<GalaxyListEntry>;
+  galaxies: ReadonlyArray<GalaxyListItem>;
   activeId: string | undefined;
   onSelect: (id: string) => void;
 };
 
-export function GalaxyList(props: GalaxyListProps) {
-  // Local search state — doesn't need to live in App's reducer since it's
-  // pure UI filtering (no side-effects on selection or API calls).
+const STATUS = { new: 'untouched', started: 'started', done: 'done' } as const;
+
+export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
   const [query, setQuery] = useState('');
+  const active = useRef<HTMLLIElement>(null);
+  // A block body: newer Chrome returns a Promise here, which React would call as the cleanup.
+  useEffect(() => {
+    active.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [props.activeId]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length === 0) return props.galaxies;
-    // Match against any of the galaxy's names (common, NGC, Messier, etc).
-    // Substring + case-insensitive — no fancy fuzzy match needed for a
-    // 75-entry list.
     return props.galaxies.filter((g) => g.names.some((n) => n.toLowerCase().includes(q)));
   }, [props.galaxies, query]);
   return (
@@ -45,20 +38,28 @@ export function GalaxyList(props: GalaxyListProps) {
         aria-label="Search galaxies"
       />
       <ul className="curator-galaxy-list" role="list">
-        {filtered.map((g) => {
+        {filtered.map((g, at) => {
           // Fall back to raw id if names array is empty — should never happen
           // with valid API data, but guards against malformed seeds.
           const allNames = g.names.length > 0 ? g.names : [g.id];
           const [primary, ...aliases] = allNames;
           const isActive = g.id === props.activeId;
-          return (
+          const heading = g.group !== filtered[at - 1]?.group && g.group;
+          const row = (
             <li
               key={g.id}
+              ref={isActive ? active : undefined}
               data-galaxy-id={g.id}
+              data-status={g.status}
               data-curated={String(g.curated)}
               aria-current={isActive ? 'true' : undefined}
               onClick={() => props.onSelect(g.id)}
             >
+              {g.status && (
+                <span className="curator-galaxy-list__status" title={STATUS[g.status]}>
+                  <ProgressIcon size={14} state={g.status} />
+                </span>
+              )}
               <span className="curator-galaxy-list__name">
                 {primary}
                 {aliases.map((n) => (
@@ -89,30 +90,39 @@ export function GalaxyList(props: GalaxyListProps) {
                       aria-label={label}
                       data-testid="disk-indicator"
                     >
-                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                        <ellipse
-                          cx="6"
-                          cy="6"
-                          rx="5"
-                          ry="2.5"
-                          transform="rotate(-30 6 6)"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.2"
-                        />
-                      </svg>
+                      <BarIcon size={13} />
                     </span>
                   );
                 })()}
+              {g.hasDust && (
+                <span className="curator-galaxy-list__disk" title="has a dust map">
+                  <DustIcon size={13} />
+                </span>
+              )}
+              {g.hasTrace && (
+                <span className="curator-galaxy-list__disk" title="has an automatic trace">
+                  <DashedCurveIcon size={13} />
+                </span>
+              )}
               {g.curated && (
                 <span className="curator-galaxy-list__check" aria-label="curated">
-                  ✓
+                  <CheckIcon size={13} />
                 </span>
               )}
             </li>
+          );
+          return heading ? (
+            <Fragment key={g.id}>
+              <li className="curator-galaxy-list__group" role="presentation">
+                {heading}
+              </li>
+              {row}
+            </Fragment>
+          ) : (
+            row
           );
         })}
       </ul>
     </div>
   );
-}
+});

@@ -1,12 +1,12 @@
 /**
  * Curator React entry.  Wraps App in <ApiProvider> with the default
- * (real-fetch) API.  Tests render <ApiProvider value={fakeApi}><App />
+ * (real-fetch) API.  Tests render <ApiProvider value={fakeApi}><Root />
  * </ApiProvider> directly without touching this file.
  */
 import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { Root } from './components/Root';
 import { ApiProvider } from './apiContext';
 
 const rootEl = document.getElementById('root');
@@ -14,7 +14,7 @@ if (!rootEl) throw new Error('root element missing');
 createRoot(rootEl).render(
   <StrictMode>
     <ApiProvider>
-      <App />
+      <Root />
     </ApiProvider>
   </StrictMode>,
 );

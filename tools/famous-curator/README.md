@@ -25,3 +25,46 @@ required) from the environment. Set them in the shell that runs
 
 Set `MOCK_STARNET=1` to make `/api/process` skip the spawn and copy the
 input directly to the starless slot. Used by the API integration tests.
+
+## Trace view
+
+A hand editor for the structure of a galaxy: arms, spurs, filaments, bulge and bar, over its photo
+and, where one exists, its dust map. Start the curator with `npm run curate-famous` and open
+`http://localhost:5200/#trace` ("Trace" above the galaxy list).
+
+The tools sit beside the image with their keys, and `?` lists them all
+(`ui/trace/data/traceKeyHelp.ts`). The main ones:
+
+- `a` draws an arm (`↵` finishes it), `l` adds a point, `del` removes, `s` splits, `o` joins.
+- Drag a point to move it, scroll on it to set its width.
+- `r` adds a bulge or bar. `tab` hides the drawing to compare it with the picture.
+- `⌘z` / `⇧⌘z` undo and redo, `n` / `p` step through galaxies. "Done" marks one finished.
+
+**Saved work** goes to `data/seeds/galaxy_structures/<id>.json` (`GalaxyAnnotation`), written as
+you work. It holds only your corrections and the "done" mark, never a tracer's curves unedited.
+
+### What the list shows
+
+- **Photos.** Every curated galaxy, with no preparation: the photo is fetched from the recipe's source into
+  the curator's source cache on first use. A galaxy whose recipe has no disk gets its disc drawn here (`y`).
+- **Dust maps.** A `data/seeds/galaxy_dust.seed.json` row whose column map exists in
+  `data/raw/galaxy-dust/<id>/derived/`.
+- **Full disc.** A folder `data/raw/galaxy-dust/<id>/full/` (`photo.png`, `column.f32`,
+  `column.json`, `coverage.u8`, `trace.json`), listed as `full-<id>`: light and dust out to the
+  full radius, with fitted curves as its starting trace.
+
+`data/raw/` is not in git, so a fresh checkout shows the photos only. The `full/` and `derived/`
+folders are built by the galaxy dust pipeline (`tools/galaxy-dust/`, the arm fit in `fitArms/`),
+which is on the unmerged `worktree-galaxy-dust-map-fidelity` branch. Until it lands, copy or link
+prepared folders from a checkout of that branch.
+
+### Formats
+
+- **Automatic trace**, `trace.json` beside the maps (`derived/` for a dust row or the famous galaxy
+  it matches, `full/` for a full disc):
+  `{ "tracer": "<name and version>", "curves": GalaxyCurve[], "bulge"?, "bar"? }`.
+- **Frames.** Curves are in the trace's disc plane (x along the major axis, y down, 1 = outer
+  radius). On a famous photo the "turn" and "scale" sliders register that plane to the recipe's
+  disk; a dust row's own image needs no registration.
+- **Redrawing or re-aligning the disc** leaves corrected and drawn curves, marks and ellipses where
+  they lie on the photo; curves still as traced follow the disc.

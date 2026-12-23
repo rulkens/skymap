@@ -36,6 +36,8 @@
   --c-success: #4ade80; /* curated / done state (green) */
   --c-success-bg: #0d2a1a; /* success fill */
   --c-warning: #fb923c; /* dirty / needs-action state (orange) */
+  /* what a finder proposes and nobody has accepted */
+  --c-proposed: #c79bff;
 
   /* Spacing scale */
   --space-1: 4px;
@@ -184,6 +186,17 @@ body,
   color: var(--c-text);
 }
 
+.curator-galaxy-list > li.curator-galaxy-list__group {
+  padding-block: var(--space-3) var(--space-1);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  background: none;
+  cursor: default;
+}
+
 .curator-galaxy-list > li:hover {
   background: var(--c-surface2);
 }
@@ -223,8 +236,27 @@ body,
 }
 
 /* Curated check glyph */
+.curator-galaxy-list__disk,
+.curator-galaxy-list__status {
+  display: flex;
+  color: var(--c-muted);
+  flex-shrink: 0;
+}
+
+.curator-galaxy-list > li[data-status='started'] .curator-galaxy-list__status {
+  color: var(--c-warning);
+}
+
+.curator-galaxy-list > li[data-status='done'] {
+  border-left-color: var(--c-success);
+}
+
+.curator-galaxy-list > li[data-status='done'] .curator-galaxy-list__status {
+  color: var(--c-success);
+}
+
 .curator-galaxy-list__check {
-  font-size: 11px;
+  display: flex;
   color: var(--c-success);
   flex-shrink: 0;
   line-height: 1;
@@ -270,29 +302,6 @@ body,
   cursor: not-allowed;
 }
 
-/* Fetch button — match the param-actions buttons visually so the busy
-   state (spinner + cursor) is consistent across the app. */
-.curator-source-bar button {
-  padding: var(--space-2) var(--space-3);
-  border-radius: 5px;
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--c-border);
-  background: var(--c-surface2);
-  color: var(--c-text);
-  transition:
-    background 100ms ease,
-    opacity 100ms ease;
-}
-.curator-source-bar button:hover:not(:disabled) {
-  background: #1f2840;
-}
-.curator-source-bar button:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
 .curator-source-bar button:disabled:has(.curator-spinner) {
   opacity: 1;
   cursor: progress;
@@ -637,51 +646,6 @@ body,
    Disk controls — deproject toggle + b/a readout
    ───────────────────────────────────────────── */
 
-/* Shares the fieldset style with ParamSliders' StarNet / Alpha groups so
-   it visually slots into the right panel without extra rules. */
-.curator-disk-controls {
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  padding: var(--space-3) var(--space-4);
-  background: var(--c-surface2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: var(--space-4) var(--space-4) 0;
-  flex-shrink: 0;
-}
-
-.curator-disk-controls legend {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-  padding: 0 var(--space-2);
-}
-
-.curator-disk-controls label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 12px;
-  color: var(--c-muted);
-  cursor: default;
-}
-
-.curator-disk-controls input[type='checkbox'] {
-  accent-color: var(--c-accent);
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.curator-disk-controls input[type='checkbox']:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
 /* Lockout note — shown when axisRatio < DEPROJECT_MIN_AXIS_RATIO */
 .curator-disk-controls__note {
   font-size: 11px;
@@ -828,28 +792,36 @@ body,
 }
 
 /* ─────────────────────────────────────────────
-   Param sliders — right panel top half
+   Right panel — the same rows in both views
    ───────────────────────────────────────────── */
-.curator-param-sliders {
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.curator-app > aside.curator-panel {
   overflow-y: auto;
-  flex: 1;
+  gap: var(--space-3);
+  padding: var(--space-3);
 }
 
-.curator-param-sliders fieldset {
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  padding: var(--space-3) var(--space-4);
-  background: var(--c-surface2);
+.curator-panel > * {
+  flex-shrink: 0;
+}
+
+.curator-param-sliders {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.curator-param-sliders legend {
+.curator-panel fieldset {
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--c-surface2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.curator-panel legend {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -858,47 +830,41 @@ body,
   padding: 0 var(--space-2);
 }
 
-/* Each slider row: label text + readout + range input */
-.curator-param-sliders label {
+.curator-panel label {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   font-size: 12px;
   color: var(--c-muted);
-  cursor: default;
 }
 
-/* Checkbox labels differ — use flex-row naturally */
-.curator-param-sliders label:has(input[type='checkbox']) {
-  flex-direction: row;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-/* Numeric readout — monospace so digit changes don't jitter the layout */
-.curator-param-sliders label > span {
+/* Readout: monospace, so changing digits do not jitter the row */
+.curator-panel label > span {
   font-family: var(--font-mono);
-  font-size: 12px;
   color: var(--c-text);
-  min-width: 3.5ch; /* wide enough for "2.00" without overflow */
-  display: inline-block;
+  min-width: 3.5ch;
   text-align: right;
 }
 
-/* Range inputs */
-.curator-param-sliders input[type='range'] {
+.curator-panel input[type='range'] {
   flex: 1;
+  min-width: 0;
   accent-color: var(--c-accent);
   cursor: pointer;
 }
 
-/* Checkbox */
-.curator-param-sliders input[type='checkbox'] {
+.curator-panel input[type='checkbox'] {
   accent-color: var(--c-accent);
   width: 14px;
   height: 14px;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--c-muted);
 }
 
 /* ─────────────────────────────────────────────
@@ -1010,7 +976,7 @@ body,
    Preview pane — starless + alpha thumbnails
    ───────────────────────────────────────────── */
 .curator-preview-pane {
-  padding: var(--space-4);
+  padding-top: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -1097,4 +1063,240 @@ button:disabled {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--c-muted);
+}
+
+/* ─────────────────────────────────────────────
+   View switch, tool buttons, trace view
+   ───────────────────────────────────────────── */
+.curator-view-switch {
+  display: flex;
+  margin: var(--space-3) var(--space-3) 0;
+}
+
+.curator-view-switch > a {
+  flex: 1;
+  text-align: center;
+  text-decoration: none;
+}
+
+.curator-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: 12px;
+}
+
+.curator-tool svg {
+  flex-shrink: 0;
+}
+
+.curator-tool span {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+button[aria-pressed='true'],
+button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--c-accent-bg);
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+.curator-app > main.curator-trace {
+  flex-direction: row;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  overflow: visible;
+  min-width: 0;
+  min-height: 0;
+}
+
+.curator-tool-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.curator-tool-strip hr {
+  border: none;
+  border-top: 1px solid var(--c-border);
+  margin: var(--space-2) 0;
+}
+
+.curator-tool-strip .curator-tool {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.curator-tool-strip kbd {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 9px;
+}
+
+.curator-tool[data-tip]:hover::after,
+.curator-tool[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  z-index: 10;
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+  color: var(--c-text);
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.curator-panels {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 3fr);
+  grid-auto-columns: minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A pane's own button, in its top right corner. */
+.curator-pane-button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 2px var(--space-2);
+}
+
+.curator-loading {
+  padding: var(--space-4);
+  color: var(--c-muted);
+}
+
+.curator-status__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+}
+
+.curator-status__save {
+  flex: 1;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.curator-status__save[data-state='failed'] {
+  color: var(--c-warning);
+  font-weight: 600;
+}
+
+.curator-status__hint {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--c-accent);
+}
+
+.curator-keys {
+  margin: auto;
+  padding: var(--space-4);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+}
+
+.curator-keys li {
+  display: grid;
+  grid-template-columns: 8em auto;
+  list-style: none;
+}
+
+.curator-keys kbd {
+  color: var(--c-text);
+  font-size: 12px;
+}
+
+.curator-facts {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.curator-facts button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  font-size: 12px;
+}
+
+.curator-width-preview {
+  display: inline-block;
+  width: 3.5ch;
+  background: var(--c-accent);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* The one section that stretches: it takes what height is left and scrolls inside it. */
+.curator-panel > .curator-arms {
+  flex: 1 0 140px;
+}
+
+.curator-arms > div {
+  overflow-y: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.curator-arms ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.curator-arms li button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 2px 0;
+  font-size: 11px;
+}
+
+.curator-arms li button[data-hover='true'] {
+  border-color: var(--c-text);
+}
+
+.curator-arms p,
+.curator-arms summary {
+  font-size: 12px;
+  color: var(--c-muted);
+  cursor: pointer;
+  padding-block: var(--space-1);
+}
+
+.curator-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
 }
