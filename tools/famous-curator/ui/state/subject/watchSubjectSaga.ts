@@ -24,17 +24,15 @@ function* loadSaga(action: ReturnType<typeof activeChanged | typeof viewClosed>)
     resources.images = images;
     const { width, height } = images;
     const { disc, authoredWidth } = subject.photo;
+    const recipeDisc = disc ? discForImage(disc, authoredWidth, width) : null;
+    const traceCurves = subject.trace?.arms ?? [];
     yield* put(
       galaxyLoaded({
         subject,
         width,
         height,
-        doc: docFromSubject(subject, width),
-        base: {
-          traceCurves: subject.trace?.arms ?? [],
-          tracedCentre: subject.trace?.centre ?? [],
-          recipeDisc: disc ? discForImage(disc, authoredWidth, width) : null,
-        },
+        doc: docFromSubject(subject, width, recipeDisc, traceCurves),
+        base: { traceCurves, tracedCentre: subject.trace?.centre ?? [], recipeDisc },
       }),
     );
   } catch (error) {

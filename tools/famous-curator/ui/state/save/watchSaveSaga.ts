@@ -28,16 +28,15 @@ function* pendingWrite() {
   const open = subject.subject!;
   const doc = document.history.now;
   const { recipeDisc } = document.base;
-  yield* put(saveQueued());
   const status = statusOfDoc(doc);
   // Only on a change, so the list does not render with every edit.
   if (list.subjects.some((s) => s.id === open.id && s.status !== status)) {
     yield* put(statusChanged({ id: open.id, status }));
   }
-  return {
-    id: open.id,
-    annotation: annotationFromDoc(doc, open, recipeDisc, subject.width, subject.height),
-  };
+  const annotation = annotationFromDoc(doc, open, recipeDisc, subject.width, subject.height);
+  if (annotation === undefined) return null;
+  yield* put(saveQueued());
+  return { id: open.id, annotation };
 }
 
 /** Writes shortly after each change, or at once on a flush. */
@@ -52,9 +51,9 @@ function* delaySaga() {
         flushed: take([flushRequested, viewClosed]),
       });
       if (!edited) break;
-      write = yield* call(pendingWrite);
+      write = (yield* call(pendingWrite)) ?? write;
     }
-    yield* put(writeRequested(write));
+    if (write) yield* put(writeRequested(write));
   }
 }
 
