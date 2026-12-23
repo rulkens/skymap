@@ -7,6 +7,7 @@ import { sendJson } from '../../utils/http/sendJson.ts';
 import { reducedSubject } from './routes/reducedSubject.ts';
 import { loadTraceSubjects, traceDustFile } from './routes/traceSubjects.ts';
 import { handleTraceAnnotation } from './routes/traceAnnotation.ts';
+import { ConflictError } from './routes/ConflictError.ts';
 import { handleTracePhoto } from './routes/tracePhoto.ts';
 import { UpstreamError } from './routes/resolve.ts';
 
@@ -16,13 +17,14 @@ async function route(req: IncomingMessage, res: ServerResponse, path: string, re
   const method = req.method ?? 'GET';
   if (method === 'GET' && path === '/api/trace/subjects') {
     const subjects = loadTraceSubjects(repoRoot).map(
-      ({ id, name, kind, status, hasDust, hasTrace }) => ({
+      ({ id, name, kind, status, hasDust, hasTrace, unreadable }) => ({
         id,
         name,
         kind,
         status,
         hasDust,
         hasTrace,
+        unreadable,
       }),
     );
     return sendJson(res, 200, { subjects });
@@ -37,7 +39,8 @@ async function route(req: IncomingMessage, res: ServerResponse, path: string, re
   const save = /^\/api\/trace\/annotation\/([\w-]+)$/.exec(path);
   if ((method === 'PUT' || method === 'DELETE') && save) {
     const body = method === 'PUT' ? await readJsonBody(req) : null;
-    return sendJson(res, 200, handleTraceAnnotation({ repoRoot, id: save[1]!, body }));
+    const base = String(req.headers['x-annotation-base'] ?? '');
+    return sendJson(res, 200, handleTraceAnnotation({ repoRoot, id: save[1]!, body, base }));
   }
   const photo = /^\/api\/trace\/photo\/([\w-]+)$/.exec(path);
   if (method === 'GET' && photo) {
@@ -68,8 +71,9 @@ export function traceApiPlugin(): Plugin {
         const path = (req.url ?? '').split('?')[0]!;
         if (!path.startsWith('/api/trace/')) return next();
         route(req, res, path, repoRoot).catch((err: Error) => {
-          const status =
-            err instanceof UpstreamError ? 502 : /annotation|JSON/.test(err.message) ? 400 : 500;
+          let status = /annotation|JSON/.test(err.message) ? 400 : 500;
+          if (err instanceof UpstreamError) status = 502;
+          if (err instanceof ConflictError) status = 409;
           sendJson(res, status, { error: err.message });
         });
       });

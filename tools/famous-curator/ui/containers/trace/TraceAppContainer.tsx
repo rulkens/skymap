@@ -39,6 +39,13 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
   const drawing = useTraceSelector(selectDrawing);
   const alignment = useTraceSelector((s) => selectSettledDoc(s).alignment);
   const images = subject ? resources.images : null;
+  const unsaved = useTraceSelector((s) => s.save.failed !== null);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent): void => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
 
   useEffect(() => {
     dispatch(viewOpened());
@@ -83,6 +90,7 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
   return (
     <CuratorShell
       trace
+      held={unsaved}
       list={<TraceGalaxyListContainer />}
       panel={
         <>

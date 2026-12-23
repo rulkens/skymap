@@ -17,6 +17,7 @@ import { parseGalaxyAnnotation } from '../../../utils/galaxyStructure/parseGalax
 import type { GalaxyTrace } from '../../../@types/galaxyStructure/GalaxyTrace';
 import type { GalaxyDustSeedRow } from '../../@types/trace/GalaxyDustSeedRow';
 import type { TraceSubject } from '../../@types/trace/TraceSubject';
+import { annotationHash } from '../annotationHash.ts';
 import { statusOfDoc } from '../../ui/trace/utils/statusOfDoc.ts';
 import { parseRecipe } from '../recipe.ts';
 import { subjectTrace } from './subjectTrace.ts';
@@ -63,9 +64,21 @@ function traceOf(repoRoot: string, id: string): TraceSubject['trace'] {
   });
 }
 
-function annotationOf(repoRoot: string, id: string): TraceSubject['annotation'] {
+function annotationOf(
+  repoRoot: string,
+  id: string,
+): Pick<TraceSubject, 'annotation' | 'annotationHash' | 'annotationError' | 'unreadable'> {
   const path = resolve(repoRoot, RAW_DATA['galaxy-structures.dir'].path, `${id}.json`);
-  return existsSync(path) ? parseGalaxyAnnotation(readFileSync(path, 'utf8')) : null;
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : null;
+  const hash = annotationHash(text);
+  try {
+    const annotation = text === null ? null : parseGalaxyAnnotation(text);
+    return { annotation, annotationHash: hash };
+  } catch (error) {
+    // One broken file costs its own galaxy, not the list.
+    const annotationError = (error as Error).message;
+    return { annotation: null, annotationHash: hash, annotationError, unreadable: true };
+  }
 }
 
 function dustOf(repoRoot: string, id: string): TraceSubject['dust'] {
@@ -85,13 +98,14 @@ export function loadTraceSubjects(repoRoot: string): TraceSubject[] {
     dustId: string | undefined,
   ): TraceSubject => {
     const trace = traceOf(repoRoot, dustId ?? base.id);
-    const annotation = annotationOf(repoRoot, base.id);
+    const saved = annotationOf(repoRoot, base.id);
+    const { annotation } = saved;
     const dust = dustId ? dustOf(repoRoot, dustId) : null;
     return {
       ...base,
       dust,
       trace,
-      annotation,
+      ...saved,
       status: annotation ? statusOfDoc(annotation) : 'new',
       hasDust: dust !== null,
       hasTrace: trace !== null,

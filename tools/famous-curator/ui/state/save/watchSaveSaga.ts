@@ -1,10 +1,27 @@
-import { actionChannel, call, delay, fork, put, race, select, take } from 'typed-redux-saga';
+import {
+  actionChannel,
+  call,
+  delay,
+  fork,
+  put,
+  race,
+  select,
+  take,
+  takeEvery,
+} from 'typed-redux-saga';
 import type { TraceRootState } from '../../../@types/trace/TraceRootState';
 import { annotationFromDoc } from '../../trace/utils/annotationFromDoc';
-import { fetchOk } from '../../trace/utils/fetchOk';
+import { throwUnlessOk } from '../../utils/throwUnlessOk';
 import { statusOfDoc } from '../../trace/utils/statusOfDoc';
-import { statusChanged, viewClosed } from '../list/listSlice';
-import { flushRequested, saveFailed, saveQueued, saveWritten, writeRequested } from './saveSlice';
+import { reloadRequested, statusChanged, viewClosed } from '../list/listSlice';
+import {
+  flushRequested,
+  retryRequested,
+  saveFailed,
+  saveQueued,
+  saveWritten,
+  writeRequested,
+} from './saveSlice';
 
 const DELAY_MS = 400;
 
@@ -45,11 +62,13 @@ function* delaySaga() {
     yield* call(nextEdit);
     let write = yield* call(pendingWrite);
     for (;;) {
-      const { edited } = yield* race({
+      const { edited, dropped } = yield* race({
         edited: call(nextEdit),
         due: delay(DELAY_MS),
         flushed: take([flushRequested, viewClosed]),
+        dropped: take(reloadRequested),
       });
+      if (dropped) write = null;
       if (!edited) break;
       write = (yield* call(pendingWrite)) ?? write;
     }
@@ -62,23 +81,41 @@ function* writeSaga() {
   const writes = yield* actionChannel(writeRequested);
   for (;;) {
     const { payload } = (yield* take(writes)) as ReturnType<typeof writeRequested>;
-    const body = payload.annotation && JSON.stringify(payload.annotation);
+    const { id, annotation, force } = payload;
+    const url = `/api/trace/annotation/${id}`;
+    const body = annotation && JSON.stringify(annotation);
+    const known = yield* select((s: TraceRootState) => s.save.hashes[id]);
+    let conflict = false;
     try {
-      yield* call(fetchOk, `/api/trace/annotation/${payload.id}`, {
+      const response = yield* call(fetch, url, {
         method: body ? 'PUT' : 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Annotation-Base': force ? '*' : (known ?? 'none'),
+        },
         body,
         // Lets a write outlive the page; browsers refuse it for bodies over 64 KiB.
         keepalive: (body?.length ?? 0) < 60_000,
       });
-      yield* put(saveWritten());
+      conflict = response.status === 409;
+      yield* call(throwUnlessOk, response, url);
+      const { hash } = (yield* call([response, 'json'])) as { hash: string };
+      yield* put(saveWritten({ id, hash }));
     } catch (error) {
-      yield* put(saveFailed((error as Error).message));
+      yield* put(saveFailed({ id, annotation, conflict, message: (error as Error).message }));
     }
   }
 }
 
+function* retrySaga() {
+  const failed = yield* select((s: TraceRootState) => s.save.failed);
+  if (!failed) return;
+  const { id, annotation, conflict } = failed;
+  yield* put(writeRequested({ id, annotation, force: conflict }));
+}
+
 export function* watchSaveSaga() {
+  yield* takeEvery(retryRequested, retrySaga);
   yield* fork(writeSaga);
   yield* fork(delaySaga);
 }

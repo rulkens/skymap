@@ -14,7 +14,10 @@ const HINTS: Readonly<Record<TraceTool, string>> = {
 
 type TraceStatusBarProps = {
   save: 'saved' | 'saving' | 'failed';
-  error: string | null;
+  /** The write that did not land, if one did not. */
+  failed: { message: string; conflict: boolean } | null;
+  onRetry: () => void;
+  onReload: () => void;
   done: boolean;
   /** False where nothing can be saved yet: no disc. */
   savable: boolean;
@@ -40,16 +43,29 @@ export const TraceStatusBar = memo(function TraceStatusBar(props: TraceStatusBar
           className={styles.save}
           data-state={props.save}
           role={props.save === 'failed' ? 'alert' : 'status'}
-          title={props.error ?? undefined}
         >
           {props.save === 'failed' ? 'Not saved' : props.save === 'saving' ? 'Saving…' : 'Saved'}
         </span>
         <TraceKeyHelp />
       </div>
-      <div className={styles.hint}>
-        {HINTS[props.tool]}
-        {props.tool === 'draw' && <button onClick={props.onFinish}>Finish ↵</button>}
-      </div>
+      {props.failed ? (
+        <div className={styles.failure}>
+          <p>{props.failed.message}</p>
+          {props.failed.conflict ? (
+            <>
+              <button onClick={props.onReload}>Load the file</button>
+              <button onClick={props.onRetry}>Keep mine</button>
+            </>
+          ) : (
+            <button onClick={props.onRetry}>Retry</button>
+          )}
+        </div>
+      ) : (
+        <div className={styles.hint}>
+          {HINTS[props.tool]}
+          {props.tool === 'draw' && <button onClick={props.onFinish}>Finish ↵</button>}
+        </div>
+      )}
     </section>
   );
 });

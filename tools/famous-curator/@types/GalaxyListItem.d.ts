@@ -13,4 +13,5 @@ export type GalaxyListItem = {
   readonly status?: TraceStatus;
   readonly hasDust?: boolean;
   readonly hasTrace?: boolean;
+  readonly unreadable?: boolean;
 };

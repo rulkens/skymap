@@ -12,6 +12,8 @@ export type GalaxyListProps = {
   galaxies: ReadonlyArray<GalaxyListItem>;
   activeId: string | undefined;
   onSelect: (id: string) => void;
+  /** Why there is no list. */
+  error?: string | null;
 };
 
 const STATUS = { new: 'untouched', started: 'started', done: 'done' } as const;
@@ -38,6 +40,11 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
         onChange={(e) => setQuery(e.target.value)}
         aria-label="Search galaxies"
       />
+      {props.error && (
+        <p className={styles.error} role="alert">
+          {props.error}
+        </p>
+      )}
       <ul className={styles.list} role="list">
         {filtered.map((g, at) => {
           // Fall back to raw id if names array is empty — should never happen
@@ -73,6 +80,7 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
                   </span>
                 ))}
               </span>
+              {g.unreadable && <span className={styles.broken}>unreadable</span>}
               {g.hasDisk &&
                 // Tilted ellipse glyph standing in for a disk seen at an angle —
                 // a quick at-a-glance marker that this galaxy's disk geometry is

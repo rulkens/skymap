@@ -19,6 +19,10 @@ function* loadSaga(action: ReturnType<typeof activeChanged | typeof viewClosed>)
   try {
     const response = yield* call(fetchOk, `/api/trace/subjects/${action.payload}`);
     const subject = (yield* call([response, 'json'])) as TraceSubject;
+    if (subject.unreadable) {
+      const why = subject.annotationError;
+      throw new Error(`${subject.id}.json cannot be read, so nothing is saved over it: ${why}`);
+    }
     pixels = loadTraceImages(subject);
     const images = yield* call(() => pixels!);
     resources.images = images;

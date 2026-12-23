@@ -13,3 +13,8 @@
   text-align: center;
   text-decoration: none;
 }
+
+.link[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

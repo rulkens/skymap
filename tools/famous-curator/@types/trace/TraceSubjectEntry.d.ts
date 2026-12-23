@@ -9,4 +9,6 @@ export type TraceSubjectEntry = {
   readonly status: TraceStatus;
   readonly hasDust: boolean;
   readonly hasTrace: boolean;
+  /** Its annotation file cannot be read: nothing is edited or written over it. */
+  readonly unreadable?: true;
 };

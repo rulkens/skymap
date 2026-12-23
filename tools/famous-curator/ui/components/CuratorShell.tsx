@@ -6,6 +6,8 @@ import styles from './CuratorShell.module.css';
 
 type CuratorShellProps = {
   trace?: boolean;
+  /** Keeps the view from being left: unsaved work would go with it. */
+  held?: boolean;
   list: ReactNode;
   /** The right panel's content. */
   panel: ReactNode;
@@ -22,7 +24,7 @@ export function CuratorShell(props: CuratorShellProps) {
       style={{ gridTemplateColumns: `${left}px 5px 1fr 5px ${right}px` }}
     >
       <aside>
-        <ViewSwitch trace={props.trace ?? false} />
+        <ViewSwitch trace={props.trace ?? false} held={props.held} />
         {props.list}
       </aside>
       <Splitter label="Resize left panel" onDrag={dragLeft} />

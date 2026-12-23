@@ -1,8 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { GalaxyAnnotation } from '../../../../tools/@types/galaxyStructure/GalaxyAnnotation';
+import { ConflictError } from '../../../../tools/famous-curator/plugin/routes/ConflictError';
 import { handleTraceAnnotation } from '../../../../tools/famous-curator/plugin/routes/traceAnnotation';
 import { parseGalaxyAnnotation } from '../../../../tools/utils/galaxyStructure/parseGalaxyAnnotation';
 
@@ -51,6 +52,29 @@ describe('handleTraceAnnotation', () => {
     expect(parseGalaxyAnnotation(readFileSync(file(), 'utf8'))).toEqual(drawn);
     handleTraceAnnotation({ repoRoot, id: 'm0', body: null });
     expect(existsSync(file())).toBe(false);
+  });
+
+  it('refuses a write made from an older file than the one on disk', () => {
+    const done = { ...blank, done: true as const };
+    const { hash } = handleTraceAnnotation({ repoRoot, id: 'm0', body: done, base: 'none' });
+    for (const body of [done, null]) {
+      expect(() => handleTraceAnnotation({ repoRoot, id: 'm0', body, base: 'none' })).toThrow(
+        ConflictError,
+      );
+    }
+    handleTraceAnnotation({ repoRoot, id: 'm0', body: null, base: hash });
+    expect(existsSync(file())).toBe(false);
+  });
+
+  it('never writes over a file it cannot read', () => {
+    mkdirSync(dirname(file()), { recursive: true });
+    writeFileSync(file(), '{ half');
+    for (const body of [{ ...blank, done: true }, null]) {
+      expect(() => handleTraceAnnotation({ repoRoot, id: 'm0', body, base: '*' })).toThrow(
+        /unreadable/,
+      );
+    }
+    expect(readFileSync(file(), 'utf8')).toBe('{ half');
   });
 
   it('refuses a curve with a non-finite node', () => {
