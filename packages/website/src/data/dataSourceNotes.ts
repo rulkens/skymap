@@ -58,7 +58,7 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
   },
   'galaxy-dust': {
     description:
-      'Infrared and visible images of nearby galaxies, used to test how closely generated dust matches real dust.',
+      'Images of nearby galaxies that structure can be traced on. They stay with the maintainer.',
   },
   'seed-galaxy-structures': {
     description:

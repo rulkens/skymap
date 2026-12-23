@@ -51,15 +51,16 @@ galaxy until it is written: "Retry" sends it again. If the file changed since yo
 
 - **Photos.** Every curated galaxy, with no preparation: the photo is fetched from the recipe's source into
   the curator's source cache on first use. A galaxy whose recipe has no disk gets its disc drawn here (`y`).
-- **Dust maps.** A `data/seeds/galaxy_dust.seed.json` row whose column map exists in
-  `data/raw/galaxy-dust/<id>/derived/`.
+- **Dust maps.** Rows of `data/seeds/galaxy_dust.seed.json` whose column map exists in
+  `data/raw/galaxy-dust/<id>/derived/`. The seed comes with the dust pipeline; without it there are
+  none, and a full disc is named by its folder.
 - **Full disc.** A folder `data/raw/galaxy-dust/<id>/full/` (`photo.png`, `column.f32`,
   `column.json`, `coverage.u8`, `trace.json`), listed as `full-<id>`: light and dust out to the
   full radius, with fitted curves as its starting trace.
 
 `data/raw/` is not in git, so a fresh checkout shows the photos only. The `full/` and `derived/`
 folders are built by the galaxy dust pipeline (`tools/galaxy-dust/`, the arm fit in `fitArms/`),
-which is on the unmerged `worktree-galaxy-dust-map-fidelity` branch. Until it lands, copy or link
+which, with the seed, is on the unmerged `worktree-galaxy-dust-map-fidelity` branch. Until it lands, copy or link
 prepared folders from a checkout of that branch.
 
 ### Formats
