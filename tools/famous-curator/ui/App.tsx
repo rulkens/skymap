@@ -14,7 +14,7 @@
  *   - Alpha changes → /api/process/alpha-only (only after processedOnce).
  *   - Export → /api/export, then markCuratedById to update the list.
  */
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { useApi } from './apiContext';
 import { reducer, initialState, canCommit } from './state';
 import { seedDeprojectCrop, fitCropToSource, rescaleCrop } from './cropMath';
@@ -47,9 +47,6 @@ function AppInner() {
   const [fetchBusy, setFetchBusy] = useState(false);
   const [commitPhase, setCommitPhase] = useState<CommitPhase>('idle');
   const proposal = useDiscProposal(state.source?.previewUrl, state.source?.width);
-  // Resizable sidebars — widths persisted to localStorage so the layout
-  // survives a page reload.  Min/max are conservative: too-narrow asides
-  // hide controls; too-wide steals room from the crop canvas.
 
   useEffect(() => {
     let cancelled = false;

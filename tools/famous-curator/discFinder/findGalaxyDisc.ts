@@ -58,11 +58,6 @@ export function findGalaxyDisc(image: DiscFinderImage): GalaxyDiscFinding {
   return {
     disc: inPhoto(disc),
     inclination: Math.acos(Math.min(1, axisRatio)),
-    discConfidence: irregular ? outline.confidence / 2 : outline.confidence,
-    nucleusOffsetPx: [
-      (nucleus[0] - disc.centerPx[0]) * scale,
-      (nucleus[1] - disc.centerPx[1]) * scale,
-    ],
     type,
     typeConfidence: confidence,
     bar: measurable ? { ...bar.ellipse, x: nx, y: ny } : null,

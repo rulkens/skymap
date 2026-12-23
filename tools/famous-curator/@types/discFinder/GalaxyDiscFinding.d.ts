@@ -10,10 +10,6 @@ export type GalaxyDiscFinding = {
   readonly disc: DiscGeometry;
   /** Arccos of the axis ratio (thin disc), radians. */
   readonly inclination: number;
-  /** 0..1: how well an ellipse describes the outer light. */
-  readonly discConfidence: number;
-  /** Brightest centre minus `disc.centerPx`, photo pixels; large for irregulars. */
-  readonly nucleusOffsetPx: readonly [number, number];
   readonly type: GalaxyMorphology;
   /** 0..1 */
   readonly typeConfidence: number;

@@ -37,5 +37,5 @@ export function analyseGalaxy(image: DiscFinderImage, known?: DiscGeometry): Gal
   const bulge = fitBulge(rings);
   const bar = findBar(rings);
   const measures = measureGalaxy(clean, knot, prepared.image, outline, rings, bulge);
-  return { clean, scale, outline, bulge, bar, measures };
+  return { scale, outline, bar, measures };
 }
