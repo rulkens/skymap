@@ -1,0 +1,21 @@
+import { useCallback, useMemo } from 'react';
+import { GalaxyList } from '../../components/GalaxyList';
+import { galaxyRequested } from '../../state/list/listSlice';
+import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
+
+export function TraceGalaxyListContainer() {
+  const dispatch = useTraceDispatch();
+  const subjects = useTraceSelector((s) => s.list.subjects);
+  const activeId = useTraceSelector((s) => s.list.activeId);
+  const galaxies = useMemo(
+    () =>
+      subjects.map((s) => ({
+        ...s,
+        names: [s.name.replace(' (full disc)', '')],
+        group: s.id.startsWith('full-') ? 'Full disc' : s.kind === 'dust' ? 'Dust maps' : 'Photos',
+      })),
+    [subjects],
+  );
+  const open = useCallback((id: string) => void dispatch(galaxyRequested(id)), [dispatch]);
+  return <GalaxyList galaxies={galaxies} activeId={activeId ?? undefined} onSelect={open} />;
+}

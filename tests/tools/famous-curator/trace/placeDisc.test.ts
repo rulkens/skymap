@@ -5,7 +5,7 @@ import { ellipsePoint } from '../../../../tools/famous-curator/ui/trace/utils/el
 import { photoToDisc } from '../../../../tools/famous-curator/ui/trace/utils/photoToDisc';
 import { discToPhoto } from '../../../../tools/famous-curator/ui/trace/utils/discToPhoto';
 import { placeDisc } from '../../../../tools/famous-curator/ui/trace/utils/placeDisc';
-import { EMPTY_TRACE_STATE } from '../../../../tools/famous-curator/ui/trace/utils/traceReducer';
+import { EMPTY_TRACE_STATE } from '../../../../tools/famous-curator/ui/state/document/documentSlice';
 import { widthEnds } from '../../../../tools/famous-curator/ui/trace/utils/widthEnds';
 
 const curve = (angles: number[]): GalaxyArmCurve => ({

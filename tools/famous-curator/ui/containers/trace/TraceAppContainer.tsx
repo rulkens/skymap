@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
+import type { TraceResources } from '../../../@types/trace/TraceResources';
+import { CuratorShell } from '../../components/CuratorShell';
+import { useDiscProposal } from '../../discFinder/hooks/useDiscProposal';
+import { proposedShapes } from '../../discFinder/utils/proposedShapes';
+import { selectDisc } from '../../state/document/selectDisc';
+import { selectSettledDoc } from '../../state/document/selectSettledDoc';
+import { viewClosed, viewOpened } from '../../state/list/listSlice';
+import { flushRequested } from '../../state/save/saveSlice';
+import { selectDrawing } from '../../state/view/selectDrawing';
+import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/hooks';
+import { useTraceKeys } from '../../trace/hooks/useTraceKeys';
+import { createTraceDrag } from '../../trace/utils/createTraceDrag';
+import { runTraceKey } from '../../trace/utils/runTraceKey';
+import { TraceArmListContainer } from './TraceArmListContainer';
+import { TraceDiscEditorContainer } from './TraceDiscEditorContainer';
+import { TraceDiscSectionContainer } from './TraceDiscSectionContainer';
+import { TraceGalaxyListContainer } from './TraceGalaxyListContainer';
+import { TracePanelsContainer } from './TracePanelsContainer';
+import { TraceSelectedContainer } from './TraceSelectedContainer';
+import { TraceStatusBarContainer } from './TraceStatusBarContainer';
+import { TraceToolStripContainer } from './TraceToolStripContainer';
+import { TraceViewSectionContainer } from './TraceViewSectionContainer';
+
+const NO_SHAPES: readonly ProposedShape[] = [];
+
+/**
+ * The trace view: two synchronised panels over one galaxy's structure, corrected with the tools or
+ * their keys. Nothing selected here changes during a drag.
+ */
+export function TraceAppContainer({ resources }: { resources: TraceResources }) {
+  const dispatch = useTraceDispatch();
+  const store = useTraceStore();
+  const subject = useTraceSelector((s) => s.subject.subject);
+  const error = useTraceSelector((s) => s.subject.error);
+  const disc = useTraceSelector(selectDisc);
+  const drawing = useTraceSelector(selectDrawing);
+  const alignment = useTraceSelector((s) => selectSettledDoc(s).alignment);
+  const images = subject ? resources.images : null;
+
+  useEffect(() => {
+    dispatch(viewOpened());
+    const leave = (): void => void dispatch(flushRequested());
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      dispatch(viewClosed());
+    };
+  }, [dispatch]);
+
+  const [drag] = useState(() => createTraceDrag(dispatch));
+  useEffect(() => {
+    window.addEventListener('pointerup', drag.release);
+    return () => window.removeEventListener('pointerup', drag.release);
+  }, [drag]);
+
+  const session = useMemo(
+    () => ({
+      getState: store.getState,
+      dispatch,
+      cursor: drag.cursorNow,
+      release: drag.release,
+    }),
+    [store, dispatch, drag],
+  );
+  useTraceKeys(session);
+  // A button does what its key does.
+  const press = useCallback((key: string): void => void runTraceKey(key, session), [session]);
+
+  // Dust maps are already face-on columns; only a photo has a disc to find.
+  const photo = subject?.kind === 'famous' ? images : null;
+  const proposal = useDiscProposal(photo?.photoUrl, photo?.width);
+  const proposed = useMemo(
+    () =>
+      proposal.state.status === 'done' && disc
+        ? proposedShapes(proposal.state.finding, disc, alignment)
+        : NO_SHAPES,
+    [proposal.state, disc, alignment],
+  );
+
+  return (
+    <CuratorShell
+      trace
+      mainClassName="curator-trace"
+      list={<TraceGalaxyListContainer />}
+      panel={
+        <>
+          <TraceStatusBarContainer onKey={press} />
+          <TraceSelectedContainer onKey={press} />
+          <TraceArmListContainer />
+          <TraceViewSectionContainer hasDust={!!images?.dust} onKey={press} />
+          <TraceDiscSectionContainer proposal={photo ? proposal : null} shapes={proposed} />
+        </>
+      }
+    >
+      <TraceToolStripContainer onKey={press} />
+      <div className="curator-panels">
+        {!images ? (
+          <p className="curator-loading">{error ?? 'Loading…'}</p>
+        ) : drawing ? (
+          <TraceDiscEditorContainer images={images} />
+        ) : (
+          <TracePanelsContainer images={images} drag={drag} proposed={proposed} />
+        )}
+      </div>
+    </CuratorShell>
+  );
+}

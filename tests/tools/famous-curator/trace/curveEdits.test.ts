@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GalaxyArmCurve } from '../../../../src/@types/galaxy/GalaxyArmCurve';
 import { applyDrag } from '../../../../tools/famous-curator/ui/trace/utils/applyDrag';
-import { EMPTY_TRACE_STATE } from '../../../../tools/famous-curator/ui/trace/utils/traceReducer';
+import { EMPTY_TRACE_STATE } from '../../../../tools/famous-curator/ui/state/document/documentSlice';
 
 const curve = (angles: number[]): GalaxyArmCurve => ({
   id: 'arm-1',

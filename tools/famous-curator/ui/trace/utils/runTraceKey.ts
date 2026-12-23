@@ -1,14 +1,33 @@
-import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { TraceSession } from '../../../@types/trace/TraceSession';
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
 import { closestOnCurve } from '../../../../../src/utils/galaxy/structure/curves/nodes/closestOnCurve';
-import { insertNode } from '../../../../../src/utils/galaxy/structure/curves/nodes/insertNode';
 import { removeNode } from '../../../../../src/utils/galaxy/structure/curves/nodes/removeNode';
 import { centreParts } from '../../../../../src/utils/galaxy/structure/centreParts';
-import { curveFromPoints } from './curveFromPoints';
-import { newCurveId } from '../../../../../src/utils/galaxy/structure/curves/newCurveId';
-import { removeCurve } from '../../../../../src/utils/galaxy/structure/curves/removeCurve';
-import { splitCurve } from '../../../../../src/utils/galaxy/structure/curves/splitCurve';
+import {
+  curveDeleted,
+  curveDrawn,
+  curveKindCycled,
+  curveSplit,
+  curveWidened,
+  nodeRemoved,
+  outlineAdded,
+  outlineRemoved,
+  parentCleared,
+  pointAdded,
+} from '../../state/document/documentSlice';
+import { selectCentre } from '../../state/document/selectCentre';
+import { selectCurves } from '../../state/document/selectCurves';
+import { selectDisc } from '../../state/document/selectDisc';
+import { stepRequested } from '../../state/list/listSlice';
+import { selectionChanged } from '../../state/selection/selectionSlice';
+import { selectDrawing } from '../../state/view/selectDrawing';
+import {
+  discEditorClosed,
+  discEditorOpened,
+  hiddenToggled,
+  settingsChanged,
+  zoomWasReset,
+} from '../../state/view/viewSlice';
 
 const TOGGLES: Readonly<Record<string, keyof TraceViewSettings>> = {
   c: 'curves',
@@ -23,109 +42,102 @@ const TOGGLES: Readonly<Record<string, keyof TraceViewSettings>> = {
 };
 // Zoom, wipe, seam and galaxy keys; with the layer toggles, what works while the drawing is hidden.
 const UNEDITING = ['n', 'p', 'z', 'w', '[', ']'];
-const KINDS = ['arm', 'spur', 'filament'] as const;
-
 /** One key press of the trace view. Returns false for a key it does not use. */
-export function runTraceKey(key: string, s: TraceSession): boolean {
-  const { selection, curves } = s;
+export function runTraceKey(key: string, session: TraceSession): boolean {
+  const { dispatch } = session;
+  const state = session.getState();
+  const { selection, view, subject } = state;
+  const curves = selectCurves(state);
+  const centre = selectCentre(state);
   const index = selection.curve;
   const curve = index === null ? undefined : curves[index];
+  const select = (patch: Parameters<typeof selectionChanged>[0]): void =>
+    void dispatch(selectionChanged(patch));
+  const setView = (patch: Partial<TraceViewSettings>): void =>
+    void dispatch(settingsChanged(patch));
 
-  const editCurves = (
-    change: (all: readonly GalaxyArmCurve[]) => readonly GalaxyArmCurve[],
-  ): void =>
-    s.edit((doc) => {
-      const base = doc.arms ?? s.traceCurves;
-      const next = change(base);
-      return next === base ? doc : { ...doc, arms: next };
-    });
-  const editCurve = (change: (c: GalaxyArmCurve) => GalaxyArmCurve): void => {
-    if (index !== null) editCurves((all) => all.map((c, i) => (i === index ? change(c) : c)));
-  };
-
-  if (key === 'Tab') s.toggleHidden();
-  else if (s.hidden && !UNEDITING.includes(key) && !(key in TOGGLES)) return false;
-  else if (key === 'n' || key === 'p') s.step(key === 'n' ? 1 : -1);
+  if (key === 'Tab') {
+    // A drag in hand ends before its handle goes.
+    session.release();
+    dispatch(hiddenToggled());
+  } else if (view.hidden && !UNEDITING.includes(key) && !(key in TOGGLES)) return false;
+  else if (key === 'n' || key === 'p') dispatch(stepRequested(key === 'n' ? 1 : -1));
   else if (key in TOGGLES) {
     const name = TOGGLES[key]!;
-    s.setView({ [name]: !s.view[name] });
-  } else if (key === 'w') s.setView({ wipe: s.view.wipe > 0 ? 0 : 0.5, dust: true });
+    setView({ [name]: !view.settings[name] });
+  } else if (key === 'w') setView({ wipe: view.settings.wipe > 0 ? 0 : 0.5, dust: true });
   else if (key === '[' || key === ']')
-    s.setView({ seamDeg: s.view.seamDeg + (key === '[' ? -30 : 30) });
-  else if (key === 'z') s.resetZoom();
-  else if (key === 'y') s.toggleDiscEditor();
-  else if (key === 'Escape') {
-    s.select({ curve: null, node: null, ellipse: null, pending: null, draft: null });
+    setView({ seamDeg: view.settings.seamDeg + (key === '[' ? -30 : 30) });
+  else if (key === 'z') dispatch(zoomWasReset());
+  else if (key === 'y') {
+    // Only where the recipe has no disk, and one is drawn to go back to.
+    if (subject.subject && !subject.subject.photo.disc && selectDisc(state)) {
+      dispatch(selectDrawing(state) ? discEditorClosed() : discEditorOpened());
+    }
+  } else if (key === 'Escape') {
+    select({ curve: null, node: null, ellipse: null, pending: null, draft: null });
   } else if (['j', 'k', 'ArrowDown', 'ArrowUp'].includes(key)) {
     if (curves.length === 0) return true;
     const by = key === 'j' || key === 'ArrowDown' ? 1 : -1;
     const from = index ?? (by > 0 ? -1 : 0);
-    s.select({ curve: (from + by + curves.length) % curves.length, node: null, ellipse: null });
-  } else if (key === 'a') s.select({ draft: [], curve: null, node: null, ellipse: null });
+    select({ curve: (from + by + curves.length) % curves.length, node: null, ellipse: null });
+  } else if (key === 'a') select({ draft: [], curve: null, node: null, ellipse: null });
   else if (key === 'Enter') {
     const draft = selection.draft;
     if (draft && draft.length > 1) {
-      editCurves((all) => [...all, curveFromPoints(draft, newCurveId(all, 'arm'))]);
-      s.select({ draft: null, curve: curves.length });
+      dispatch(curveDrawn(draft));
+      select({ draft: null, curve: curves.length });
     }
   } else if (key === 'Delete' || key === 'Backspace') {
-    if (selection.draft) s.select({ draft: selection.draft.slice(0, -1) });
+    if (selection.draft) select({ draft: selection.draft.slice(0, -1) });
     else if (selection.ellipse !== null) {
-      const rest = s.centre.filter((_, i) => i !== selection.ellipse);
-      // With nothing of the tracer's to deny, deleting the last one unsays it.
-      const centre = rest.length > 0 || s.traced?.centre ? rest : undefined;
-      s.edit((doc) => ({ ...doc, centre }));
-      s.select({ ellipse: null });
+      dispatch(outlineRemoved(selection.ellipse));
+      select({ ellipse: null });
     } else if (selection.node !== null) {
       // A held point never falls through to deleting the arm.
       const node = selection.node;
       const rest = curve && removeNode(curve.nodes, node);
       if (rest) {
-        editCurve((c) => ({ ...c, nodes: rest }));
-        s.select({ node: Math.min(node, rest.length - 1) });
+        dispatch(nodeRemoved({ curve: index!, node }));
+        select({ node: Math.min(node, rest.length - 1) });
       }
-    } else if (index !== null) {
-      editCurves((all) => removeCurve(all, curve!.id));
-      s.select({ curve: null, node: null });
+    } else if (curve) {
+      dispatch(curveDeleted(index!));
+      select({ curve: null, node: null });
     }
   } else if (key === 'r') {
-    const count = s.centre.length;
+    const count = centre.length;
     if (count < 2) {
       // The second is the other kind.
-      const size = centreParts(s.centre).bulge ? { a: 0.35, b: 0.1 } : { a: 0.2, b: 0.16 };
-      s.edit((doc) => ({ ...doc, centre: [...s.centre, { angle: 0, ...size }] }));
-      s.select({ ellipse: count, curve: null, node: null });
+      const size = centreParts(centre).bulge ? { a: 0.35, b: 0.1 } : { a: 0.2, b: 0.16 };
+      dispatch(outlineAdded({ angle: 0, ...size }));
+      select({ ellipse: count, curve: null, node: null });
     } else {
       const next = selection.ellipse === null ? 0 : (selection.ellipse + 1) % count;
-      s.select({ ellipse: next, curve: null, node: null });
+      select({ ellipse: next, curve: null, node: null });
     }
-    s.setView({ ellipses: true });
+    setView({ ellipses: true });
   } else if (!curve || index === null) return false;
-  else if (key === 't') {
-    editCurve((c) => ({
-      ...c,
-      kind: KINDS[((KINDS as readonly (typeof c.kind)[]).indexOf(c.kind) + 1) % KINDS.length]!,
-    }));
-  } else if (key === 'o') s.select({ pending: 'join' });
+  else if (key === 't') dispatch(curveKindCycled(index));
+  else if (key === 'o') select({ pending: 'join' });
   else if (key === 'q') {
-    if (curve.parent !== null) editCurve((c) => ({ ...c, parent: null }));
-    else s.select({ pending: 'parent' });
+    if (curve.parent !== null) dispatch(parentCleared(index));
+    else select({ pending: 'parent' });
   } else if (key === 's') {
-    if (selection.node !== null) editCurves((all) => splitCurve(all, curve.id, selection.node!));
+    if (selection.node !== null) dispatch(curveSplit({ curve: index, node: selection.node }));
   } else if (key === 'l') {
     // A node on the crest where the cursor is closest, so a long segment can be bent.
-    const at = s.cursor();
+    const at = session.cursor();
     if (!at) return true;
     const place = (n: { angle: number; radius: number }) =>
       [n.radius * Math.cos(n.angle), n.radius * Math.sin(n.angle)] as const;
     const hit = closestOnCurve(curve.nodes, place(at), place);
     if (hit) {
-      editCurve((c) => ({ ...c, nodes: insertNode(c.nodes, hit.at) }));
-      s.select({ node: Math.floor(hit.at) + 1 });
+      dispatch(pointAdded({ curve: index, at: hit.at }));
+      select({ node: Math.floor(hit.at) + 1 });
     }
   } else if (key === '-' || key === '=') {
-    const k = key === '-' ? 1 / 1.15 : 1.15;
-    editCurve((c) => ({ ...c, nodes: c.nodes.map((n) => ({ ...n, width: n.width * k })) }));
+    dispatch(curveWidened({ curve: index, factor: key === '-' ? 1 / 1.15 : 1.15 }));
   } else return false;
   return true;
 }

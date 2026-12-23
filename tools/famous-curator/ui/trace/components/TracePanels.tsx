@@ -50,7 +50,7 @@ type TracePanelsProps = {
   onPoint: (at: TraceMark) => void;
   onClickAt: (at: TraceMark) => void;
   onRelease: () => void;
-  onInsert: (curve: number, nodes: GalaxyArmCurve['nodes'], at: number) => void;
+  onInsert: (curve: number, at: number) => void;
 };
 
 /** The photo (or its face-on view) and, unless switched off, the same galaxy's polar view. */
@@ -111,7 +111,7 @@ export function TracePanels(props: TracePanelsProps) {
       onRelease={props.onRelease}
       line={line}
       hidden={props.hidden}
-      onInsert={(at) => props.onInsert(selection.curve!, line!, at)}
+      onInsert={(at) => props.onInsert(selection.curve!, at)}
       onWidthScroll={props.onWidthScroll}
       onWidthScrollEnd={props.onWidthScrollEnd}
     >

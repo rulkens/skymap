@@ -1,0 +1,60 @@
+import { call, put, race, select, take, takeLatest } from 'typed-redux-saga';
+import type { TraceRootState } from '../../../@types/trace/TraceRootState';
+import type { TraceSubjectEntry } from '../../../@types/trace/TraceSubjectEntry';
+import { fetchOk } from '../../trace/utils/fetchOk';
+import { flushRequested, saveFailed, saveWritten } from '../save/saveSlice';
+import {
+  activeChanged,
+  galaxyRequested,
+  listLoaded,
+  stepRequested,
+  viewClosed,
+  viewOpened,
+} from './listSlice';
+
+const KEY = 'curator.trace.galaxy';
+
+function* loadListSaga() {
+  // Coming back from the crop view lands on the galaxy that was open.
+  const first = /^#trace\/([\w-]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(KEY);
+  if (first) yield* put(activeChanged(first));
+  const response = yield* call(fetchOk, '/api/trace/subjects');
+  const { subjects } = (yield* call([response, 'json'])) as { subjects: TraceSubjectEntry[] };
+  yield* put(listLoaded(subjects));
+  const active = yield* select((s: TraceRootState) => s.list.activeId);
+  if (!active && subjects[0]) yield* put(activeChanged(subjects[0].id));
+}
+
+function* openSaga(action: ReturnType<typeof galaxyRequested | typeof stepRequested>) {
+  let id: string | undefined;
+  if (galaxyRequested.match(action)) id = action.payload;
+  else {
+    const { subjects, activeId } = yield* select((s: TraceRootState) => s.list);
+    const at = subjects.findIndex((s) => s.id === activeId);
+    id = subjects[(at + action.payload + subjects.length) % subjects.length]?.id;
+  }
+  const open = yield* select((s: TraceRootState) => s.list.activeId);
+  if (id === undefined || id === open) return;
+  // The write lands before the next read, so coming straight back shows it.
+  yield* put(flushRequested());
+  for (;;) {
+    const { waiting, outstanding } = yield* select((s: TraceRootState) => s.save);
+    if (!waiting && outstanding === 0) break;
+    yield* take([saveWritten, saveFailed]);
+  }
+  yield* put(activeChanged(id));
+}
+
+function* addressSaga({ payload }: ReturnType<typeof activeChanged>) {
+  if (!payload) return;
+  history.replaceState(null, '', `#trace/${payload}`);
+  localStorage.setItem(KEY, payload);
+}
+
+export function* watchListSaga() {
+  yield* takeLatest(activeChanged, addressSaga);
+  yield* takeLatest([galaxyRequested, stepRequested], openSaga);
+  yield* takeLatest(viewOpened, function* () {
+    yield* race({ loaded: call(loadListSaga), closed: take(viewClosed) });
+  });
+}

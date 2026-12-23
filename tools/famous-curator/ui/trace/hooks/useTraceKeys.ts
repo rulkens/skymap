@@ -1,35 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { TraceSession } from '../../../@types/trace/TraceSession';
+import { redone, undone } from '../../state/document/documentSlice';
+import { selectDrawing } from '../../state/view/selectDrawing';
 import { runTraceKey } from '../utils/runTraceKey';
 
 export function useTraceKeys(session: TraceSession): void {
-  const latest = useRef(session);
-  latest.current = session;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') {
         if (e.target.type !== 'range') return;
       }
-      const s = latest.current;
       if (e.key === 'Tab') {
         // Shift+Tab, and Tab in a field or a dialog, stay the browser's.
         const inField = (e.target as Element).closest?.('select, textarea, dialog, [popover]');
-        if (!s.canHide || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || inField) return;
+        // With no drawing to hide, Tab moves focus as usual.
+        const state = session.getState();
+        const canHide = state.subject.subject !== null && !selectDrawing(state);
+        if (!canHide || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || inField) return;
         e.preventDefault();
-        if (!e.repeat) runTraceKey('Tab', s);
+        if (!e.repeat) runTraceKey('Tab', session);
         return;
       }
       if (e.metaKey || e.ctrlKey) {
         if (e.key.toLowerCase() !== 'z') return;
-        if (e.shiftKey) s.redo();
-        else s.undo();
+        session.dispatch(e.shiftKey ? redone() : undone());
         e.preventDefault();
         return;
       }
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (runTraceKey(key, s)) e.preventDefault();
+      if (runTraceKey(key, session)) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [session]);
 }
