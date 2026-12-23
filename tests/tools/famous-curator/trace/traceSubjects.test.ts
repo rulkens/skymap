@@ -20,9 +20,9 @@ describe('loadTraceSubjects', () => {
   it('lists every galaxy when one of them has a file it cannot read', () => {
     put('data/seeds/galaxy_structures/full-bad.json', '{ half');
     const [bad, good] = loadTraceSubjects(repoRoot).sort((a, b) => a.id.localeCompare(b.id));
-    expect(bad).toMatchObject({ id: 'full-bad', unreadable: true, annotation: null });
+    expect(bad).toMatchObject({ id: 'full-bad', annotation: null });
     expect(bad!.annotationError).toMatch(/JSON/);
     expect(good).toMatchObject({ id: 'full-good', annotationHash: 'none' });
-    expect(good!.unreadable).toBeUndefined();
+    expect(good!.annotationError).toBeUndefined();
   });
 });

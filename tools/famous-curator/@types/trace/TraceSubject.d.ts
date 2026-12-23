@@ -25,5 +25,4 @@ export type TraceSubject = TraceSubjectEntry & {
   readonly annotation: GalaxyAnnotation | null;
   /** Of the file `annotation` was read from. */
   readonly annotationHash: string;
-  readonly annotationError?: string;
 };

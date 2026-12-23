@@ -13,6 +13,7 @@ export function TraceGalaxyListContainer() {
       subjects.map((s) => ({
         ...s,
         names: [s.name.replace(' (full disc)', '')],
+        unreadable: s.annotationError !== undefined,
         group: s.id.startsWith('full-') ? 'Full disc' : s.kind === 'dust' ? 'Dust maps' : 'Photos',
       })),
     [subjects],

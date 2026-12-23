@@ -17,14 +17,14 @@ async function route(req: IncomingMessage, res: ServerResponse, path: string, re
   const method = req.method ?? 'GET';
   if (method === 'GET' && path === '/api/trace/subjects') {
     const subjects = loadTraceSubjects(repoRoot).map(
-      ({ id, name, kind, status, hasDust, hasTrace, unreadable }) => ({
+      ({ id, name, kind, status, hasDust, hasTrace, annotationError }) => ({
         id,
         name,
         kind,
         status,
         hasDust,
         hasTrace,
-        unreadable,
+        annotationError,
       }),
     );
     return sendJson(res, 200, { subjects });
