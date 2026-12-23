@@ -7,10 +7,10 @@ import type { TraceDoc } from '../../../@types/trace/TraceDoc';
 import type { TraceDragTarget } from '../../../@types/trace/TraceDragTarget';
 import type { TraceSelection } from '../../../@types/trace/TraceSelection';
 import { applyDrag } from '../utils/applyDrag';
-import { normaliseOutline } from '../../../../../src/layers/milkyWay/document/utils/normaliseOutline';
+import { normaliseOutline } from '../../../../../src/utils/galaxy/structure/normaliseOutline';
 import { createCursorStore } from '../utils/createCursorStore';
-import { insertNode } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/insertNode';
-import { setNodeWidth } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/setNodeWidth';
+import { insertNode } from '../../../../../src/utils/galaxy/structure/curves/nodes/insertNode';
+import { setNodeWidth } from '../../../../../src/utils/galaxy/structure/curves/nodes/setNodeWidth';
 import { useStableCallback } from './useStableCallback';
 
 /** The pointer over either panel: where it is, and what it is dragging. */

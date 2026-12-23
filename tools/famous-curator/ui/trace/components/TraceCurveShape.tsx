@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
-import { sampleCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/sampleCurve';
+import { sampleCurve } from '../../../../../src/utils/galaxy/structure/curves/nodes/sampleCurve';
 import { curveOutline } from '../utils/curveOutline';
 import { KIND_COLOURS } from '../data/kindColours';
 import { TraceTurns } from './TraceTurns';

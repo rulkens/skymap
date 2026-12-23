@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { GalaxyCurveNode } from '../../../../../../../src/@types/galaxy/GalaxyCurveNode';
-import { bandOutline } from '../../../../../../../src/layers/milkyWay/document/utils/arms/nodes/bandOutline';
-import { closestOnCurve } from '../../../../../../../src/layers/milkyWay/document/utils/arms/nodes/closestOnCurve';
-import { insertNode } from '../../../../../../../src/layers/milkyWay/document/utils/arms/nodes/insertNode';
-import { reduceNodes } from '../../../../../../../src/layers/milkyWay/document/utils/arms/nodes/reduceNodes';
-import { sampleCurve } from '../../../../../../../src/layers/milkyWay/document/utils/arms/nodes/sampleCurve';
+import type { GalaxyCurveNode } from '../../../../../../src/@types/galaxy/GalaxyCurveNode';
+import { bandOutline } from '../../../../../../src/utils/galaxy/structure/curves/nodes/bandOutline';
+import { closestOnCurve } from '../../../../../../src/utils/galaxy/structure/curves/nodes/closestOnCurve';
+import { insertNode } from '../../../../../../src/utils/galaxy/structure/curves/nodes/insertNode';
+import { reduceNodes } from '../../../../../../src/utils/galaxy/structure/curves/nodes/reduceNodes';
+import { sampleCurve } from '../../../../../../src/utils/galaxy/structure/curves/nodes/sampleCurve';
 
 const node = (angle: number, radius: number, width = 0.06): GalaxyCurveNode => ({
   angle,

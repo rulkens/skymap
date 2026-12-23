@@ -3,7 +3,7 @@ import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmC
 import type { TraceDoc } from '../../../@types/trace/TraceDoc';
 import type { TraceSelection } from '../../../@types/trace/TraceSelection';
 import type { TraceSubject } from '../../../@types/trace/TraceSubject';
-import { joinCurves } from '../../../../../src/layers/milkyWay/document/utils/arms/joinCurves';
+import { joinCurves } from '../../../../../src/utils/galaxy/structure/curves/joinCurves';
 
 const NOTHING: TraceSelection = {
   curve: null,

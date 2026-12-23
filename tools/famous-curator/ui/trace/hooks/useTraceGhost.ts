@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { GalaxyCurveNode } from '../../../../../src/@types/galaxy/GalaxyCurveNode';
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
-import { closestOnCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/closestOnCurve';
-import { curveSegment } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/curveSegment';
+import { closestOnCurve } from '../../../../../src/utils/galaxy/structure/curves/nodes/closestOnCurve';
+import { curveSegment } from '../../../../../src/utils/galaxy/structure/curves/nodes/curveSegment';
 
 /** Screen pixels from the line, and from a handle that then wins. */
 const LINE_REACH = 6;

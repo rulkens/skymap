@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { centreParts } from '../../../../src/layers/milkyWay/document/utils/centreParts';
+import { centreParts } from '../../../../src/utils/galaxy/structure/centreParts';
 import type { GalaxyArmCurve } from '../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { TraceDoc } from '../../../../tools/famous-curator/@types/trace/TraceDoc';
 import type { TraceSession } from '../../../../tools/famous-curator/@types/trace/TraceSession';

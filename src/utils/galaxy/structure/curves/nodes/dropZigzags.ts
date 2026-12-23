@@ -1,4 +1,4 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
 
 /** Disc radii and radians: two opposite corners closer than this are a slip, not the arm's course. */
 const SPAN = 0.1;

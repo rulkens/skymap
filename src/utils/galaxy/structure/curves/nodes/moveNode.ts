@@ -1,5 +1,5 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
-import { nearestAngle } from '../../../../../../utils/math/nearestAngle';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
+import { nearestAngle } from '../../../../math/nearestAngle';
 
 /** Point `i` put at `to`, its angle kept on the turn it was on. */
 export function moveNode(

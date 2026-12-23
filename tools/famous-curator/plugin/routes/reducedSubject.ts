@@ -1,4 +1,4 @@
-import { reduceNodes } from '../../../../src/layers/milkyWay/document/utils/arms/nodes/reduceNodes.ts';
+import { reduceNodes } from '../../../../src/utils/galaxy/structure/curves/nodes/reduceNodes.ts';
 import type { TraceSubject } from '../../@types/trace/TraceSubject';
 
 /**

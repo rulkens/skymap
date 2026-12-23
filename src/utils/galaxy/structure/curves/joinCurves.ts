@@ -1,6 +1,6 @@
-import type { GalaxyArmCurve } from '../../../../../@types/galaxy/GalaxyArmCurve';
-import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
-import { nearestAngle } from '../../../../../utils/math/nearestAngle';
+import type { GalaxyArmCurve } from '../../../../@types/galaxy/GalaxyArmCurve';
+import type { GalaxyCurveNode } from '../../../../@types/galaxy/GalaxyCurveNode';
+import { nearestAngle } from '../../../math/nearestAngle';
 import { removeCurve } from './removeCurve';
 
 const gap = (a: GalaxyCurveNode, b: GalaxyCurveNode): number =>

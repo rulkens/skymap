@@ -1,6 +1,6 @@
 import type { GalaxyCurveNode } from '../../../../../src/@types/galaxy/GalaxyCurveNode';
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
-import { bandOutline } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/bandOutline';
+import { bandOutline } from '../../../../../src/utils/galaxy/structure/curves/nodes/bandOutline';
 
 const path = (points: readonly (readonly [number, number])[]): string =>
   points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');

@@ -1,4 +1,4 @@
-import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
+import type { GalaxyCurveNode } from '../../../../@types/galaxy/GalaxyCurveNode';
 import { closestOnCurve } from './nodes/closestOnCurve';
 import { curveSegment } from './nodes/curveSegment';
 

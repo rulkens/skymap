@@ -1,5 +1,5 @@
 import type { GalaxyCurveNode } from '../../../../../src/@types/galaxy/GalaxyCurveNode';
-import { curveSegment } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/curveSegment';
+import { curveSegment } from '../../../../../src/utils/galaxy/structure/curves/nodes/curveSegment';
 
 /** Two places on the line just either side of point `i`, one of them the point at an end. */
 export function nodeTangent(

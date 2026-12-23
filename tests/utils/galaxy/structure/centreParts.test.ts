@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { centreParts } from '../../../../../src/layers/milkyWay/document/utils/centreParts';
-import { normaliseOutline } from '../../../../../src/layers/milkyWay/document/utils/normaliseOutline';
+import { centreParts } from '../../../../src/utils/galaxy/structure/centreParts';
+import { normaliseOutline } from '../../../../src/utils/galaxy/structure/normaliseOutline';
 
 const round = { a: 0.2, b: 0.18, angle: 0 };
 const long = { a: 0.4, b: 0.1, angle: 1 };

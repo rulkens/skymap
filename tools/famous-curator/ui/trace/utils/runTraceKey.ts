@@ -1,14 +1,14 @@
 import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { TraceSession } from '../../../@types/trace/TraceSession';
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
-import { closestOnCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/closestOnCurve';
-import { insertNode } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/insertNode';
-import { removeNode } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/removeNode';
-import { centreParts } from '../../../../../src/layers/milkyWay/document/utils/centreParts';
+import { closestOnCurve } from '../../../../../src/utils/galaxy/structure/curves/nodes/closestOnCurve';
+import { insertNode } from '../../../../../src/utils/galaxy/structure/curves/nodes/insertNode';
+import { removeNode } from '../../../../../src/utils/galaxy/structure/curves/nodes/removeNode';
+import { centreParts } from '../../../../../src/utils/galaxy/structure/centreParts';
 import { curveFromPoints } from './curveFromPoints';
-import { newCurveId } from '../../../../../src/layers/milkyWay/document/utils/arms/newCurveId';
-import { removeCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/removeCurve';
-import { splitCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/splitCurve';
+import { newCurveId } from '../../../../../src/utils/galaxy/structure/curves/newCurveId';
+import { removeCurve } from '../../../../../src/utils/galaxy/structure/curves/removeCurve';
+import { splitCurve } from '../../../../../src/utils/galaxy/structure/curves/splitCurve';
 
 const TOGGLES: Readonly<Record<string, keyof TraceViewSettings>> = {
   c: 'curves',

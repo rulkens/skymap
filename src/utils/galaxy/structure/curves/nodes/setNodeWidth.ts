@@ -1,5 +1,5 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
-import { CURVE_WIDTH_LIMITS } from '../../../data/curveLimits.constants';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
+import { CURVE_WIDTH_LIMITS } from '../../../../../data/galaxy/curveLimits.constants';
 
 /** The nodes with node `i`'s width set, within what a band may be. */
 export function setNodeWidth(

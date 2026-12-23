@@ -1,5 +1,5 @@
-import type { GalaxyOutline } from '../../../../@types/galaxy/GalaxyOutline';
-import { wrapRad } from '../../../../utils/math/wrapRad';
+import type { GalaxyOutline } from '../../../@types/galaxy/GalaxyOutline';
+import { wrapRad } from '../../math/wrapRad';
 
 /** The same outline with `a` the longer half-axis. */
 export function normaliseOutline(outline: GalaxyOutline): GalaxyOutline {

@@ -2,8 +2,8 @@ import type { TraceMark } from '../../../../@types/galaxyStructure/TraceMark';
 import type { GalaxyOutline } from '../../../../../src/@types/galaxy/GalaxyOutline';
 import type { TraceDoc } from '../../../@types/trace/TraceDoc';
 import type { TraceDragTarget } from '../../../@types/trace/TraceDragTarget';
-import { moveNode } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/moveNode';
-import { setNodeWidth } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/setNodeWidth';
+import { moveNode } from '../../../../../src/utils/galaxy/structure/curves/nodes/moveNode';
+import { setNodeWidth } from '../../../../../src/utils/galaxy/structure/curves/nodes/setNodeWidth';
 
 /**
  * The document after the held thing follows the pointer to `to`, whichever panel it is in.

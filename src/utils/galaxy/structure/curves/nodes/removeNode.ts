@@ -1,4 +1,4 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
 
 /** The points without point `i`; null when a line needs both that are left. */
 export function removeNode(nodes: readonly GalaxyCurveNode[], i: number): GalaxyCurveNode[] | null {

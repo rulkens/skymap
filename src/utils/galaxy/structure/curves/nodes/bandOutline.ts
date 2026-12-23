@@ -1,5 +1,5 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
-import { nearestAngle } from '../../../../../../utils/math/nearestAngle';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
+import { nearestAngle } from '../../../../math/nearestAngle';
 
 /** Straight pieces per half circle. */
 const CAP_STEPS = 12;

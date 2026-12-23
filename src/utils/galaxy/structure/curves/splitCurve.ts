@@ -1,4 +1,4 @@
-import type { GalaxyArmCurve } from '../../../../../@types/galaxy/GalaxyArmCurve';
+import type { GalaxyArmCurve } from '../../../../@types/galaxy/GalaxyArmCurve';
 import { nearestOnCurve } from './nearestOnCurve';
 import { newCurveId } from './newCurveId';
 

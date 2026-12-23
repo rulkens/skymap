@@ -1,5 +1,5 @@
-import { normaliseOutline } from '../../../../src/layers/milkyWay/document/utils/normaliseOutline.ts';
-import { nameCurves } from '../../../../src/layers/milkyWay/document/utils/arms/nameCurves.ts';
+import { normaliseOutline } from '../../../../src/utils/galaxy/structure/normaliseOutline.ts';
+import { nameCurves } from '../../../../src/utils/galaxy/structure/curves/nameCurves.ts';
 import type { GalaxyTrace } from '../../../@types/galaxyStructure/GalaxyTrace';
 import type { TraceEllipse } from '../../../@types/galaxyStructure/TraceEllipse';
 import type { TraceSubjectTrace } from '../../@types/trace/TraceSubjectTrace';

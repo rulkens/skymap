@@ -1,5 +1,5 @@
-import type { GalaxyArmCurve } from '../../../../../@types/galaxy/GalaxyArmCurve';
-import type { GalaxyCurve } from '../../../../../@types/galaxy/GalaxyCurve';
+import type { GalaxyArmCurve } from '../../../../@types/galaxy/GalaxyArmCurve';
+import type { GalaxyCurve } from '../../../../@types/galaxy/GalaxyCurve';
 
 /** `arm-1`, `spur-1`, `arm-2`, …: each kind counted on its own, in list order. */
 export function nameCurves(curves: readonly GalaxyCurve[]): readonly GalaxyArmCurve[] {

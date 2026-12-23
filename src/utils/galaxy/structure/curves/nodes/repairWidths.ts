@@ -1,4 +1,4 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
 
 /** Disc radii. The version 1 editor put a width handle about every `HANDLE_SPACING` of arc. */
 const HANDLE_SPACING = 0.1;

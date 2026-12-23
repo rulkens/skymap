@@ -1,4 +1,4 @@
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
 import { curveSegment } from './curveSegment';
 
 /** A point added on the line at `at`: the point before it plus the fraction of the stretch. */

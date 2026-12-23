@@ -1,6 +1,6 @@
-import type { Vec2 } from '../../../../../../../packages/shared/src/@types/math/Vec2';
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
-import { nearestAngle } from '../../../../../../utils/math/nearestAngle';
+import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
+import { nearestAngle } from '../../../../math/nearestAngle';
 
 const xy = (n: GalaxyCurveNode): Readonly<Vec2> => [
   n.radius * Math.cos(n.angle),

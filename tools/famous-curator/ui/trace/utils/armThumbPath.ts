@@ -1,5 +1,5 @@
 import type { GalaxyCurveNode } from '../../../../../src/@types/galaxy/GalaxyCurveNode';
-import { sampleCurve } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/sampleCurve';
+import { sampleCurve } from '../../../../../src/utils/galaxy/structure/curves/nodes/sampleCurve';
 
 /** A curve's own shape, fitted into a `width` x `height` box, as an SVG path. */
 export function armThumbPath(

@@ -1,9 +1,9 @@
-import type { CurveFitSample } from '../../../../@types/CurveFitSample';
-import type { GalaxyCurveNode } from '../../../../../../@types/galaxy/GalaxyCurveNode';
+import type { CurveFitSample } from '../../../../../@types/galaxy/CurveFitSample';
+import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
 import { curveSegment } from './curveSegment';
 import { dropZigzags } from './dropZigzags';
 import { repairWidths } from './repairWidths';
-import { nearestAngle } from '../../../../../../utils/math/nearestAngle';
+import { nearestAngle } from '../../../../math/nearestAngle';
 
 /** Disc radii: how far the new line may leave the smoothed old one. */
 const TOLERANCE = 0.004;

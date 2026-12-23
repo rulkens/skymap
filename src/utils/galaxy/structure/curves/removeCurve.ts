@@ -1,4 +1,4 @@
-import type { GalaxyArmCurve } from '../../../../../@types/galaxy/GalaxyArmCurve';
+import type { GalaxyArmCurve } from '../../../../@types/galaxy/GalaxyArmCurve';
 
 /** The arms without curve `id`. Its spurs stay, on their own: nothing drawn goes unasked. */
 export function removeCurve(

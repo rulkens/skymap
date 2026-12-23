@@ -4,7 +4,7 @@ import type { TraceMark } from '../../../../@types/galaxyStructure/TraceMark';
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
 import { useTraceGhost } from '../hooks/useTraceGhost';
 import { createWheelGesture } from '../../../../../src/utils/input/createWheelGesture';
-import { wheelWidthFactor } from '../../../../../src/layers/milkyWay/document/utils/arms/nodes/wheelWidthFactor';
+import { wheelWidthFactor } from '../../../../../src/utils/galaxy/structure/curves/nodes/wheelWidthFactor';
 import styles from './TracePanel.module.css';
 
 type TracePanelProps = {

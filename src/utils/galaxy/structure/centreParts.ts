@@ -1,5 +1,5 @@
-import type { GalaxyOutline } from '../../../../@types/galaxy/GalaxyOutline';
-import { BAR_AXIS_RATIO } from '../data/centreOutline.constants';
+import type { GalaxyOutline } from '../../../@types/galaxy/GalaxyOutline';
+import { BAR_AXIS_RATIO } from '../../../data/galaxy/centreOutline.constants';
 
 const ratio = ({ a, b }: GalaxyOutline): number => Math.min(a, b) / Math.max(a, b);
 
