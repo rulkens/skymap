@@ -38,6 +38,7 @@ export function createTraceDrag(dispatch: TraceDispatch) {
     },
     grab: (target: TraceDragTarget, e: React.PointerEvent): void => {
       e.stopPropagation();
+      if (e.button !== 0) return;
       apply();
       dragging = target;
       dispatch(

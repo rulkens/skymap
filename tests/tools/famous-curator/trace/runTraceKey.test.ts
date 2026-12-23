@@ -4,6 +4,7 @@ import { centreParts } from '../../../../src/utils/galaxy/structure/centreParts'
 import type { GalaxyArmCurve } from '../../../../src/@types/galaxy/GalaxyArmCurve';
 import { selectionChanged } from '../../../../tools/famous-curator/ui/state/selection/selectionSlice';
 import { runTraceKey } from '../../../../tools/famous-curator/ui/trace/utils/runTraceKey';
+import { createTraceDrag } from '../../../../tools/famous-curator/ui/trace/utils/createTraceDrag';
 import { traceStoreWith } from './traceStoreWith';
 
 function open(curves: GalaxyArmCurve[]) {
@@ -85,5 +86,35 @@ describe('Tab in the trace view', () => {
     expect(after.document).toBe(document);
     expect(after.selection).toBe(selection);
     expect(after.view.settings).toBe(view.settings);
+  });
+});
+
+describe('undo from the keys', () => {
+  it('takes back the last point of an arm being drawn, not an earlier edit', () => {
+    const { store, press } = open([arm([0, 0.5, 1])]);
+    press('t');
+    const edited = store.getState().document.history.now;
+    const points = [0.2, 0.4].map((angle) => ({ angle, radius: 0.3 }));
+    store.dispatch(selectionChanged({ draft: points }));
+    press('Undo');
+    expect(store.getState().selection.draft).toEqual(points.slice(0, 1));
+    expect(store.getState().document.history.now).toBe(edited);
+  });
+
+  it('ends a drag in hand before it undoes', () => {
+    const store = traceStoreWith([arm([0, 0.5, 1])]);
+    const drag = createTraceDrag(store.dispatch);
+    const session = {
+      getState: store.getState,
+      dispatch: store.dispatch,
+      cursor: () => null,
+      release: drag.release,
+    };
+    drag.insert(0, 0.5);
+    runTraceKey('Undo', session);
+    drag.point({ angle: 0.9, radius: 0.9 });
+    drag.release();
+    expect(store.getState().document.history.now.arms![0]!.nodes).toHaveLength(3);
+    expect(store.getState().document.history.now.arms![0]!.nodes[1]!.radius).toBe(0.5);
   });
 });

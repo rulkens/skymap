@@ -129,6 +129,8 @@ export function TracePanel(props: TracePanelProps) {
         }}
         onPointerLeave={ghost.hide}
         onPointerDown={(e) => {
+          // Only the main button pans, places a draft point or picks.
+          if (e.button !== 0) return;
           pan.current = { x: e.clientX, y: e.clientY, moved: false };
         }}
         onPointerMove={(e) => {

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import type { TraceTool } from '../../../@types/trace/TraceTool';
-import { redone, undone } from '../../state/document/documentSlice';
 import { selectSettledCurves } from '../../state/document/selectSettledCurves';
 import { selectionChanged } from '../../state/selection/selectionSlice';
 import { selectDrawing } from '../../state/view/selectDrawing';
@@ -27,8 +26,8 @@ export function TraceToolStripContainer({ onKey }: { onKey: (key: string) => voi
     },
     [dispatch, onKey],
   );
-  const undo = useCallback(() => void dispatch(undone()), [dispatch]);
-  const redo = useCallback(() => void dispatch(redone()), [dispatch]);
+  const undo = useCallback(() => onKey('Undo'), [onKey]);
+  const redo = useCallback(() => onKey('Redo'), [onKey]);
   const held = selection.curve === null ? undefined : curves[selection.curve];
 
   return (

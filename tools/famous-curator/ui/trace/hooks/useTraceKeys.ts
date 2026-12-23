@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import type { TraceSession } from '../../../@types/trace/TraceSession';
-import { redone, undone } from '../../state/document/documentSlice';
 import { selectDrawing } from '../../state/view/selectDrawing';
 import { runTraceKey } from '../utils/runTraceKey';
+
+const PRESSED = 'button, a[href], summary, select';
+const STEPPED = 'input[type="range"], select, [role="separator"]';
 
 export function useTraceKeys(session: TraceSession): void {
   useEffect(() => {
@@ -23,10 +25,13 @@ export function useTraceKeys(session: TraceSession): void {
       }
       if (e.metaKey || e.ctrlKey) {
         if (e.key.toLowerCase() !== 'z') return;
-        session.dispatch(e.shiftKey ? redone() : undone());
+        runTraceKey(e.shiftKey ? 'Redo' : 'Undo', session);
         e.preventDefault();
         return;
       }
+      // A focused control keeps the keys it acts on itself.
+      const owns = e.key === 'Enter' ? PRESSED : e.key.startsWith('Arrow') ? STEPPED : null;
+      if (owns && (e.target as Element).closest?.(owns)) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (runTraceKey(key, session)) e.preventDefault();
     };

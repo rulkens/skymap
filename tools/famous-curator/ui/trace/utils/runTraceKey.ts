@@ -14,6 +14,8 @@ import {
   outlineRemoved,
   parentCleared,
   pointAdded,
+  redone,
+  undone,
 } from '../../state/document/documentSlice';
 import { selectCentre } from '../../state/document/selectCentre';
 import { selectCurves } from '../../state/document/selectCurves';
@@ -56,7 +58,16 @@ export function runTraceKey(key: string, session: TraceSession): boolean {
   const setView = (patch: Partial<TraceViewSettings>): void =>
     void dispatch(settingsChanged(patch));
 
-  if (key === 'Tab') {
+  if (key === 'Undo' || key === 'Redo') {
+    // With an arm being drawn, its points are the last thing done; there is none to redo.
+    if (selection.draft) {
+      if (key === 'Undo') select({ draft: selection.draft.slice(0, -1) });
+    } else {
+      // A drag in hand would go on to move whatever the step leaves under the same index.
+      session.release();
+      dispatch(key === 'Undo' ? undone() : redone());
+    }
+  } else if (key === 'Tab') {
     // A drag in hand ends before its handle goes.
     session.release();
     dispatch(hiddenToggled());

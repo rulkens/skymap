@@ -40,4 +40,14 @@ describe('createTraceDrag', () => {
     expect(history.now.arms![0]!.nodes[1]!.width).toBeCloseTo(0.2);
     expect(history.past).toHaveLength(1);
   });
+
+  it('takes hold with the main button only', () => {
+    const store = traceStoreWith([curve]);
+    const drag = createTraceDrag(store.dispatch);
+    const press = { button: 2, stopPropagation: () => {} } as React.PointerEvent;
+    drag.grab({ type: 'node', curve: 0, node: 1 }, press);
+    drag.point({ angle: 0.3, radius: 0.9 });
+    drag.release();
+    expect(store.getState().document.history.past).toHaveLength(0);
+  });
 });
