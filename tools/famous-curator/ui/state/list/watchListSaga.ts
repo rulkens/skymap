@@ -7,6 +7,7 @@ import {
   activeChanged,
   galaxyRequested,
   listFailed,
+  leaveRequested,
   listLoaded,
   reloadRequested,
   stepRequested,
@@ -33,6 +34,16 @@ function* loadListSaga() {
   if (!active && subjects[0]) yield* put(activeChanged(subjects[0].id));
 }
 
+/** Writes what is waiting. False after a failed write: that work lives only in this view. */
+function* settle() {
+  yield* put(flushRequested());
+  for (;;) {
+    const { waiting, outstanding, failed } = yield* select((s: TraceRootState) => s.save);
+    if (!waiting && outstanding === 0) return !failed;
+    yield* take([saveWritten, saveFailed]);
+  }
+}
+
 function* openSaga(action: ReturnType<typeof galaxyRequested | typeof stepRequested>) {
   let id: string | undefined;
   if (galaxyRequested.match(action)) id = action.payload;
@@ -44,15 +55,11 @@ function* openSaga(action: ReturnType<typeof galaxyRequested | typeof stepReques
   const open = yield* select((s: TraceRootState) => s.list.activeId);
   if (id === undefined || id === open) return;
   // The write lands before the next read, so coming straight back shows it.
-  yield* put(flushRequested());
-  for (;;) {
-    const { waiting, outstanding } = yield* select((s: TraceRootState) => s.save);
-    if (!waiting && outstanding === 0) break;
-    yield* take([saveWritten, saveFailed]);
-  }
-  // Work that is not on disk lives only here.
-  if (yield* select((s: TraceRootState) => s.save.failed)) return;
-  yield* put(activeChanged(id));
+  if (yield* call(settle)) yield* put(activeChanged(id));
+}
+
+function* leaveSaga({ payload }: ReturnType<typeof leaveRequested>) {
+  if (yield* call(settle)) location.hash = payload;
 }
 
 function* reloadSaga() {
@@ -70,6 +77,7 @@ export function* watchListSaga() {
   yield* takeLatest(activeChanged, addressSaga);
   yield* takeEvery(reloadRequested, reloadSaga);
   yield* takeLatest([galaxyRequested, stepRequested], openSaga);
+  yield* takeLatest(leaveRequested, leaveSaga);
   yield* takeLatest(viewOpened, function* () {
     yield* race({ loaded: call(loadListSaga), closed: take(viewClosed) });
   });

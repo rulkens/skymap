@@ -34,6 +34,8 @@ export const galaxyRequested = createAction<string>('list/galaxyRequested');
 export const stepRequested = createAction<number>('list/stepRequested');
 /** Saga command: give up the unwritten work and read the open galaxy again. */
 export const reloadRequested = createAction('list/reloadRequested');
+/** Saga command: go to this address once the waiting change is written. */
+export const leaveRequested = createAction<string>('list/leaveRequested');
 /** The trace view is mounted, or gone to the crop view. */
 export const viewOpened = createAction('list/viewOpened');
 export const viewClosed = createAction('list/viewClosed');
