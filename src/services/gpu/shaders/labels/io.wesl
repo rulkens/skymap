@@ -38,7 +38,7 @@ struct LabelStyle {
   outlineColor: vec4<f32>,
   // Read only under STYLE_LEADER_COLOR; otherwise the leader takes the label's colour.
   leaderColor: vec4<f32>,
-  outlineEmFrac: f32,
+  outlineWidthCssPx: f32,
   // The em height: emMpc, or emTimesRadius times the subject's radius.
   emMpc: f32,
   emTimesRadius: f32,
@@ -72,6 +72,9 @@ struct LabelRecord {
 };
 
 struct VsIn {
+  // 0..3 paints a glyph's dark edge, 4..7 the same quad's letter: every edge is
+  // drawn before any letter, so no edge darkens a neighbour.
+  @builtin(vertex_index) vertexIndex: u32,
   // (0,0) (1,0) (0,1) (1,1) — unit-corner attribute, expanded into a
   // glyph quad in the vertex stage.
   @location(0) corner: vec2<f32>,
