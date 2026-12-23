@@ -5,7 +5,7 @@
  * A dust row's photo is its own drawing where it is one (disc plane = image), otherwise the
  * extractor's deprojected preview, which holds the disc at (499.5, 499.5), radius 500.
  *
- * `full-<id>` is the same galaxy over its full disc, from `<id>/full/` (tools/galaxy-dust/fitArms):
+ * `full-<id>` is the same galaxy over its full disc, from `<id>/full/` (origin: README.md):
  * its annotation's radius 1 is the full radius, a `dust-<id>` one's the sharp map's footprint.
  */
 import { createHash } from 'node:crypto';
