@@ -4,13 +4,29 @@ import { TraceApp } from '../trace/components/TraceApp';
 
 const isTrace = (): boolean => location.hash.startsWith('#trace');
 
-/** Which of the curator's two views the address asks for: `#trace` is the structure view. */
+/**
+ * Which of the curator's two views the address asks for: `#trace` is the structure view. The crop
+ * view stays mounted once opened, hidden: its uncommitted work lives only in it.
+ */
 export function Root() {
   const [trace, setTrace] = useState(isTrace);
+  const [cropOpened, setCropOpened] = useState(() => !isTrace());
   useEffect(() => {
-    const onHash = (): void => setTrace(isTrace());
+    const onHash = (): void => {
+      setTrace(isTrace());
+      if (!isTrace()) setCropOpened(true);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  return trace ? <TraceApp /> : <App />;
+  return (
+    <>
+      {cropOpened && (
+        <div style={{ display: trace ? 'none' : 'contents' }}>
+          <App />
+        </div>
+      )}
+      {trace && <TraceApp />}
+    </>
+  );
 }
