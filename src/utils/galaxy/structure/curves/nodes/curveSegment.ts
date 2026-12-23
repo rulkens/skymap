@@ -1,5 +1,7 @@
 import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
 import type { GalaxyCurveNode } from '../../../../../@types/galaxy/GalaxyCurveNode';
+import { catmullRom } from '../../../../math/catmullRom';
+import { catmullRomNonUniform } from '../../../../math/catmullRomNonUniform';
 import { nearestAngle } from '../../../../math/nearestAngle';
 
 const xy = (n: GalaxyCurveNode): Readonly<Vec2> => [
@@ -15,7 +17,6 @@ const mirrored = (end: number, inner: number): number => 2 * end - inner;
  * centripetal Catmull-Rom in the disc plane, so it goes through every point, has no corner and
  * no loop between uneven ones, and a point moves only the two stretches on either side.
  * Width and contrast follow a uniform Catmull-Rom, never below 0.
- * The arm tracer repeats this arithmetic in Python (`sampleCurve.py`, not on main yet).
  */
 export function curveSegment(
   nodes: readonly GalaxyCurveNode[],
@@ -31,33 +32,23 @@ export function curveSegment(
   const p3: Readonly<Vec2> = after ? xy(after) : [mirrored(p2[0], p1[0]), mirrored(p2[1], p1[1])];
   const knot = (p: Readonly<Vec2>, q: Readonly<Vec2>): number =>
     Math.max(1e-6, Math.sqrt(Math.hypot(q[0] - p[0], q[1] - p[1])));
-  const d1 = knot(p0, p1);
-  const d2 = knot(p1, p2);
-  const d3 = knot(p2, p3);
-  const tangent = (k: 0 | 1): Readonly<Vec2> => [
-    d2 * ((p1[k] - p0[k]) / d1 - (p2[k] - p0[k]) / (d1 + d2) + (p2[k] - p1[k]) / d2),
-    d2 * ((p2[k] - p1[k]) / d2 - (p3[k] - p1[k]) / (d2 + d3) + (p3[k] - p2[k]) / d3),
-  ];
-  const tx = tangent(0);
-  const ty = tangent(1);
+  const t1 = knot(p0, p1);
+  const t2 = t1 + knot(p1, p2);
+  const t3 = t2 + knot(p2, p3);
 
   return (u) => {
-    const u2 = u * u;
-    const u3 = u2 * u;
-    const hermite = (from: number, m1: number, to: number, m2: number): number =>
-      (2 * u3 - 3 * u2 + 1) * from +
-      (u3 - 2 * u2 + u) * m1 +
-      (3 * u2 - 2 * u3) * to +
-      (u3 - u2) * m2;
+    const t = t1 + u * (t2 - t1);
+    const along = (k: 0 | 1): number =>
+      catmullRomNonUniform(p0[k], p1[k], p2[k], p3[k], 0, t1, t2, t3, t);
     const scalar = (key: 'width' | 'contrast'): number => {
       const from = a[key];
       const to = b[key];
       const prior = before ? before[key] : mirrored(from, to);
       const next = after ? after[key] : mirrored(to, from);
-      return Math.max(0, hermite(from, (to - prior) / 2, to, (next - from) / 2));
+      return Math.max(0, catmullRom(prior, from, to, next, u));
     };
-    const x = hermite(p1[0], tx[0], p2[0], tx[1]);
-    const y = hermite(p1[1], ty[0], p2[1], ty[1]);
+    const x = along(0);
+    const y = along(1);
     return {
       angle: nearestAngle(Math.atan2(y, x), a.angle + (b.angle - a.angle) * u),
       radius: Math.hypot(x, y),
