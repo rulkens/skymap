@@ -51,9 +51,7 @@ export function fitBulge(rings: readonly DiscRing[]): BulgeFit {
   }
   return {
     radius: Math.min(radius || 2 * re, 2 * re),
-    re,
     n,
-    scaleLength: h,
     share: bulgeLight / (bulgeLight + discLight || 1),
   };
 }

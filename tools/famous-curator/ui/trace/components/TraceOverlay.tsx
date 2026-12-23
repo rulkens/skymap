@@ -5,7 +5,7 @@ import type { TraceMark } from '../../../../@types/galaxyStructure/TraceMark';
 import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
 import type { TraceDragTarget } from '../../../@types/trace/TraceDragTarget';
-import type { TraceSelection } from '../../../@types/trace/TraceSelection';
+import type { TraceSelectionState } from '../../../@types/trace/TraceSelectionState';
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
 import type { createCursorStore } from '../utils/createCursorStore';
 import { TraceCursor } from './TraceCursor';
@@ -27,9 +27,7 @@ export type TraceOverlayProps = {
   centre: readonly GalaxyOutline[];
   proposed: readonly ProposedShape[];
   cursor: ReturnType<typeof createCursorStore>;
-  selection: TraceSelection;
-  hover: number | null;
-  scrolled: number | null;
+  selection: TraceSelectionState;
   onHover: (curve: number | null) => void;
   onPick: (curve: number, e: React.PointerEvent<SVGElement>) => void;
   onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
@@ -99,8 +97,8 @@ export const TraceOverlay = memo(function TraceOverlay(props: TraceOverlayProps)
             parent={props.curves.find((c) => c.id === curve.parent)}
             frame={frame}
             number={i}
-            state={selection.curve === i ? 'selected' : props.hover === i ? 'hover' : 'plain'}
-            band={view.bands || props.scrolled === i}
+            state={selection.curve === i ? 'selected' : selection.hover === i ? 'hover' : 'plain'}
+            band={view.bands || selection.scrolled === i}
             onHover={props.onHover}
             onPick={props.onPick}
           />

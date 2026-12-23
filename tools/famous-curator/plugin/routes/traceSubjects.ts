@@ -8,7 +8,6 @@
  * `full-<id>` is the same galaxy over its full disc, from `<id>/full/` (origin: README.md):
  * its annotation's radius 1 is the full radius, a `dust-<id>` one's the sharp map's footprint.
  */
-import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseFamousSeed } from '../../../parsers/famousSeed.ts';
@@ -52,16 +51,8 @@ function dustRows(repoRoot: string): GalaxyDustSeedRow[] {
 }
 
 function traceOf(repoRoot: string, id: string): TraceSubject['trace'] {
-  const path = join(mapFolder(repoRoot, id), 'trace.json');
-  if (!existsSync(path)) return null;
-  const text = readFileSync(path, 'utf8');
-  const raw = JSON.parse(text) as Partial<GalaxyTrace> | GalaxyTrace['curves'];
-  const trace = 'curves' in raw ? raw : { curves: raw as GalaxyTrace['curves'] };
-  const hash = createHash('sha1').update(text).digest('hex').slice(0, 12);
-  return subjectTrace({
-    ...(trace as GalaxyTrace),
-    tracer: (trace as Partial<GalaxyTrace>).tracer || `file:${hash}`,
-  });
+  const trace = readJson<GalaxyTrace>(join(mapFolder(repoRoot, id), 'trace.json'));
+  return trace && subjectTrace(trace);
 }
 
 function annotationOf(

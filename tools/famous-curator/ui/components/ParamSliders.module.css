@@ -30,15 +30,11 @@
 
 .actions button {
   flex: 1;
-  padding: var(--space-2) var(--space-3);
   border-radius: 5px;
-  font-family: var(--font-body);
-  font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--c-border);
-  background: var(--c-surface2);
-  color: var(--c-text);
+  background: var(--c-accent-bg);
+  border-color: var(--c-accent);
+  color: var(--c-accent);
   transition:
     background 100ms ease,
     opacity 100ms ease;
@@ -46,28 +42,13 @@
 }
 
 .actions button:hover:not(:disabled) {
-  background: #1f2840;
-}
-
-.actions button:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
+  background: #15305c;
 }
 
 /* Fully visible while busy, so the spinner reads. */
 .actions button:disabled:has(.spinner) {
   opacity: 1;
   cursor: progress;
-}
-
-.actions button:first-child {
-  background: var(--c-accent-bg);
-  border-color: var(--c-accent);
-  color: var(--c-accent);
-}
-
-.actions button:first-child:hover:not(:disabled) {
-  background: #15305c;
 }
 
 /* The orange dot: crop or StarNet settings changed since the last run. */

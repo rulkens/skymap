@@ -74,8 +74,6 @@ export function TracePanelsContainer({ images, drag, proposed }: TracePanelsCont
       proposed={proposed}
       cursor={drag.cursor}
       selection={selection}
-      hover={selection.hover}
-      scrolled={selection.scrolled}
       onWidthScroll={scrollWidth}
       hidden={hidden}
       onWidthScrollEnd={drag.endScroll}

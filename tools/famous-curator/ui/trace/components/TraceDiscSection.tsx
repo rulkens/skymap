@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
+import type { TraceEllipse } from '../../../../@types/galaxyStructure/TraceEllipse';
 import type { DiscProposalState } from '../../../@types/discFinder/DiscProposalState';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import { SliderRow } from '../../components/SliderRow';
@@ -10,14 +10,15 @@ import styles from './TraceDiscSection.module.css';
 type TraceDiscSectionProps = {
   /** Null on a dust map, which has no disc to find in it. */
   proposal: DiscProposalState | null;
-  shapes: readonly ProposedShape[];
+  /** The bar the finder proposes, if any. */
+  bar: TraceEllipse | null;
   /** The recipe has no disk, so the disc is the owner's. */
   drawable: boolean;
   /** Null when the trace and the photo share one frame by construction. */
   alignment: DiscAlignment | null;
   onFind: () => void;
   onDismiss: () => void;
-  onUse: (shape: ProposedShape) => void;
+  onUseBar: (bar: TraceEllipse) => void;
   onUseDisc: () => void;
   onDraw: () => void;
   onAlignment: (alignment: DiscAlignment) => void;
@@ -25,7 +26,7 @@ type TraceDiscSectionProps = {
 };
 
 export const TraceDiscSection = memo(function TraceDiscSection(props: TraceDiscSectionProps) {
-  const { proposal, alignment, drawable } = props;
+  const { proposal, alignment, drawable, bar } = props;
   if (!proposal && !drawable && !alignment) return null;
   return (
     <fieldset className={styles.root}>
@@ -42,12 +43,10 @@ export const TraceDiscSection = memo(function TraceDiscSection(props: TraceDiscS
               Use disc
             </button>
           )}
-          {props.shapes.map((shape) =>
-            shape.which === 'disc' ? null : (
-              <button key={shape.which} type="button" onClick={() => props.onUse(shape)}>
-                Use {shape.which}
-              </button>
-            ),
+          {bar && (
+            <button type="button" onClick={() => props.onUseBar(bar)}>
+              Use bar
+            </button>
           )}
         </DiscProposalBar>
       )}

@@ -1,6 +1,7 @@
 import type { TraceEllipse } from '../../@types/galaxyStructure/TraceEllipse';
 import type { DiscAlignment } from '../@types/trace/DiscAlignment';
 import type { DiscGeometry } from '../@types/trace/DiscGeometry';
+import { ellipseFromAxes } from '../ui/trace/utils/ellipseFromAxes';
 import { photoToDisc } from '../ui/trace/utils/photoToDisc';
 
 /**
@@ -18,17 +19,7 @@ export function toDiscPlane(
   // The two photo semi-axes, carried into the disc plane: the columns of a 2x2 map.
   const [ax, ay] = photoToDisc(disc, alignment, ...first);
   const [bx, by] = photoToDisc(disc, alignment, ...second);
-  const u = [ax - cx, ay - cy] as const;
-  const v = [bx - cx, by - cy] as const;
-  const sxx = u[0] * u[0] + v[0] * v[0];
-  const syy = u[1] * u[1] + v[1] * v[1];
-  const sxy = u[0] * u[1] + v[0] * v[1];
-  const spread = Math.hypot((sxx - syy) / 2, sxy);
-  return {
-    x: cx,
-    y: cy,
-    a: Math.sqrt((sxx + syy) / 2 + spread),
-    b: Math.sqrt(Math.max(0, (sxx + syy) / 2 - spread)),
-    angle: 0.5 * Math.atan2(2 * sxy, sxx - syy),
-  };
+  const { a, b, angle } = ellipseFromAxes([ax - cx, ay - cy], [bx - cx, by - cy]);
+  // Of the two ends of the long axis, the one within a quarter turn of +x.
+  return { x: cx, y: cy, a, b, angle: angle - Math.PI * Math.round(angle / Math.PI) };
 }

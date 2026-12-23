@@ -71,6 +71,6 @@ prepared folders from a checkout of that branch.
 - **Frames.** Curves are in the trace's disc plane (x along the major axis, y down, 1 = outer
   radius). On a famous photo the "turn" and "scale" sliders register that plane to the recipe's
   disk; a dust row's own image needs no registration.
-- **Redrawing or re-aligning the disc** leaves corrected and drawn curves, marks and ellipses where
+- **Redrawing or re-aligning the disc** leaves corrected and drawn curves and ellipses where
   they lie on the photo; curves still as traced follow the disc. The same holds when the disk is
   changed in the Crop view; if it is removed there, the saved disc stands in as a drawn one.

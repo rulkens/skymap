@@ -7,6 +7,7 @@ import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmC
 import { nearestAngle } from '../../../../../src/utils/math/nearestAngle';
 import { nodeTangent } from './nodeTangent';
 import { discToPhoto } from './discToPhoto';
+import { ellipseFromAxes } from './ellipseFromAxes';
 import { photoToDisc } from './photoToDisc';
 import { widthEnds } from './widthEnds';
 
@@ -61,15 +62,7 @@ function shiftOutline(shift: DiscShift, e: GalaxyOutline): GalaxyOutline {
   const [cos, sin] = [Math.cos(e.angle), Math.sin(e.angle)];
   const a = shift(e.a * cos, e.a * sin);
   const b = shift(-e.b * sin, e.b * cos);
-  const [px, py, qx, qy] = [a[0] - x, a[1] - y, b[0] - x, b[1] - y];
-  const t = 0.5 * Math.atan2(2 * (px * qx + py * qy), px * px + py * py - qx * qx - qy * qy);
-  const ux = px * Math.cos(t) + qx * Math.sin(t);
-  const uy = py * Math.cos(t) + qy * Math.sin(t);
-  return {
-    a: Math.hypot(ux, uy),
-    b: Math.hypot(qx * Math.cos(t) - px * Math.sin(t), qy * Math.cos(t) - py * Math.sin(t)),
-    angle: Math.atan2(uy, ux),
-  };
+  return ellipseFromAxes([a[0] - x, a[1] - y], [b[0] - x, b[1] - y]);
 }
 
 /**

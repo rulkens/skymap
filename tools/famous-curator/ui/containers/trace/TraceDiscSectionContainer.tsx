@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { normaliseOutline } from '../../../../../src/utils/galaxy/structure/normaliseOutline';
+import type { TraceEllipse } from '../../../../@types/galaxyStructure/TraceEllipse';
 import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import type { useDiscProposal } from '../../discFinder/hooks/useDiscProposal';
@@ -27,12 +28,9 @@ export function TraceDiscSectionContainer({ proposal, shapes }: TraceDiscSection
   const alignment = useTraceSelector((s) => s.document.history.now.alignment);
   const find = useStableCallback(() => proposal?.find());
   const dismiss = useStableCallback(() => proposal?.dismiss());
-  const applyShape = useCallback(
-    (shape: ProposedShape) => {
-      if (shape.which === 'disc') return;
-      const { a, b, angle } = shape.ellipse;
-      dispatch(barReplaced(normaliseOutline({ a, b, angle })));
-    },
+  const applyBar = useCallback(
+    ({ a, b, angle }: TraceEllipse) =>
+      void dispatch(barReplaced(normaliseOutline({ a, b, angle }))),
     [dispatch],
   );
   const applyDisc = useStableCallback(() => {
@@ -47,12 +45,12 @@ export function TraceDiscSectionContainer({ proposal, shapes }: TraceDiscSection
   return (
     <TraceDiscSection
       proposal={proposal?.state ?? null}
-      shapes={shapes}
+      bar={shapes.find((shape) => shape.which === 'bar')?.ellipse ?? null}
       drawable={subject !== null && subject.photo.disc === null}
       alignment={aligns ? alignment : null}
       onFind={find}
       onDismiss={dismiss}
-      onUse={applyShape}
+      onUseBar={applyBar}
       onUseDisc={applyDisc}
       onDraw={draw}
       onAlignment={align}

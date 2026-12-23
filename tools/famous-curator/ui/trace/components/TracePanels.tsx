@@ -10,7 +10,7 @@ import type { PanelFrame } from '../../../@types/trace/PanelFrame';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
 import type { TraceDragTarget } from '../../../@types/trace/TraceDragTarget';
 import type { TraceImages } from '../../../@types/trace/TraceImages';
-import type { TraceSelection } from '../../../@types/trace/TraceSelection';
+import type { TraceSelectionState } from '../../../@types/trace/TraceSelectionState';
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
 import { useStableCallback } from '../hooks/useStableCallback';
 import { useTraceLayers } from '../hooks/useTraceLayers';
@@ -36,11 +36,8 @@ type TracePanelsProps = {
   centre: readonly GalaxyOutline[];
   proposed: readonly ProposedShape[];
   cursor: ReturnType<typeof createCursorStore>;
-  selection: TraceSelection;
+  selection: TraceSelectionState;
   hidden: boolean;
-  hover: number | null;
-  /** The curve the wheel is widening, if any. */
-  scrolled: number | null;
   onWidthScroll: (curve: number, node: number, factor: number) => void;
   onWidthScrollEnd: () => void;
   resetKey: string;
@@ -127,8 +124,6 @@ export function TracePanels(props: TracePanelsProps) {
           proposed={props.proposed}
           cursor={props.cursor}
           selection={selection}
-          hover={props.hover}
-          scrolled={props.scrolled}
           onHover={props.onHover}
           onPick={pickCurve}
           onGrab={props.onGrab}
