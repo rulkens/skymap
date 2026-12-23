@@ -4,8 +4,6 @@ Local-only Vite dev tool for hand-curating thumbnails for the ~75-entry
 Famous catalog. Run with `npm run curate-famous` from the repo root;
 opens on http://localhost:5200 (see `tools/utils/io/devPorts.ts`).
 
-Spec: `docs/superpowers/specs/2026-05-18-famous-galaxy-curator-design.md`.
-
 ## Installing StarNet2 (macOS)
 
 1. Download `StarNet2T_MacOS.zip` from the StarNet++ project page.
@@ -41,7 +39,13 @@ The tools sit beside the image with their keys, and `?` lists them all
 - `⌘z` / `⇧⌘z` undo and redo, `n` / `p` step through galaxies. "Done" marks one finished.
 
 **Saved work** goes to `data/seeds/galaxy_structures/<id>.json` (`GalaxyAnnotation`), written as
-you work. It holds only your corrections and the "done" mark, never a tracer's curves unedited.
+you work. A file holds only what you have said: the "done" mark, a disc you drew or an alignment, and
+once you change any curve (or bulge or bar) all of that galaxy's curves (or outlines).
+
+**A save that fails** turns "Saved" into "Not saved", with the reason under it. The view stays on that
+galaxy until it is written: "Retry" sends it again. If the file changed since you opened the galaxy
+(another tab, or an edit on disk), choose "Load the file" (drops your unwritten work) or "Keep mine"
+(writes over it). A file that cannot be read is marked "unreadable" and is never written over.
 
 ### What the list shows
 
@@ -67,4 +71,5 @@ prepared folders from a checkout of that branch.
   radius). On a famous photo the "turn" and "scale" sliders register that plane to the recipe's
   disk; a dust row's own image needs no registration.
 - **Redrawing or re-aligning the disc** leaves corrected and drawn curves, marks and ellipses where
-  they lie on the photo; curves still as traced follow the disc.
+  they lie on the photo; curves still as traced follow the disc. The same holds when the disk is
+  changed in the Crop view; if it is removed there, the saved disc stands in as a drawn one.

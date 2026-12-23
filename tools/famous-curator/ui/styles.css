@@ -16,6 +16,20 @@
   /* what a finder proposes and nobody has accepted */
   --c-proposed: #c79bff;
 
+  /* What the trace view draws over a picture, apart from the panel chrome. */
+  --trace-bg: #05060a;
+  --trace-line: #fff;
+  --trace-shade: #000;
+  --trace-point: #222;
+  --trace-axis: #9aa7c0;
+  --trace-arm: #3fd0ff;
+  --trace-spur: #ffd23f;
+  --trace-filament: #c79bff;
+  --trace-bar-lane: #ff8a5c;
+  --trace-bulge: #ff7ab6;
+  --trace-bar: #7dff9b;
+  --trace-width: #ff9d3f;
+
   /* Spacing scale */
   --space-1: 4px;
   --space-2: 8px;

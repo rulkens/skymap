@@ -53,7 +53,7 @@ export const TraceOverlay = memo(function TraceOverlay(props: TraceOverlayProps)
         <path
           d={disc}
           fill="none"
-          stroke="#9aa7c0"
+          stroke="var(--trace-axis)"
           strokeDasharray="8 6"
           vectorEffect="non-scaling-stroke"
           pointerEvents="none"
@@ -122,13 +122,13 @@ export const TraceOverlay = memo(function TraceOverlay(props: TraceOverlayProps)
               .map((n) => frame.toPanel(n.angle, n.radius).join(' '))
               .join('L')}`}
             fill="none"
-            stroke="#fff"
+            stroke="var(--trace-line)"
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
           />
           {selection.draft.map((m, i) => {
             const [x, y] = frame.toPanel(m.angle, m.radius);
-            return <circle key={i} cx={x} cy={y} r={4 * px} fill="#fff" />;
+            return <circle key={i} cx={x} cy={y} r={4 * px} fill="var(--trace-line)" />;
           })}
         </g>
       )}

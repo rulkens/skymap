@@ -1,7 +1,7 @@
 import type { BarCandidate } from '../@types/discFinder/BarCandidate';
 import type { GalaxyMeasures } from '../@types/discFinder/GalaxyMeasures';
 
-/** The classifiers' inputs, in the order `discFinder.weights` was fitted in. */
+/** The classifiers' inputs, in the order `typeWeights` and `barWeights` were fitted in. */
 export function galaxyFeatures(
   m: GalaxyMeasures,
   bar: BarCandidate,

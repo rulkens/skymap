@@ -1,8 +1,8 @@
 import type { DustMap } from '../../../@types/trace/DustMap';
 
 /**
- * Bilinear column and coverage at a disc-plane point, cells placed as
- * `dustColumnMapToScoreImage` reads them. Null outside the map.
+ * Bilinear column and coverage at a disc-plane point: cells are centred half a step in, rings
+ * spaced in log radius. Null outside the map.
  */
 export function sampleDust(
   map: DustMap,

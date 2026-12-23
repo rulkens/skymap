@@ -5,7 +5,7 @@ import { galaxyFeatures } from './galaxyFeatures';
 import { measureColour } from './measureColour';
 import { standardiseImage } from './standardiseImage';
 
-/** Everything the decisions read; training and `findGalaxyDisc` both come through here. */
+/** Everything the decisions read, in the order the weights were fitted to. */
 export function describeGalaxy(image: DiscFinderImage): GalaxyDescription {
   const photo = analyseGalaxy(image);
   const { disc } = photo.outline;

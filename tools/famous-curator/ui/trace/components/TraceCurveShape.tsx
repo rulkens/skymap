@@ -45,7 +45,7 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
         <path
           d={line}
           fill="none"
-          stroke="#fff"
+          stroke="var(--trace-line)"
           opacity={0.55}
           strokeWidth={1}
           strokeDasharray="3 4"
@@ -75,7 +75,7 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
         <path
           d={line}
           fill="none"
-          stroke="#000"
+          stroke="var(--trace-shade)"
           opacity={0.6}
           strokeWidth={lit ? 6 : 4}
           vectorEffect="non-scaling-stroke"
@@ -86,7 +86,7 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
             key={i}
             d={d}
             fill="none"
-            stroke={state === 'selected' ? '#fff' : colour}
+            stroke={state === 'selected' ? 'var(--trace-line)' : colour}
             strokeWidth={lit ? 3 : 1.8}
             strokeDasharray={i === 1 || curve.significance < 0.5 ? '7 5' : undefined}
             vectorEffect="non-scaling-stroke"
@@ -116,7 +116,7 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
           className={styles.start}
           cx={sx}
           cy={sy}
-          fill="#000"
+          fill="var(--trace-shade)"
           stroke={colour}
           strokeWidth={2}
           vectorEffect="non-scaling-stroke"
@@ -125,7 +125,12 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
           <rect className={styles.end} fill={colour} />
           {/* Spurs crowd a galaxy's centre, so theirs shows only when pointed at. */}
           {(curve.kind !== 'spur' || lit) && (
-            <text className={styles.number} fill="#fff" stroke="#000" paintOrder="stroke">
+            <text
+              className={styles.number}
+              fill="var(--trace-line)"
+              stroke="var(--trace-shade)"
+              paintOrder="stroke"
+            >
               {props.number + 1}
             </text>
           )}

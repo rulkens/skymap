@@ -4,7 +4,7 @@
   grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  background: #05060a;
+  background: var(--trace-bg);
   border: 1px solid var(--c-border);
 }
 
@@ -27,8 +27,8 @@
 }
 
 .ghost {
-  fill: #222;
-  stroke: #fff;
+  fill: var(--trace-point);
+  stroke: var(--trace-line);
   opacity: 0.5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;

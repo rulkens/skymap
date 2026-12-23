@@ -17,7 +17,7 @@ export function TraceCursor({ store, frame, px }: TraceCursorProps) {
   return (
     <path
       d={`M${x - 12 * px} ${y}h${8 * px}m${8 * px} 0h${8 * px}M${x} ${y - 12 * px}v${8 * px}m0 ${8 * px}v${8 * px}`}
-      stroke="#fff"
+      stroke="var(--trace-line)"
       fill="none"
       vectorEffect="non-scaling-stroke"
       pointerEvents="none"

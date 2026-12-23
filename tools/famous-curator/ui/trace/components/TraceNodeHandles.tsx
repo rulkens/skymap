@@ -56,8 +56,8 @@ export function TraceNodeHandles({ curve, index, node, frame, px, onGrab }: Trac
                 y={y - 4 * px}
                 width={8 * px}
                 height={8 * px}
-                fill="#ff9d3f"
-                stroke="#000"
+                fill="var(--trace-width)"
+                stroke="var(--trace-shade)"
                 vectorEffect="non-scaling-stroke"
                 onPointerDown={(e) => onGrab({ type: 'width', curve: index, node: at, slack }, e)}
               />
@@ -77,8 +77,8 @@ export function TraceNodeHandles({ curve, index, node, frame, px, onGrab }: Trac
             cx={x}
             cy={y}
             r={(held === i ? 7 : over === i ? 6.5 : 5) * px}
-            fill={held === i ? '#fff' : '#222'}
-            stroke="#fff"
+            fill={held === i ? 'var(--trace-line)' : 'var(--trace-point)'}
+            stroke="var(--trace-line)"
             vectorEffect="non-scaling-stroke"
             onPointerDown={(e) => onGrab({ type: 'node', curve: index, node: i }, e)}
           />

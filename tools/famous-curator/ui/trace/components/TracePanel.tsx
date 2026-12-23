@@ -23,7 +23,7 @@ type TracePanelProps = {
   resetKey: string;
   children: (px: number) => ReactNode;
   onPoint: (at: TraceMark) => void;
-  onClickAt: (at: TraceMark, e: React.PointerEvent) => void;
+  onClickAt: (at: TraceMark) => void;
   onRelease: () => void;
   /** Draws the picture alone. */
   hidden: boolean;
@@ -151,7 +151,7 @@ export function TracePanel(props: TracePanelProps) {
           pan.current = { x: e.clientX, y: e.clientY, moved: true };
         }}
         onPointerUp={(e) => {
-          if (pan.current && !pan.current.moved) props.onClickAt(pointAt(e), e);
+          if (pan.current && !pan.current.moved) props.onClickAt(pointAt(e));
           pan.current = null;
           props.onRelease();
         }}
@@ -188,7 +188,7 @@ export function TracePanel(props: TracePanelProps) {
             x2={frame.width * props.wipe}
             y1={0}
             y2={frame.height}
-            stroke="#fff"
+            stroke="var(--trace-line)"
             vectorEffect="non-scaling-stroke"
           />
         )}
