@@ -39,6 +39,12 @@ describe('handleTraceAnnotation', () => {
     expect(existsSync(file())).toBe(false);
   });
 
+  it('keeps an alignment with no other work on the galaxy', () => {
+    const turned = { ...blank, alignment: { rotationDeg: 4, scale: 1 } };
+    handleTraceAnnotation({ repoRoot, id: 'm0', body: turned });
+    expect(parseGalaxyAnnotation(readFileSync(file(), 'utf8'))).toEqual(turned);
+  });
+
   it('keeps a drawn disc with no work on it, until it is undone', () => {
     const drawn = { ...blank, disc: { ...blank.disc, drawn: true as const } };
     handleTraceAnnotation({ repoRoot, id: 'm0', body: drawn });
