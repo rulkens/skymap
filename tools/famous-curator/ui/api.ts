@@ -6,6 +6,7 @@
  * over the real `window.fetch`.
  */
 import type { RecipeDisk } from '../plugin/recipe';
+import { throwUnlessOk } from './utils/throwUnlessOk';
 
 export type GalaxyListEntry = {
   id: string;
@@ -133,17 +134,7 @@ export type Api = {
 };
 
 async function readOrThrow<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    try {
-      const body = (await res.json()) as { error?: string };
-      if (typeof body.error === 'string') msg = body.error;
-    } catch {
-      // ignore — keep generic message
-    }
-    throw new Error(msg);
-  }
-  return (await res.json()) as T;
+  return (await (await throwUnlessOk(res)).json()) as T;
 }
 
 export function makeApi(deps: { fetch: typeof fetch }): Api {

@@ -6,6 +6,7 @@ import { blurImage } from './blurImage';
 import { DISC_NOISE_LEVEL, DISC_PEAK_LEVELS, DISC_RADIUS_GAIN } from './discFinder.constants';
 import { findNucleus } from './findNucleus';
 import { isophoteRegion } from './isophoteRegion';
+import { radToDeg } from '../../../src/utils/math/radToDeg';
 
 /** Centre, ellipse and outer radius from the faint isophotes of a star-cleaned, sky-free image. */
 export function findDisc(image: DiscFinderImage, noise: number): DiscOutline {
@@ -58,7 +59,7 @@ export function findDisc(image: DiscFinderImage, noise: number): DiscOutline {
     disc: {
       centerPx: nucleus,
       radiusPx: DISC_RADIUS_GAIN * Math.sqrt(faint.a * floor.a),
-      paDeg: ((((0.5 * Math.atan2(sin, cos) * 180) / Math.PI) % 180) + 180) % 180,
+      paDeg: ((radToDeg(0.5 * Math.atan2(sin, cos)) % 180) + 180) % 180,
       axisRatio,
     },
     outerCentre: [(faint.x + middle.x) / 2, (faint.y + middle.y) / 2],

@@ -4,7 +4,7 @@ import {
   FINDER_STAR_NOISE,
   FINDER_STAR_RADIUS,
 } from './discFinder.constants';
-import { rankFilter } from './rankFilter';
+import { rankFilter } from '../../utils/image/rankFilter';
 
 /** Point sources and knots replaced by the light under them; `knot` marks where. */
 export function removeStars(

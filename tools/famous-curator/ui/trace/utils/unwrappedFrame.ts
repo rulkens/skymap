@@ -1,12 +1,13 @@
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
 import { nearestAngle } from '../../../../../src/utils/math/nearestAngle';
+import { degToRad } from '../../../../../src/utils/math/degToRad';
 
 export const UNWRAPPED_R_MIN = 0.04;
 export const UNWRAPPED_R_MAX = 1.25;
 
 /** Angle across, ln radius up: a logarithmic spiral is a straight line. */
 export function unwrappedFrame(width: number, height: number, seamDeg: number): PanelFrame {
-  const seam = (seamDeg * Math.PI) / 180;
+  const seam = degToRad(seamDeg);
   const span = Math.log(UNWRAPPED_R_MAX / UNWRAPPED_R_MIN);
   return {
     width,

@@ -6,6 +6,7 @@ import { curveOutline } from '../utils/curveOutline';
 import { KIND_COLOURS } from '../data/kindColours';
 import { TraceTurns } from './TraceTurns';
 import styles from './TraceCurveShape.module.css';
+import { nearestAngle } from '../../../../../src/utils/math/nearestAngle';
 
 export type TraceCurveShapeProps = {
   curve: GalaxyArmCurve;
@@ -36,8 +37,7 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
         ? n
         : best,
     );
-    const turn = Math.round((first.angle - at.angle) / (2 * Math.PI)) * 2 * Math.PI;
-    return frame.toPanel(at.angle + turn, at.radius);
+    return frame.toPanel(nearestAngle(at.angle, first.angle), at.radius);
   }, [curve, parent, frame]);
   if (state === 'ghost') {
     return (

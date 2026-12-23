@@ -1,3 +1,5 @@
+import { degToRad } from '../../../src/utils/math/degToRad';
+
 /** Lengths are in pixels of the working image or in disc radii; fitted on the tuning half. */
 
 /** Longer side of the working image. */
@@ -14,7 +16,7 @@ export const FINDER_STAR_NOISE = 4;
 export const RING_FIRST = 0.03;
 export const RING_COUNT = 48;
 
-export const BAR_PHASE_TOLERANCE = (12 * Math.PI) / 180;
+export const BAR_PHASE_TOLERANCE = degToRad(12);
 /** The bar runs while the amplitude holds this share of its peak. */
 export const BAR_END_SHARE = 0.65;
 export const BAR_MAX_RADIUS = 0.6;

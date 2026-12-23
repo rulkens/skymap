@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { DiscProposalState } from '../../../@types/discFinder/DiscProposalState';
 import { BAR_PROPOSAL_MIN } from '../discFinder.constants';
 import styles from './DiscProposalBar.module.css';
+import { radToDeg } from '../../../../../src/utils/math/radToDeg';
 
 type DiscProposalBarProps = {
   state: DiscProposalState;
@@ -29,7 +30,7 @@ export function DiscProposalBar({ state, onFind, onDismiss, children }: DiscProp
             {state.finding.type === 'unsure'
               ? 'elliptical or lenticular'
               : `${state.finding.type} ${percent(state.finding.typeConfidence)}`}
-            , inclination {Math.round((state.finding.inclination * 180) / Math.PI)}°,{' '}
+            , inclination {Math.round(radToDeg(state.finding.inclination))}°,{' '}
             {state.finding.bar && state.finding.barConfidence >= BAR_PROPOSAL_MIN
               ? `bar ${percent(state.finding.barConfidence)}`
               : 'no bar'}
