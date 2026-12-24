@@ -1,6 +1,6 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
-import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
+import { extinctionInputOf } from '../../../../utils/rendering/extinctionInputOf';
 import { drawStarPoints } from '../render/draw/drawStarPoints';
 import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -107,7 +107,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // finite-distance lensing rather than an at-infinity cubemap — see
     // `docs/backlog/2026-09-03-s-star-analytic-lensing.md`.
 
-    drawRenderers: () => ({ points: runtime.starPointRenderer, extinction: runtime.extinction }),
+    drawRenderers: () => ({ points: runtime.starPointRenderer }),
 
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
@@ -124,7 +124,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       view,
       ctx,
       state,
-      renderers: { points: pointRenderer, extinction },
+      renderers: { points: pointRenderer },
       fade: catalogFade,
       sampled,
     }) {
@@ -200,11 +200,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         // already is the target's — no offscreen-height rescale needed here.
         pxPerRad: ctx.drawPxPerRad,
         viewSlot: ctx.viewSlot,
-        extinction: extinctionBindGroup(
-          extinction,
-          sampled[EXTINCTION_TARGET_ID],
-          state.settings.extinction,
-        ),
+        extinction: extinctionInputOf(sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
       });
     },
 

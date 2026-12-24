@@ -11,7 +11,7 @@ export function destroy(runtime: MilkyWayRuntime): void {
   runtime.fieldModelSlot.cancel();
   destroyField(runtime.field, runtime.fieldState);
   destroyRenderer(runtime.extinctedUpsample);
-  destroyRenderer(runtime.extinction);
+  destroyRenderer(runtime.upsample);
   destroyRenderer(runtime.cloudRenderer);
   releaseMilkyWayCloud(runtime.cloud);
   destroyRenderer(runtime.pickRenderer);

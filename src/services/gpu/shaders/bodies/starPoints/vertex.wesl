@@ -18,8 +18,9 @@
 // 80-byte 'CameraUniforms' prefix (viewProj + viewportPx) plus the user's base
 // star-dot size 'sizePx' and exposure trim 'brightness', forwarded from the same
 // 'starCatalogs' settings the survey stage reads. Per-star colour + magnitude
-// ride in the instance attributes. '@group(1)' is the dust's extinction row + kRgb
-// (createExtinctionBinding), applied as in starCatalog/vertex.wesl.
+// ride in the instance attributes. '@group(1)' is the dust's extinction row + kRgb,
+// applied as in starCatalog/vertex.wesl and reached only by 'vs'; 'vsPlain' is the same star
+// undimmed, for a view with no row.
 //
 // ## Attribute layout (stepMode 'instance', stride 28 bytes)
 //
@@ -83,6 +84,29 @@ fn vs(
   @location(2) absMag: f32,
 ) -> VSOut {
   let center = worldToClip(uniforms.cam, position);
+  let dust = extinctionDim(extinctionRow, center, sqrt(dot(position, position)), extinctionKRgb);
+  return starPointOut(vertexIndex, position, color, absMag, center, dust);
+}
+
+@vertex
+fn vsPlain(
+  @builtin(vertex_index) vertexIndex: u32,
+  @location(0) position: vec3<f32>,
+  @location(1) color: vec3<f32>,
+  @location(2) absMag: f32,
+) -> VSOut {
+  let center = worldToClip(uniforms.cam, position);
+  return starPointOut(vertexIndex, position, color, absMag, center, vec4<f32>(1.0));
+}
+
+fn starPointOut(
+  vertexIndex: u32,
+  position: vec3<f32>,
+  color: vec3<f32>,
+  absMag: f32,
+  center: vec4<f32>,
+  dust: vec4<f32>,
+) -> VSOut {
   let corner = quadCorner(vertexIndex);
 
   // Radius: a fixed slider-scaled legibility floor (point source, no box to
@@ -99,7 +123,6 @@ fn vs(
   // the intrinsic flux to the apparent flux the eye receives (= 1 at 10 pc),
   // with the floor guarding the fly-through pole.
   let camDistSq = dot(position, position);
-  let dust = extinctionDim(extinctionRow, center, sqrt(camDistSq), extinctionKRgb);
   let fluxApp = pow(10.0, -0.4 * absMag) * (D_REF_MPC * D_REF_MPC) / max(camDistSq, MIN_D2_MPC2)
     * dust.a;
 

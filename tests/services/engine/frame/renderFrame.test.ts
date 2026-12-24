@@ -24,17 +24,7 @@ vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawCompo
   drawComposite: vi.fn(),
 }));
 vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
-  drawUpsample: vi.fn(),
-}));
-// The fixture's upsample renderer carries the logged stub; the group is a bare value.
-vi.mock(
-  '../../../../src/services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample',
-  () => ({
-    drawExtinctedUpsample: (_pass: unknown, upsample: { draw(): void }) => upsample.draw(),
-  }),
-);
-vi.mock('../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
-  extinctionBindGroup: () => ({}),
+  drawUpsample: vi.fn((_pass: unknown, upsample: { draw?(): void }) => upsample.draw?.()),
 }));
 import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import { drawLetterbox } from '../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox';
@@ -319,7 +309,9 @@ describe('renderFrame', () => {
     // cannot disagree. Only the hdr + composite passes open.
     renderFrame(fx.input);
     expect(fx.beginRenderPass.mock.calls).toHaveLength(4);
-    expect(drawUpsample).not.toHaveBeenCalled();
+    // The Milky Way's plain upsample still draws; the density's does not.
+    const drawn = vi.mocked(drawUpsample).mock.calls.map(([, upsample]) => upsample.label);
+    expect(drawn.every((label) => label === 'milkyWayUpsample')).toBe(true);
   });
 
   it('skips a pass whose name appears in settings.debug.disabledPasses', () => {

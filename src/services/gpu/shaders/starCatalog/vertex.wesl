@@ -7,7 +7,7 @@
 // camera-relative box from the static node table, and pulls its record from the
 // per-source blob. Bindings: @group(0) uniforms (rebased view-projection + viewport),
 // @group(1) cut* (cutIo.wesl structs and this stream's list), @group(2) records,
-// @group(3) the dust's extinction row and kRgb (createExtinctionBinding).
+// @group(3) the dust's extinction row and kRgb, reached only by `vs`.
 //
 // ## Record unpack (the inverse of packStarGpuRecords)
 //
@@ -65,8 +65,8 @@
 // The dust between the eye and the record (lib/extinction.wesl) dims its flux by the luminance
 // transmittance and takes the hue into the tint. A leaf reads it once here, so intensity and the
 // pick rank see the dimmed star. An aggregate's blob spans tens of px of dust lanes, so it
-// hands fsLinear the distance bracket and dims per fragment, before the Fog cap. Outside a
-// step that samples the row (captures, the pick) the placeholder's τ = 0 leaves both bit for bit.
+// hands fsLinear the distance bracket and dims per fragment, before the Fog cap. A view with
+// no row (captures, the pick) draws `vsPlain` and `fsLinearPlain`, which read none of it.
 //
 // ## Radius
 //
@@ -119,6 +119,7 @@ import package::lib::pickDepthBands::PICK_BAND_SURVEY_STAR_EPS;
 import package::lib::focusUniforms::FocusUniforms;
 import package::lib::focusUniforms::focusAlphaMultiplier;
 import package::lib::focusUniforms::FOCUS_PICK_EXCLUDE_BELOW;
+import package::lib::extinction::ExtinctionBracket;
 import package::lib::extinction::extinctionBracket;
 import package::lib::extinction::extinctionClipUv;
 import package::lib::extinction::extinctionDimAt;
@@ -183,58 +184,108 @@ const AGGREGATE_BOX_RADIUS_FACTOR: f32 = 0.5 * 0.57735;
 // sprite is long gone by framing distance.
 const STAR_SPRITE_FADE_END_RATIO: f32 = 4.0;
 
+// One record's decode, shared by both vertex entries: which record this instance is, where it
+// sits relative to the camera and the light it carries before distance and dust.
+struct StarRecord {
+  live: bool,
+  isAgg: bool,
+  base: u32,
+  colorIdx: u32,
+  nodeOpacity: f32,
+  cellScaleMpc: f32,
+  // The record's own flux, times its subtree's star count for an aggregate.
+  flux: f32,
+  worldRelCam: vec3<f32>,
+};
+
 // 'cutStream.blockShift' is 3 for the leaf list (blocks of 8 own records per
 // entry) and 0 for the aggregate list (one blob per entry, local 0).
-@vertex
-fn vs(
-  @builtin(vertex_index) vertexIndex: u32,
-  @builtin(instance_index) instanceIndex: u32,
-) -> VSOut {
+fn starRecordAt(instanceIndex: u32) -> StarRecord {
+  var rec: StarRecord;
   let shift = cutStream.blockShift;
   let entry = cutList[instanceIndex >> shift];
   let nodeIdx = leafEntryNode(entry);
   let bits = cutNodes[nodeIdx].bits;
   let local = (leafEntryBlock(entry) << shift) | (instanceIndex & ((1u << shift) - 1u));
-  let isAgg = cutStream.isBlob == 1u;
+  rec.isAgg = cutStream.isBlob == 1u;
   let ownCount = nodeOwnCount(bits);
-  if (!isAgg && local >= ownCount) {
-    // A spare instance of the node's last block: outside the clip volume.
-    var skip: VSOut;
-    skip.clip = vec4<f32>(2.0, 2.0, 2.0, 1.0);
-    return skip;
-  }
-  let cellScaleMpc = nodeEdgeCells(bits) * cut.cellEdgeMpc;
+  // A spare instance of the node's last block stays 'live = false'.
+  if (!rec.isAgg && local >= ownCount) { return rec; }
+  rec.live = true;
+  rec.cellScaleMpc = nodeEdgeCells(bits) * cut.cellEdgeMpc;
   // firstRecord is pool-absolute, so 'base' is too: the pick reads it as is.
-  let base = cutNodes[nodeIdx].firstRecord + select(local, ownCount, isAgg);
-  let nodeOpacity = cutOpacity[nodeIdx * OPACITY_CHANNELS + cutStream.isBlob] * cut.opacity;
-  let subtreeStarCount = select(1.0, f32(cutNodes[nodeIdx].blobCount), isAgg);
+  rec.base = cutNodes[nodeIdx].firstRecord + select(local, ownCount, rec.isAgg);
+  rec.nodeOpacity = cutOpacity[nodeIdx * OPACITY_CHANNELS + cutStream.isBlob] * cut.opacity;
+  let subtreeStarCount = select(1.0, f32(cutNodes[nodeIdx].blobCount), rec.isAgg);
 
-  let xyWord = records[base * 2u + 0u];
-  let zMagColourWord = records[base * 2u + 1u];
+  let xyWord = records[rec.base * 2u + 0u];
+  let zMagColourWord = records[rec.base * 2u + 1u];
 
   let offset = vec3<u32>(xyWord & OFFSET_MASK, xyWord >> GPU_Y_SHIFT, zMagColourWord & OFFSET_MASK);
   let absMagIdx = (zMagColourWord >> GPU_ABSMAG_SHIFT) & GPU_ABSMAG_MASK;
-  let colorIdx = (zMagColourWord >> GPU_COLOR_SHIFT) & GPU_COLOR_MASK;
+  rec.colorIdx = (zMagColourWord >> GPU_COLOR_SHIFT) & GPU_COLOR_MASK;
 
-  let worldRelCam = recordRelCamCells(
+  rec.worldRelCam = recordRelCamCells(
     cutNodes[nodeIdx].grid, nodeLevel(bits), offset, cut.camCell, cut.camFrac, cut.camSub
   ) * cut.cellEdgeMpc;
 
-  let distSqMpc2 = dot(worldRelCam, worldRelCam);
-  let atten = (D_REF_MPC * D_REF_MPC) / max(distSqMpc2, MIN_D2_MPC2);
-
-  let center = worldToClip(uniforms.cam, worldRelCam);
-  let corner = triCorner(vertexIndex);
-
   let absMag = STAR_ABSMAG_MIN + (f32(absMagIdx) + 0.5) * STAR_ABSMAG_STEP;
-  let flux = pow(10.0, -0.4 * absMag) * subtreeStarCount;
+  rec.flux = pow(10.0, -0.4 * absMag) * subtreeStarCount;
+  return rec;
+}
+
+// A spare instance: outside the clip volume.
+fn culledStar() -> VSOut {
+  var skip: VSOut;
+  skip.clip = vec4<f32>(2.0, 2.0, 2.0, 1.0);
+  return skip;
+}
+
+// 'vs' dims by the dust row (header, 'Dust extinction'); 'vsPlain' is the same star with no dust,
+// for a view that has no row, and reaches no extinction binding at all.
+@vertex
+fn vs(
+  @builtin(vertex_index) vertexIndex: u32,
+  @builtin(instance_index) instanceIndex: u32,
+) -> VSOut {
+  let rec = starRecordAt(instanceIndex);
+  if (!rec.live) { return culledStar(); }
+  let center = worldToClip(uniforms.cam, rec.worldRelCam);
+  let distSqMpc2 = dot(rec.worldRelCam, rec.worldRelCam);
   let bracket = extinctionBracket(sqrt(distSqMpc2) * EXTINCTION_PC_PER_MPC);
   let leafDust = extinctionDimAt(extinctionRow, extinctionClipUv(center), bracket, extinctionKRgb);
-  let dust = select(leafDust, vec4<f32>(1.0), isAgg);
-  let fluxApp = flux * atten * dust.a;
+  let dust = select(leafDust, vec4<f32>(1.0), rec.isAgg);
+  return starVertexOut(rec, vertexIndex, center, dust, bracket);
+}
+
+@vertex
+fn vsPlain(
+  @builtin(vertex_index) vertexIndex: u32,
+  @builtin(instance_index) instanceIndex: u32,
+) -> VSOut {
+  let rec = starRecordAt(instanceIndex);
+  if (!rec.live) { return culledStar(); }
+  let center = worldToClip(uniforms.cam, rec.worldRelCam);
+  return starVertexOut(rec, vertexIndex, center, vec4<f32>(1.0), ExtinctionBracket(0u, 0.0));
+}
+
+fn starVertexOut(
+  rec: StarRecord,
+  vertexIndex: u32,
+  center: vec4<f32>,
+  dust: vec4<f32>,
+  bracket: ExtinctionBracket,
+) -> VSOut {
+  let isAgg = rec.isAgg;
+  let worldRelCam = rec.worldRelCam;
+  let distSqMpc2 = dot(worldRelCam, worldRelCam);
+  let atten = (D_REF_MPC * D_REF_MPC) / max(distSqMpc2, MIN_D2_MPC2);
+  let corner = triCorner(vertexIndex);
+  let fluxApp = rec.flux * atten * dust.a;
+
 
   let sizeScale = uniforms.sizePx / STAR_SIZE_REF_PX;
-  let extentMpc = select(0.0, cellScaleMpc, isAgg);
+  let extentMpc = select(0.0, rec.cellScaleMpc, isAgg);
   let boxRadiusPx = worldLenToPx(uniforms.cam, extentMpc, center.w) * AGGREGATE_BOX_RADIUS_FACTOR;
   let overlap = select(1.0, uniforms.glowOverlap, isAgg);
   // Floor first, then the size/overlap spread: 'rPxRaw' is the radius the
@@ -329,12 +380,12 @@ fn vs(
 
   out.uv = corner;
 
-  let bpRp = STAR_COLORIDX_MIN + (f32(colorIdx) + 0.5) * STAR_COLORIDX_STEP;
+  let bpRp = STAR_COLORIDX_MIN + (f32(rec.colorIdx) + 0.5) * STAR_COLORIDX_STEP;
   out.color = starTint(bpRp) * dust.rgb;
-  out.opacity = nodeOpacity;
+  out.opacity = rec.nodeOpacity;
   out.intensity = intensity * focusMult;
   out.peakCap = peakCap * focusMult;
-  out.recordIdx = base;
+  out.recordIdx = rec.base;
   out.dustNear = bracket.near;
   out.dustBlend = bracket.blend;
   return out;

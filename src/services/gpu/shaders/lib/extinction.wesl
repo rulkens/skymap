@@ -73,13 +73,13 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f {
 
 // SCALE_UNITS.MPC_TO_PC: star positions are Mpc. Pinned by starExtinction.parity.test.ts.
 const EXTINCTION_PC_PER_MPC: f32 = 1000000.0;
-// Rec. 709 luminance as multiples of 2^-16 summing to exactly 1 in any order, so the τ = 0
-// placeholder leaves a star's flux and tint bit for bit (starExtinction.parity.test.ts).
+// Rec. 709 luminance as multiples of 2^-16 summing to exactly 1 in any order, so a march's τ = 0
+// leaves a star's flux and tint bit for bit (starExtinction.parity.test.ts).
 const EXTINCTION_LUMA = vec3f(13933.0, 46871.0, 4732.0) / 65536.0;
 
 // What the dust in front of a star leaves of it: `.a` scales its flux, `.rgb` (T over its
-// luminance) its tint. One load at `uv` (0..1, y down) of the row, clamped: the placeholder is
-// 1×1, and an off-screen star's texel is never seen.
+// luminance) its tint. One load at `uv` (0..1, y down) of the row, clamped: an off-screen
+// star's texel is never seen.
 fn extinctionDimAt(row: texture_2d<u32>, uv: vec2f, bracket: ExtinctionBracket, kRgb: vec3f) -> vec4f {
   let size = textureDimensions(row);
   let pixel = min(vec2u(max(uv * vec2f(size), vec2f(0.0))), size - 1u);

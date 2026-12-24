@@ -26,9 +26,8 @@ export const drawStarPick: DrawFn<
     pxPerRad: number,
     focus: FocusUniformsValue,
     pickCode: number,
-    extinction: GPUBindGroup,
   ]
-> = (pass, pick, survey, surveys, view, inputs, pxPerRad, focus, pickCode, extinction) => {
+> = (pass, pick, survey, surveys, view, inputs, pxPerRad, focus, pickCode) => {
   const vp = narrowMat4(rebaseViewProj(view.slab.vp, inputs.cut.originMpc));
   const focusSphere = starFocusRelCam(focus, inputs.cut.originMpc);
   for (const { source } of inputs.cut.sources) {
@@ -39,7 +38,6 @@ export const drawStarPick: DrawFn<
       sizePx: inputs.sizePx,
       focus: focusSphere,
       pickCode,
-      extinction,
     });
   }
 };

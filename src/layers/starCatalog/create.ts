@@ -12,7 +12,6 @@ import { createStarCatalogRenderer } from './survey/render/starCatalogRenderer';
 import { createStarCatalogPickRenderer } from './survey/render/starCatalogPickRenderer';
 import { createStarRenderer } from './resolvedStars/render/starRenderer';
 import { createStarPointRenderer } from './seededStars/render/starPointRenderer';
-import { createExtinctionRenderer } from '../../services/gpu/renderers/extinction/render/extinctionRenderer';
 import { createStarAggregateUpsampleRenderer } from './survey/render/starAggregateUpsampleRenderer';
 import type { OctreePoolHost } from '../../@types/octree/OctreePoolHost';
 import { uploadStarCatalog } from './survey/utils/uploadStarCatalog';
@@ -49,7 +48,6 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
   const device = deps.ctx.device;
   const pickCodes = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, deps.pickCode);
 
-  const extinction = createExtinctionRenderer(device, 'starCatalog');
   const renderer = createStarCatalogRenderer(device, { targetFormat: HDR_TARGET_FORMAT });
   const starRenderer = createStarRenderer(device, {
     targetFormat: HDR_TARGET_FORMAT,
@@ -108,7 +106,6 @@ export async function create(deps: LayerCoreDeps<StarCatalogFacts>): Promise<Sta
     starRenderer,
     starPointRenderer,
     aggregateUpsample,
-    extinction,
     poolHost,
     publish: deps.publish,
   };

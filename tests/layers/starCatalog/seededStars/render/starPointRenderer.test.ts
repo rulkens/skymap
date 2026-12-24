@@ -21,7 +21,13 @@ function newPass(device: ReturnType<typeof fakeGpuDevice>) {
 
 function readyRenderer(device: GPUDevice): Ready<StarPointDef> {
   const renderer = createStarPointRenderer(device, { targetFormat: 'rgba16float' });
-  return { ...renderer, pipelines: { points: {} as GPURenderPipeline } } as Ready<StarPointDef>;
+  return {
+    ...renderer,
+    pipelines: {
+      extincted: { label: 'extincted' } as unknown as GPURenderPipeline,
+      plain: { label: 'plain' } as unknown as GPURenderPipeline,
+    },
+  } as Ready<StarPointDef>;
 }
 
 const SUN: PositionedStar = {
@@ -56,7 +62,7 @@ describe('drawStarPoints', () => {
     brightness: 1,
     pxPerRad: 935,
     viewSlot,
-    extinction: {} as GPUBindGroup,
+    extinction: null,
   });
 
   it('draws nothing for an empty set and 6 x N for N stars', () => {
@@ -89,5 +95,41 @@ describe('drawStarPoints', () => {
     expect(() =>
       drawStarPoints(newPass(device).pass, readyRenderer(device), [SUN], frame(24)),
     ).toThrow(/out of range/);
+  });
+
+  it('with no extinction draws the plain pipeline and binds no extinction group', () => {
+    const device = fakeGpuDevice();
+    const { pass } = newPass(device);
+    drawStarPoints(pass, readyRenderer(device), [SUN], frame(0));
+
+    const commands = device.calls.passes.at(-1)!.commands;
+    expect(commands.find((c) => c.method === 'setPipeline')!.args[0]).toMatchObject({
+      label: 'plain',
+    });
+    expect(commands.filter((c) => c.method === 'setBindGroup').map((c) => c.args[0])).toEqual([0]);
+  });
+
+  it('with an extinction row draws the extincted pipeline and binds the row and kRgb at group 1', () => {
+    const device = fakeGpuDevice();
+    const { pass } = newPass(device);
+    const extinction = {
+      row: {} as GPUTextureView,
+      kRgb: [1.1, 1, 0.8] as [number, number, number],
+    };
+    drawStarPoints(pass, readyRenderer(device), [SUN], { ...frame(0), extinction });
+
+    const commands = device.calls.passes.at(-1)!.commands;
+    expect(commands.find((c) => c.method === 'setPipeline')!.args[0]).toMatchObject({
+      label: 'extincted',
+    });
+    expect(commands.filter((c) => c.method === 'setBindGroup').map((c) => c.args[0])).toEqual([
+      0, 1,
+    ]);
+    const kRgbWrite = device.calls.writeBuffer.find(
+      (w) => (w.buffer as { label?: string }).label === 'starPoints.extinctionKRgb',
+    )!;
+    expect(Array.from(kRgbWrite.data as Float32Array)).toEqual(
+      Array.from(Float32Array.of(...extinction.kRgb)),
+    );
   });
 });

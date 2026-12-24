@@ -10,9 +10,11 @@ import type { VertexBufferSpec } from '../../../../@types/rendering/resources/Ve
  * `submit()`, and a recorded draw reads its buffer only at submit (docs/RENDERER.md landmine #1).
  */
 export type StarPointDef = RendererDef<
-  { points: RenderPipelineSpec },
+  { extincted: RenderPipelineSpec; plain: RenderPipelineSpec },
   {
     uniforms: UniformBufferSpec;
+    /** The law's kRgb (`@group(1)`), rewritten by every extincted draw. */
+    extinctionKRgb: UniformBufferSpec;
     instances: VertexBufferSpec;
 
     /** One view's stars as interleaved instance records, filled then uploaded each draw. */

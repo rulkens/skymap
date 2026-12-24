@@ -8,7 +8,6 @@ import type { StarCatalogRenderer } from '../survey/@types/StarCatalogRenderer';
 import type { StarCatalogPickRenderer } from '../survey/@types/StarCatalogPickRenderer';
 import type { StarRenderer } from '../resolvedStars/@types/StarRenderer';
 import type { StarPointRenderer } from '../seededStars/@types/StarPointRenderer';
-import type { ExtinctionRenderer } from '../../../services/gpu/renderers/extinction/@types/ExtinctionRenderer';
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { StarCatalogFacts } from './StarCatalogFacts';
 import type { OctreeChunkStream } from '../../../@types/octree/OctreeChunkStream';
@@ -38,8 +37,6 @@ export type StarCatalogRuntime = {
   readonly starRenderer: StarRenderer; // spheres (starSpheresPass, fieldStarSpherePass)
   readonly starPointRenderer: StarPointRenderer; // starPointsPass
   readonly aggregateUpsample: UpsampleRenderer;
-  /** The dust's extinction row for the survey and seeded star pipelines. */
-  readonly extinction: ExtinctionRenderer;
   /** Read by `resizeStarPools` (via `frame.ts`) to re-install pools; the slots hold the same object. */
   readonly poolHost: OctreePoolHost<StarColumns>;
   readonly publish: (patch: Partial<StarCatalogFacts>) => void;

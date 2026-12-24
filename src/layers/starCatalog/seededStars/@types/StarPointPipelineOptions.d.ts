@@ -1,4 +1,7 @@
-/** `starPointPipeline`'s options: the depthless HDR target's format. */
-export type StarPointPipelineOptions = {
-  readonly targetFormat: GPUTextureFormat;
+import type { ExtinctionVariant } from '../../@types/ExtinctionVariant';
+import type { StarPointRendererOptions } from './StarPointRendererOptions';
+
+/** `starPointPipeline`'s options: the renderer's, plus the dust variant. */
+export type StarPointPipelineOptions = StarPointRendererOptions & {
+  readonly variant: ExtinctionVariant;
 };

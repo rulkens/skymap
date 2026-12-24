@@ -38,7 +38,7 @@
    - The GPU march reads L0 only inside the detail region and L1–L3 beyond it, but the bake integrates L0 everywhere.
    - Expect a small residual where the region doesn't reach. Visual check 1 judges it, and the Task 6 parity test pins the single-level case.
 5. **The dust off, or the camera beyond the band:**
-   - The extinction row isn't allocated, and every consumer binds the τ = 0 placeholder.
+   - The extinction row isn't allocated, and every consumer draws its plain variant, with no extinction group.
    - Stars and galaxies must look exactly as they do today.
 
 ---
@@ -363,11 +363,11 @@ Owner ruling, amending spec R14: the v1 and v2 glows dim and redden by the row's
 **Files:**
 - `services/gpu/passes/extinctedUpsample.ts` with `shaders/additiveUpsample/extinctedFragment.wesl`: the additive blit times `extinctionT(extinctionTauColumn(texel), kRgb)`, the extinction group in group 1
 - `shaders/additiveUpsample/lowPass.wesl`: the 4-tap low-pass both upsample fragments share
-- `layers/milkyWay/`: its own `createExtinctionBinding`; `milky-way-upsample` (v1) and `milky-way-field` (v2) composite through the extincted upsample
+- `layers/milkyWay/`: the extincted and plain upsamples and the survey and seeded star variants; `milky-way-upsample` (v1) and `milky-way-field` (v2) composite through the extincted upsample
 
 - **Price:** one `textureLoad` and one `exp` per pixel per composite: once for v1, once per planned field target for v2 (up to four). One merged v2 composite would sum the targets in f32 before the single fp16 blend, so the glow would no longer be bit-identical outside the extinction view.
 - **Frame order:** none. Both passes sit on the hdr NEAR0 roster, which already samples the row.
-- **Outside the extinction view:** the placeholder's τ = 0 gives T = 1 exactly, so the glow is bit for bit today's.
+- **Outside the extinction view:** the glow draws the plain additive upsample, so it is bit for bit today's.
 
 - [x] **Step 1:** Write the tests: both passes composite through their view's extinction group; their step samples the row; τ = 0 leaves the glow bit for bit.
 - [x] **Step 2:** Implement.

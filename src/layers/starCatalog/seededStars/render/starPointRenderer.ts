@@ -27,9 +27,13 @@ export function createStarPointRenderer(
     device,
     rendererDef({
       label: 'starPoints',
-      pipelines: { points: starPointPipeline(opts) },
+      pipelines: {
+        extincted: starPointPipeline({ ...opts, variant: 'extincted' }),
+        plain: starPointPipeline({ ...opts, variant: 'plain' }),
+      },
       resources: {
         uniforms: uniformBuffer(VIEW_SLOT_COUNT * STAR_POINT_UNIFORM_STRIDE_BYTES),
+        extinctionKRgb: uniformBuffer(16), // vec3f is 12 bytes; a uniform binding rounds up to 16
         instances: vertexBuffer(
           VIEW_SLOT_COUNT * STAR_POINT_CAPACITY * STAR_POINTS_INSTANCE_LAYOUT[0].arrayStride,
         ),

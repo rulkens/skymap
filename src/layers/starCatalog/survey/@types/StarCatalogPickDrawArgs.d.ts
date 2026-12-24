@@ -11,6 +11,4 @@ export type StarCatalogPickDrawArgs = {
   readonly focus: StarFocusSphere;
   /** The survey's pick code, stamped by the fragment. */
   readonly pickCode: number;
-  /** `@group(3)`: the placeholder, since the pick view samples no row. */
-  readonly extinction: GPUBindGroup;
 };

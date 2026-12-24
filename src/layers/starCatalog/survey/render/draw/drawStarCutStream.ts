@@ -3,6 +3,7 @@ import { AGG_DRAW_BYTE_OFFSET } from '../../../../../services/gpu/octree/octreeC
 import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { sizedBufferBinding } from '../../../../../services/gpu/resources/sizedBufferBinding';
 import STAR_VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?static';
+import { writeExtinctionKRgb } from '../../../../../utils/gpu/writeExtinctionKRgb';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { StarCatalogCutDrawArgs } from '../../../octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarCatalogDef } from '../../@types/StarCatalogDef';
@@ -12,13 +13,15 @@ import { starCutDrawGroup } from '../../../octreeCut/utils/starCutDrawGroup';
 import { starFocusUniforms } from '../../utils/starFocusUniforms';
 import { starRecordsGroup } from '../../utils/gpu/starRecordsGroup';
 import { STAR_CAMERA_LAYOUT } from '../layouts/starCameraLayout';
+import { STAR_EXTINCTION_LAYOUT } from '../layouts/starExtinctionLayout';
 
 const STAR_UNIFORMS = STAR_VERTEX.structs.StarUniforms.uniform;
 
 /**
  * One stream of a source's GPU cut into a view, with one `drawIndirect`. Aggregates draw LINEAR
  * for `star-upsample` to knee; a capture face has no upsample pass, so its aggregates take the
- * knee'd pipeline. A source whose cut has not run yet draws nothing.
+ * knee'd pipeline. `args.extinction` null draws the plain pipeline, which has no extinction group.
+ * A source whose cut has not run yet draws nothing.
  */
 export const drawStarCutStream: DrawFn<
   StarCatalogDef,
@@ -53,7 +56,16 @@ export const drawStarCutStream: DrawFn<
   );
 
   const knee = args.stream === 'leaf' || args.capture;
-  pass.setPipeline(knee ? pipelines.kneed : pipelines.linear);
+  const { extinction } = args;
+  pass.setPipeline(
+    extinction === null
+      ? knee
+        ? pipelines.kneedPlain
+        : pipelines.linearPlain
+      : knee
+        ? pipelines.kneedExtincted
+        : pipelines.linearExtincted,
+  );
   pass.setBindGroup(
     0,
     bindGroup(device, STAR_CAMERA_LAYOUT, {
@@ -62,6 +74,15 @@ export const drawStarCutStream: DrawFn<
   );
   pass.setBindGroup(1, starCutDrawGroup(star, gpu, cut, args.stream));
   pass.setBindGroup(2, starRecordsGroup(device, gpu));
-  pass.setBindGroup(3, args.extinction);
+  if (extinction !== null) {
+    writeExtinctionKRgb(device, resources.extinctionKRgb, extinction.kRgb);
+    pass.setBindGroup(
+      3,
+      bindGroup(device, STAR_EXTINCTION_LAYOUT, {
+        extinctionRow: extinction.row,
+        extinctionKRgb: resources.extinctionKRgb,
+      }),
+    );
+  }
   pass.drawIndirect(cut.draws, args.stream === 'leaf' ? 0 : AGG_DRAW_BYTE_OFFSET);
 };

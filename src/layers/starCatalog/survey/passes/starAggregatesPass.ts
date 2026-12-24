@@ -2,7 +2,7 @@ import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
-import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
+import { extinctionInputOf } from '../../../../utils/rendering/extinctionInputOf';
 import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
 import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
@@ -22,11 +22,11 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
     samples: [EXTINCTION_TARGET_ID],
     fade: 'starCatalog',
 
-    drawRenderers: () => ({ survey: runtime.renderer, extinction: runtime.extinction }),
+    drawRenderers: () => ({ survey: runtime.renderer }),
 
     enabled: ({ ctx, state, fade }) => starCatalogVisible(runtime, fade, state, ctx),
 
-    draw({ pass, view, ctx, state, renderers: { survey, extinction }, sampled }) {
+    draw({ pass, view, ctx, state, renderers: { survey }, sampled }) {
       // The DESTINATION target's size, not the canvas: STAR_GLOW_MIN_PX floors the
       // radius in pixels OF THE TARGET RASTERISED, so the canvas size would put the
       // floor sub-texel here (dropout and flicker). A capture face's synthetic ctx
@@ -45,7 +45,7 @@ export function starAggregatesPass(runtime: StarCatalogRuntime): ContentPass<'st
         { ...view, viewportPx: [vw, vh] },
         ctx,
         'aggregate',
-        extinctionBindGroup(extinction, sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
+        extinctionInputOf(sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
       );
     },
   });

@@ -3,7 +3,9 @@ import type { FrameContentPlanner } from '../../../../@types/engine/frame/FrameC
 import type { MilkyWayRuntime } from '../../@types/MilkyWayRuntime';
 import type { FieldPlannerValue } from '../host/@types/FieldPlannerValue';
 import { passDef } from '../../../../services/engine/frame/passDef';
-import { extinctionBindGroup } from '../../../../services/gpu/renderers/extinction/utils/extinctionBindGroup';
+import { extinctionInputOf } from '../../../../utils/rendering/extinctionInputOf';
+import { drawUpsample } from '../../../../services/gpu/renderers/upsample/render/draw/drawUpsample';
+import { drawExtinctedUpsample } from '../../../../services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample';
 import { encodeFieldComposites } from '../host/render/encodeFieldComposites';
 import { milkyWayFieldAlpha } from '../present/milkyWayFieldAlpha';
 import { fieldRenderTargetsOf } from '../utils/fieldRenderTargetsOf';
@@ -31,19 +33,20 @@ export function milkyWayFieldPass(
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
     drawRenderers: (state) => ({
       extinctedUpsample: runtime.extinctedUpsample,
-      extinction: runtime.extinction,
+      upsample: runtime.upsample,
       ...fieldRenderersFor(runtime, state),
     }),
-    draw({ pass, ctx, state, renderers: { extinctedUpsample, extinction }, sampled }) {
+    draw({ pass, ctx, state, renderers: { extinctedUpsample, upsample }, sampled }) {
       // Non-null: `enabled` declines a null value.
       const { plan } = ctx.snapshot.plans.get(planner, ctx)!;
-      encodeFieldComposites(
-        pass,
-        extinctedUpsample,
-        extinctionBindGroup(extinction, sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
-        plan,
-        fieldRenderTargetsOf(ctx.snapshot.renderTargets),
+      const extinction = extinctionInputOf(
+        sampled[EXTINCTION_TARGET_ID],
+        state.settings.extinction,
       );
+      encodeFieldComposites(plan, fieldRenderTargetsOf(ctx.snapshot.renderTargets), (view) => {
+        if (extinction === null) drawUpsample(pass, upsample, view);
+        else drawExtinctedUpsample(pass, extinctedUpsample, view, extinction);
+      });
     },
   });
 }

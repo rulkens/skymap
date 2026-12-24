@@ -1,4 +1,5 @@
 import type { FrameView } from '../../../../../@types/engine/frame/FrameView';
+import type { ExtinctionInput } from '../../../../../@types/rendering/ExtinctionInput';
 import type { SlabView } from '../../../../../@types/engine/frame/SlabView';
 import type { OctreeDrawStream } from '../../@types/OctreeDrawStream';
 import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
@@ -23,7 +24,7 @@ export const drawStarCut: DrawFn<
     view: SlabView,
     ctx: FrameView,
     stream: OctreeDrawStream,
-    extinction: GPUBindGroup,
+    extinction: ExtinctionInput | null,
   ]
 > = (pass, star, surveys, frame, view, ctx, stream, extinction) => {
   const { inputs } = frame;

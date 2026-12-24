@@ -14,5 +14,4 @@ export function destroy(runtime: StarCatalogRuntime): void {
   destroyRenderer(runtime.starRenderer);
   destroyRenderer(runtime.pickRenderer);
   destroyRenderer(runtime.renderer);
-  destroyRenderer(runtime.extinction);
 }

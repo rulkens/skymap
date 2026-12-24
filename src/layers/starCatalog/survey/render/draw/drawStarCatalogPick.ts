@@ -50,6 +50,5 @@ export const drawStarCatalogPick: DrawFn<
   pass.setBindGroup(0, bindGroup(device, STAR_CAMERA_LAYOUT, { uniforms: resources.uniforms }));
   pass.setBindGroup(1, starCutDrawGroup(survey, gpu, gpu, 'leaf'));
   pass.setBindGroup(2, starRecordsGroup(device, gpu));
-  pass.setBindGroup(3, args.extinction);
   pass.drawIndirect(gpu.draws, 0);
 };

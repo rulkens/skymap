@@ -1,7 +1,7 @@
 import type { MilkyWayCloudGeneration } from '../cloud/@types/MilkyWayCloudGeneration';
 import type { MilkyWayCloudRenderer } from '../cloud/@types/MilkyWayCloudRenderer';
 import type { MilkyWayPickRenderer } from '../picking/@types/MilkyWayPickRenderer';
-import type { ExtinctionRenderer } from '../../../services/gpu/renderers/extinction/@types/ExtinctionRenderer';
+import type { ExtinctedUpsampleRenderer } from '../../../@types/rendering/ExtinctedUpsampleRenderer';
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { FieldRig } from '../field/stages/@types/FieldRig';
 import type { FieldState } from '../field/stages/@types/FieldState';
@@ -22,9 +22,10 @@ export type MilkyWayRuntime = {
   readonly cloud: MilkyWayCloudGeneration;
   readonly cloudRenderer: MilkyWayCloudRenderer;
   readonly pickRenderer: MilkyWayPickRenderer;
-  /** Both glows composite through it: the dust's full column dims them (spec R14). */
-  readonly extinctedUpsample: UpsampleRenderer;
-  readonly extinction: ExtinctionRenderer;
+  /** Both glows composite through it where the dust drew a row: its full column dims them (spec R14). */
+  readonly extinctedUpsample: ExtinctedUpsampleRenderer;
+  /** The same composite where the dust did not draw: a plain additive blit. */
+  readonly upsample: UpsampleRenderer;
   /** The field's renderers: made at boot, small, compiling nothing until the field part turns on. */
   readonly field: FieldRig;
   /** The field's app facts. Only `milkyWayPlanner` syncs it; the field's passes read the planner's value instead. */

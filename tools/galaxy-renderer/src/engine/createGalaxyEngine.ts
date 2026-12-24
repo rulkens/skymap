@@ -64,10 +64,7 @@ import { destroyRenderer } from '../../../../src/services/gpu/destroyRenderer';
 import { compileAllSpecs } from '../../../../src/services/gpu/compileAllSpecs';
 import { createCompositorRenderer } from '../../../../src/services/gpu/renderers/compositor/render/compositorRenderer';
 import { drawComposite } from '../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
-import { createExtinctionRenderer } from '../../../../src/services/gpu/renderers/extinction/render/extinctionRenderer';
-import { extinctionBindGroup } from '../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup';
 import { createAdditiveUpsampleRenderer } from '../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
-import { createExtinctedUpsampleRenderer } from '../../../../src/services/gpu/renderers/upsample/render/extinctedUpsampleRenderer';
 import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import type { ToolFrameView } from './frame/deriveFrameView';
 import { DEFAULT_RENDER_SETTINGS } from '../data/defaultRenderSettings';
@@ -217,10 +214,6 @@ export async function createGalaxyEngine(
   // rebuilds its bind group per call, so a reallocated aggregate view needs no
   // invalidation here.
   const aggregateUpsampleRenderer = createAdditiveUpsampleRenderer(device, { targetFormat: HDR });
-  // The field composites are dimmed by the runtime's extinction group; the tool has no dust map,
-  // so it binds the tau = 0 placeholder and the composite is the plain additive sum.
-  const fieldUpsampleRenderer = createExtinctedUpsampleRenderer(device, { targetFormat: HDR });
-  const extinctionRenderer = createExtinctionRenderer(device, 'galaxyTool');
 
   // ---- post chain: the RUNTIME's bloom pyramid + compositor ----
   // Both factories own their pipelines, samplers, and uniform buffers, and
@@ -235,13 +228,9 @@ export async function createGalaxyEngine(
   // No frame executor here: compile what the bench draws before its first frame, so `ready`
   // hands each renderer back at once. The tool hosts no film look, so no film bloom renderer.
   await Promise.all(
-    [aggregateUpsampleRenderer, fieldUpsampleRenderer, bloomRenderer, compositorRenderer].map(
-      compileAllSpecs,
-    ),
+    [aggregateUpsampleRenderer, bloomRenderer, compositorRenderer].map(compileAllSpecs),
   );
   const aggregateUpsample = ready(device, aggregateUpsampleRenderer)!;
-  const fieldUpsample = ready(device, fieldUpsampleRenderer)!;
-  const noExtinction = extinctionBindGroup(extinctionRenderer, null, { rv: 3.1, redness: 1 });
   const bloom = ready(device, bloomRenderer)!;
   const compositor = ready(device, compositorRenderer)!;
 
@@ -586,7 +575,10 @@ export async function createGalaxyEngine(
       // dust view shares the gate its pass ran under inside `encodeField`.
       drawUpsample(pass, aggregateUpsample, targets.aggregateTex.createView());
       if (fieldLive && plan) {
-        encodeFieldComposites(pass, fieldUpsample, noExtinction, plan, fieldTargets);
+        // The tool has no dust map, so the field composites are the plain additive upsample.
+        encodeFieldComposites(plan, fieldTargets, (view) =>
+          drawUpsample(pass, aggregateUpsample, view),
+        );
         if (debugViews.dust > 0) drawUpsample(pass, aggregateUpsample, fieldTargets.dustView.view);
         // The three diagnostics present straight into `sceneTex` at full
         // canvas resolution — a divisor-matched offscreen and the upsample's
@@ -747,8 +739,6 @@ export async function createGalaxyEngine(
       destroyRenderer(bloomRenderer);
       destroyRenderer(compositorRenderer);
       destroyRenderer(aggregateUpsampleRenderer);
-      destroyRenderer(fieldUpsampleRenderer);
-      destroyRenderer(extinctionRenderer);
       fieldModelSlot.cancel();
       destroyField(rig, fieldState);
       armRidgeDebugSample.dispose();

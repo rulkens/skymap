@@ -153,3 +153,12 @@ fn fsLinear(in: VSOut) -> @location(0) vec4<f32> {
   let scalar = glowScalar(radiusSq, min(in.intensity * dust.a, in.peakCap), in.opacity);
   return vec4<f32>(in.color * dust.rgb * scalar, scalar);
 }
+
+// fsLinear for a view with no extinction row: no dust, so no row or kRgb binding is reached.
+@fragment
+fn fsLinearPlain(in: VSOut) -> @location(0) vec4<f32> {
+  let radiusSq = dot(in.uv, in.uv);
+  if (radiusSq > 1.0) { discard; }
+  let scalar = glowScalar(radiusSq, min(in.intensity, in.peakCap), in.opacity);
+  return vec4<f32>(in.color * scalar, scalar);
+}

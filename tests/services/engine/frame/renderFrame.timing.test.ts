@@ -16,16 +16,7 @@ vi.mock('../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolu
   drawVolumeFields: vi.fn(),
 }));
 vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
-  drawUpsample: vi.fn(),
-}));
-vi.mock(
-  '../../../../src/services/gpu/renderers/upsample/render/draw/drawExtinctedUpsample',
-  () => ({
-    drawExtinctedUpsample: (_pass: unknown, upsample: { draw(): void }) => upsample.draw(),
-  }),
-);
-vi.mock('../../../../src/services/gpu/renderers/extinction/utils/extinctionBindGroup', () => ({
-  extinctionBindGroup: () => ({}),
+  drawUpsample: vi.fn((_pass: unknown, upsample: { draw?(): void }) => upsample.draw?.()),
 }));
 vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
   drawComposite: vi.fn(),
