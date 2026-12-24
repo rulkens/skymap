@@ -18,7 +18,6 @@ import { innerBoundRadiusM } from '../../../utils/occlusion/innerBoundRadiusM';
 import { outerBoundRadiusM } from '../../../utils/occlusion/outerBoundRadiusM';
 import { isBodyResolved } from '../../../utils/scene/isBodyResolved';
 import { sceneBodyStates } from './sceneBodyStates';
-import { SCENE_EARTH } from '../../../data/bodies/sceneEarth';
 import { SCENE_EARTH_BODIES } from '../../../data/bodies/sceneEarthBodies';
 
 export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly OccluderBody[] {
@@ -31,7 +30,7 @@ export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly 
   const occluders: OccluderBody[] = [];
   for (const positioned of ctx.snapshot.sceneBodies) {
     const { body, positionMpc } = positioned;
-    if (body.id === SCENE_EARTH.id) continue; // its own loop below
+    if ('glintTint' in body) continue; // Earth: its own loop below
     if ('surface' in body && isBodyResolved(positioned, ctx.drawCamPos, ctx.drawPxPerRad)) {
       occluders.push(occluderOf(positionMpc, body.surface));
     }
