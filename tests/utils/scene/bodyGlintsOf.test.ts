@@ -1,6 +1,6 @@
 /**
- * bodyGlintsOf — a body's glint is a star of the same apparent magnitude, and it hands over to
- * the drawn body with no diameter showing neither.
+ * bodyGlintsOf — a small body's glint is a star of the same apparent magnitude, and it dims to
+ * the drawn body's own light as the body grows.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -14,6 +14,8 @@ import {
   STAR_GLOW_MIN_PX,
   STAR_SIZE_REF_PX,
 } from '../../../src/data/rendering/starCullSlack.constants';
+import { BODY_AMBIENT_LIGHT } from '../../../src/data/bodies/bodyAmbientLight';
+import { STAR_KNEE } from '../../../src/data/starRenderConstants';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
 import type { PlanetBody } from '../../../src/@types/scene/PlanetBody';
 import type { BodyState } from '../../../src/@types/scene/BodyState';
@@ -57,7 +59,7 @@ const glintsAt = (camPosMpc: Vec3, sizePx: number) =>
 
 describe('bodyGlintsOf', () => {
   it('hands the star shader the apparent flux of the body’s magnitude, in its hue', () => {
-    const camPosMpc = cameraAtDiameter(1);
+    const camPosMpc = cameraAtDiameter(0.3);
     const magnitude = sphereApparentMagnitude({
       geometricAlbedo: 0.5,
       radiusM: RADIUS_M,
@@ -75,21 +77,39 @@ describe('bodyGlintsOf', () => {
     expect(glint!.color).toEqual([1, 0.5, 0.25]);
   });
 
-  it.each([2.5, 4.7, 10])('leaves no gap on approach (star size %s px)', (sizePx) => {
-    const dotPx = (2 * STAR_GLOW_MIN_PX * sizePx) / STAR_SIZE_REF_PX;
-    const coveredAtPx = Math.max(dotPx, BODY.resolvePx);
-    let previous = 1;
-    for (let px = 0.5; px <= 30; px += 0.05) {
-      const camPosMpc = cameraAtDiameter(px);
-      const strength = glintsAt(camPosMpc, sizePx)[0]?.color[0] ?? 0;
-      const resolved = isBodyResolved({ body: BODY, positionMpc: POSITION }, camPosMpc, PX_PER_RAD);
+  it.each([1, 4.7, 10])(
+    'dims steadily from half a pixel down to the light of its own disc (star size %s px)',
+    (sizePx) => {
+      const dotPx = (2 * STAR_GLOW_MIN_PX * sizePx) / STAR_SIZE_REF_PX;
+      const coveredAtPx = Math.max(dotPx, BODY.resolvePx);
+      // texturedBody's lit Lambert disc at full phase: (1 - ambient) * 2/3 + ambient.
+      const discShade = (1 - BODY_AMBIENT_LIGHT) * (2 / 3) + BODY_AMBIENT_LIGHT;
+      const luma = ([r, g, b]: Readonly<Vec3>) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const area = (px: number) => (Math.PI * px * px) / 4;
+      const discLight = (px: number) => luma(BODY.albedo) * discShade * area(px);
+      const endLight = discLight(coveredAtPx);
 
-      if (!resolved) expect(strength, `${px} px`).toBeCloseTo(1, 9);
-      expect(strength, `${px} px`).toBeLessThanOrEqual(previous + 1e-9);
-      if (px > coveredAtPx + 1e-6) expect(strength, `${px} px`).toBe(0);
-      if (coveredAtPx > BODY.resolvePx && px <= (BODY.resolvePx + coveredAtPx) / 2)
-        expect(strength, `${px} px`).toBeGreaterThanOrEqual(0.49);
-      previous = strength;
-    }
-  });
+      let previous = Infinity;
+      for (let px = 0.2; px <= coveredAtPx; px += 0.02) {
+        const camPosMpc = cameraAtDiameter(px);
+        const glint = glintsAt(camPosMpc, sizePx)[0];
+        const resolved = isBodyResolved(
+          { body: BODY, positionMpc: POSITION },
+          camPosMpc,
+          PX_PER_RAD,
+        );
+        // A saturated star dot: every pixel at the knee, in the body's hue.
+        const dotLight = glint ? STAR_KNEE * luma(glint.color) * area(dotPx) : 0;
+        const total = dotLight + (resolved ? discLight(px) : 0);
+
+        if (px <= 0.5) expect(glint!.color[0], `${px} px`).toBeCloseTo(1, 9);
+        expect(total, `${px} px`).toBeGreaterThanOrEqual(endLight * 0.999);
+        expect(total, `${px} px`).toBeLessThanOrEqual(previous * 1.0001);
+        if (previous !== Infinity) expect(total / previous, `${px} px step`).toBeGreaterThan(0.85);
+        previous = total;
+      }
+      expect(previous / endLight).toBeLessThan(1.05);
+      expect(glintsAt(cameraAtDiameter(coveredAtPx + 0.01), sizePx)).toEqual([]);
+    },
+  );
 });
