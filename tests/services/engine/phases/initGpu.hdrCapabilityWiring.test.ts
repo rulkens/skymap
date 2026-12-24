@@ -116,6 +116,9 @@ vi.mock(
 // The body pick renderer builds two r32uint pick pipelines (a dynamic-offset
 // sphere path + an instanced point path) against the full device API the plain
 // stub device can't service, so mock the factory like the other pick providers.
+vi.mock('../../../../src/services/gpu/renderers/bodies/render/bodyGlintRenderer', () => ({
+  createBodyGlintRenderer: vi.fn(() => makeStub('glintHandoffRenderer')),
+}));
 vi.mock('../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer', () => ({
   createBodyPickRenderer: vi.fn(() => makeStub('bodyPickRenderer')),
 }));
@@ -159,6 +162,7 @@ function makeState(): EngineState {
       compositorCopy: null,
       labelRendererCosmo: null,
       labelRendererNear: null,
+      glintHandoffRenderer: null,
       selectionRingRenderer: null,
       texturedDiskRenderer: null,
       proceduralDiskRenderer: null,

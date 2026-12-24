@@ -2,7 +2,7 @@ import type { LayerBody } from '../../../../@types/engine/layer/LayerBody';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
 import { degToRad } from '../../../../utils/math/degToRad';
 import { asSceneBodyId } from '../../../../utils/scene/asSceneBodyId';
-import { BODY_GLINT_MAX_PX } from '../../../../data/bodies/bodyGlintMaxPx';
+import { BODY_RESOLVE_PX } from '../../../../data/bodies/bodyResolvePx';
 import { EARTH_DATUM_RADIUS_M } from '../../../../data/bodies/earthDatumRadiusM';
 import { EARTH_BLUE } from '../../../../data/bodies/palette';
 
@@ -15,7 +15,10 @@ export const EARTH: LayerBody = {
     label: 'Earth',
     // Mariana Trench to Everest, against the WGS84-ish datum (EARTH_DATUM_RADIUS_M, spec §7.4).
     surface: { datumRadiusM: EARTH_DATUM_RADIUS_M, reliefM: [-430, 8849] },
-    resolvePx: BODY_GLINT_MAX_PX,
+    resolvePx: BODY_RESOLVE_PX,
+    glintTint: EARTH_BLUE,
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.434,
   },
   position: {
     kind: 'orbit',

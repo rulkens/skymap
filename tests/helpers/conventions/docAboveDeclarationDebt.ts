@@ -1646,8 +1646,6 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'src/utils/scene/bodyApparentDiameterPx.ts',
   'src/utils/scene/bodyDriverGeometry.ts',
   'src/utils/scene/bodyGlintBackdropFade.ts',
-  'src/utils/scene/bodyGlintBrightness.ts',
-  'src/utils/scene/bodyGlintBrightnessOf.ts',
   'src/utils/scene/bodyGroundRadiusAtM.ts',
   'src/utils/scene/bodyPresent.ts',
   'src/utils/scene/bodySlabRowOf.ts',

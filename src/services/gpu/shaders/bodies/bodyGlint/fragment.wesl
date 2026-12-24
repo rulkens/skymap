@@ -1,4 +1,4 @@
-// bodyGlint/fragment.wesl — additive soft-dot fragment for sub-pixel bodies.
+// bodyGlint/fragment.wesl — additive soft-dot fragment for the black-hole markers.
 //
 // Same round-dot billboard family as the scene stars and survey points — a
 // corner-discarded circular billboard with a soft radial falloff — but its OWN
@@ -6,7 +6,7 @@
 // edge), NOT the star-point profile. Glints are not stars: the star points use
 // the rim-zeroed 'starGlowProfile' from the shared star-photometry lib, while
 // this stage carries a bare exponential and shares no photometry code with them.
-// The per-body brightness was already folded into 'color' in the vertex stage,
+// The per-marker brightness was already folded into 'color' in the vertex stage,
 // so this stage carries no brightness term of its own.
 //
 // ## Blend target

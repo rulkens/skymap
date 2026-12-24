@@ -1,3 +1,4 @@
+import type { StarPointRenderer } from '../../../services/gpu/renderers/starPoints/@types/StarPointRenderer';
 import type { RenderTargets } from '../../rendering/RenderTargets';
 import type { PickProgram } from '../frame/PickProgram';
 import type { LabelRenderer } from '../../../services/gpu/renderers/labels/@types/LabelRenderer';
@@ -108,6 +109,8 @@ export type EngineGpuHandles = {
    * The film look's letterbox bars, drawn last on the swap target by `letterboxPass`.
    */
   letterboxRenderer: LetterboxRenderer | null;
+  /** Core's own glint instance, for `glintHandoffPass`; each Layer's glints have theirs. */
+  glintHandoffRenderer: StarPointRenderer | null;
   /**
    * Selection-ring overlay: a white annulus around the selected galaxy on the swap-chain
    * UI overlay.

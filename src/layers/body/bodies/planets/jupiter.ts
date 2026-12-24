@@ -11,6 +11,8 @@ export const JUPITER: LayerBody = {
     label: 'Jupiter',
     datumRadiusM: 69911000,
     albedo: [0.8, 0.65, 0.45],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.538,
   }),
   position: {
     kind: 'orbit',

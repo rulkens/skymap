@@ -1,6 +1,6 @@
 /**
- * Body glints as data: the additive depthless pipeline profile (the hdr target has no depth
- * attachment), the instance layout handed to the pipeline, and drawBodyGlints
+ * Black-hole marker glints as data: the additive depthless pipeline profile (the hdr target
+ * has no depth attachment), the instance layout handed to the pipeline, and drawBodyGlints
  * clamping count to the buffer.
  */
 
@@ -12,6 +12,7 @@ import { createBodyGlintRenderer } from '../../../../../../src/services/gpu/rend
 import { drawBodyGlints } from '../../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { MAX_GLINTS } from '../../../../../../src/services/gpu/renderers/bodies/data/maxGlints.constants';
 import { BODY_GLINT_VERTEX_LAYOUT } from '../../../../../../src/services/gpu/renderers/bodies/render/layouts/bodyGlintVertexLayout';
+import { BLACK_HOLES } from '../../../../../../src/layers/blackHoles/markers/data/blackHoles';
 import { ready } from '../../../../../../src/services/gpu/ready';
 
 async function readyGlints() {
@@ -46,6 +47,10 @@ describe('createBodyGlintRenderer', () => {
 });
 
 describe('drawBodyGlints', () => {
+  it('has room for every black hole marker', () => {
+    expect(BLACK_HOLES.length).toBeLessThanOrEqual(MAX_GLINTS);
+  });
+
   it('draws 6 x count, clamps count to the cap, and no-ops a zero count', async () => {
     const { device, view } = await readyGlints();
     const draws = (count: number) => {

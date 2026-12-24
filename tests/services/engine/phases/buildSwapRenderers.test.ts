@@ -63,6 +63,7 @@ function makeState(): EngineState {
       labelRendererCosmo: null,
       debugLineRenderer: null,
       letterboxRenderer: null,
+      glintHandoffRenderer: null,
       selectionRingRenderer: null,
       pickDebugOverlay: null,
       compositorTonemap: null,

@@ -1,6 +1,6 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
-import { drawStarPoints } from '../render/draw/drawStarPoints';
+import { drawStarPoints } from '../../../../services/gpu/renderers/starPoints/render/draw/drawStarPoints';
 import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
@@ -12,7 +12,7 @@ import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStat
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
-import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
+import { starAppearance } from '../../../../utils/photometry/starAppearance';
 import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';
@@ -162,23 +162,10 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
       // for consumers that must invert it).
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
 
-      // The same shared star appearance the survey (Gaia bin) leaf stage reads, so
-      // a famous star obeys the identical sizePx slider and exposure model. These
-      // are the cluster's APPEARANCE knobs, read unconditionally — the cluster's
-      // visibility is core's: it admits a star into the sort by its show entry. `brightness`
-      // folds the SAME scale-dependent `starExposureRamp` `starCatalogPass`
-      // applies: the user trim times the camera-distance ramp, keyed on the
-      // camera's heliocentric Mpc distance (the ramp's own input unit).
-      const camDistMpc = Math.hypot(camPos[0], camPos[1], camPos[2]);
-      const { sizePx, brightness: brightnessTrim } = state.settings.starCatalogs;
-      const brightness =
-        brightnessTrim *
-        starExposureRamp(
-          camDistMpc,
-          state.settings.starCatalogs.exposureNearX,
-          state.settings.starCatalogs.exposureMidX,
-          state.settings.starCatalogs.exposureFarX,
-        );
+      // The same shared star appearance the survey (Gaia bin) leaf stage and the bodies' glints
+      // read. These are the cluster's APPEARANCE knobs, read unconditionally — the cluster's
+      // visibility is core's: it admits a star into the sort by its show entry.
+      const { sizePx, brightness } = starAppearance(state.settings.starCatalogs, camPos);
       drawStarPoints(pass, pointRenderer, rebasedPoints, {
         viewProj: rebasedVp,
         viewportPx: view.viewportPx,

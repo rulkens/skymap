@@ -18,6 +18,7 @@ import { createLabelPickRenderer } from '../../gpu/renderers/labels/render/label
 import { createLabel3DRenderer } from '../../gpu/renderers/labels3d/render/label3DRenderer';
 import { createDebugLineRenderer } from '../../gpu/renderers/devTools/render/debugLineRenderer';
 import { createLetterboxRenderer } from '../../gpu/renderers/letterbox/render/letterboxRenderer';
+import { createStarPointRenderer } from '../../gpu/renderers/starPoints/render/starPointRenderer';
 import { createSelectionRingRenderer } from '../../gpu/renderers/selectionRing/render/selectionRingRenderer';
 import { createPickDebugOverlayRenderer } from '../../gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer';
 import { createPickProgram, pickDepthFormat } from '../frame/pickProgram';
@@ -120,6 +121,11 @@ export const GPU_HANDLE_ROWS = [
     rebuildOnSwapFormat: true,
     construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
       createLetterboxRenderer(deps.ctx.device, { targetFormat: deps.ctx.format }),
+  },
+  {
+    key: 'glintHandoffRenderer',
+    construct: async (_state: EngineState, deps: GpuHandleConstructDeps) =>
+      createStarPointRenderer(deps.ctx.device, { targetFormat: HDR_TARGET_FORMAT }),
   },
   {
     key: 'selectionRingRenderer',

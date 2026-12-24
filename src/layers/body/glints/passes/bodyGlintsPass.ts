@@ -9,11 +9,7 @@ import { bodySceneBodyPartition } from '../../slabs/present/bodySceneBodyPartiti
 import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { glintBandClass } from '../present/glintBandClass';
-import { bodyApparentDiameterPx } from '../../../../utils/scene/bodyApparentDiameterPx';
-import { bodyFootprintRadiusM } from '../../../../utils/scene/bodyFootprintRadiusM';
-import { bodyGlintBrightnessOf } from '../../../../utils/scene/bodyGlintBrightnessOf';
 import { bodyGlintBackdropFade } from '../../../../utils/scene/bodyGlintBackdropFade';
-import { bodyGlintsOf } from '../../../../utils/scene/bodyGlintsOf';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bandValueOf } from '../../../../services/engine/presentation/bandValueOf';
@@ -21,8 +17,7 @@ import { bodyVisibility } from '../../visibility';
 import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryOf';
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
-import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
-import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { drawBodyGlintPoints } from '../../../../services/engine/frame/drawBodyGlintPoints';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
 import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
@@ -33,19 +28,12 @@ function captionShown(ctx: FrameView, item: string): boolean {
 }
 
 /**
- * the `glints` branch of `sceneBodyPartition` (bodies whose apparent
- * diameter is below `BODY_GLINT_MAX_PX`) as additive point sprites in the HDR target.
- * `planetsPass` / `texturedBodiesPass` draw the other branches of the SAME partition,
- * so a body is a glint XOR a mesh. Body roster only: missions, earthScenes and the
- * black holes glint through their own Layers' instances of the pipeline.
- *
- * Brightness is `bodyGlintBrightness` (size x albedo x phase) times two fade bands:
- * `bodyGlint` (apparent px, full at 1 px, gone at 3 px: the popless handoff to the
- * mesh) and `bodyGlintBackdrop` (camera distance from the solar system, so the ~22
- * minimum-size sprites do not collapse into one bright dot on pull-back). A glint
- * rounding to 0 is not packed (opacity 0 means no render). Like `starPointsPass` it
- * projects through NEAR0 and hands the renderer f64 camera-relative anchors with
- * the REBASED vp, so the f32 upload does not cancel.
+ * the unresolved bodies of `sceneBodyPartition` as star points in the HDR target, each at the
+ * apparent magnitude it has from the eye (`bodyGlintsOf`). `planetsPass` /
+ * `texturedBodiesPass` draw the other branches of the SAME partition; `glintHandoffPass`
+ * carries a resolved body's dot on while it fades. The `foreground:0` composite lands after
+ * this row, so opaque bodies and the atmosphere paint over it. Body roster only: missions,
+ * earthScenes and probe spheres have their own instances; black holes keep their own marker.
  */
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
   return passDef({
@@ -73,38 +61,15 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
 
     draw({ pass, view, ctx, state, renderers: { bodyGlintRenderer } }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
-      // Live positions from the per-frame snapshot, not the baked record fields.
-      const states = sceneBodyStates(state, ctx);
-
-      const camPos = view.camPos;
-
-      const instances = bodyGlintsOf(glints, {
-        states,
-        camPosMpc: camPos,
-        pxPerRad: ctx.drawPxPerRad,
-        backdropFade: bodyGlintBackdropFade(camPos, states),
-      });
-      if (instances.length === 0) return;
-
-      // The slab's f64 `vp`, not the f32 `view.vp`; narrowed here at the upload boundary.
-      const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
-      drawBodyGlints(
-        pass,
-        bodyGlintRenderer,
-        instances,
-        rebasedVp,
-        view.viewportPx,
-        ctx.drawPxPerRad,
-      );
+      drawBodyGlintPoints(pass, bodyGlintRenderer, glints, view, ctx, state);
     },
 
     // Stamps the `glints` partition into the NEAR0 pick pass as ONE instanced draw, so
     // a sub-pixel planet stays pickable. Each id carries the STABLE `SCENE_PLANETS`
     // index (the planet pick code `planetsPass` also stamps), not its partition
-    // slot, which shifts as a body crosses `BODY_GLINT_MAX_PX`. Pick follows the
+    // slot, which shifts as a body crosses its resolve size. Pick follows the
     // visible AFFORDANCE: while the caption band is above 0 that is the body's
-    // label, so a glint dissolved to 0 stays clickable there; beyond it the skip
-    // recomputes `draw`'s EXACT brightness against `GLINT_MIN_BRIGHTNESS`. Each point
+    // label, so a dot too faint to see stays clickable there. Each point
     // carries a priority class (`glintBandClass`: 0 earth, 1 planet, 2 moon) that the
     // `'glint'` variant maps to a pick-depth band (`starPointPick.wesl`), so list
     // order carries no priority.
@@ -140,26 +105,11 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
         const seedIndex = seedIndexOfBody(body.id, SCENE_PLANETS);
         if (seedIndex < 0) continue; // a packed id from -1 would alias body 0.
 
+        // Past the caption band no label invites the click, so a far-dissolved dot must not
+        // claim a pick footprint.
+        if (backdropFade <= 0 && !planetCaptionShown) continue;
+
         const positionMpc = states.get(body.id)!.positionMpc;
-
-        // Past the caption band no label invites the click, so a glint that renders
-        // no pixels (unlit side, faded at the 3 px crossover, far-dissolved) must not
-        // claim a pick footprint; within it the label carries the click.
-        const diameterPx = bodyApparentDiameterPx({
-          positionMpc,
-          radiusM: bodyFootprintRadiusM(body),
-          camPosMpc: camPos,
-          pxPerRad: ctx.drawPxPerRad,
-        });
-        const brightness = bodyGlintBrightnessOf(
-          body.albedo,
-          positionMpc,
-          camPos,
-          diameterPx,
-          backdropFade,
-        );
-        if (brightness <= GLINT_MIN_BRIGHTNESS && !planetCaptionShown) continue;
-
         pickPoints.push({
           posRelCamMpc: [
             positionMpc[0] - camPos[0],

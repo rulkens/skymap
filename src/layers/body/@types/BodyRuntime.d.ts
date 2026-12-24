@@ -7,7 +7,7 @@ import type { PlanetRenderer } from '../spheres/@types/PlanetRenderer';
 import type { RingRenderer } from '../rings/@types/RingRenderer';
 import type { CloudShellRenderer } from '../clouds/@types/CloudShellRenderer';
 import type { AtmosphereRenderer } from '../atmosphere/@types/AtmosphereRenderer';
-import type { BodyGlintRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyGlintRenderer';
+import type { StarPointRenderer } from '../../../services/gpu/renderers/starPoints/@types/StarPointRenderer';
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BodyTextureReq } from '../textures/@types/BodyTextureReq';
 import type { BodyTextureSlotKey } from './BodyTextureSlotKey';
@@ -32,7 +32,7 @@ export type BodyRuntime = {
   readonly cloudShellRenderer: CloudShellRenderer;
   /** Every atmosphere pipeline and every body's LUTs: shell, sky-view, aerial perspective, probes. */
   readonly atmosphereRenderer: AtmosphereRenderer;
-  readonly bodyGlintRenderer: BodyGlintRenderer;
+  readonly bodyGlintRenderer: StarPointRenderer;
   /** One slot per `(bodyId, kind)` map; their commits write the renderers above. */
   readonly textureSlots: ReadonlyMap<BodyTextureSlotKey, AssetSlot<ImageBitmap, BodyTextureReq>>;
   /** Earth's cube-sphere, built off-thread; its commit fills `earthRenderer`'s empty mesh. */

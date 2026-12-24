@@ -1,5 +1,5 @@
 /**
- * Parity guard: the three `starCullSlack.ts` constants are TS mirrors of WESL
+ * Parity guard: the three `starCullSlack.constants.ts` constants are TS mirrors of WESL
  * values `?static` linking injects nowhere else, so a test is what keeps them
  * in step — the same discipline `famousStarPickRadius.parity.test.ts` keeps.
  *
@@ -18,9 +18,13 @@ import {
   STAR_SIZE_REF_PX,
   STAR_GLOW_MIN_PX,
   STAR_PICK_MIN_RADIUS_PX,
-} from '../../../../../src/layers/starCatalog/photometry/data/starCullSlack';
+} from '../../../../../src/data/rendering/starCullSlack.constants';
+import {
+  D_REF_MPC,
+  MIN_D2_MPC2,
+} from '../../../../../src/data/rendering/starPointDistance.constants';
 
-describe('starPhotometry.wesl / starCatalog/vertex.wesl ↔ starCullSlack.ts parity', () => {
+describe('starPhotometry.wesl / starCatalog/vertex.wesl ↔ starCullSlack.constants.ts parity', () => {
   const photometryText = readFileSync(
     join(process.cwd(), 'src/services/gpu/shaders/lib/starPhotometry.wesl'),
     'utf-8',
@@ -52,5 +56,13 @@ describe('starPhotometry.wesl / starCatalog/vertex.wesl ↔ starCullSlack.ts par
     );
     expect(match, 'STAR_PICK_MIN_RADIUS_PX not found in starCatalog/vertex.wesl').not.toBeNull();
     expect(parseFloat(match![1]!)).toBe(STAR_PICK_MIN_RADIUS_PX);
+  });
+
+  it.each(Object.entries({ D_REF_MPC, MIN_D2_MPC2 }))('%s matches the shader', (name, value) => {
+    const match = new RegExp(`const\\s+${name}\\s*:\\s*f32\\s*=\\s*([0-9.e+-]+)`).exec(
+      photometryText,
+    );
+    expect(match, `${name} not found in starPhotometry.wesl`).not.toBeNull();
+    expect(parseFloat(match![1]!)).toBe(value);
   });
 });
