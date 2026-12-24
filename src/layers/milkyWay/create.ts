@@ -28,10 +28,10 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const cloudRenderer = createMilkyWayCloudRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
-  const extinctedUpsample = createExtinctedUpsampleRenderer(deps.ctx.device, {
+  const extinctedUpsampleRenderer = createExtinctedUpsampleRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
-  const upsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
+  const upsampleRenderer = createAdditiveUpsampleRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
   const field = createFieldRig(deps.ctx.device, {
@@ -46,8 +46,8 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     // v1 draws.
     cloud: { buffers: null, starCount: 0, inFlight: false, released: false },
     cloudRenderer,
-    extinctedUpsample,
-    upsample,
+    extinctedUpsampleRenderer,
+    upsampleRenderer,
     field,
     fieldState: createFieldState(field.ism, deps.requestRender),
     fieldModelSlot: createFieldModelSlot(deps.requestRender),

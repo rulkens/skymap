@@ -32,8 +32,8 @@ export function milkyWayFieldPass(
       milkyWayFieldAlpha(runtime, planner, state, ctx, fade) !== null,
     // With the compute's own set, so the composite never adds targets the compute has yet to write.
     drawRenderers: (state) => ({
-      extinctedUpsample: runtime.extinctedUpsample,
-      upsample: runtime.upsample,
+      extinctedUpsample: runtime.extinctedUpsampleRenderer,
+      upsample: runtime.upsampleRenderer,
       ...fieldRenderersFor(runtime, state),
     }),
     draw({ pass, ctx, state, renderers: { extinctedUpsample, upsample }, sampled }) {

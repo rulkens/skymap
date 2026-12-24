@@ -23,9 +23,9 @@ export type MilkyWayRuntime = {
   readonly cloudRenderer: MilkyWayCloudRenderer;
   readonly pickRenderer: MilkyWayPickRenderer;
   /** Both glows composite through it where the dust drew a row: its full column dims them (spec R14). */
-  readonly extinctedUpsample: ExtinctedUpsampleRenderer;
+  readonly extinctedUpsampleRenderer: ExtinctedUpsampleRenderer;
   /** The same composite where the dust did not draw: a plain additive blit. */
-  readonly upsample: UpsampleRenderer;
+  readonly upsampleRenderer: UpsampleRenderer;
   /** The field's renderers: made at boot, small, compiling nothing until the field part turns on. */
   readonly field: FieldRig;
   /** The field's app facts. Only `milkyWayPlanner` syncs it; the field's passes read the planner's value instead. */

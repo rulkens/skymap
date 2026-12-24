@@ -24,8 +24,8 @@ export function milkyWayUpsamplePass(runtime: MilkyWayRuntime): ContentPass<'mil
     samples: [EXTINCTION_TARGET_ID],
     fade: 'milkyWayDisk',
     drawRenderers: () => ({
-      extinctedUpsample: runtime.extinctedUpsample,
-      upsample: runtime.upsample,
+      extinctedUpsample: runtime.extinctedUpsampleRenderer,
+      upsample: runtime.upsampleRenderer,
     }),
     enabled: ({ state, ctx, fade }) => isMilkyWayCloudLive(state, ctx, fade, runtime.pickCode),
     draw({ pass, ctx, state, renderers: { extinctedUpsample, upsample }, sampled }) {
