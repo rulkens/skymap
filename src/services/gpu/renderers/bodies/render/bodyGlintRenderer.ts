@@ -10,10 +10,10 @@ import { MAX_GLINTS } from '../data/maxGlints.constants';
 import { bodyGlintPipeline } from './pipelines/bodyGlintPipeline';
 
 /**
- * bodyGlintRenderer: the black-hole markers as additive point sprites in the depthless HDR
- * accumulation. Brightness and camera-relative anchor are repacked every frame, so there is no
- * upload-on-change step: `drawBodyGlints` packs the batch. (Scene bodies draw as star points
- * instead, `drawBodyGlintPoints`.)
+ * bodyGlintRenderer: the sub-pixel scene bodies as additive point sprites in the depthless HDR
+ * accumulation. The layer repacks every glint's brightness and camera-relative anchor each frame,
+ * so there is no upload-on-change step: `drawBodyGlints` packs the batch. Each Layer that glints
+ * its own roster makes its own instance (one camera uniform, one fixed-capacity instance buffer).
  */
 export function createBodyGlintRenderer(
   device: GPUDevice,

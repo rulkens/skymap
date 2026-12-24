@@ -1,7 +1,7 @@
 /**
- * bodyGlintsPass — the sub-pixel body glint content row. Pinned: the zero-light skip
- * (`feedback_opacity_zero_no_render`: an unlit far-side body is NOT packed, a LIT one is),
- * the stars' own size and exposure, and the f64 rebase seam (the renderer gets CAMERA-RELATIVE
+ * bodyGlintsPass — the sub-pixel body glint content row. Pinned: the zero-brightness skip
+ * (`feedback_opacity_zero_no_render`: an unlit far-side body is NOT packed, a mid-fade LIT one is,
+ * brightness strictly in (0, 1)) and the f64 rebase seam (the renderer gets CAMERA-RELATIVE
  * anchors paired with the REBASED view-projection, not raw anchors through the f32 `view.vp`).
  * Fixtures sit on the +x axis so apparent-size regime and phase are unambiguous rather than
  * round numbers a unit bug could accidentally satisfy.
@@ -14,8 +14,6 @@ import { bodyGlintsPass } from '../../../../../src/layers/body/glints/passes/bod
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
 import { SOLAR_SYSTEM_CAPTION_RECEDE } from '../../../../../src/data/bands/solarSystemCaptionRecede';
 import { SCALE_FADE_BANDS } from '../../../../../src/data/scaleFadeBands';
-import { starAppearance } from '../../../../../src/utils/photometry/starAppearance';
-import { initialState as STAR_SETTINGS } from '../../../../../src/layers/starCatalog/state/starCatalogs/initialState';
 import { fadeBand } from '../../../../../src/utils/math/fadeBand';
 import { rebaseViewProj } from '../../../../../src/utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
@@ -23,8 +21,7 @@ import { packPickWord } from '../../../../../src/data/selectionEncoding';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
-import type { StarPoint } from '../../../../../src/@types/rendering/StarPoint';
-import type { StarPointFrame } from '../../../../../src/services/gpu/renderers/starPoints/@types/StarPointFrame';
+import type { BodyGlint } from '../../../../../src/@types/rendering/BodyGlint';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
@@ -41,8 +38,8 @@ import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisi
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
 import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
-vi.mock('../../../../../src/services/gpu/renderers/starPoints/render/draw/drawStarPoints', () => ({
-  drawStarPoints: (pass: unknown, r: { draw(...a: unknown[]): void }, ...rest: unknown[]) =>
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints', () => ({
+  drawBodyGlints: (pass: unknown, r: { draw(...a: unknown[]): void }, ...rest: unknown[]) =>
     r.draw(pass, ...rest),
 }));
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints', () => ({
@@ -101,8 +98,11 @@ function bodyAt(id: string, posKm: number, albedo: Vec3): SeededPlanet {
 // full phase. Mid-fade size, bright albedo.
 const LIT = bodyAt('saturn', 1_100_000, [0.8, 0.8, 0.8]);
 // UNLIT: 0.9e6 km out (closer than the camera) → camera beyond it along the sun
-// ray → new phase, illuminated fraction 0 → zero brightness → skipped.
-const UNLIT = bodyAt('neptune', 900_000, [0.8, 0.8, 0.8]);
+// ray → new phase, and under 1 px (no disc to ease to) → zero brightness → skipped.
+const UNLIT: SeededPlanet = {
+  ...bodyAt('neptune', 900_000, [0.8, 0.8, 0.8]),
+  surface: { datumRadiusM: 40000, reliefM: [0, 0] },
+};
 
 const PASS_STUB = {
   setPipeline: vi.fn(),
@@ -131,7 +131,6 @@ function makeCtx(
     cam: { distance: Math.hypot(camPos[0], camPos[1], camPos[2]) },
     drawCamPos: camPos,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-    viewSlot: 0,
   } as unknown as FrameView;
 }
 
@@ -153,12 +152,19 @@ function makeNear0View(camPos: Vec3): SlabView {
 function makeRenderer() {
   return {
     draw: vi.fn<
-      (pass: GPURenderPassEncoder, stars: readonly StarPoint[], frame: StarPointFrame) => void
+      (
+        pass: GPURenderPassEncoder,
+        instances: readonly BodyGlint[],
+        viewProj: Float32Array,
+        viewportPx: readonly [number, number],
+      ) => void
     >(),
   };
 }
 
-const SETTINGS = { starCatalogs: STAR_SETTINGS };
+const SETTINGS = {
+  starCatalogs: { sizePx: 4.7, brightness: 1, exposureNearX: 1, exposureMidX: 1, exposureFarX: 1 },
+};
 const STATE = { gpu: {}, settings: SETTINGS } as unknown as EngineState;
 
 /** The pass over a runtime holding `renderer`; no surface map is resident (the
@@ -222,8 +228,8 @@ describe('bodyGlintsPass.enabled — far dissolve (the bite)', () => {
   });
 });
 
-describe('bodyGlintsPass.draw — far-dissolve scaling', () => {
-  it('scales the dot colour by the backdrop band (identical geometry, only camera-origin distance differs)', () => {
+describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
+  it('scales the packed glint brightness by the backdrop band (identical geometry, only camera-origin distance differs)', () => {
     // Two cameras at DIFFERENT origin distances, the body pinned the SAME small offset beyond
     // each: camera→body geometry (size, phase) is identical, so only the far-dissolve band (keyed on
     // camera-origin distance) can change the packed brightness; a missing backdrop multiply would
@@ -261,9 +267,9 @@ describe('bodyGlintsPass.draw — far-dissolve scaling', () => {
         sampled: {},
         sampledDepth: null,
       });
-      const [, stars] = renderer.draw.mock.calls[0]!;
-      expect(stars).toHaveLength(1);
-      return stars[0]!.color[0];
+      const [, instances] = renderer.draw.mock.calls[0]!;
+      expect(instances).toHaveLength(1);
+      return instances[0]!.color[0];
     };
 
     const full = brightnessAt(dFull);
@@ -334,7 +340,7 @@ describe('bodyGlintsPass.pickEnabled (Bug B — Earth-stamp-only frame stays in 
 });
 
 describe('bodyGlintsPass.draw', () => {
-  it('skips the unlit far-side body and draws the lit one as the stars are drawn', () => {
+  it('skips the zero-brightness (unlit far side) body and packs only the lit mid-fade one', () => {
     const renderer = makeRenderer();
     const view = makeNear0View(CAM_POS);
 
@@ -351,18 +357,22 @@ describe('bodyGlintsPass.draw', () => {
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, stars, frame] = renderer.draw.mock.calls[0]!;
+    const [passArg, instances, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
-    expect(stars).toHaveLength(1);
+    expect(instances).toHaveLength(1);
+    // The single glint's brightness is a strict fraction in (0, 1): the
+    // phase term (full phase = 1) × size × albedo × the partial cross-fade.
+    const { brightness } = instances[0]!;
+    expect(brightness).toBeGreaterThan(0);
+    expect(brightness).toBeLessThan(1);
     // The LIT body survived: its rebased +x anchor is positive (farther from the Sun than the camera).
-    expect(stars[0]!.positionMpc[0]).toBeGreaterThan(0);
-    expect(stars[0]!.positionMpc[0]).toBeCloseTo(LIT.positionMpc[0] - CAM_POS[0], 20);
+    expect(instances[0]!.position[0]).toBeGreaterThan(0);
+    expect(instances[0]!.position[0]).toBeCloseTo(LIT.positionMpc[0] - CAM_POS[0], 20);
 
-    expect(frame).toMatchObject(starAppearance(STAR_SETTINGS, CAM_POS));
     // The vp is the f32 narrow of the f64 rebase — NOT the raw f32 view.vp.
-    expect(frame.viewProj).not.toBe(view.vp);
-    expect(frame.viewProj).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, CAM_POS)));
-    expect(frame.viewportPx).toBe(view.viewportPx);
+    expect(vpArg).not.toBe(view.vp);
+    expect(vpArg).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, CAM_POS)));
+    expect(viewportArg).toBe(view.viewportPx);
   });
 
   it('is a no-op when every glint is unlit (nothing packed → no draw)', () => {
@@ -381,7 +391,7 @@ describe('bodyGlintsPass.draw', () => {
 });
 
 // Real seed ids so `seedIndexOfBody(id, SCENE_PLANETS)` resolves to a stable index. JUPITER sits
-// farther from the Sun than the camera (lit), MARS closer (unlit far side, no light); radius
+// farther from the Sun than the camera (lit), MARS closer (unlit far side, brightness → 0); radius
 // 160 km at ~1e5 km keeps both sub-3 px.
 const JUPITER = bodyAt('jupiter', 1_100_000, [0.8, 0.8, 0.8]); // SCENE_PLANETS index 3
 const MARS = bodyAt('mars', 900_000, [0.6, 0.32, 0.23]); // SCENE_PLANETS index 2, unlit phase
@@ -427,7 +437,7 @@ function makePickState(bodyPickRenderer: unknown): EngineState {
 describe('bodyGlintsPass.drawPick', () => {
   it('WITHIN the caption gate picks BOTH the lit and the invisible (unlit) glint, dropping unknowns', () => {
     // The camera sits inside CAPTION_GONE_MPC, so every body's LABEL is on and
-    // pick follows the LABEL, not the dot's brightness: unlit MARS is still picked, as is lit JUPITER.
+    // pick follows the LABEL, not the glint's brightness: unlit MARS is still picked, as is lit JUPITER.
     // UNKNOWN is not in the seed table (it rides the frame's mesh bodies) → dropped regardless.
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
@@ -473,9 +483,10 @@ describe('bodyGlintsPass.drawPick', () => {
     expect(args.viewportPx).toBe(view.viewportPx);
   });
 
-  it('BEYOND the caption gate drops a glint — no label and no dot to click', () => {
-    // Past CAPTION_GONE_MPC no label invites the click, and the dot dissolved long before.
-    // Camera parked 2× the caption gate down +x, so a 160 km MARS is sub-pixel (→ glints branch).
+  it('BEYOND the caption gate skips the invisible (unlit) glint — pick reverts to glint visibility', () => {
+    // Past CAPTION_GONE_MPC no label invites the click, so pick follows glint
+    // visibility. Camera parked 2× the caption gate down +x; a 160 km MARS between the Sun and the
+    // camera is sub-pixel (→ glints branch) AND unlit, so it is skipped.
     const marsFar: SeededPlanet = {
       id: asSceneBodyId('mars'),
       label: 'mars',
@@ -494,6 +505,41 @@ describe('bodyGlintsPass.drawPick', () => {
       pass: PASS_STUB,
       view: makeNear0View(camFar),
       ctx: makeCtx(camFar, [marsFar]),
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
+
+    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    expect(args.points).toHaveLength(0);
+  });
+
+  it('BEYOND the caption gate drops even a LIT glint once the backdrop has dissolved (far dissolve narrows pick past the label range)', () => {
+    // Past the label range pick follows the glint's DRAWN brightness, which folds the far-dissolve
+    // backdrop: a LIT ~2 px planet past the caption gate has fully dissolved (backdrop 0), so `draw`
+    // packs nothing and its pick footprint must go too. A pick brightness omitting the backdrop would
+    // keep it clickable.
+    const camFar: Vec3 = [CAPTION_GONE_MPC * 2, 0, 0];
+    expect(camFar[0]).toBeLessThan(FOREGROUND_MAX_DISTANCE_MPC);
+    expect(fadeBand(SCALE_FADE_BANDS.bodyGlintBackdrop, camFar[0])).toBe(0);
+    const litFar: SeededPlanet = {
+      id: asSceneBodyId('jupiter'),
+      label: 'jupiter',
+      captionKind: 'planet',
+      positionMpc: [camFar[0] + 1e5 * KM, 0, 0], // just beyond the camera → lit, ~2 px glint
+      resolvePx: 3,
+      surface: { datumRadiusM: 160000, reliefM: [0, 0] },
+      albedo: [0.8, 0.8, 0.8],
+      orientation: IDENTITY,
+    };
+    const pickRenderer = makePickRenderer();
+    const state = makePickState(pickRenderer);
+
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camFar),
+      ctx: makeCtx(camFar, [litFar]),
       state,
       renderers: {
         picks: state.gpu.bodyPickRenderer,

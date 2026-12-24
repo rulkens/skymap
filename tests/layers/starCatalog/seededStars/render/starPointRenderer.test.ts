@@ -4,14 +4,14 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { createStarPointRenderer } from '../../../../../../src/services/gpu/renderers/starPoints/render/starPointRenderer';
-import { drawStarPoints } from '../../../../../../src/services/gpu/renderers/starPoints/render/draw/drawStarPoints';
-import { STAR_POINT_CAPACITY } from '../../../../../../src/services/gpu/renderers/starPoints/data/starPointCapacity.constants';
-import type { PositionedStar } from '../../../../../../src/layers/starCatalog/seededStars/@types/PositionedStar';
-import type { StarPointDef } from '../../../../../../src/services/gpu/renderers/starPoints/@types/StarPointDef';
-import type { Ready } from '../../../../../../src/@types/rendering/Ready';
-import { fakeGpuDevice } from '../../../../../helpers/gpu/fakeGpuDevice';
-import { asSceneBodyId } from '../../../../../../src/utils/scene/asSceneBodyId';
+import { createStarPointRenderer } from '../../../../../src/layers/starCatalog/seededStars/render/starPointRenderer';
+import { drawStarPoints } from '../../../../../src/layers/starCatalog/seededStars/render/draw/drawStarPoints';
+import { STAR_POINT_CAPACITY } from '../../../../../src/layers/starCatalog/seededStars/data/starPointCapacity.constants';
+import type { PositionedStar } from '../../../../../src/layers/starCatalog/seededStars/@types/PositionedStar';
+import type { StarPointDef } from '../../../../../src/layers/starCatalog/seededStars/@types/StarPointDef';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
 function newPass(device: ReturnType<typeof fakeGpuDevice>) {
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);

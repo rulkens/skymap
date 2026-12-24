@@ -1,6 +1,6 @@
 /**
- * bodyGlintsOf — a small body's glint is a star of the same apparent magnitude, and it dims to
- * the drawn body's own light as the body grows.
+ * bodyGlintsOf — a small body's glint is a soft dot in the body's hue: as bright as a star of
+ * its magnitude until it levels off, and as much light as the disc where the disc takes over.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -8,14 +8,8 @@ import { describe, it, expect } from 'vitest';
 import { bodyGlintsOf } from '../../../src/utils/scene/bodyGlintsOf';
 import { sphereApparentMagnitude } from '../../../src/utils/photometry/sphereApparentMagnitude';
 import { bodyApparentDiameterPx } from '../../../src/utils/scene/bodyApparentDiameterPx';
-import { isBodyResolved } from '../../../src/utils/scene/isBodyResolved';
-import { D_REF_MPC, MIN_D2_MPC2 } from '../../../src/data/rendering/starPointDistance.constants';
-import {
-  STAR_GLOW_MIN_PX,
-  STAR_SIZE_REF_PX,
-} from '../../../src/data/rendering/starCullSlack.constants';
 import { BODY_AMBIENT_LIGHT } from '../../../src/data/bodies/bodyAmbientLight';
-import { STAR_KNEE } from '../../../src/data/starRenderConstants';
+import { GLINT_CORE_LIMIT } from '../../../src/data/rendering/glintCoreLimit.constants';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
 import type { PlanetBody } from '../../../src/@types/scene/PlanetBody';
 import type { BodyState } from '../../../src/@types/scene/BodyState';
@@ -48,68 +42,54 @@ function cameraAtDiameter(px: number): Vec3 {
   return [POSITION[0] - oneMpcAway / px, 0, 0];
 }
 
-const glintsAt = (camPosMpc: Vec3, sizePx: number) =>
-  bodyGlintsOf([BODY], {
+/** The dot's centre value per channel, as `bodyGlint/vertex.wesl` premultiplies it. */
+function coreAt(px: number, starPeakPerFlux: number) {
+  const [glint] = bodyGlintsOf([BODY], {
     states: STATES,
-    camPosMpc,
+    camPosMpc: cameraAtDiameter(px),
     pxPerRad: PX_PER_RAD,
     backdropFade: 1,
-    sizePx,
+    starPeakPerFlux,
   });
+  return {
+    core: glint!.color.map((c) => c * glint!.brightness),
+    radiusPx: 2 + 6 * glint!.brightness,
+  };
+}
 
-describe('bodyGlintsOf', () => {
-  it('hands the star shader the apparent flux of the body’s magnitude, in its hue', () => {
-    const camPosMpc = cameraAtDiameter(0.3);
-    const magnitude = sphereApparentMagnitude({
+const flux = (px: number) =>
+  10 **
+  (-0.4 *
+    sphereApparentMagnitude({
       geometricAlbedo: 0.5,
       radiusM: RADIUS_M,
       positionMpc: POSITION,
-      camPosMpc,
-    });
-    const [glint] = glintsAt(camPosMpc, STAR_SIZE_REF_PX);
+      camPosMpc: cameraAtDiameter(px),
+    }));
 
-    // bodies/starPoints/vertex.wesl's own flux line: a star at 10 pc has fluxApp 10^(-0.4 M).
-    const p = glint!.positionMpc;
-    const fluxApp =
-      (10 ** (-0.4 * glint!.absMag) * D_REF_MPC ** 2) /
-      Math.max(p[0] ** 2 + p[1] ** 2 + p[2] ** 2, MIN_D2_MPC2);
-    expect(-2.5 * Math.log10(fluxApp)).toBeCloseTo(magnitude, 9);
-    expect(glint!.color).toEqual([1, 0.5, 0.25]);
+describe('bodyGlintsOf', () => {
+  it('gives a faint body the core of an equally bright star, in the body’s hue', () => {
+    const starPeakPerFlux = 0.001 / flux(0.3);
+    const { core } = coreAt(0.3, starPeakPerFlux);
+
+    expect(core[0]).toBeCloseTo(0.001, 5);
+    expect(core[1]! / core[0]!).toBeCloseTo(0.5, 9);
+    expect(core[2]! / core[0]!).toBeCloseTo(0.25, 9);
   });
 
-  it.each([1, 4.7, 10])(
-    'dims steadily from half a pixel down to the light of its own disc (star size %s px)',
-    (sizePx) => {
-      const dotPx = (2 * STAR_GLOW_MIN_PX * sizePx) / STAR_SIZE_REF_PX;
-      const coveredAtPx = Math.max(dotPx, BODY.resolvePx);
-      // texturedBody's lit Lambert disc at full phase: (1 - ambient) * 2/3 + ambient.
-      const discShade = (1 - BODY_AMBIENT_LIGHT) * (2 / 3) + BODY_AMBIENT_LIGHT;
-      const luma = ([r, g, b]: Readonly<Vec3>) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      const area = (px: number) => (Math.PI * px * px) / 4;
-      const discLight = (px: number) => luma(BODY.albedo) * discShade * area(px);
-      const endLight = discLight(coveredAtPx);
+  it('levels a bright body off at the limit', () => {
+    expect(coreAt(0.3, 1e30).core[0]).toBeCloseTo(GLINT_CORE_LIMIT, 9);
+  });
 
-      let previous = Infinity;
-      for (let px = 0.2; px <= coveredAtPx; px += 0.02) {
-        const camPosMpc = cameraAtDiameter(px);
-        const glint = glintsAt(camPosMpc, sizePx)[0];
-        const resolved = isBodyResolved(
-          { body: BODY, positionMpc: POSITION },
-          camPosMpc,
-          PX_PER_RAD,
-        );
-        // A saturated star dot: every pixel at the knee, in the body's hue.
-        const dotLight = glint ? STAR_KNEE * luma(glint.color) * area(dotPx) : 0;
-        const total = dotLight + (resolved ? discLight(px) : 0);
+  it('carries the disc’s light where the disc takes over', () => {
+    const { core, radiusPx } = coreAt(BODY.resolvePx - 1e-6, 1e30);
+    // Integral of `bodyGlint/fragment.wesl`'s exp(-4 r²) over the quad's inscribed disc.
+    const dotLight = core[0]! * ((Math.PI * radiusPx ** 2) / 4) * (1 - Math.exp(-4));
+    // texturedBody's lit Lambert disc at full phase: (1 - ambient) * 2/3 + ambient.
+    const discShade = (1 - BODY_AMBIENT_LIGHT) * (2 / 3) + BODY_AMBIENT_LIGHT;
+    const discLight = 0.8 * discShade * ((Math.PI * BODY.resolvePx ** 2) / 4);
 
-        if (px <= 0.5) expect(glint!.color[0], `${px} px`).toBeCloseTo(1, 9);
-        expect(total, `${px} px`).toBeGreaterThanOrEqual(endLight * 0.999);
-        expect(total, `${px} px`).toBeLessThanOrEqual(previous * 1.0001);
-        if (previous !== Infinity) expect(total / previous, `${px} px step`).toBeGreaterThan(0.85);
-        previous = total;
-      }
-      expect(previous / endLight).toBeLessThan(1.05);
-      expect(glintsAt(cameraAtDiameter(coveredAtPx + 0.01), sizePx)).toEqual([]);
-    },
-  );
+    expect(dotLight / discLight).toBeGreaterThan(0.95);
+    expect(dotLight / discLight).toBeLessThan(1.05);
+  });
 });

@@ -10,6 +10,8 @@ import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStat
 import { seedIndexOfBody } from '../../../../utils/picking/seedIndexOfBody';
 import { glintBandClass } from '../present/glintBandClass';
 import { bodyGlintBackdropFade } from '../../../../utils/scene/bodyGlintBackdropFade';
+import { bodyGlintsOf } from '../../../../utils/scene/bodyGlintsOf';
+import { starPeakPerFlux } from '../../../../utils/photometry/starPeakPerFlux';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { bandValueOf } from '../../../../services/engine/presentation/bandValueOf';
@@ -17,7 +19,7 @@ import { bodyVisibility } from '../../visibility';
 import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryOf';
 import { EARTH_ENTRY } from '../../sources/earth';
 import { PLANET_ENTRY } from '../../sources/planet';
-import { drawBodyGlintPoints } from '../../../../services/engine/frame/drawBodyGlintPoints';
+import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
 import { passDef } from '../../../../services/engine/frame/passDef';
 import { SCENE_EARTH } from '../../../../data/bodies/sceneEarth';
 import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
@@ -28,12 +30,17 @@ function captionShown(ctx: FrameView, item: string): boolean {
 }
 
 /**
- * the unresolved bodies of `sceneBodyPartition` as star points in the HDR target, each at the
- * apparent magnitude it has from the eye (`bodyGlintsOf`). `planetsPass` /
- * `texturedBodiesPass` draw the other branches of the SAME partition; `glintHandoffPass`
- * carries a resolved body's dot on while it fades. The `foreground:0` composite lands after
- * this row, so opaque bodies and the atmosphere paint over it. Body roster only: missions,
- * earthScenes and probe spheres have their own instances; black holes keep their own marker.
+ * the `glints` branch of `sceneBodyPartition` (bodies whose apparent
+ * diameter is below `BODY_GLINT_MAX_PX`) as additive point sprites in the HDR target.
+ * `planetsPass` / `texturedBodiesPass` draw the other branches of the SAME partition,
+ * so a body is a glint XOR a mesh; Earth's globe waits likewise (`holdUntilEarthMesh`).
+ * Body roster only: missions, earthScenes and the black holes glint through their own
+ * Layers' instances of the pipeline.
+ *
+ * `bodyGlintsOf` sets the colour, times the `bodyGlintBackdrop` fade (camera distance from
+ * the solar system, so the ~22 sprites do not collapse into one bright dot on pull-back).
+ * Like `starPointsPass` it projects through NEAR0 and hands the renderer f64 camera-relative
+ * anchors with the REBASED vp, so the f32 upload does not cancel.
  */
 export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
   return passDef({
@@ -61,15 +68,38 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
 
     draw({ pass, view, ctx, state, renderers: { bodyGlintRenderer } }) {
       const { glints } = bodySceneBodyPartition(state, ctx, runtime);
-      drawBodyGlintPoints(pass, bodyGlintRenderer, glints, view, ctx, state);
+      // Live positions from the per-frame snapshot, not the baked record fields.
+      const states = sceneBodyStates(state, ctx);
+
+      const camPos = view.camPos;
+
+      const instances = bodyGlintsOf(glints, {
+        states,
+        camPosMpc: camPos,
+        pxPerRad: ctx.drawPxPerRad,
+        backdropFade: bodyGlintBackdropFade(camPos, states),
+        starPeakPerFlux: starPeakPerFlux(state.settings.starCatalogs, camPos, ctx.drawPxPerRad),
+      });
+      if (instances.length === 0) return;
+
+      // The slab's f64 `vp`, not the f32 `view.vp`; narrowed here at the upload boundary.
+      const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
+      drawBodyGlints(
+        pass,
+        bodyGlintRenderer,
+        instances,
+        rebasedVp,
+        view.viewportPx,
+        ctx.drawPxPerRad,
+      );
     },
 
     // Stamps the `glints` partition into the NEAR0 pick pass as ONE instanced draw, so
     // a sub-pixel planet stays pickable. Each id carries the STABLE `SCENE_PLANETS`
     // index (the planet pick code `planetsPass` also stamps), not its partition
-    // slot, which shifts as a body crosses its resolve size. Pick follows the
+    // slot, which shifts as a body crosses `BODY_GLINT_MAX_PX`. Pick follows the
     // visible AFFORDANCE: while the caption band is above 0 that is the body's
-    // label, so a dot too faint to see stays clickable there. Each point
+    // label, so a glint dissolved to 0 stays clickable there. Each point
     // carries a priority class (`glintBandClass`: 0 earth, 1 planet, 2 moon) that the
     // `'glint'` variant maps to a pick-depth band (`starPointPick.wesl`), so list
     // order carries no priority.
@@ -83,12 +113,12 @@ export function bodyGlintsPass(runtime: BodyRuntime): ContentPass {
       const planetCaptionShown = captionShown(ctx, PLANET_ENTRY.id);
       const pickPoints: BodyGlintPick[] = [];
 
-      // Earth is not in the partition (it rides `SCENE_EARTH`), so without this stamp the
+      // Earth takes no seed index below, and needs a stamp when resolved too, or the
       // Moon's 18 px footprint would own the area and steal the click. Class 0 is the
       // shallowest band (`lib/pickDepthBands.wesl`). Gated on the caption band, not
       // `earthPass.enabled`, which dies ten orders of magnitude earlier while the label
       // still shows; the stamp writes the SAME Earth pick code the sphere pick does.
-      if (captionShown(ctx, EARTH_ENTRY.id)) {
+      if (captionShown(ctx, EARTH_ENTRY.id) || (backdropFade > 0 && glints.includes(SCENE_EARTH))) {
         const earthPos = states.get(SCENE_EARTH.id)!.positionMpc;
         pickPoints.push({
           posRelCamMpc: [

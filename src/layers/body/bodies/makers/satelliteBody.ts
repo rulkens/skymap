@@ -3,7 +3,7 @@
  * rides its parent planet's position, one hop in `deriveBodyStates`; there is no moon-of-a-moon.
  */
 
-import { BODY_RESOLVE_PX } from '../../../../data/bodies/bodyResolvePx';
+import { BODY_GLINT_MAX_PX } from '../../../../data/bodies/bodyGlintMaxPx';
 import type { BodySpec } from '../../@types/BodySpec';
 import type { PlanetBody } from '../../../../@types/scene/PlanetBody';
 import { asSceneBodyId } from '../../../../utils/scene/asSceneBodyId';
@@ -15,7 +15,7 @@ export function satelliteBody(spec: BodySpec): PlanetBody {
     surface: { datumRadiusM: spec.datumRadiusM, reliefM: spec.reliefM ?? [0, 0] },
     albedo: spec.albedo,
     geometricAlbedo: spec.geometricAlbedo,
-    resolvePx: BODY_RESOLVE_PX,
+    resolvePx: BODY_GLINT_MAX_PX,
     captionKind: 'planet',
   };
 }

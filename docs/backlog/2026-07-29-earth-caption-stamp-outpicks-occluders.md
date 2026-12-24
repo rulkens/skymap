@@ -54,7 +54,7 @@ stamp's forced band ignores the occluder's depth too.
 1. **Gate the stamp on Earth being at glint scale.** The stamp exists for the
    sub-pixel case; a resolved Earth already has a sphere pick that needs no help.
    `partitionBodiesByPresentation` already computes exactly this test for every
-   other body (`resolved = diameterPx >= BODY_RESOLVE_PX`, 3 px), and Earth is
+   other body (`resolved = diameterPx >= BODY_GLINT_MAX_PX`, 3 px), and Earth is
    the one body excluded from that partition. Smallest change, and it deletes the
    dismissed-overlap comment rather than refining it.
 2. **Give the stamp true depth when Earth is resolved.** Keeps coverage
@@ -77,6 +77,6 @@ choosing.
 - `src/services/gpu/shaders/lib/pickDepthBands.wesl` — the bands and the
   `~orbitDistance/4` reasoning.
 - `src/services/engine/frame/partitionBodiesByPresentation.ts:48,102` —
-  `BODY_RESOLVE_PX` and the `resolved` test every other body uses.
+  `BODY_GLINT_MAX_PX` and the `resolved` test every other body uses.
 - `src/services/engine/frame/foregroundFrustum.ts` — `NEAR_RATIO = 1e-4`, which
   sets where the `D/5` boundary lands.

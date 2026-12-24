@@ -1,8 +1,8 @@
-import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
-import type { RendererDef } from '../../../../../@types/rendering/RendererDef';
-import type { FloatScratchSpec } from '../../../../../@types/rendering/resources/FloatScratchSpec';
-import type { UniformBufferSpec } from '../../../../../@types/rendering/resources/UniformBufferSpec';
-import type { VertexBufferSpec } from '../../../../../@types/rendering/resources/VertexBufferSpec';
+import type { RenderPipelineSpec } from '../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { RendererDef } from '../../../../@types/rendering/RendererDef';
+import type { FloatScratchSpec } from '../../../../@types/rendering/resources/FloatScratchSpec';
+import type { UniformBufferSpec } from '../../../../@types/rendering/resources/UniformBufferSpec';
+import type { VertexBufferSpec } from '../../../../@types/rendering/resources/VertexBufferSpec';
 
 /**
  * The seeded stars as points. One uniform buffer and one instance buffer each hold a block per

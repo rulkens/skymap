@@ -18,8 +18,6 @@ export const BENNU: LayerBody = {
     datumRadiusM: 242,
     reliefM: [-29, 50], // DSK radius extremes − datum
     albedo: [0.3, 0.29, 0.28],
-    // Lauretta et al. 2019, Nature 568:55.
-    geometricAlbedo: 0.044,
   }),
   position: {
     kind: 'orbit',

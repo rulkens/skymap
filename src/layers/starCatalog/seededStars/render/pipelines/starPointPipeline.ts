@@ -1,8 +1,8 @@
-import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { RenderPipelineSpec } from '../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { StarPointPipelineOptions } from '../../@types/StarPointPipelineOptions';
-import { ADDITIVE_BLEND } from '../../../../lib/blendStates';
-import VERTEX from '../../../../shaders/bodies/starPoints/vertex.wesl?static';
-import FRAGMENT from '../../../../shaders/bodies/starPoints/fragment.wesl?static';
+import { ADDITIVE_BLEND } from '../../../../../services/gpu/lib/blendStates';
+import VERTEX from '../../../../../services/gpu/shaders/bodies/starPoints/vertex.wesl?static';
+import FRAGMENT from '../../../../../services/gpu/shaders/bodies/starPoints/fragment.wesl?static';
 import { STAR_POINTS_INSTANCE_LAYOUT } from '../layouts/starPointsInstanceLayout';
 import { STAR_POINTS_LAYOUT } from '../layouts/starPointsLayout';
 

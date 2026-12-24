@@ -1,4 +1,4 @@
-import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
 /** One `drawStarPoints` call's view and the shared star appearance (the survey stage reads the same, so a famous leaf and a survey leaf match). */
 export type StarPointFrame = {

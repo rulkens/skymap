@@ -7,7 +7,7 @@ import type { StarSurveyLedger } from '../survey/@types/StarSurveyLedger';
 import type { StarCatalogRenderer } from '../survey/@types/StarCatalogRenderer';
 import type { StarCatalogPickRenderer } from '../survey/@types/StarCatalogPickRenderer';
 import type { StarRenderer } from '../resolvedStars/@types/StarRenderer';
-import type { StarPointRenderer } from '../../../services/gpu/renderers/starPoints/@types/StarPointRenderer';
+import type { StarPointRenderer } from '../seededStars/@types/StarPointRenderer';
 import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { StarCatalogFacts } from './StarCatalogFacts';
 import type { OctreeChunkStream } from '../../../@types/octree/OctreeChunkStream';

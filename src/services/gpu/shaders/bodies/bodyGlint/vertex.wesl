@@ -1,33 +1,39 @@
-// bodyGlint/vertex.wesl — billboard vertex stage for the black-hole markers.
+// bodyGlint/vertex.wesl — billboard vertex stage for sub-pixel scene bodies.
 //
-// Each marker is one brightness-scaled additive point sprite. Close sibling of
-// 'starPoints/vertex.wesl': same thin additive pipeline, same 'lib/camera' +
+// Below the mesh-resolution limit a planet/moon becomes a brightness-scaled
+// additive point sprite rather than vanishing (the sub-pixel cull would
+// otherwise pop the body out on descent). This is the close sibling of
+// 'starPoints/vertex.wesl' — same thin additive pipeline, same 'lib/camera' +
 // 'lib/billboard' helpers, same camera-relative f64-rebase seam owned by the
-// layer. (Scene bodies draw as star points.)
+// layer — deliberately kept a SEPARATE pipeline from the star points (the fold
+// candidate is flagged in the spec, not taken here).
 //
 // ## Bindings
 //
 // '@group(0) @binding(0)' holds the bare 80-byte 'CameraUniforms' prefix from
 // 'lib/camera.wesl' (viewProj + viewportPx + two pad floats) — no
-// renderer-specific tail, because per-marker tint and brightness ride in the
+// renderer-specific tail, because per-body tint and brightness ride in the
 // instance attributes.
 //
 // ## Attribute layout (stepMode 'instance', stride 28 bytes)
 //
-//   @location(0) position:   vec3<f32>  — marker position, offset 0.
-//   @location(1) color:      vec3<f32>  — tint (linear RGB), offset 12.
-//   @location(2) brightness: f32        — marker brightness after fades, offset 24.
+//   @location(0) position:   vec3<f32>  — body position, offset 0.
+//   @location(1) color:      vec3<f32>  — albedo tint (linear RGB), offset 12.
+//   @location(2) brightness: f32        — apparent-size x albedo x phase x fade, offset 24.
 //
-// Positions are f32, but the caller ('blackHoleMarkerPass') hands them in already
+// Positions are f32, but the caller ('bodyGlintsPass') hands them in already
 // CAMERA-RELATIVE (anchor - eye, folded eye offset into 'viewProj' via
 // 'rebaseViewProj'), both in f64, before upload — the same catastrophic-
 // cancellation dodge 'starPoints' documents at length.
 //
 // ## Size + brightness
 //
-// The point grows and brightens with its brightness: 'brightness' arrives in
-// [0, 1], the size ramp maps it to a 2..8 px radius, and the tint is
-// premultiplied by brightness so a faded marker adds no light.
+// The point grows and brightens with its computed brightness: a dim glint is a
+// tiny dot, a bright one (a high-albedo body near the mesh handoff) a bigger
+// glow — the additive HDR tone-map then reads brighter as larger via bloom.
+// 'brightness' arrives in [0, 1); the size ramp maps it to a 2..8 px radius, and
+// the tint is premultiplied by brightness so a faded/unlit glint adds no light
+// (the fragment stays the star-point soft-dot).
 
 import package::bodies::bodyGlint::io::VSOut;
 import package::lib::camera::CameraUniforms;
@@ -47,7 +53,9 @@ fn vs(
   let center = worldToClip(camera, position);
   let corner = quadCorner(vertexIndex);
 
-  // Brighter marker -> bigger dot. Base 2 px so even the dimmest stays legible.
+  // Brighter glint -> bigger dot. Base 2 px so even the dimmest glint stays
+  // legible; up to 8 px for a full-brightness body. Placeholder legibility
+  // ramp, tuned at the visual gate.
   let sizePx = clamp(2.0 + 6.0 * brightness, 2.0, 8.0);
 
   let offset = expandBillboardScreen(camera, center, sizePx, corner);

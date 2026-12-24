@@ -1,4 +1,4 @@
-import type { Renderer } from '../../../../../@types/rendering/Renderer';
+import type { Renderer } from '../../../../@types/rendering/Renderer';
 import type { StarPointDef } from './StarPointDef';
 
 /**

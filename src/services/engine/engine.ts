@@ -151,7 +151,6 @@ export function createEngine(
     labelPickRendererNear: null,
     debugLineRenderer: null,
     letterboxRenderer: null,
-    glintHandoffRenderer: null,
     selectionRingRenderer: null,
     label3DRenderer: null,
     // Every bloom content layer's enable gate is exactly `bloomPyramid !== null`,

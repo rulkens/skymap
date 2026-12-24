@@ -1,11 +1,11 @@
 import type { StarPointRenderer } from '../@types/StarPointRenderer';
 import type { StarPointRendererOptions } from '../@types/StarPointRendererOptions';
-import { createRenderer } from '../../../createRenderer';
-import { rendererDef } from '../../../rendererDef';
-import { scratch } from '../../../resources/scratch';
-import { uniformBuffer } from '../../../resources/uniformBuffer';
-import { vertexBuffer } from '../../../resources/vertexBuffer';
-import { VIEW_SLOT_COUNT } from '../../../../../data/rendering/viewSlotCount.constants';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
+import { VIEW_SLOT_COUNT } from '../../../../data/rendering/viewSlotCount.constants';
 import { STAR_POINT_CAPACITY } from '../data/starPointCapacity.constants';
 import { STAR_POINT_UNIFORM_STRIDE_BYTES } from '../data/starPointUniformStrideBytes.constants';
 import { STAR_POINTS_INSTANCE_LAYOUT } from './layouts/starPointsInstanceLayout';

@@ -11,7 +11,7 @@ import { SEEDED_STAR_CATALOGS } from './seededStars/data/seededStarCatalogs';
 import { createStarCatalogRenderer } from './survey/render/starCatalogRenderer';
 import { createStarCatalogPickRenderer } from './survey/render/starCatalogPickRenderer';
 import { createStarRenderer } from './resolvedStars/render/starRenderer';
-import { createStarPointRenderer } from '../../services/gpu/renderers/starPoints/render/starPointRenderer';
+import { createStarPointRenderer } from './seededStars/render/starPointRenderer';
 import { createStarAggregateUpsampleRenderer } from './survey/render/starAggregateUpsampleRenderer';
 import type { OctreePoolHost } from '../../@types/octree/OctreePoolHost';
 import { uploadStarCatalog } from './survey/utils/uploadStarCatalog';

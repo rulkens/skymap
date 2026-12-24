@@ -318,15 +318,13 @@ export const SCENE: FrameSection = {
     // HDR and ahead of bloom. The composite above always emits, so this never merges
     // back. `depth` is SAMPLED (hdr is depthless): a trail hides in the terrain and
     // meshes of the last body row to clear that depth; analytic occluder spheres cover
-    // the other sphere bodies. `glint-handoff` must follow the composite: it fades each
-    // body's dot out OVER the small sphere or mesh that is replacing it.
+    // the other sphere bodies.
     {
       kind: 'render',
       target: 'hdr',
       slab: NEAR0,
       depth: { sample: 'foreground:0' },
       passes: [
-        'glint-handoff',
         'orbit-trails',
         'sampled-trails',
         'satellite-orbits',

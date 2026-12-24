@@ -18,6 +18,7 @@ import { innerBoundRadiusM } from '../../../utils/occlusion/innerBoundRadiusM';
 import { outerBoundRadiusM } from '../../../utils/occlusion/outerBoundRadiusM';
 import { isBodyResolved } from '../../../utils/scene/isBodyResolved';
 import { sceneBodyStates } from './sceneBodyStates';
+import { SCENE_EARTH } from '../../../data/bodies/sceneEarth';
 import { SCENE_EARTH_BODIES } from '../../../data/bodies/sceneEarthBodies';
 
 export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly OccluderBody[] {
@@ -30,13 +31,13 @@ export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly 
   const occluders: OccluderBody[] = [];
   for (const positioned of ctx.snapshot.sceneBodies) {
     const { body, positionMpc } = positioned;
+    if (body.id === SCENE_EARTH.id) continue; // its own loop below
     if ('surface' in body && isBodyResolved(positioned, ctx.drawCamPos, ctx.drawPxPerRad)) {
       occluders.push(occluderOf(positionMpc, body.surface));
     }
   }
 
-  // Earth is not a sorted scene body (`earthPass` draws it alone, with no glint form),
-  // yet uses its resolve size: under 3 px its disc hides under a pixel of stroke.
+  // Earth is sized by its inner bound: under 3 px its disc hides under a pixel of stroke.
   for (let i = 0; i < SCENE_EARTH_BODIES.length; i++) {
     const earthBody = SCENE_EARTH_BODIES[i]!;
     const earth = occluderOf(

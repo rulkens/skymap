@@ -78,7 +78,7 @@ function has(radiiKm: readonly number[], bodyId: string): boolean {
 
 describe('sceneOccluderSpheres', () => {
   // ~869 px/rad here, so Io's 3644 km diameter spans ~2 px at 1.6e6 km and
-  // ~6 px at 5.3e5 km — either side of BODY_RESOLVE_PX.
+  // ~6 px at 5.3e5 km — either side of BODY_GLINT_MAX_PX.
   it('excludes a glint-band body and includes the same body once it resolves', () => {
     const glintBand = occluderRadiiKm(makeCtx('io', 1.6e6));
     expect(has(glintBand, 'io')).toBe(false);

@@ -20,9 +20,10 @@ import {
   STAR_PICK_MIN_RADIUS_PX,
 } from '../../../../../src/data/rendering/starCullSlack.constants';
 import {
-  D_REF_MPC,
-  MIN_D2_MPC2,
-} from '../../../../../src/data/rendering/starPointDistance.constants';
+  STAR_FLUX_EXPOSURE,
+  STAR_PEAK_K_GAUSS,
+  STAR_REF_PX_PER_RAD,
+} from '../../../../../src/data/rendering/starPeak.constants';
 
 describe('starPhotometry.wesl / starCatalog/vertex.wesl ↔ starCullSlack.constants.ts parity', () => {
   const photometryText = readFileSync(
@@ -58,10 +59,14 @@ describe('starPhotometry.wesl / starCatalog/vertex.wesl ↔ starCullSlack.consta
     expect(parseFloat(match![1]!)).toBe(STAR_PICK_MIN_RADIUS_PX);
   });
 
-  it.each(Object.entries({ D_REF_MPC, MIN_D2_MPC2 }))('%s matches the shader', (name, value) => {
-    const match = new RegExp(`const\\s+${name}\\s*:\\s*f32\\s*=\\s*([0-9.e+-]+)`).exec(
-      photometryText,
-    );
+  it.each(
+    Object.entries({
+      STAR_FLUX_EXPOSURE,
+      K_GAUSS: STAR_PEAK_K_GAUSS,
+      REF_PX_PER_RAD: STAR_REF_PX_PER_RAD,
+    }),
+  )('%s matches the shader', (name, value) => {
+    const match = new RegExp(`const\\s+${name}\\s*:\\s*f32\\s*=\\s*([0-9.]+)`).exec(photometryText);
     expect(match, `${name} not found in starPhotometry.wesl`).not.toBeNull();
     expect(parseFloat(match![1]!)).toBe(value);
   });

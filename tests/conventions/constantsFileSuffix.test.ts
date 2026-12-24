@@ -29,7 +29,7 @@ const ALLOWED: readonly string[] = [
   'src/data/bodies/anchoredMeshBodyIds.ts',
   'src/data/bodies/bodyAmbientLight.ts',
   'src/data/bodies/bodyFacts.generated.ts',
-  'src/data/bodies/bodyResolvePx.ts',
+  'src/data/bodies/bodyGlintMaxPx.ts',
   'src/data/bodies/bodyPickRows.ts',
   'src/data/bodies/bodyRegions.ts',
   'src/data/bodies/bodySourceIds.ts',

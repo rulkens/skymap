@@ -54,7 +54,7 @@ import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/
 import { testPickCode } from '../../../../support/testPickCode';
 
 // The draw function is the seam under test: route it to the stub renderer's `setStars` / `draw` spies.
-vi.mock('../../../../../src/services/gpu/renderers/starPoints/render/draw/drawStarPoints', () => ({
+vi.mock('../../../../../src/layers/starCatalog/seededStars/render/draw/drawStarPoints', () => ({
   drawStarPoints: (
     pass: unknown,
     points: { setStars(s: unknown): void; draw(...a: unknown[]): void },
@@ -296,8 +296,6 @@ describe('the (hdr, NEAR0) render group above the foreground gate', () => {
     // NEAR_FIELD_CAM: orbit-trails also needs the camera within MAX_ORBIT_EXTENT_MPC.
     expect(groupAt(makeCtx(NEAR_ORBIT_CAM)).map((l) => l.name)).toEqual([
       'star-points',
-      // Earth's dot, seen from out here.
-      'glint-handoff',
       'orbit-trails',
     ]);
     expect(groupAt(makeCtx([0, 0, FOREGROUND_MAX_DISTANCE_MPC]))).toEqual([]);

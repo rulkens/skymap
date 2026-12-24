@@ -18,12 +18,10 @@ import { domeResamplePass } from './domeResamplePass';
 import { domeOcclusionResamplePass } from './domeOcclusionResamplePass';
 import { occlusionMaskPass } from './occlusionMaskPass';
 import { letterboxPass } from './letterboxPass';
-import { glintHandoffPass } from './glintHandoffPass';
 import { COSMO, NEAR0 } from '../slabs';
 
 /** Core's contributed passes, as a flat set; `FRAME_ORDER` orders them. */
 export const CONTENT_PASSES: readonly ContentPass[] = [
-  glintHandoffPass,
   orbitTrailsPass,
   sampledTrailsPass,
   selectionRingPass,

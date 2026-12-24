@@ -11,7 +11,7 @@
  */
 
 import { MESH_ASSETS } from '../meshAssets.generated';
-import { BODY_RESOLVE_PX } from '../bodyResolvePx';
+import { BODY_GLINT_MAX_PX } from '../bodyGlintMaxPx';
 import type { MeshAsset } from '../../../@types/data/mesh/MeshAsset';
 import type { MeshBody } from '../../../@types/scene/MeshBody';
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
@@ -62,6 +62,6 @@ export function meshBody(seed: MeshBodySeed): MeshBody {
     standoffRadii: seed.standoffRadii ?? MESH_BODY_STANDOFF_RADII,
     captionRevealM: seed.captionRevealM,
     presentFromIso: seed.presentFromIso,
-    resolvePx: BODY_RESOLVE_PX,
+    resolvePx: BODY_GLINT_MAX_PX,
   };
 }

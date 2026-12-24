@@ -7,7 +7,6 @@ import { describe, it, expect } from 'vitest';
 
 import { asSceneBodyId } from '../../../src/utils/scene/asSceneBodyId';
 import { sphereApparentMagnitude } from '../../../src/utils/photometry/sphereApparentMagnitude';
-import { bodyGeometricAlbedo } from '../../../src/utils/scene/bodyGeometricAlbedo';
 import { bodyFootprintRadiusM } from '../../../src/utils/scene/bodyFootprintRadiusM';
 import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
 import { unixMsToJulianDays } from '../../../src/utils/time/unixMsToJulianDays';
@@ -33,7 +32,7 @@ describe('sphereApparentMagnitude', () => {
   it.each(Object.entries(HORIZONS))('%s matches the published magnitude', (id, published) => {
     const body = SCENE_PLANETS.find((b) => b.id === id)!;
     const magnitude = sphereApparentMagnitude({
-      geometricAlbedo: bodyGeometricAlbedo(body),
+      geometricAlbedo: body.geometricAlbedo!,
       radiusM: bodyFootprintRadiusM(body),
       positionMpc: STATES.get(body.id)!.positionMpc,
       camPosMpc: STATES.get(asSceneBodyId('earth'))!.positionMpc,
