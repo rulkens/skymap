@@ -174,13 +174,13 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     cloudRenderer: milkyWayCloudRenderer,
     // A renderer value with no specs is ready at once; the tests mock `drawUpsample`. The fixture
     // samples no extinction row, so the glow composites through the plain upsample.
-    upsample: {
+    upsampleRenderer: {
       label: 'milkyWayUpsample',
       pipelines: {},
       resources: {},
       draw: logged('milkyWayUpsample.draw'),
     },
-    extinctedUpsample: { label: 'extinctedUpsample', pipelines: {}, resources: {} },
+    extinctedUpsampleRenderer: { label: 'extinctedUpsample', pipelines: {}, resources: {} },
   } as unknown as MilkyWayRuntime;
   // A renderer with no specs is ready at once; the tests mock `drawComposite` to record its calls.
   const compositorStub = { label: 'compositor', pipelines: {}, resources: {} };
