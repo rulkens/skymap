@@ -800,7 +800,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-provenance',
     about: 'app',
-    text: 'A small line under the diameter and under the orientation says where the figure comes from. “SDSS petroR50_r”, “2MRS Riso”, “GLADE Tully”, “SDSS exp+deV blend”, “2MASS XSC sup_phi” and “HyperLEDA PGC” name a survey’s own column. “fallback (30 kpc)” and “deterministic fallback” mean that the app filled the figure in where the surveys have none for that galaxy.',
+    text: 'A small line under the diameter and under the orientation says where the figure comes from. “SDSS petroR50_r”, “2MRS Riso”, “GLADE Tully”, “SDSS exp+deV blend”, “2MASS XSC sup_phi” and “HyperLEDA PGC” name a survey’s own column. “fallback (30 kpc)” and “deterministic fallback” mean that the app filled the figure in where the surveys have none for that galaxy. A famous galaxy’s card shows the line only then.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/records/present/buildGalaxyInfo.ts`,
     sourceLabel: `how the app fills a galaxy’s card, ${IN_REPO}`,
     checked: CHECKED,

@@ -151,7 +151,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   // exact equality — lossy through the cartesian→ra/dec→hash round-trip, so
   // ~10 % of true fallback rows read as "measured" here.
   const isFallback = row.orientationIsFallback;
-  let provenance: string;
+  let provenance: string | undefined;
   if (isFallback) {
     provenance = 'deterministic fallback';
   } else if (source === 'sdss') {
@@ -160,6 +160,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     provenance = '2MASS XSC sup_phi';
   } else if (source === 'glade') {
     provenance = 'HyperLEDA PGC';
+  } else if (source === 'famousGalaxy') {
+    provenance = undefined;
   } else {
     provenance = 'deterministic fallback';
   }
@@ -169,7 +171,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   // row), not `dKpc === DEFAULT_GALAXY_DIAMETER_KPC`: a genuinely measured
   // 30 kpc galaxy would compare equal to the fallback constant and get
   // mislabeled — same rationale as the orientation-provenance fix above.
-  let diameterProvenance: string;
+  let diameterProvenance: string | undefined;
   if (row.diameterIsFallback) {
     diameterProvenance = 'fallback (30 kpc)';
   } else if (source === 'sdss') {
@@ -178,6 +180,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     diameterProvenance = '2MRS Riso';
   } else if (source === 'glade') {
     diameterProvenance = 'GLADE Tully';
+  } else if (source === 'famousGalaxy') {
+    diameterProvenance = undefined;
   } else {
     diameterProvenance = 'fallback (30 kpc)';
   }

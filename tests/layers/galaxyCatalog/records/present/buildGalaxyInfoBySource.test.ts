@@ -454,3 +454,23 @@ describe('buildGalaxyInfo — DESI Deep source', () => {
     }
   });
 });
+
+describe('buildGalaxyInfo — famous source', () => {
+  it('gives a measured size and tilt no source line, and not the fallback one', () => {
+    const cloud = makeCloud(1);
+    setPosition(cloud, 0, 1, 0, 0);
+    const info = buildInfo(cloud, 0, 'famousGalaxy');
+    expect(info.diameterProvenance).toBeUndefined();
+    expect(info.orientation.provenance).toBeUndefined();
+  });
+
+  it('keeps the fallback labels on a row the build had to fill', () => {
+    const cloud = makeCloud(1);
+    setPosition(cloud, 0, 1, 0, 0);
+    cloud.diameterIsFallback[0] = 1;
+    cloud.orientationIsFallback[0] = 1;
+    const info = buildInfo(cloud, 0, 'famousGalaxy');
+    expect(info.diameterProvenance).toBe('fallback (30 kpc)');
+    expect(info.orientation.provenance).toBe('deterministic fallback');
+  });
+});
