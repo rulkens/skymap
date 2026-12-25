@@ -1,5 +1,5 @@
 /**
- * Parity guard: the three `starCullSlack.constants.ts` constants are TS mirrors of WESL
+ * Parity guard: the `starCullSlack` and `starPeak` constants are TS mirrors of WESL
  * values `?static` linking injects nowhere else, so a test is what keeps them
  * in step — the same discipline `famousStarPickRadius.parity.test.ts` keeps.
  *
