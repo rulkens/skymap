@@ -331,20 +331,3 @@ describe('procedural ↔ textured orientation convergence', () => {
     expect(p.positionAngleDeg).toBe(t.positionAngleDeg);
   });
 });
-
-describe('a calibrated famous galaxy is clickable where its picture is', () => {
-  const cal: FamousCalibration = { center: [0.5, 0.5], diskRadiusFrac: 0.8, deprojected: false };
-
-  it('the procedural instance carries the textured disk placement for the pick', async () => {
-    const cloud = makeDenseCloud(1, 0.7, 45);
-    const meta = metaWithCalibration(0, cal);
-    const [t] = await emitOne('famousGalaxy', cloud, meta);
-
-    const walk = createDiskPlannerWalk({ decimationFactor: 1 });
-    const input = makeInput(new Map([['famousGalaxy', cloud]]), meta);
-    const p = runProceduralSolo(walk, createProceduralDiskSubsystem(), input).instances[0]!;
-
-    expect(p.pickPlacement?.sizeWorld).toBe(t!.sizeWorld);
-    expect(p.pickPlacement?.axisRatio).toBe(t!.axisRatio);
-  });
-});

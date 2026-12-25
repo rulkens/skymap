@@ -22,12 +22,7 @@ export const drawProceduralDiskPick: DrawFn<
     device,
     resources.instances,
     resources.columns,
-    instances.map((ins) => {
-      const placed = ins.pickPlacement;
-      if (placed === undefined) return ins;
-      const { sizeWorld, axisRatio, positionAngleDeg } = placed;
-      return { ...ins, sizeWorldMpc: sizeWorld, axisRatio, positionAngleDeg };
-    }),
+    instances,
     frame.pickCodeOf,
   );
   pass.setPipeline(pipelines.pick);

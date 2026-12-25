@@ -9,9 +9,10 @@
 // ## Shape contract
 //
 // The discard condition 'length(in.uv) > 1.0' is identical to the one in
-// 'fragment.wesl', so the pick surface is exactly the instance's unit disc. That
-// disc is the drawn glow, except for a calibrated famous picture, whose pick
-// instance takes the picture's frame ('drawProceduralDiskPick').
+// 'fragment.wesl'. This makes the pick surface exactly the disk the debug
+// ring traces — no forgiveness margin, no shrink. A cursor pixel that hits
+// a visible disk fragment will always hit the pick surface too, and vice
+// versa.
 //
 // ## Why the +offset
 //
