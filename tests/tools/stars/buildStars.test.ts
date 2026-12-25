@@ -186,7 +186,7 @@ describe('buildStarCatalog', () => {
 
     // The fixture's photometry sits inside the frozen LUT windows, so nothing
     // saturates — a nonzero count here would mean a clamp-detection sign error.
-    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 0, colorIdxFromDust: 0 });
+    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 0 });
   });
 
   it('derives the famous-dedup set from the seed — a non-null gaiaDr3 is subtracted, a null contributes nothing', () => {
@@ -228,7 +228,7 @@ describe('buildStarCatalog', () => {
       famousGaiaIds: new Set(),
       dust,
     });
-    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 2, colorIdxFromDust: 2 });
+    expect(result.clamps).toEqual({ absMag: 0, colorIdx: 2 });
   });
 
   it('reports the drop counters', () => {

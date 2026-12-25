@@ -162,8 +162,6 @@ export type StarDropCounts = {
 export type StarClampCounts = {
   absMag: number;
   colorIdx: number;
-  /** Rows dereddening pushed under the colour floor, counted before dedup and the cap. */
-  colorIdxFromDust: number;
 };
 
 export type BuildStarResult = {
@@ -206,7 +204,6 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
     mortonBitsPerAxis = DEFAULT_MORTON_BITS,
   } = inputs;
   // All three loops deredden before absoluteMagnitude and the LUT quantisation.
-  let colorIdxFromDust = 0;
   const gaiaCandidate = (
     sourceId: bigint,
     position: Vec3,
@@ -215,7 +212,6 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
     c: number,
   ): GaiaSelectedRow => {
     const [gMag, bpRp] = dereddenGaia(dust, position, g, c);
-    if (c >= STAR_COLORIDX_MIN && bpRp < STAR_COLORIDX_MIN) colorIdxFromDust++;
     return { sourceId, position, absMag: absoluteMagnitude(gMag, distPc), bpRp };
   };
 
@@ -288,7 +284,6 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
     const position = raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc);
     const [hpMag, bv] = dereddenHipparcos(dust, position, row.hpMag, row.bv);
     const bpRp = bvToBpRp(bv);
-    if (bvToBpRp(row.bv) >= STAR_COLORIDX_MIN && bpRp < STAR_COLORIDX_MIN) colorIdxFromDust++;
     hipBright.push({
       hip: row.hip,
       position,
@@ -328,7 +323,7 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
   // ── Counted-clamp totals over the whole deduped population ─────────────────
   // A saturated value is a wrong LUT endpoint caught, not silently clipped:
   // near-zero counts mean the frozen windows bracket the real population.
-  const clamps = { ...countClamps(stars), colorIdxFromDust };
+  const clamps = countClamps(stars);
 
   // ── One octree over the whole population ─────────────────────────────────
   // Magnitudes and colours enter snapped to their LUT bin centres: a blob's flux must sum what
@@ -365,7 +360,7 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
 }
 
 /** Count values that saturate the frozen absMag / colour LUT windows. */
-function countClamps(stars: readonly StarInput[]): Omit<StarClampCounts, 'colorIdxFromDust'> {
+function countClamps(stars: readonly StarInput[]): StarClampCounts {
   let absMag = 0;
   let colorIdx = 0;
   for (const s of stars) {
@@ -573,9 +568,7 @@ async function runCli(): Promise<void> {
       `hipGaiaSubtracted ${drops.hipGaiaSubtracted.toLocaleString()}, ` +
       `farDistance ${drops.farDistance.toLocaleString()}, ` +
       `noPhotometry ${drops.noPhotometry.toLocaleString()}; ` +
-      `clamps absMag ${clamps.absMag.toLocaleString()}, colorIdx ${clamps.colorIdx.toLocaleString()} ` +
-      `(dereddening adds ${clamps.colorIdxFromDust.toLocaleString()} at the floor, ` +
-      `${((100 * clamps.colorIdxFromDust) / (meta.stats.starCount ?? 1)).toFixed(3)} %)\n`,
+      `clamps absMag ${clamps.absMag.toLocaleString()}, colorIdx ${clamps.colorIdx.toLocaleString()}\n`,
   );
 
   const starOutDir = join(outDir, OCTREE_FAMILIES.star.dataPrefix);
