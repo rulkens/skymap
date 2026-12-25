@@ -5,7 +5,7 @@ import { fake } from '../../../../helpers/fake';
  * own ink box takes the click (`blackHoleLabelSource.test.ts` pins its pick).
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { blackHoleMarkerPass } from '../../../../../src/layers/blackHoles/markers/passes/blackHoleMarkerPass';
 import { BLACK_HOLES } from '../../../../../src/layers/blackHoles/markers/data/blackHoles';
@@ -18,22 +18,25 @@ import { ZERO_FOCUS } from '../../../../../src/services/engine/subsystems/recedi
 import { FOCUS_DIM_FLOOR } from '../../../../../src/data/focusDimFloor';
 import type { FocusUniformsValue } from '../../../../../src/@types/rendering/FocusUniformsValue';
 import type { BlackHolesRuntime } from '../../../../../src/layers/blackHoles/@types/BlackHolesRuntime';
+import type { BodyGlintRenderer } from '../../../../../src/services/gpu/renderers/bodies/@types/BodyGlintRenderer';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
+const { glintSpy, pickSpy } = vi.hoisted(() => ({ glintSpy: vi.fn(), pickSpy: vi.fn() }));
+beforeEach(() => {
+  glintSpy.mockClear();
+  pickSpy.mockClear();
+});
+
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints', () => ({
-  drawBodyGlints: (pass: unknown, r: { draw(...a: unknown[]): void }, ...rest: unknown[]) =>
-    r.draw(pass, ...rest),
+  drawBodyGlints: (pass: unknown, _renderer: unknown, ...rest: unknown[]) =>
+    glintSpy(pass, ...rest),
 }));
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints', () => ({
-  drawBodyPickPoints: (
-    pass: unknown,
-    r: { drawPoints(p: unknown, a: unknown): void },
-    args: unknown,
-  ) => r.drawPoints(pass, args),
+  drawBodyPickPoints: (pass: unknown, _pick: unknown, args: unknown) => pickSpy(pass, args),
 }));
 
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
@@ -84,17 +87,12 @@ function makeView(camPos: Vec3): SlabView {
 }
 
 function makeState() {
-  const drawPoints = vi.fn();
-  const state = { gpu: { bodyPickRenderer: { drawPoints } } } as unknown as EngineState;
-  return { state, drawPoints };
+  return fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
 }
 
 function makePass() {
-  const markerRenderer = { draw: vi.fn(), destroy: vi.fn() };
-  const pass = blackHoleMarkerPass({
-    markerRenderer,
-    pickCode: PICK_CODE,
-  } as unknown as BlackHolesRuntime);
+  const markerRenderer = fake<BodyGlintRenderer>({});
+  const pass = blackHoleMarkerPass(fake<BlackHolesRuntime>({ markerRenderer, pickCode: PICK_CODE }));
   return { pass, markerRenderer };
 }
 
@@ -102,7 +100,7 @@ const PASS_STUB = {} as GPURenderPassEncoder;
 
 function stampedIds(camPos: Vec3, focus: FocusUniformsValue = ZERO_FOCUS): number[] {
   const { pass } = makePass();
-  const { state, drawPoints } = makeState();
+  const state = makeState();
   const ctx = makeCtx(camPos, focus);
   if (!pass.pickEnabled!({ state, ctx, view: makeView(camPos), sampledDepth: null })) return [];
   pass.drawPick!({
@@ -114,14 +112,14 @@ function stampedIds(camPos: Vec3, focus: FocusUniformsValue = ZERO_FOCUS): numbe
       picks: state.gpu.bodyPickRenderer,
     } as never,
   });
-  return drawPoints.mock.calls.flatMap(([, args]) =>
+  return pickSpy.mock.calls.flatMap(([, args]) =>
     (args as { points: { packedId: number }[] }).points.map((point) => point.packedId),
   );
 }
 
 describe('blackHoleMarkerPass', () => {
   it('marker brightness is full far out and zero inside the lens band', () => {
-    const { state } = makeState();
+    const state = makeState();
     const far = makePass();
     far.pass.draw({
       pass: PASS_STUB,
@@ -134,7 +132,7 @@ describe('blackHoleMarkerPass', () => {
       sampled: {},
       sampledDepth: null,
     });
-    const [, instances] = far.markerRenderer.draw.mock.calls[0]!;
+    const [, instances] = glintSpy.mock.calls[0]!;
     expect(instances).toHaveLength(1);
     expect(instances[0].brightness).toBeCloseTo(BLACK_HOLES[0]!.glintBaseIntensity, 6);
     expect(Array.from(instances[0].color)).toEqual(BLACK_HOLES[0]!.glintTint);
@@ -148,6 +146,7 @@ describe('blackHoleMarkerPass', () => {
         sampledDepth: null,
       }),
     ).toBe(false);
+    glintSpy.mockClear();
     near.pass.draw({
       pass: PASS_STUB,
       view: makeView(INSIDE_BAND),
@@ -157,7 +156,7 @@ describe('blackHoleMarkerPass', () => {
       sampled: {},
       sampledDepth: null,
     });
-    expect(near.markerRenderer.draw).not.toHaveBeenCalled();
+    expect(glintSpy).not.toHaveBeenCalled();
   });
 
   it('a hole inside the lens band with its marker faded is not stamped by the marker pass', () => {
@@ -169,7 +168,7 @@ describe('blackHoleMarkerPass', () => {
   });
 
   it('a focus sphere that leaves the hole outside dims its marker and takes it out of the pick', () => {
-    const { state } = makeState();
+    const state = makeState();
     const { pass, markerRenderer } = makePass();
     pass.draw({
       pass: PASS_STUB,
@@ -182,7 +181,7 @@ describe('blackHoleMarkerPass', () => {
       sampled: {},
       sampledDepth: null,
     });
-    const [, instances] = markerRenderer.draw.mock.calls[0]!;
+    const [, instances] = glintSpy.mock.calls[0]!;
     expect(instances[0].brightness).toBeCloseTo(
       BLACK_HOLES[0]!.glintBaseIntensity * FOCUS_DIM_FLOOR,
       6,
