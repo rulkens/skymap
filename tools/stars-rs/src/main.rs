@@ -27,6 +27,7 @@
 //!   stars-rs bake --gaia-pages <dir> --gcns <f> --hip <f> --hip-xmatch <f> --famous-seed <f>
 //!                 --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
 
+mod aggregate;
 mod constellations;
 mod content_hash;
 mod dust;
@@ -39,6 +40,9 @@ mod octree;
 mod octree_format;
 mod parse;
 mod population;
+#[cfg(test)]
+mod seeded_input;
+mod stratify;
 mod taper;
 mod tiers;
 

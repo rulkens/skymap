@@ -202,8 +202,8 @@ Node row, 24 bytes, little-endian (source `octreeFormat.ts:11-20`):
 
 **Tests (Rust):** port the assertions of `tests/tools/octree/stratifyOctree.test.ts` and `levelForMagnitude.test.ts` that check behaviour (node rows, owners, blob counts, level clamp). Skip ones that only restate types.
 
-- [ ] Write the tests, implement, then `cargo test` → green.
-- [ ] Commit.
+- [x] Write the tests, implement, then `cargo test` → green.
+- [x] Commit.
 
 ### Task 7: Rust chunk + quantise + write, the pure `build` core, the seeded digest — `review: yes`
 
