@@ -52,6 +52,7 @@ function GalaxyDetailCard({
     layout === 'phone' && styles.chromeless,
   );
 
+  const velocity = target.hubbleVelocityKmS;
   const famousAliases = target.famous?.names.filter((n) => n !== target.displayName) ?? [];
   const thumbnail = (
     <Thumbnail
@@ -102,11 +103,17 @@ function GalaxyDetailCard({
             — <InfoTip {...GALAXY_TIPS.earthEra}>{target.earthEra}</InfoTip>
           </div>
           <div className={styles.cardDistLine}>
-            <InfoTip {...GALAXY_TIPS.distance}>{formatDistance(target.distanceMpc)}</InfoTip>{' '}
-            &middot;{' '}
-            <InfoTip {...GALAXY_TIPS.hubbleVelocity}>
-              {Math.round(target.hubbleVelocityKmS).toLocaleString()} km/s away
-            </InfoTip>
+            <InfoTip {...GALAXY_TIPS.distance}>{formatDistance(target.distanceMpc)}</InfoTip>
+            {Number.isFinite(velocity) && (
+              <>
+                {' '}
+                &middot;{' '}
+                <InfoTip {...GALAXY_TIPS.hubbleVelocity}>
+                  {Math.round(Math.abs(velocity)).toLocaleString()} km/s{' '}
+                  {velocity < 0 ? 'towards us' : 'away'}
+                </InfoTip>
+              </>
+            )}
           </div>
           <div className={styles.cardTypeLine}>
             {curated?.type ? formatMorphology(curated.type) : target.galaxyType.description}
@@ -153,10 +160,13 @@ function GalaxyDetailCard({
             value={target.agnClass}
           />
         )}
-        <CardRow
-          label={<InfoTip {...GALAXY_TIPS.redshift}>Redshift z</InfoTip>}
-          value={target.redshift.toFixed(4)}
-        />
+        {Number.isFinite(target.redshift) && (
+          <CardRow
+            label={<InfoTip {...GALAXY_TIPS.redshift}>Redshift z</InfoTip>}
+            // A measured z too small for four places must not read as zero.
+            value={target.redshift.toFixed(Math.abs(target.redshift) < 5e-5 ? 6 : 4)}
+          />
+        )}
         <CardRow
           label={<InfoTip {...TIPS.diameter}>Diameter</InfoTip>}
           value={
@@ -241,10 +251,13 @@ function GalaxyDetailCard({
               </>
             }
           />
-          <CardRow
-            label="ObjID"
-            value={<code className={styles.cardObjid}>{String(target.objID)}</code>}
-          />
+          {/* A famous row's objID is its row number, which names nothing. */}
+          {target.source !== 'famousGalaxy' && (
+            <CardRow
+              label="ObjID"
+              value={<code className={styles.cardObjid}>{String(target.objID)}</code>}
+            />
+          )}
         </div>
       </details>
     </div>

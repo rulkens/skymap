@@ -25,6 +25,7 @@ const NGC3166: HyperLedaMeandataRow = {
   e_kt: 0.06,
   mod0: NaN,
   e_mod0: NaN,
+  v: 1183,
   v3k: 1685,
   mabs: -20.3,
 };
@@ -47,6 +48,7 @@ const NGC3169: HyperLedaMeandataRow = {
   e_kt: 0.05,
   mod0: 31.52,
   e_mod0: 0.03,
+  v: 1238,
   v3k: 1584,
   mabs: -20.62,
 };
@@ -62,12 +64,13 @@ describe('seedEntryFromMeandata', () => {
     expect(entry.distanceMpc as number).toBeCloseTo(1685 / 70, 3);
     expect(entry.magV as number).toBeCloseTo(10.62, 2);
     // Canonical order from orderEntryFields.
-    expect(Object.keys(entry).slice(0, 8)).toEqual([
+    expect(Object.keys(entry).slice(0, 9)).toEqual([
       'id',
       'names',
       'ra',
       'dec',
       'distanceMpc',
+      'velocityKmS',
       'diameterKpc',
       'type',
       'description',

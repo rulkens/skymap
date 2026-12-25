@@ -776,7 +776,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-rows',
     about: 'app',
-    text: 'A galaxy’s card opens with its name and a tag for the catalogue it comes from. Beside the picture are four lines: how long ago the light we see left it, what was happening on Earth then, its distance with the speed at which the gap to it widens, and its type. Below come links to outside catalogues, the redshift and the diameter, and under “More details” the sky coordinates, the apparent and absolute magnitude, colours, the orientation and the catalogue’s number for it.',
+    text: 'A galaxy’s card opens with its name and a tag for the catalogue it comes from. Beside the picture are four lines: how long ago the light we see left it, what was happening on Earth then, its distance with the speed at which the gap to it widens, and its type. Below come links to outside catalogues, the redshift and the diameter, and under “More details” the sky coordinates, the apparent and absolute magnitude, colours, the orientation and a survey catalogue’s number for it.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/card/ui/GalaxyDetailCard/GalaxyDetailCard.tsx`,
     sourceLabel: `the card of a galaxy, ${IN_REPO}`,
     checked: CHECKED,
@@ -784,7 +784,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-derived',
     about: 'app',
-    text: 'The redshift, the apparent magnitude and the colours are the catalogue’s. The light-travel time, the speed and the absolute magnitude are computed from them; the speed is the distance times a Hubble constant of 70 km/s per megaparsec. The type of a catalogue galaxy is a guess from its colour alone and is worded as one, such as “Blue, star-forming galaxy (likely spiral or irregular)”. A named galaxy shows its classification, such as “Spiral (Sb)”.',
+    text: 'The redshift, the apparent magnitude and the colours are the catalogue’s. The light-travel time, the speed and the absolute magnitude are computed from them; the speed is the distance times a Hubble constant of 70 km/s per megaparsec. The type of a catalogue galaxy is a guess from its colour alone and is worded as one, such as “Blue, star-forming galaxy (likely spiral or irregular)”. A named galaxy shows its classification, such as “Spiral (Sb)”, and its magnitudes are in the B, V and K bands. Its speed is the measured one, which includes its own motion and can read “towards us”; its light-travel time comes from its distance.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/records/present/buildGalaxyInfo.ts`,
     sourceLabel: `how the app fills a galaxy’s card, ${IN_REPO}`,
     checked: CHECKED,
@@ -803,14 +803,6 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
     text: 'A small line under the diameter and under the orientation says where the figure comes from. “SDSS petroR50_r”, “2MRS Riso”, “GLADE Tully”, “SDSS exp+deV blend”, “2MASS XSC sup_phi” and “HyperLEDA PGC” name a survey’s own column. “fallback (30 kpc)” and “deterministic fallback” mean that the app filled the figure in where the surveys have none for that galaxy.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/records/present/buildGalaxyInfo.ts`,
     sourceLabel: `how the app fills a galaxy’s card, ${IN_REPO}`,
-    checked: CHECKED,
-  },
-  {
-    id: 'card-galaxy-no-redshift',
-    about: 'app',
-    text: 'A redshift of 0.0000 beside “0 km/s away” means that the app holds no redshift for that galaxy. The 81 named galaxies are placed by a distance from the app’s own list.',
-    source: `${REPO_BLOB}/data/seeds/famous_galaxies.seed.json`,
-    sourceLabel: `the list of named galaxies, ${IN_REPO}`,
     checked: CHECKED,
   },
   {

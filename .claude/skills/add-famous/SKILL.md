@@ -70,7 +70,7 @@ after the image step is identical.
 The seed is `data/seeds/famous_galaxies.seed.json`, a JSON array sorted by `id`. Write
 fields in the canonical order used by `expandFamousFromCatalogs.orderEntryFields`
 so a later `expand-famous` run produces a zero diff: `id`, `names`, `ra`, `dec`,
-`distanceMpc`, `diameterKpc`, `type`, `description`, then optional `axisRatio`,
+`distanceMpc`, `velocityKmS`, `diameterKpc`, `type`, `description`, then optional `axisRatio`,
 `positionAngleDeg`, `magB`, `magV`, `magK`. That serializer omits `commonName`,
 so don't add one — the display name falls back to `names[0]`.
 
@@ -122,6 +122,7 @@ The field-by-field mapping the script applies (from
 |------------|-----------------|---------|
 | `ra` / `dec` | `al2000` (hours), `de2000` (deg) | `ra = al2000 × 15`; `dec = de2000` |
 | `distanceMpc` | `mod0` (if its error < 0.3), else `v3k` | `10^((mod0−25)/5)`, else `v3k/70` — **not** `modbest`/`modz` |
+| `velocityKmS` | `v` (heliocentric, not `v3k`) | as-is, km/s; omit if unmeasured |
 | `diameterKpc` | `logd25` + `distanceMpc` | `0.1×10^logd25 × (π/180/60) × distanceMpc × 1000` |
 | `axisRatio` | `logr25` | `10^(−logr25)` (keep only if in (0.05, 1]) |
 | `positionAngleDeg` | `pa` | as-is (0–180) |

@@ -73,6 +73,7 @@
  *  - `mod0` / `e_mod0`: true distance modulus (distance-independent
  *    estimator, mean of redshift-independent indicators).  Convert
  *    to Mpc via `d = 10^((mod0 - 25) / 5)`.
+ *  - `v`: mean heliocentric radial velocity in km/s.
  *  - `v3k`: CMB-frame recession velocity in km/s.  Hubble-flow
  *    distance fallback: `d_Mpc = v3k / H0` with H0 = 70.
  *  - `mabs`: absolute magnitude — sanity-check / debug only.
@@ -95,6 +96,7 @@ export type HyperLedaMeandataRow = {
   e_kt: number;
   mod0: number;
   e_mod0: number;
+  v: number;
   v3k: number;
   mabs: number;
 };
@@ -204,6 +206,7 @@ export function parseHyperLedaMeandata(text: string): HyperLedaMeandataRow | nul
       e_kt: numCell(cells, cols.get('e_kt')),
       mod0: numCell(cells, cols.get('mod0')),
       e_mod0: numCell(cells, cols.get('e_mod0')),
+      v: numCell(cells, cols.get('v')),
       v3k: numCell(cells, cols.get('v3k')),
       mabs: numCell(cells, cols.get('mabs')),
     };

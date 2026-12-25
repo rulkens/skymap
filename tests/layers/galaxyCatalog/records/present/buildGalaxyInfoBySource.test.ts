@@ -20,6 +20,7 @@ import { fallbackOrientation } from '../../../../../src/utils/random/fallbackOri
 import { cartesianToRaDecZ } from '../../../../../src/utils/math/cartesianToRaDecZ';
 import { FAMOUS_GALAXY_NAMES } from '../../../../../src/layers/galaxyCatalog/famousGalaxies/data/famousGalaxyNames.generated';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
+import { C_KM_S, PC_TO_LY } from '../../../../../packages/shared/src/utils/math/constants';
 
 // ─── Test helpers ───────────────────────────────────────────────────────────
 
@@ -258,6 +259,36 @@ describe('buildGalaxyInfo — Famous source', () => {
     // Names are by record index: naming row 0 here could name it after its neighbour.
     const info = buildInfo(makeCloud(FAMOUS_GALAXY_NAMES.length + 1), 0, 'famousGalaxy');
     expect(info.famous).toBeUndefined();
+  });
+});
+
+describe('buildGalaxyInfo — a famous galaxy has a measured velocity, not a redshift distance', () => {
+  function famousInfo(redshift: number) {
+    const cloud = makeCloud(FAMOUS_GALAXY_NAMES.length);
+    setPosition(cloud, 0, 8.6, 0, 0);
+    cloud.spectroscopicZ[0] = redshift;
+    cloud.magG[0] = 9.15;
+    cloud.magR[0] = 8.58;
+    cloud.magI[0] = 4.98;
+    return buildInfo(cloud, 0, 'famousGalaxy');
+  }
+
+  it('reports the measured velocity c·z and takes the light-travel time from the distance', () => {
+    const info = famousInfo(1087.5 / C_KM_S);
+    expect(info.hubbleVelocityKmS).toBeCloseTo(1087.5, 1);
+    expect(info.lookbackGyr).toBeCloseTo((8.6 * PC_TO_LY) / 1000, 6);
+  });
+
+  it('shows no redshift, rather than one from the distance, when none was measured', () => {
+    const info = famousInfo(NaN);
+    expect(info.redshift).toBeNaN();
+    expect(info.hubbleVelocityKmS).toBeNaN();
+  });
+
+  it('names the B, V and K bands its magnitude slots carry', () => {
+    const info = famousInfo(0.001);
+    expect(info.bands.g).toBe('B');
+    expect(info.colours.map((c) => c.label)).toEqual(['B−V', 'V−K']);
   });
 });
 

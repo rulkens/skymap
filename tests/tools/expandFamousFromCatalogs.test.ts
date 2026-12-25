@@ -36,6 +36,7 @@ function makeRow(overrides: Partial<HyperLedaMeandataRow> = {}): HyperLedaMeanda
     mod0: 24.462,
     e_mod0: 0.021,
     v3k: -573.9,
+    v: -290,
     mabs: -21.197,
     ...overrides,
   };
@@ -169,6 +170,21 @@ describe('mergeIntoFamousEntry', () => {
     expect(merged!.magB).toBeCloseTo(4.295, 3);
     expect(merged!.magV).toBeUndefined();
     expect(merged!.magK).toBeCloseTo(0.994, 3);
+  });
+
+  it('takes the heliocentric velocity, keeping a hand-sourced one where HyperLEDA has none', () => {
+    const merge = (v: number, existing?: FamousEntry) =>
+      mergeIntoFamousEntry({
+        defaultId: 'm31',
+        defaultNames: ['M31'],
+        row: makeRow({ v }),
+        existing,
+        wikipediaDescription: '',
+      })!;
+    const measured = merge(-290);
+    expect(measured.velocityKmS).toBe(-290);
+    expect(merge(NaN, measured).velocityKmS).toBe(-290);
+    expect(orderEntryFields(measured).velocityKmS).toBe(-290);
   });
 
   it('returns null when no usable distance', () => {

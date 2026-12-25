@@ -493,6 +493,10 @@ export function mergeIntoFamousEntry(args: {
     type: row.type !== '' ? row.type : (existing?.type ?? ''),
     description: existing?.description ?? wikipediaDescription,
   };
+  // Unlike the fields below, an existing velocity survives a row without one:
+  // some were sourced by hand where HyperLEDA has none.
+  const velocityKmS = Number.isFinite(row.v) ? row.v : existing?.velocityKmS;
+  if (velocityKmS !== undefined) out.velocityKmS = velocityKmS;
   // Optional enrichment fields — only attach when we have a real value.
   // We intentionally do NOT carry forward the existing entry's
   // axisRatio/pa/mags here: the user wants HyperLEDA's measurements
@@ -629,7 +633,7 @@ export function ngcDisplayName(tag: string): string {
 // Schema-ordered serialisation
 //
 // We deliberately write fields in the spec'd order
-// (id, names, ra, dec, distanceMpc, diameterKpc, type, description,
+// (id, names, ra, dec, distanceMpc, velocityKmS, diameterKpc, type, description,
 // axisRatio, positionAngleDeg, magB, magV, magK) so that diffs between
 // runs are minimal and reviewable.  JSON.stringify preserves insertion
 // order, so the trick is to *build* the object with that order.
@@ -645,6 +649,7 @@ export function orderEntryFields(e: FamousEntry): Record<string, unknown> {
     ra: e.ra,
     dec: e.dec,
     distanceMpc: e.distanceMpc,
+    ...(e.velocityKmS !== undefined ? { velocityKmS: e.velocityKmS } : {}),
     diameterKpc: e.diameterKpc,
     type: e.type,
     description: e.description,

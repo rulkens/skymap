@@ -62,11 +62,11 @@ export type GalaxyInfo = {
 
   /** @group Cosmology */
 
-  /** Spectroscopic redshift z (dimensionless). */
+  /** Spectroscopic redshift z (dimensionless); NaN for a famous galaxy with no measurement. */
   redshift: number;
   /** Comoving distance in Mpc, computed as √(x²+y²+z²). */
   distanceMpc: number;
-  /** Recession velocity in km/s via Hubble's law: v = c·z. */
+  /** Velocity in km/s, negative when approaching: H₀ × distance(z), or the measured c·z when famous. */
   hubbleVelocityKmS: number;
   /** Light-travel time in Gyr (how long ago the light we see left the source). */
   lookbackGyr: number;
