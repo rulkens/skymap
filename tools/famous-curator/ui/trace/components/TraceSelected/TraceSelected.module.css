@@ -3,13 +3,19 @@
 }
 
 .facts {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-2);
   white-space: nowrap;
   font-size: var(--font-size-md);
   color: var(--color-fg-tertiary);
+}
+
+/* A row of its own: beside two buttons the count left the box. */
+.facts span {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 .facts button {
