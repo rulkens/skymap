@@ -1,10 +1,3 @@
-/**
- * api — typed fetch wrappers for the curator's /api/* routes.
- *
- * Built via a factory (`makeApi`) so component tests can inject a
- * stubbed `fetch`.  Production callers use `defaultApi`, which closes
- * over the real `window.fetch`.
- */
 import type { RecipeDisk } from '../plugin/recipe';
 import { throwUnlessOk } from './utils/throwUnlessOk';
 
@@ -137,6 +130,13 @@ async function readOrThrow<T>(res: Response): Promise<T> {
   return (await (await throwUnlessOk(res)).json()) as T;
 }
 
+/**
+ * api — typed fetch wrappers for the curator's /api/* routes.
+ *
+ * Built via a factory (`makeApi`) so component tests can inject a
+ * stubbed `fetch`.  Production callers use `defaultApi`, which closes
+ * over the real `window.fetch`.
+ */
 export function makeApi(deps: { fetch: typeof fetch }): Api {
   const f = deps.fetch;
   return {

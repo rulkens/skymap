@@ -1,6 +1,6 @@
 import { select, takeEvery } from 'typed-redux-saga';
 import type { TraceRootState } from '../../../@types/trace/TraceRootState';
-import { VIEW_SETTINGS_KEY } from '../../trace/data/viewSettingsKey';
+import { VIEW_SETTINGS_KEY } from '../../trace/data/viewSettingsKey.constant';
 import { settingsChanged } from './viewSlice';
 
 function* storeSettingsSaga() {

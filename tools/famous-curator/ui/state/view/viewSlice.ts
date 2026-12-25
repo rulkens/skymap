@@ -1,7 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
 import type { TraceViewState } from '../../../@types/trace/TraceViewState';
-import { DEFAULT_VIEW_SETTINGS } from '../../trace/data/defaultViewSettings';
+import { DEFAULT_VIEW_SETTINGS } from '../../trace/data/defaultViewSettings.constant';
 import { discDrawn, redone, undone } from '../document/documentSlice';
 import { galaxyLoaded } from '../subject/subjectSlice';
 

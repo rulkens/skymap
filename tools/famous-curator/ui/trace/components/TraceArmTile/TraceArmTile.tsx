@@ -1,6 +1,6 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
-import { KIND_COLOURS } from '../../data/kindColours';
+import { KIND_COLOURS } from '../../data/kindColours.constant';
 import { armThumbPath } from '../../utils/armThumbPath';
 import styles from './TraceArmTile.module.css';
 import Button from '../../../../../../packages/shared/src/components/common/Button/Button';

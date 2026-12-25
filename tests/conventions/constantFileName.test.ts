@@ -3,7 +3,7 @@
  * a `.constant.ts` suffix (`MAX_CATALOG_FILE_BYTES` → `maxCatalogFileBytes.constant.ts`), and a
  * `*.constant.ts` file exports exactly that. The match ignores case, so a name the constant writes as
  * one word (`PATHTRACER_…`) may be split in the file name (`pathTracer…`). Owner rule of 2026-11-26.
- * An interim rule for the workbench only: the repo-wide goal is `<thing>.constants.ts` (BACKLOG,
+ * An interim rule for the workbench and the curator only: the repo-wide goal is `<thing>.constants.ts` (BACKLOG,
  * "Constants files"), so do not add the app as a scope. One SCOPES row per tree; `allowed` is
  * today's debt and only shrinks: a listed file must still fail.
  */
@@ -25,6 +25,7 @@ const SCOPES: readonly Scope[] = [
     roots: ['packages/mcpm-workbench/src'],
     allowed: [],
   },
+  { name: 'famous-curator', roots: ['tools/famous-curator/ui'], allowed: [] },
 ];
 
 const SCREAMING_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;

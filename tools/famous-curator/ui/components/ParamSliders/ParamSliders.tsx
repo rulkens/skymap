@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { ALPHA_SLIDER_FIELDS } from '../../data/alphaSliderFields';
-import { STARNET_SLIDER_FIELDS } from '../../data/starnetSliderFields';
+import { ALPHA_SLIDER_FIELDS } from '../../data/alphaSliderFields.constant';
+import { STARNET_SLIDER_FIELDS } from '../../data/starnetSliderFields.constant';
 import type { StarnetParams, AlphaParams, DirtyFlags } from '../../state';
 import Slider from '../../../../../packages/shared/src/components/common/Slider/Slider';
 import styles from './ParamSliders.module.css';

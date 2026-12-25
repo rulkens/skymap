@@ -35,7 +35,7 @@ and, where one exists, its dust map. Start the curator with `npm run curate-famo
 `http://localhost:5200/#trace` ("Trace" above the galaxy list).
 
 The tools sit beside the image with their keys, and `?` lists them all
-(`ui/trace/data/traceKeyHelp.ts`). The main ones:
+(`ui/trace/data/traceKeyHelp.constant.ts`). The main ones:
 
 - `a` draws an arm (`↵` finishes it), `l` adds a point, `del` removes, `s` splits, `o` joins.
 - Drag a point to move it, scroll on it to set its width.

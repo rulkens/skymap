@@ -1,9 +1,8 @@
 import type { PanelFrame } from '../../../@types/trace/PanelFrame';
 import { nearestAngle } from '../../../../../src/utils/math/nearestAngle';
 import { degToRad } from '../../../../../src/utils/math/degToRad';
-
-export const UNWRAPPED_R_MIN = 0.04;
-export const UNWRAPPED_R_MAX = 1.25;
+import { UNWRAPPED_R_MAX } from '../data/unwrappedRMax.constant';
+import { UNWRAPPED_R_MIN } from '../data/unwrappedRMin.constant';
 
 /** Angle across, ln radius up: a logarithmic spiral is a straight line. */
 export function unwrappedFrame(width: number, height: number, seamDeg: number): PanelFrame {

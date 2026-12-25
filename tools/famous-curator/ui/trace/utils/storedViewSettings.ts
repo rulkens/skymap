@@ -1,6 +1,6 @@
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
-import { DEFAULT_VIEW_SETTINGS } from '../data/defaultViewSettings';
-import { VIEW_SETTINGS_KEY } from '../data/viewSettingsKey';
+import { DEFAULT_VIEW_SETTINGS } from '../data/defaultViewSettings.constant';
+import { VIEW_SETTINGS_KEY } from '../data/viewSettingsKey.constant';
 
 export function storedViewSettings(): TraceViewSettings {
   const stored = JSON.parse(

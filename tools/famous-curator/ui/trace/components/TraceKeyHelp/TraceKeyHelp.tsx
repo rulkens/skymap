@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { TRACE_KEY_HELP } from '../../data/traceKeyHelp';
+import { TRACE_KEY_HELP } from '../../data/traceKeyHelp.constant';
 import styles from './TraceKeyHelp.module.css';
 import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 

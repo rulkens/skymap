@@ -3,7 +3,7 @@ import type { TraceEllipse } from '../../../../../@types/galaxyStructure/TraceEl
 import type { DiscProposalState } from '../../../../@types/discFinder/DiscProposalState';
 import type { DiscAlignment } from '../../../../@types/trace/DiscAlignment';
 import Slider from '../../../../../../packages/shared/src/components/common/Slider/Slider';
-import { DISC_ALIGNMENT_SLIDER_FIELDS } from '../../data/discAlignmentSliderFields';
+import { DISC_ALIGNMENT_SLIDER_FIELDS } from '../../data/discAlignmentSliderFields.constant';
 import DiscProposalBar from '../../../discFinder/components/DiscProposalBar/DiscProposalBar';
 import styles from './TraceDiscSection.module.css';
 import Button from '../../../../../../packages/shared/src/components/common/Button/Button';

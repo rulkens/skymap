@@ -3,7 +3,7 @@ import EyeIcon from '../../../../../../packages/shared/src/components/icons/EyeI
 import type { TraceViewSettings } from '../../../../@types/trace/TraceViewSettings';
 import Slider from '../../../../../../packages/shared/src/components/common/Slider/Slider';
 import ToolButton from '../../../../../../packages/shared/src/components/common/ToolButton/ToolButton';
-import { DUST_SLIDER_FIELDS } from '../../data/dustSliderFields';
+import { DUST_SLIDER_FIELDS } from '../../data/dustSliderFields.constant';
 import styles from './TraceViewSection.module.css';
 import { VIEW_TOGGLES } from './data/viewToggles.constant';
 

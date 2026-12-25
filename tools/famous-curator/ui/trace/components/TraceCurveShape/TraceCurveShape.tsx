@@ -3,7 +3,7 @@ import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyA
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import { sampleCurve } from '../../../../../../src/utils/galaxy/structure/curves/nodes/sampleCurve';
 import { curveOutline } from '../../utils/curveOutline';
-import { KIND_COLOURS } from '../../data/kindColours';
+import { KIND_COLOURS } from '../../data/kindColours.constant';
 import TraceTurns from '../TraceTurns/TraceTurns';
 import styles from './TraceCurveShape.module.css';
 import { nearestAngle } from '../../../../../../src/utils/math/nearestAngle';
