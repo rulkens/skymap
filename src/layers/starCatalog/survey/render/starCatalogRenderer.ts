@@ -57,7 +57,6 @@ export function createStarCatalogRenderer(
         emit: starCutPipeline({ entryPoint: 'emit' }),
       },
       resources: {
-        // The law's kRgb, written by every extincted draw.
         extinctionKRgb: uniformBuffer(16), // vec3f is 12 bytes; a uniform binding rounds up to 16
         leafCamera: uniformBuffer(VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES),
         aggregateCamera: uniformBuffer(VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES),

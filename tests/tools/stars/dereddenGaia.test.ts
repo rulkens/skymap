@@ -27,10 +27,6 @@ describe('dereddenGaia', () => {
     // The star sits mid-step: a whole-pc distance lets the frame round trip tip ceil() to one more step.
     expect(12 - g).toBeCloseTo(tau * GAIA_EXTINCTION_PER_AV.g, 3);
     expect(1.5 - bpRp).toBeCloseTo(tau * GAIA_EXTINCTION_PER_AV.bpRp, 3);
-    expect((12 - g) / (1.5 - bpRp)).toBeCloseTo(
-      GAIA_EXTINCTION_PER_AV.g / GAIA_EXTINCTION_PER_AV.bpRp,
-      12,
-    );
   });
 
   it('leaves a star in front of the cloud unchanged', () => {

@@ -4,8 +4,7 @@ import { extinctionKRgb } from './extinctionKRgb';
 
 /**
  * The extinction a pass row hands its draw: null where the dust did not write a row for this view
- * (the draw then takes its plain pipeline). The same kRgb derivation as the Milky Way field's
- * extinction lane (`deriveDustHeaderLanes`).
+ * (the draw then takes its plain pipeline).
  */
 export function extinctionInputOf(
   row: GPUTextureView | null,

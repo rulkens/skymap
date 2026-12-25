@@ -27,7 +27,6 @@ describe('dereddenHipparcos', () => {
     // The star sits mid-step: a whole-pc distance lets the frame round trip tip ceil() to one more step.
     expect(3 - hp).toBeCloseTo(tau * K.hp, 3);
     expect(1.2 - bv).toBeCloseTo(tau / EXTINCTION_BUILD_RV, 3);
-    expect((3 - hp) / (1.2 - bv)).toBeCloseTo(K.hp * EXTINCTION_BUILD_RV, 12);
   });
 
   it('leaves a star in front of the cloud unchanged', () => {

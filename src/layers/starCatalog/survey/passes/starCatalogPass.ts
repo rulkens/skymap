@@ -23,10 +23,7 @@ export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starC
 
     drawRenderers: () => ({ survey: runtime.renderer }),
 
-    pickRenderers: () => ({
-      pick: runtime.pickRenderer,
-      survey: runtime.renderer,
-    }),
+    pickRenderers: () => ({ pick: runtime.pickRenderer, survey: runtime.renderer }),
 
     enabled: ({ ctx, state, fade }) => starCatalogVisible(runtime, fade, state, ctx),
 

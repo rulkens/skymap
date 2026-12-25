@@ -342,12 +342,12 @@ review: yes (shader, bind groups)
 - `seededStars/render/starPointRenderer.ts` with `shaders/bodies/starPoints/vertex.wesl`: the extinction in group 1
 
 - **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauIn(texel, extinctionBracket(|worldRelCam| · MPC_TO_PC)), kRgb)`. It tints by that value over its luminance.
-- **Aggregates:** dim per fragment. A blob covers tens of px, so one sample at its flux centroid flattened the lanes inside it (lane-crop dimming std 0.056 against the leaves' 0.216). The vertex stage resolves the blob's distance bracket once (`extinctionBracket`: edge index plus blend) and hands it to `fsLinear` flat; the fragment loads its own texel (position over the low-res target's viewport), decodes two edges, and applies the Fog cap after the dust. Capture faces keep the placeholder and take the kneed `fs`, which applies the cap undimmed. The group is VERTEX | FRAGMENT visible.
-- **Pick:** binds the placeholder. The cropped pick view has no screen texel to read, and a billboard's size doesn't depend on its flux.
+- **Aggregates:** dim per fragment. A blob covers tens of px, so one sample at its flux centroid flattened the lanes inside it (lane-crop dimming std 0.056 against the leaves' 0.216). The vertex stage resolves the blob's distance bracket once (`extinctionBracket`: edge index plus blend) and hands it to `fsLinear` flat; the fragment loads its own texel (position over the low-res target's viewport), decodes two edges, and applies the Fog cap after the dust. Capture faces draw plain and take the kneed `fs`, which applies the cap undimmed. The group is VERTEX | FRAGMENT visible.
+- **Pick:** draws the plain pipeline. The cropped pick view has no screen texel to read, and a billboard's size doesn't depend on its flux.
 - **Frame order:**
   - the `star-aggregates` step and the hdr NEAR0 roster declare `samples: [EXTINCTION_TARGET_ID]`;
   - the `POST_LENSING` hdr NEAR0 line declares nothing. `expandFrameOrder`'s merge folds steps whose `samples` differ and gives the folded step their union, so the line still merges into the roster when no lens row runs.
-- **When the dust is off:** the core placeholder.
+- **When the dust is off:** the plain pipeline.
 - **Capture steps:** declare nothing, so they stay undimmed (spec non-goal).
 
 - [ ] **Step 1:** Write the test: a TS port of the vertex flux term with τ = 0 gives today's flux, bit for bit.

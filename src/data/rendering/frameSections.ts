@@ -162,12 +162,7 @@ export const SCENE: FrameSection = {
     },
     // Survey-star AGGREGATE glows at half res (the fill-bound half of the star pass),
     // through NEAR0. Precedes the hdr NEAR0 step so `star-upsample` can composite it.
-    {
-      kind: 'render',
-      target: 'star-aggregates',
-      slab: NEAR0,
-      passes: ['star-aggregates'],
-    },
+    { kind: 'render', target: 'star-aggregates', slab: NEAR0, passes: ['star-aggregates'] },
     // Milky-Way twin: additive billboards at reduced res (a summed glow field is smooth,
     // so cost drops by the divisor squared). Precedes the hdr NEAR0 step, where its
     // consumer `milky-way-upsample` and the dust that extincts it live.
