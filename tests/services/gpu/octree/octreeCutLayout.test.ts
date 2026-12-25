@@ -18,7 +18,7 @@ import {
   writeOctreeCutUniforms,
 } from '../../../../src/services/gpu/octree/octreeCutLayout';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { starOctreeFromSkst } from '../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../fixtures/starOctreeOfRows';
 import { NO_CHUNK_REF } from '../../../../src/data/octree/octreeFormat';
 import type { OctreeChunk } from '../../../../src/@types/octree/OctreeChunk';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';
@@ -26,19 +26,14 @@ import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@typ
 // Two level-0 leaves under one level-1 aggregate root. Morton puts x on the
 // lowest bit: leaves 8 and 9 sit at x cells 2 and 3, their parent (morton 1,
 // level 1) at x = 1 coarse cell = leaf cell 2.
-const CATALOG = starOctreeFromSkst({
-  starCount: 5,
-  nodeCount: 3,
-  mortonBitsPerAxis: 9,
-  cellEdgePc: 10,
-  gridOrigin: [0, 0, 0],
-  nodes: [
-    { mortonIndex: 8, level: 0, childMask: 0, firstRecord: 0, recordCount: 2 },
-    { mortonIndex: 9, level: 0, childMask: 0, firstRecord: 2, recordCount: 3 },
-    { mortonIndex: 1, level: 1, childMask: 0b11, firstRecord: 5, recordCount: 1 },
+const CATALOG = starOctreeOfRows(
+  [
+    [0, 8, 0, 0, 2, 0],
+    [0, 9, 0, 2, 3, 0],
+    [1, 1, 0b11, 5, 0, 5],
   ],
-  records: new Uint8Array(6 * 6),
-});
+  { cellEdge: 10, recordCount: 5, totalRecords: 6 },
+);
 
 describe('packOctreeCutNodes', () => {
   const words = packOctreeCutNodes(CATALOG, 0);

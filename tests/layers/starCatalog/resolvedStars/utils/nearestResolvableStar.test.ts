@@ -2,13 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { residencyOf } from '../../../../fixtures/residencyOf';
 import { nearestResolvableStar } from '../../../../../src/layers/starCatalog/resolvedStars/utils/nearestResolvableStar';
 import { resolveStarRecord } from '../../../../../src/layers/starCatalog/selection/utils/resolveStarRecord';
-import { buildStarOctree } from '../../../../../tools/stars/buildStarOctree';
-import type { OctreeLeafStar, StarOctreeGrid } from '../../../../../tools/stars/buildStarOctree';
-import {
-  encodeSkstCatalog,
-  decodeSkstCatalog,
-} from '../../../../../src/data/starCatalog/starCatalogFormat';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../../fixtures/starOctreeOfRows';
+import type { FixtureStar } from '../../../../fixtures/starOctreeOfRows';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { OctreeResidency } from '../../../../../src/@types/octree/OctreeResidency';
@@ -16,20 +11,14 @@ import { hoistedStarOctree } from '../../../../fixtures/hoistedStarOctree';
 import { multiRootStarOctree } from '../../../../fixtures/multiRootStarOctree';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
-/** No chunk resident: a v1 catalog has none. */
+/** No chunk resident. */
 const NONE: OctreeResidency<StarColumns> = residencyOf();
 
 // A 1 pc leaf edge with a zero grid origin makes grid coordinates read directly
 // as parsecs (a leaf cell's world box is `[mortonCoord, mortonCoord + 1) pc`),
 // so the two-leaf geometry below is hand-reasoned in the same frame that
 // `octreeNodeOriginRelCamMpc` reconstructs.
-const GRID: StarOctreeGrid = { mortonBitsPerAxis: 9, cellEdgePc: 1.0, gridOrigin: [0, 0, 0] };
 const PC_TO_MPC = SCALE_UNITS.PC_TO_MPC;
-
-/** Ascending-Morton sort — buildStarOctree's precondition. */
-function sorted(stars: OctreeLeafStar[]): OctreeLeafStar[] {
-  return [...stars].sort((a, b) => a.mortonIndex - b.mortonIndex);
-}
 
 /**
  * A two-dense-core fixture, built through the REAL octree + encode/decode path,
@@ -40,10 +29,8 @@ function sorted(stars: OctreeLeafStar[]): OctreeLeafStar[] {
  *   core B — 65 stars in leaf cell morton 1 = grid (1,0,0), box [1,2)×[0,1)×[0,1)
  *
  * Both cells share the x = 1 pc face. Their common parent (morton 0 >> 3 = 0)
- * holds 130 > STAR_LEAF_CAPACITY stars, so it emits an AGGREGATE over its two
- * children instead of folding them into one fat leaf — which is exactly what
- * keeps the two cores as distinct leaves (a sparse pair would merge). Node order
- * (ascending level, morton):
+ * holds 130 stars as an AGGREGATE over its two children, which keeps the two
+ * cores as distinct leaves. Node order (ascending level, morton):
  *
  *   (level0, morton0)  core A leaf   firstRecord 0,   recordCount 65 → records [0,65)
  *   (level0, morton1)  core B leaf   firstRecord 65,  recordCount 65 → records [65,130)
@@ -55,16 +42,30 @@ function sorted(stars: OctreeLeafStar[]): OctreeLeafStar[] {
  * to core A across the leaf face than to core B — the edge a "descend to the
  * leaf containing the camera" walk gets wrong.
  */
-async function twoCoreCatalog() {
-  const stars: OctreeLeafStar[] = [];
-  for (let s = 0; s < 65; s++) {
-    stars.push({ mortonIndex: 0, offset: [1000, 500, 500], absMag: 5, bpRp: 0.3 });
-  }
-  for (let s = 0; s < 65; s++) {
-    stars.push({ mortonIndex: 1, offset: [100, 500, 500], absMag: 4, bpRp: 0.5 });
-  }
-  const octree = buildStarOctree(sorted(stars), GRID);
-  return starOctreeFromSkst(await decodeSkstCatalog(await encodeSkstCatalog(octree)));
+function twoCoreCatalog() {
+  const coreA: FixtureStar = {
+    frac: [1000 / 1024, 500 / 1024, 500 / 1024],
+    absMag: 5,
+    colourIndex: 0.3,
+  };
+  const coreB: FixtureStar = {
+    frac: [100 / 1024, 500 / 1024, 500 / 1024],
+    absMag: 4,
+    colourIndex: 0.5,
+  };
+  return starOctreeOfRows(
+    [
+      [0, 0, 0, 0, 65, 0],
+      [0, 1, 0, 65, 65, 0],
+      [1, 0, 0b11, 130, 0, 130],
+    ],
+    {
+      cellEdge: 1,
+      recordCount: 130,
+      totalRecords: 131,
+      stars: [...Array<FixtureStar>(65).fill(coreA), ...Array<FixtureStar>(65).fill(coreB)],
+    },
+  );
 }
 
 /** Squared Mpc distance between two positions. */
@@ -73,8 +74,8 @@ function dist(a: Readonly<Vec3>, b: Readonly<Vec3>): number {
 }
 
 describe('nearestResolvableStar', () => {
-  it('finds the star the camera sits on, at resolveStarRecord’s exact position', async () => {
-    const cat = await twoCoreCatalog();
+  it('finds the star the camera sits on, at resolveStarRecord’s exact position', () => {
+    const cat = twoCoreCatalog();
     const posA = resolveStarRecord(cat, NONE, 0)!.positionMpc;
 
     // Camera a whisker off core A; a generous search radius.
@@ -91,16 +92,16 @@ describe('nearestResolvableStar', () => {
     expect(hit!.distanceMpc).toBeCloseTo(1e-10, 18);
   });
 
-  it('returns null when every star is beyond the search radius', async () => {
-    const cat = await twoCoreCatalog();
+  it('returns null when every star is beyond the search radius', () => {
+    const cat = twoCoreCatalog();
     const posA = resolveStarRecord(cat, NONE, 0)!.positionMpc;
     // 10 pc away, searching only 1 pc — nothing in range.
     const cam: Vec3 = [posA[0] + 10 * PC_TO_MPC, posA[1], posA[2]];
     expect(nearestResolvableStar(cat, NONE, cam, 1 * PC_TO_MPC)).toBeNull();
   });
 
-  it('returns the NEAREST of two in-range stars', async () => {
-    const cat = await twoCoreCatalog();
+  it('returns the NEAREST of two in-range stars', () => {
+    const cat = twoCoreCatalog();
     const posA = resolveStarRecord(cat, NONE, 0)!.positionMpc;
     const posB = resolveStarRecord(cat, NONE, 65)!.positionMpc;
 
@@ -114,8 +115,8 @@ describe('nearestResolvableStar', () => {
     expect(hit!.ordinal).toBeLessThan(65); // core A won
   });
 
-  it('finds a star across a LEAF FACE — the expanded-box edge a naive descent misses', async () => {
-    const cat = await twoCoreCatalog();
+  it('finds a star across a LEAF FACE — the expanded-box edge a naive descent misses', () => {
+    const cat = twoCoreCatalog();
     const posA = resolveStarRecord(cat, NONE, 0)!.positionMpc;
     const posB = resolveStarRecord(cat, NONE, 65)!.positionMpc;
 

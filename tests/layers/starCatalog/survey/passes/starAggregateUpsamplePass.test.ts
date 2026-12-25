@@ -24,7 +24,7 @@ import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { UpsampleRenderer } from '../../../../../src/@types/rendering/UpsampleRenderer';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../../fixtures/starOctreeOfRows';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
@@ -54,15 +54,7 @@ function makeCtx(offscreenView: GPUTextureView, camPos: Readonly<Vec3>): FrameVi
 }
 
 function makeCatalog(): Octree<StarColumns> {
-  return starOctreeFromSkst({
-    starCount: 1,
-    nodeCount: 1,
-    mortonBitsPerAxis: 9,
-    cellEdgePc: 78,
-    gridOrigin: [0, 0, 0],
-    nodes: [{ mortonIndex: 0, level: 0, childMask: 0, firstRecord: 0, recordCount: 1 }],
-    records: new Uint8Array(6),
-  });
+  return starOctreeOfRows([[0, 0, 0, 0, 1, 0]], { cellEdge: 78, recordCount: 1, totalRecords: 1 });
 }
 
 function makeRuntime(upsample: UpsampleRenderer): StarCatalogRuntime {

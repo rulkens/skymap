@@ -63,9 +63,9 @@ These tests build octrees through `buildStarOctree` → `encodeSkstCatalog` → 
 
 Delete the fat-leaf case of `resolveStarRecord.test.ts` (`:44-99`). It checks a non-monotonic `firstRecord` interleave that only SKST produced. The v2 cases (`:109+`) stay. No new tests.
 
-- [ ] Rewrite each file; no import of `starOctreeFromSkst`, `buildStarOctree` or the SKST codec remains in these tests.
-- [ ] `npx vitest run <each file>` → green.
-- [ ] Commit: `test(stars): SKST-built fixtures become hand-written v2 octrees`.
+- [x] Rewrite each file; no import of `starOctreeFromSkst`, `buildStarOctree` or the SKST codec remains in these tests.
+- [x] `npx vitest run <each file>` → green.
+- [x] Commit: `test(stars): SKST-built fixtures become hand-written v2 octrees`.
 
 ### Task 2: retire the SKST v1 reader
 
@@ -95,10 +95,10 @@ Delete the fat-leaf case of `resolveStarRecord.test.ts` (`:44-99`). It checks a 
 
 **Behaviour:** the fetcher always reads `octreeIndexPath('star', entry.binBaseName)` and returns `octreeFromIndex(decodeOctreeIndex(buf), starColumnsOf)`. After the move, `starPhotometryLut.ts` holds only `STAR_ABSMAG_*`, `STAR_COLORIDX_*`, `absMagToLutIndex`, `lutIndexToAbsMag`, `bpRpToColorIdx` and `colorIdxToBpRp`. Everything SKST in it is deleted: `:64-89`, `STAR_OFFSET_LEVELS :140`, pack/unpack, encode/decode/empty. No new tests: this task is deletion and plumbing.
 
-- [ ] `npm run move-files -- --dry src/data/starCatalog/starCatalogFormat.ts src/data/starCatalog/starPhotometryLut.ts`, then without `--dry`.
-- [ ] Delete and edit as listed. `grep -rn "skst\|Skst\|SKST\|star-catalog/v1\|STAR_CATALOG_DATA_PREFIX" src tools tests packages` → only `tools/stars-rs` hits remain.
-- [ ] `npm run typecheck` and `npm test` → green.
-- [ ] Commit: `refactor(stars): retire the SKST v1 reader; the photometry LUT gets its own file`.
+- [x] `npm run move-files -- --dry src/data/starCatalog/starCatalogFormat.ts src/data/starCatalog/starPhotometryLut.ts`, then without `--dry`.
+- [x] Delete and edit as listed. `grep -rn "skst\|Skst\|SKST\|star-catalog/v1\|STAR_CATALOG_DATA_PREFIX" src tools tests packages` → only `tools/stars-rs` hits remain.
+- [x] `npm run typecheck` and `npm test` → green.
+- [x] Commit: `refactor(stars): retire the SKST v1 reader; the photometry LUT gets its own file`.
 
 ### Task 3: stars-rs takes every path as a flag; a TS wrapper fills them; CI runs its tests
 

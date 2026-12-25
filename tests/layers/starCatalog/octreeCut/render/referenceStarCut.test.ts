@@ -41,32 +41,25 @@ import type { OctreeChunk } from '../../../../../src/@types/octree/OctreeChunk';
 import type { OctreeGrid } from '../../../../../src/@types/octree/OctreeGrid';
 import type { OctreeNodeTable } from '../../../../../src/@types/octree/OctreeNodeTable';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
-import type { SkstCatalog } from '../../../../../src/@types/data/starCatalog/SkstCatalog';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../../fixtures/starOctreeOfRows';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 import { STAR_COLUMN_SCHEMA } from '../../../../../src/data/octree/starOctreeFamily';
 
 const ROOT = 6;
 const NODE_MASK = 0x3fffff;
-const CATALOG: SkstCatalog = {
-  starCount: 21,
-  nodeCount: 7,
-  mortonBitsPerAxis: 9,
-  cellEdgePc: 1,
-  gridOrigin: [0, 0, 0],
-  nodes: [
-    { mortonIndex: 0, level: 0, childMask: 0, firstRecord: 0, recordCount: 8 },
-    { mortonIndex: 1, level: 0, childMask: 0, firstRecord: 8, recordCount: 9 },
-    { mortonIndex: 8, level: 0, childMask: 0, firstRecord: 17, recordCount: 3 },
-    { mortonIndex: 9, level: 0, childMask: 0, firstRecord: 20, recordCount: 1 },
-    { mortonIndex: 0, level: 1, childMask: 0b11, firstRecord: 21, recordCount: 1 },
-    { mortonIndex: 1, level: 1, childMask: 0b11, firstRecord: 22, recordCount: 1 },
-    { mortonIndex: 0, level: 2, childMask: 0b11, firstRecord: 23, recordCount: 1 },
+const OCTREE = starOctreeOfRows(
+  [
+    [0, 0, 0, 0, 8, 0],
+    [0, 1, 0, 8, 9, 0],
+    [0, 8, 0, 17, 3, 0],
+    [0, 9, 0, 20, 1, 0],
+    [1, 0, 0b11, 21, 0, 17],
+    [1, 1, 0b11, 22, 0, 4],
+    [2, 0, 0b11, 23, 0, 21],
   ],
-  records: new Uint8Array(24 * 6),
-};
-const OCTREE = starOctreeFromSkst(CATALOG);
+  { cellEdge: 1, recordCount: 21, totalRecords: 24 },
+);
 const NODES = packOctreeCutNodes(OCTREE, 0);
 const LEAVES = [0, 1, 2, 3];
 
@@ -92,18 +85,19 @@ function run(camCells: Vec3, over: Over = {}) {
     opacity: 1,
     planes: over.planes ?? new Float32Array(0),
   });
-  // A v1 leaf draws only its own records, a v1 aggregate only its blob: one channel each.
-  const opacity = new Float32Array(CATALOG.nodes.length * OPACITY_CHANNELS);
+  // A leaf draws only its own records, an aggregate only its blob: one channel each.
+  const opacity = new Float32Array(OCTREE.nodes.count * OPACITY_CHANNELS);
   over.opacity?.forEach((o, i) => (opacity[channelOf(i)] = o));
   return referenceStarCut(NODES, buf, opacity);
 }
 
 function channelOf(i: number): number {
-  return i * OPACITY_CHANNELS + (CATALOG.nodes[i]!.childMask === 0 ? OWN_OPACITY : BLOB_OPACITY);
+  return i * OPACITY_CHANNELS + (OCTREE.nodes.childMask[i]! === 0 ? OWN_OPACITY : BLOB_OPACITY);
 }
 
 type Cut = ReturnType<typeof run>;
-const drawnOpacity = (r: Cut) => CATALOG.nodes.map((_, i) => r.opacity[channelOf(i)]!);
+const drawnOpacity = (r: Cut) =>
+  Array.from({ length: OCTREE.nodes.count }, (_, i) => r.opacity[channelOf(i)]!);
 const members = (r: Cut) => drawnOpacity(r).flatMap((o, i) => (o === 1 ? [i] : []));
 const leafNodes = (r: Cut) => r.leafEntries.map((e) => e & NODE_MASK);
 const parentOf = (i: number) => NODES[i * CUT_NODE_WORDS + NODE_PARENT_WORD]!;
@@ -175,8 +169,12 @@ describe('referenceStarCut budget', () => {
   });
 
   it('emitted records overshoot the budget by at most one bin', () => {
+    // A leaf emits its own records, an aggregate its one blob record.
     const records = (r: Cut) =>
-      members(r).reduce((sum, i) => sum + CATALOG.nodes[i]!.recordCount, 0);
+      members(r).reduce(
+        (sum, i) => sum + (OCTREE.nodes.childMask[i] === 0 ? OCTREE.nodes.ownCount[i]! : 1),
+        0,
+      );
     expect(records(sweep(2))).toBe(1 + 3 + 1); // aggregate 4, leaves 2 and 3
     expect(records(sweep(6))).toBe(21);
   });
