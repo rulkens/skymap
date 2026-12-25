@@ -25,7 +25,7 @@ import { cartesianToRaDec } from '../../../../../utils/math/cartesianToRaDec';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
 import { galaxySbAmp } from '../../../appearance/utils/galaxySbAmp';
 import { diskQuadExtentMpc } from '../../../lod/utils/diskQuadExtentMpc';
-import { glowSizeScale } from '../../../appearance/utils/glowSizeScale';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
 import { purgeStrideWindow } from '../../../lod/utils/purgeStrideWindow';
 import { byDistanceToCamera } from '../../../lod/utils/byDistanceToCamera';
 import { galaxyCacheKey } from '../../../lod/utils/galaxyCacheKey';
@@ -119,7 +119,7 @@ export function createProceduralDiskSubsystem(
 
         const ordinal = ordinalBase + i;
         const dKpcRow = block.diameterKpc[i]!;
-        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow) * glowSizeScale(source);
+        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow) * footprintScale(source);
         const ar = block.axisRatio[i]!;
         const pa = block.positionAngleDeg[i]!;
 
@@ -187,9 +187,10 @@ export function createProceduralDiskSubsystem(
               final = { ...emitted, procFadeOut: 1 - fadeIn };
             }
           }
-          if (source === 'famousGalaxy') {
-            const calibration = input.famousGalaxiesMeta[ordinal]?.calibration;
-            const pickPlacement = resolveDiskPlacement(dKpcRow, ar, pa, calibration);
+          const calibration =
+            source === 'famousGalaxy' ? input.famousGalaxiesMeta[ordinal]?.calibration : undefined;
+          if (calibration) {
+            const pickPlacement = resolveDiskPlacement(dKpcRow, ar, pa, calibration, source);
             final = { ...final, pickPlacement };
           }
           stickyProcDisks.set(ordinal, final);

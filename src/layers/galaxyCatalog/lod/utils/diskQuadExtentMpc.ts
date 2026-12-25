@@ -7,8 +7,8 @@ import { paddedRadiusMpc } from '../../appearance/utils/paddedRadiusMpc';
  * `posSize.w` slot stores the FULL extent because the vertex stage halves it
  * back to a radius at corner expansion. So the planners emit `radius · 2`.
  *
- * The procedural discs and uncalibrated textured discs share it; a calibrated
- * picture does not (`resolveDiskPlacement`).
+ * The procedural discs and uncalibrated textured discs share it, scaled by
+ * `footprintScale`; a calibrated picture does not (`resolveDiskPlacement`).
  */
 export function diskQuadExtentMpc(diameterKpc: number): number {
   return paddedRadiusMpc(diameterKpc) * 2;

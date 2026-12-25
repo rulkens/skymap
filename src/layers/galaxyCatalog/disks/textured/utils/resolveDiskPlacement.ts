@@ -18,15 +18,17 @@ import { FALLBACK_DIAMETER_KPC } from '../../../appearance/data/fallbackDiameter
 import { SCALE_UNITS } from '../../../../../data/scaleUnits';
 import type { FamousCalibration } from '../../../../../@types/loading/FamousCalibration';
 import type { DiskPlacement } from '../@types/DiskPlacement';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
+import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 
 /**
  * Resolve the disk's render frame from catalog geometry plus an optional famous
  * calibration — the per-row composition of the three primitives above.
  *
  * No calibration (every non-famous row, and famous rows with no marked disc)
- * gets the padded quad and the catalog tilt, nucleus centred: nothing says where
- * the galaxy sits inside that picture. A calibration does, so its quad is sized
- * from the true diameter and never padded.
+ * keeps the catalog tilt, nucleus centred. A survey quad is padded, because
+ * nothing says where the galaxy sits inside that picture; a famous frame spans
+ * the true diameter (`footprintScale`).
  * A calibration applies all three overrides at once: size scaled by the disk's
  * frame fraction, tilt picked by the deproject regime, nucleus offset into the
  * disk's corner frame.
@@ -40,10 +42,11 @@ export function resolveDiskPlacement(
   catalogAxisRatio: number,
   catalogPaDeg: number,
   calibration: FamousCalibration | undefined,
+  source: GalaxyCatalogId,
 ): DiskPlacement {
   if (calibration === undefined) {
     return {
-      sizeWorld: diskQuadExtentMpc(diameterKpc),
+      sizeWorld: diskQuadExtentMpc(diameterKpc) * footprintScale(source),
       axisRatio: catalogAxisRatio,
       positionAngleDeg: catalogPaDeg,
       nucleusOffset: [0, 0],

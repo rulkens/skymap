@@ -6,7 +6,7 @@ import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
  * vertex buffer: a 3D-oriented quad per galaxy, no atlas UV rect.
  *
  *   - `sizeWorldMpc` is the FULL quad extent, `(diameterKpc/1000) * 4` (unpadded for a
- *     famous galaxy, `glowSizeScale`); shaders halve it.
+ *     famous galaxy, `footprintScale`); shaders halve it.
  *   - `axisRatio` is b/a in (0.05, 1]; `positionAngleDeg` is east-of-north, [0, 180).
  *   - `colourIndex` is normalised 0..2, the scalar behind the points colour ramp.
  *   - `crossfadeAlpha` fades in 0 below 8 px to 1 above 14 px (smoothstep).
@@ -15,7 +15,7 @@ import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
  *     filling the ellipse).
  */
 export type ProceduralDiskInstance = {
-  /** A famous galaxy's picture frame: it is clicked there, not on its glow. */
+  /** A calibrated famous picture's frame: the pick draws this, not the glow. */
   pickPlacement?: DiskPlacement;
   x: number;
   y: number;

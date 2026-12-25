@@ -12,12 +12,16 @@ import { resolveDiskPlacement } from '../../../../../../src/layers/galaxyCatalog
 describe('resolveDiskPlacement', () => {
   it('pads the quad and keeps the catalog tilt when there is no calibration', () => {
     // A 40 kpc galaxy: the padded quad is four diameters across.
-    expect(resolveDiskPlacement(40, 0.72, 137, undefined)).toEqual({
+    expect(resolveDiskPlacement(40, 0.72, 137, undefined, 'sdss')).toEqual({
       sizeWorld: 0.16,
       axisRatio: 0.72,
       positionAngleDeg: 137,
       nucleusOffset: [0, 0],
     });
+  });
+
+  it('never pads a famous galaxy: an unmarked picture frame spans the true diameter', () => {
+    expect(resolveDiskPlacement(40, 0.72, 137, undefined, 'famousGalaxy').sizeWorld).toBe(0.04);
   });
 
   it('sizes from the true diameter and keeps catalog tilt for a deprojected calibration', () => {
@@ -28,7 +32,7 @@ describe('resolveDiskPlacement', () => {
       diskRadiusFrac: 0.5,
       deprojected: true,
     };
-    expect(resolveDiskPlacement(40, 0.72, 137, calibration)).toEqual({
+    expect(resolveDiskPlacement(40, 0.72, 137, calibration, 'famousGalaxy')).toEqual({
       sizeWorld: 0.08,
       axisRatio: 0.72,
       positionAngleDeg: 137,
@@ -44,7 +48,7 @@ describe('resolveDiskPlacement', () => {
       diskRadiusFrac: 0.5,
       deprojected: false,
     };
-    expect(resolveDiskPlacement(40, 0.72, 137, calibration)).toEqual({
+    expect(resolveDiskPlacement(40, 0.72, 137, calibration, 'famousGalaxy')).toEqual({
       sizeWorld: 0.08,
       axisRatio: 1,
       positionAngleDeg: 137,

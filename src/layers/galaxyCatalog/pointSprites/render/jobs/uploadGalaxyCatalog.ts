@@ -7,7 +7,7 @@ import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer'
 import { GALAXY_CATALOG_SOURCE_RECORD } from '../../../sources/galaxyCatalogSourceRecord';
 import { GALAXY_SOURCE_LAYOUT } from '../../data/galaxySourceLayout.constants';
 import { runTask } from '../../../../../services/taskPool/runTask';
-import { glowSizeScale } from '../../../appearance/utils/glowSizeScale';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
 import { unloadGalaxyCatalog } from './unloadGalaxyCatalog';
 import { resourcesFor } from '../../../../../services/gpu/resources/resourcesFor';
 import { setBufferData } from '../../../../../services/gpu/resources/setBufferData';
@@ -37,6 +37,6 @@ export const uploadGalaxyCatalog: JobFn<
     sourceCode: pickCode >>> 0,
     sbBoost: entry.sbBoost,
     falloffHalfMpc: entry.falloffHalfMpc,
-    glowScale: glowSizeScale(id),
+    glowScale: footprintScale(id),
   });
 };

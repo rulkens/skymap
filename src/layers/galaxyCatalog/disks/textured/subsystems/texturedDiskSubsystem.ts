@@ -174,7 +174,7 @@ export function createTexturedDiskSubsystem(
         // bit-identical to the catalog path.
         const cal =
           source === 'famousGalaxy' ? famousGalaxiesMeta[ordinal]?.calibration : undefined;
-        const placement = resolveDiskPlacement(dKpcRow, ar, pa, cal);
+        const placement = resolveDiskPlacement(dKpcRow, ar, pa, cal, source);
 
         const [ra, dec] = cartesianToRaDec(x, y, z);
         const key = galaxyCacheKey(ra, dec);

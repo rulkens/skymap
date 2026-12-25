@@ -234,10 +234,5 @@ describe('createProceduralDiskSubsystem', () => {
       expect(glow('famousGalaxy').sizeWorldMpc).toBeCloseTo(0.05, 9);
       expect(glow('sdss').sizeWorldMpc).toBeCloseTo(0.2, 9);
     });
-
-    it('keeps the padded click area of a famous galaxy whose picture marks no disc', () => {
-      expect(glow('famousGalaxy').pickPlacement?.sizeWorld).toBeCloseTo(0.2, 9);
-      expect(glow('sdss').pickPlacement).toBeUndefined();
-    });
   });
 });
