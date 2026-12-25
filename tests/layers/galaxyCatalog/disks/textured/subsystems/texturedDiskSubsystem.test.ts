@@ -350,6 +350,39 @@ describe('createTexturedDiskSubsystem', () => {
     expect(fetcher.mock.calls.length).toBe(callsBefore);
   });
 
+  // The glow is 2 x the diameter, so the photo's galaxy must be magnified to it: the
+  // field is half what the 4 x diameter quad covers from Earth (the world origin).
+  it('asks for half the sky field its quad covers, so the galaxy fills the glow', async () => {
+    const fetcher = vi.fn(async () => makeFakeBitmap());
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({ decimationFactor: 1 });
+    const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
+
+    // 50 kpc at 10 Mpc: a 100 kpc glow = 0.01 rad = 34.377 arcmin.
+    runTexturedSolo(walk, sys, makeInput(new Map([['sdss' as const, makeDenseCloud(1)]])));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(fetcher).toHaveBeenCalledWith(
+      expect.objectContaining({ fovArcmin: expect.closeTo(34.377, 2) }),
+    );
+  });
+
+  it('marks only survey photos as north-up sky pictures', async () => {
+    const fetcher = vi.fn(async () => makeFakeBitmap());
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({ decimationFactor: 1 });
+    const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
+    const northUp = async (source: 'sdss' | 'famousGalaxy') => {
+      const input = makeInput(new Map([[source, makeDenseCloud(1)]]), undefined, makeFamousMeta(1));
+      runTexturedSolo(walk, sys, input);
+      await new Promise((r) => setTimeout(r, 0));
+      return runTexturedSolo(walk, sys, input).disks[0]!.photoNorthUp;
+    };
+
+    expect(await northUp('sdss')).toBe(true);
+    expect(await northUp('famousGalaxy')).toBe(false);
+  });
+
   // ── famousGalaxiesMeta readiness race ──────────────────────────────
   // The meta sidecar (`famous_galaxies_meta.json`) loads async and
   // defaults to `[]` until it resolves. A Famous row visited before the

@@ -29,6 +29,8 @@ import { runProceduralSolo } from '../../../../../services/engine/subsystems/dis
 import type { GalaxyCatalog } from '../../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { OrbitCamera } from '../../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import { makeGalaxyCatalog } from '../../../../../fixtures/makeGalaxyCatalog';
+import { cartesianToRaDec } from '../../../../../../src/utils/math/cartesianToRaDec';
+import { galaxyCacheKey } from '../../../../../../src/layers/galaxyCatalog/lod/utils/galaxyCacheKey';
 import { galaxyRecordsOver } from '../../../../../support/galaxyRecordsOver';
 
 const ALL_CATALOGS: ReadonlySet<GalaxyCatalogId> = new Set(GALAXY_CATALOG_IDS);
@@ -177,7 +179,7 @@ describe('createProceduralDiskSubsystem', () => {
   describe('famous-WebP crossfade (procFadeOut override)', () => {
     /**
      * Minimal atlas stub. The subsystem only ever calls `isLoaded(key)` on
-     * the famous path — everything else can throw to prove the negative.
+     * the loaded-photo path — everything else can throw to prove the negative.
      */
     function makeStubAtlas(loadedKeys: ReadonlySet<string>) {
       return {
@@ -218,6 +220,30 @@ describe('createProceduralDiskSubsystem', () => {
       const out = runProceduralSolo(walk, sys, makeInput(clouds));
       expect(out.instances.length).toBe(2);
       for (const ins of out.instances) expect(ins.procFadeOut).toBe(1.0);
+    });
+
+    it('leaves 35 % of the glow under a loaded survey photo, all of it without one', () => {
+      const cloud = makeDenseCloud(2);
+      // Row 0 has its photo; row 1 is pending or failed, which the atlas never marks loaded.
+      const [ra, dec] = cartesianToRaDec(10, 0, 0);
+      const out = runProceduralSolo(
+        createDiskPlannerWalk({ decimationFactor: 1 }),
+        createProceduralDiskSubsystem({ atlas: makeStubAtlas(new Set([galaxyCacheKey(ra, dec)])) }),
+        makeInput(new Map([['sdss' as const, cloud]])),
+      );
+      const byRow = [...out.instances].sort((a, b) => a.localIdx - b.localIdx);
+      expect(byRow[0]!.procFadeOut).toBeCloseTo(0.35, 5);
+      expect(byRow[1]!.procFadeOut).toBe(1);
+    });
+
+    it('lets a famous picture replace the whole glow', () => {
+      const [ra, dec] = cartesianToRaDec(10, 0, 0);
+      const out = runProceduralSolo(
+        createDiskPlannerWalk({ decimationFactor: 1 }),
+        createProceduralDiskSubsystem({ atlas: makeStubAtlas(new Set([galaxyCacheKey(ra, dec)])) }),
+        makeInput(new Map([['famousGalaxy' as const, makeDenseCloud(1)]])),
+      );
+      expect(out.instances[0]!.procFadeOut).toBe(0);
     });
   });
 

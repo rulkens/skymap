@@ -9,9 +9,8 @@ import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
  *   - `axisRatio` is b/a in (0.05, 1]; `positionAngleDeg` is east-of-north, [0, 180).
  *   - `colourIndex` is normalised 0..2, the scalar behind the points colour ramp.
  *   - `crossfadeAlpha` fades in 0 below 8 px to 1 above 14 px (smoothstep).
- *   - `procFadeOut` fades the disk out in lockstep with a famous WebP fading in;
- *     1.0 otherwise (SDSS / DSS thumbnails rely on the procedural pattern
- *     filling the ellipse).
+ *   - `procFadeOut` fades the glow down under a loaded picture (away for famous,
+ *     partly for survey photos); 1.0 without one.
  */
 export type ProceduralDiskInstance = {
   x: number;

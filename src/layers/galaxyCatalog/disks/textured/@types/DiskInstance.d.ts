@@ -7,7 +7,7 @@ import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec
  *
  *   posSize       vec4   xyz, sizeWorld
  *   uvRect        vec4   u0, v0, u1, v1
- *   orientation   vec4   axisRatio, positionAngleDeg, fadeAlpha, _
+ *   orientation   vec4   axisRatio, positionAngleDeg, fadeAlpha, photoNorthUp
  *   hiResSlot     vec4   hiResLayerIdx, hiResCrossfadeAlpha, nucleusOffset.x, nucleusOffset.y
  *
  * Note: `fadeAlpha` lives in the third slot of the orientation vec4, NOT
@@ -45,6 +45,12 @@ export type DiskInstance = {
    * without clamping.
    */
   hiResCrossfadeAlpha: number;
+  /**
+   * The picture is a north-up, east-left view of the sky as seen from Earth (a survey cutout),
+   * so the shader reprojects it onto the tilted quad. False for the famous pictures, which
+   * are laid on the quad as they are.
+   */
+  photoNorthUp: boolean;
   /**
    * Nucleus position in the disk's LOCAL corner frame ([-1, +1]²);
    * [0, 0] = centred (the uncalibrated default). The vertex shader

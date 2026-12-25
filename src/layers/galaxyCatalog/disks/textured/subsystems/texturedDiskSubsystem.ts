@@ -27,6 +27,7 @@ import type { TexturedDiskDeps } from '../@types/TexturedDiskDeps';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { TexturedDiskSubsystemWithTestSeam } from '../@types/TexturedDiskSubsystemWithTestSeam';
 import { fetchGalaxyBitmap } from '../../../thumbnailAtlas/utils/fetchGalaxyBitmap';
+import { surveyCutoutFovArcmin } from '../../../thumbnailAtlas/utils/surveyCutoutFovArcmin';
 import { createDeadHostSet } from '../../../../../utils/network/createDeadHostSet';
 import { cartesianToRaDec } from '../../../../../utils/math/cartesianToRaDec';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
@@ -191,11 +192,14 @@ export function createTexturedDiskSubsystem(
         if (!atlas.isLoaded(key)) {
           // The onRow guard above already proved this id is defined for
           // Famous rows, so it's safe to capture here at enqueue time.
-          const famousId = source === 'famousGalaxy' ? famousGalaxiesMeta[ordinal]!.id : undefined;
+          const image =
+            source === 'famousGalaxy'
+              ? { famousId: famousGalaxiesMeta[ordinal]!.id! }
+              : { fovArcmin: surveyCutoutFovArcmin(dKpcRow, Math.hypot(x, y, z)), deadHosts };
           atlas.enqueueFetch({
             key,
             priority: px,
-            fetcher: () => fetcher({ ra, dec, famousId, deadHosts }),
+            fetcher: () => fetcher({ ra, dec, ...image }),
             onResult: (bitmap) => {
               if (destroyed) {
                 bitmap?.close();
@@ -255,6 +259,7 @@ export function createTexturedDiskSubsystem(
             axisRatio: placement.axisRatio,
             positionAngleDeg: placement.positionAngleDeg,
             fadeAlpha,
+            photoNorthUp: source !== 'famousGalaxy',
             hiResLayerIdx: hiRes.hiResLayerIdx,
             hiResCrossfadeAlpha: hiRes.hiResCrossfadeAlpha,
             nucleusOffset: placement.nucleusOffset,

@@ -8,7 +8,7 @@
  * two distinct catalog galaxies, so collisions don't happen in practice.
  *
  * Shared by both disk planners (the textured planner writes the atlas/fade maps,
- * the procedural planner reads atlas membership for its famous-WebP crossfade),
+ * the procedural planner reads atlas membership for its glow crossfade),
  * so the key formula lives here rather than in one of them.
  */
 export function galaxyCacheKey(ra: number, dec: number): string {
