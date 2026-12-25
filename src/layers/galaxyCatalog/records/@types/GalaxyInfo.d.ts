@@ -261,6 +261,7 @@ export type GalaxyInfo = {
    *   - 'SDSS petroR50_r' — Petrosian half-light radius × 3 → physical kpc
    *   - '2MRS Riso'       — log10 isophotal radius → diameter → physical kpc
    *   - 'GLADE Tully'     — Tully (1988) size–luminosity from absolute B mag
+   *   - 'HyperLEDA D25'   — famous seed: the B-band 25 mag/arcsec² isophote
    *   - 'fallback (30 kpc)' — no parser-supplied measurement; built-in default
    *
    * Computed at info-card-build time from the authoritative persisted

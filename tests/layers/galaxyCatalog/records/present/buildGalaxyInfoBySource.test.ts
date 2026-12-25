@@ -423,3 +423,13 @@ describe('buildGalaxyInfo — DESI Deep source', () => {
     }
   });
 });
+
+describe('buildGalaxyInfo — famous source', () => {
+  it('credits a measured size and tilt to HyperLEDA, not to the fallback', () => {
+    const cloud = makeCloud(1);
+    setPosition(cloud, 0, 1, 0, 0);
+    const info = buildInfo(cloud, 0, 'famousGalaxy');
+    expect(info.diameterProvenance).toBe('HyperLEDA D25');
+    expect(info.orientation.provenance).toBe('HyperLEDA');
+  });
+});

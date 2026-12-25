@@ -157,6 +157,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     provenance = '2MASS XSC sup_phi';
   } else if (source === 'glade') {
     provenance = 'HyperLEDA PGC';
+  } else if (source === 'famousGalaxy') {
+    provenance = 'HyperLEDA';
   } else {
     provenance = 'deterministic fallback';
   }
@@ -175,6 +177,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     diameterProvenance = '2MRS Riso';
   } else if (source === 'glade') {
     diameterProvenance = 'GLADE Tully';
+  } else if (source === 'famousGalaxy') {
+    diameterProvenance = 'HyperLEDA D25';
   } else {
     diameterProvenance = 'fallback (30 kpc)';
   }
