@@ -29,11 +29,11 @@ export function createScalarVolumePass<Id extends string, K extends ShowKey = Sh
       ...(erased.levels && erased.levelsWanted?.(state) ? { levels: erased.levels } : {}),
     }),
 
-    enabled(state, ctx, _view, fade) {
+    enabled({ ctx, state, fade }) {
       return erased.liveness(state, ctx, fade) !== null;
     },
 
-    draw(pass, view, ctx, state, renderers, fade) {
+    draw({ pass, view, ctx, state, renderers, fade }) {
       const liveness = erased.liveness(state, ctx, fade);
       if (liveness === null) return;
 

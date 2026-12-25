@@ -92,7 +92,15 @@ describe('createScalarVolumePass', () => {
   it('draws with sizeOf(row.targetId) as the viewport and pxPerRad scaled by the target height', () => {
     const pass = createScalarVolumePass(makeRow({ liveness: () => LIVENESS_STUB }));
 
-    pass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB, DRAWN);
+    pass.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(),
+      state: STATE_STUB,
+      renderers: DRAWN,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawVolumeFields).toHaveBeenCalledTimes(1);
     const args = vi.mocked(drawVolumeFields).mock.calls[0]![3];
@@ -104,21 +112,33 @@ describe('createScalarVolumePass', () => {
     const off = createScalarVolumePass(makeRow({ levelsWanted: () => false }));
     const on = createScalarVolumePass(makeRow({ levelsWanted: () => true }));
     const none = createScalarVolumePass(makeRow({ levels: undefined, levelsWanted: undefined }));
-    expect(off.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual(DRAWN);
-    expect(on.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual({ field: RENDERER, levels: LEVELS });
-    expect(none.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual(DRAWN);
+    expect(off.drawRenderers?.(STATE_STUB)).toEqual(DRAWN);
+    expect(on.drawRenderers?.(STATE_STUB)).toEqual({ field: RENDERER, levels: LEVELS });
+    expect(none.drawRenderers?.(STATE_STUB)).toEqual(DRAWN);
   });
 
   it('is disabled when liveness returns null, and draws nothing', () => {
     vi.mocked(drawVolumeFields).mockClear();
     const pass = createScalarVolumePass(makeRow({ liveness: () => null }));
-    expect(pass.enabled(STATE_STUB, makeCtx(), VIEW_STUB)).toBe(false);
-    pass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB, DRAWN);
+    expect(
+      pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(false);
+    pass.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(),
+      state: STATE_STUB,
+      renderers: DRAWN,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawVolumeFields).not.toHaveBeenCalled();
   });
 
   it('is enabled when liveness is non-null', () => {
     const pass = createScalarVolumePass(makeRow({ liveness: () => LIVENESS_STUB }));
-    expect(pass.enabled(STATE_STUB, makeCtx(), VIEW_STUB)).toBe(true);
+    expect(
+      pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(true);
   });
 });

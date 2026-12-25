@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
-import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
+import type { SampledDepth } from '../../../../src/@types/engine/frame/SampledDepth';
 import { overlaySceneOcclusion } from '../../../../src/services/engine/frame/overlaySceneOcclusion';
 
 const FOREGROUND_VIEW = { id: 'foreground:0' } as unknown as GPUTextureView;
@@ -25,16 +25,11 @@ function makeCtx(rendered: readonly string[]) {
   return { ctx, viewOf };
 }
 
-/** A step that declares `samples: ['dome-occlusion']`, holding `mask` for it. */
-function maskStep(mask: GPUTextureView | null): SlabView {
-  return { sampledColour: () => mask } as unknown as SlabView;
-}
-
 describe('overlaySceneOcclusion', () => {
-  it('a step that samples depth gets the sampled-depth joint once foreground:0 is drawn', () => {
-    const view = { sampledDepth: { view: {}, row: null } } as unknown as SlabView;
-    expect(overlaySceneOcclusion(makeCtx([]).ctx, view)).toBeUndefined();
-    expect(overlaySceneOcclusion(makeCtx(['foreground:0']).ctx, view)).toEqual({
+  it('a step with no mask written gets the sampled-depth joint once foreground:0 is drawn', () => {
+    const depth: SampledDepth = { view: {} as GPUTextureView, row: null };
+    expect(overlaySceneOcclusion(makeCtx([]).ctx, null, depth)).toBeUndefined();
+    expect(overlaySceneOcclusion(makeCtx(['foreground:0']).ctx, null, depth)).toEqual({
       kind: 'sampled-depth',
       colorView: FOREGROUND_VIEW,
       depthView: FAR_DEPTH_VIEW,
@@ -42,17 +37,12 @@ describe('overlaySceneOcclusion', () => {
     });
   });
 
-  it('a step that samples a mask gets the mask, and never reads foreground:0', () => {
+  it('a view that wrote the mask gets the mask, and never reads foreground:0', () => {
     const { ctx, viewOf } = makeCtx(['foreground:0']);
-    const view = maskStep(MASK_VIEW);
-    expect(overlaySceneOcclusion(ctx, view)).toEqual({ kind: 'mask', maskView: MASK_VIEW });
-    expect(viewOf).not.toHaveBeenCalled();
-  });
-
-  it('a mask step whose mask was not written this frame gets nothing, not foreground:0', () => {
-    const { ctx, viewOf } = makeCtx(['foreground:0']);
-    const view = maskStep(null);
-    expect(overlaySceneOcclusion(ctx, view)).toBeUndefined();
+    expect(overlaySceneOcclusion(ctx, MASK_VIEW, null)).toEqual({
+      kind: 'mask',
+      maskView: MASK_VIEW,
+    });
     expect(viewOf).not.toHaveBeenCalled();
   });
 });

@@ -173,15 +173,25 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
   } as unknown as EngineState;
 
   const hostRow = slabs.findIndex((s) => s.frame.kind === 'body-m' && s.frame.hostId === 'earth');
-  missionMeshesPass({ pickCode: missionsPickCode() }).draw(
-    {} as never,
-    slabViewOf(ctx, hostRow),
+  missionMeshesPass({ pickCode: missionsPickCode() }).draw({
+    pass: {} as never,
+    view: slabViewOf(ctx, hostRow),
     ctx,
     state,
-    { meshes: state.gpu.meshBodyRenderer! as never },
-  );
-  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state, {
-    selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    renderers: { meshes: state.gpu.meshBodyRenderer! as never },
+    sampled: {},
+    sampledDepth: null,
+  });
+  near0SelectionRingPass.draw({
+    pass: {} as never,
+    view: slabViewOf(ctx, NEAR0),
+    ctx,
+    state,
+    renderers: {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    },
+    sampled: {},
+    sampledDepth: null,
   });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;
@@ -222,11 +232,11 @@ function offsetPx(a: readonly number[], b: readonly number[]): number {
 }
 
 /**
- * Far enough out that the 1.5×-apparent ring fits the viewport, so the pass
- * draws at all. The near pin itself is `pinInsideNearPlane.test.ts`'s: NEAR0's
+ * Far enough out that the ring draws at full strength (`overflowFade`). The
+ * near pin itself is `pinInsideNearPlane.test.ts`'s: NEAR0's
  * ~0.5 m floor sits inside every distance a ring is visible from.
  */
-const RING_VISIBLE_RADII = 6;
+const RING_VISIBLE_RADII = 10;
 
 describe('near0SelectionRingPass over a mesh body', () => {
   for (const id of ['petunias', 'whale']) {

@@ -9,6 +9,8 @@ export const CALLISTO: LayerBody = {
     label: 'Callisto',
     datumRadiusM: 2410000,
     albedo: [0.4, 0.38, 0.35],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.19,
   }),
   position: {
     kind: 'orbit',

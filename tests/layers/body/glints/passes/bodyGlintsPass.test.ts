@@ -98,8 +98,11 @@ function bodyAt(id: string, posKm: number, albedo: Vec3): SeededPlanet {
 // full phase. Mid-fade size, bright albedo.
 const LIT = bodyAt('saturn', 1_100_000, [0.8, 0.8, 0.8]);
 // UNLIT: 0.9e6 km out (closer than the camera) → camera beyond it along the sun
-// ray → new phase, illuminated fraction 0 → zero brightness → skipped.
-const UNLIT = bodyAt('neptune', 900_000, [0.8, 0.8, 0.8]);
+// ray → new phase, and under 1 px (no disc to ease to) → zero brightness → skipped.
+const UNLIT: SeededPlanet = {
+  ...bodyAt('neptune', 900_000, [0.8, 0.8, 0.8]),
+  surface: { datumRadiusM: 40000, reliefM: [0, 0] },
+};
 
 const PASS_STUB = {
   setPipeline: vi.fn(),
@@ -159,7 +162,10 @@ function makeRenderer() {
   };
 }
 
-const STATE = { gpu: {} } as unknown as EngineState;
+const SETTINGS = {
+  starCatalogs: { sizePx: 4.7, brightness: 1, exposureNearX: 1, exposureMidX: 1, exposureFarX: 1 },
+};
+const STATE = { gpu: {}, settings: SETTINGS } as unknown as EngineState;
 
 /** The pass over a runtime holding `renderer`; no surface map is resident (the
  *  glints branch is decided by apparent size before residency anyway). */
@@ -175,9 +181,14 @@ const GLINTS = glintsWith(makeRenderer());
 
 describe('bodyGlintsPass.enabled', () => {
   it('is true with a sub-pixel body inside the backdrop band', () => {
-    expect(GLINTS.enabled(STATE, makeCtx(CAM_POS, [LIT, UNLIT]), makeNear0View(CAM_POS))).toBe(
-      true,
-    );
+    expect(
+      GLINTS.enabled({
+        state: STATE,
+        ctx: makeCtx(CAM_POS, [LIT, UNLIT]),
+        view: makeNear0View(CAM_POS),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -198,12 +209,22 @@ describe('bodyGlintsPass.enabled — far dissolve (the bite)', () => {
     // the far-dissolve band is the sole thing that flips `enabled`.
     const glint = bodyAt('mars', 1, [0.6, 0.32, 0.23]);
 
-    expect(GLINTS.enabled(STATE, makeCtx([dMid, 0, 0], [glint]), makeNear0View(CAM_POS))).toBe(
-      true,
-    );
-    expect(GLINTS.enabled(STATE, makeCtx([dGone, 0, 0], [glint]), makeNear0View(CAM_POS))).toBe(
-      false,
-    );
+    expect(
+      GLINTS.enabled({
+        state: STATE,
+        ctx: makeCtx([dMid, 0, 0], [glint]),
+        view: makeNear0View(CAM_POS),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      GLINTS.enabled({
+        state: STATE,
+        ctx: makeCtx([dGone, 0, 0], [glint]),
+        view: makeNear0View(CAM_POS),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -235,12 +256,20 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
         orientation: IDENTITY,
       };
       const renderer = makeRenderer();
-      glintsWith(renderer).draw(PASS_STUB, makeNear0View(camPos), makeCtx(camPos, [body]), STATE, {
-        bodyGlintRenderer: renderer,
-      } as never);
+      glintsWith(renderer).draw({
+        pass: PASS_STUB,
+        view: makeNear0View(camPos),
+        ctx: makeCtx(camPos, [body]),
+        state: STATE,
+        renderers: {
+          bodyGlintRenderer: renderer,
+        } as never,
+        sampled: {},
+        sampledDepth: null,
+      });
       const [, instances] = renderer.draw.mock.calls[0]!;
       expect(instances).toHaveLength(1);
-      return instances[0]!.brightness;
+      return instances[0]!.color[0];
     };
 
     const full = brightnessAt(dFull);
@@ -268,30 +297,44 @@ describe('bodyGlintsPass.pickEnabled (Bug B — Earth-stamp-only frame stays in 
 
   it('is true when Earth is seeded within the caption gate even with an empty glints branch — while enabled is false', () => {
     const view = makeNear0View(camWithin);
-    expect(GLINTS.enabled(STATE, makeCtx(camWithin, [], [], earthWithinGate), view)).toBe(false);
-    expect(GLINTS.pickEnabled!(STATE, makeCtx(camWithin, [], [], earthWithinGate), view)).toBe(
-      true,
-    );
+    expect(
+      GLINTS.enabled({
+        state: STATE,
+        ctx: makeCtx(camWithin, [], [], earthWithinGate),
+        view,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      GLINTS.pickEnabled!({
+        state: STATE,
+        ctx: makeCtx(camWithin, [], [], earthWithinGate),
+        view,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('is false past the backdrop dissolve outside the caption range, even with glints', () => {
     // Every glint `drawPick` would stamp there has dissolved, so the row has nothing to pick.
     expect(
-      GLINTS.pickEnabled!(
-        STATE,
-        makeCtx(camBeyond, [LIT], [], earthWithinGate),
-        makeNear0View(camBeyond),
-      ),
+      GLINTS.pickEnabled!({
+        state: STATE,
+        ctx: makeCtx(camBeyond, [LIT], [], earthWithinGate),
+        view: makeNear0View(camBeyond),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 
   it('is false beyond the caption gate with no glints', () => {
     expect(
-      GLINTS.pickEnabled!(
-        STATE,
-        makeCtx(camBeyond, [], [], earthWithinGate),
-        makeNear0View(camBeyond),
-      ),
+      GLINTS.pickEnabled!({
+        state: STATE,
+        ctx: makeCtx(camBeyond, [], [], earthWithinGate),
+        view: makeNear0View(camBeyond),
+        sampledDepth: null,
+      }),
     ).toBe(false);
   });
 });
@@ -301,9 +344,17 @@ describe('bodyGlintsPass.draw', () => {
     const renderer = makeRenderer();
     const view = makeNear0View(CAM_POS);
 
-    glintsWith(renderer).draw(PASS_STUB, view, makeCtx(CAM_POS, [LIT, UNLIT]), STATE, {
-      bodyGlintRenderer: renderer,
-    } as never);
+    glintsWith(renderer).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(CAM_POS, [LIT, UNLIT]),
+      state: STATE,
+      renderers: {
+        bodyGlintRenderer: renderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
     const [passArg, instances, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
@@ -326,13 +377,15 @@ describe('bodyGlintsPass.draw', () => {
 
   it('is a no-op when every glint is unlit (nothing packed → no draw)', () => {
     const renderer = makeRenderer();
-    glintsWith(renderer).draw(
-      PASS_STUB,
-      makeNear0View(CAM_POS),
-      makeCtx(CAM_POS, [UNLIT]),
-      STATE,
-      {},
-    );
+    glintsWith(renderer).draw({
+      pass: PASS_STUB,
+      view: makeNear0View(CAM_POS),
+      ctx: makeCtx(CAM_POS, [UNLIT]),
+      state: STATE,
+      renderers: {},
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(renderer.draw).not.toHaveBeenCalled();
   });
 });
@@ -378,7 +431,7 @@ const EARTH_RESOLVED: SeededPlanet = {
 };
 
 function makePickState(bodyPickRenderer: unknown): EngineState {
-  return { gpu: { bodyPickRenderer } } as unknown as EngineState;
+  return { gpu: { bodyPickRenderer }, settings: SETTINGS } as unknown as EngineState;
 }
 
 describe('bodyGlintsPass.drawPick', () => {
@@ -390,9 +443,15 @@ describe('bodyGlintsPass.drawPick', () => {
     const state = makePickState(pickRenderer);
     const view = makeNear0View(CAM_POS);
 
-    GLINTS.drawPick!(PASS_STUB, view, makeCtx(CAM_POS, [JUPITER, MARS], [UNKNOWN]), state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(CAM_POS, [JUPITER, MARS], [UNKNOWN]),
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
 
     expect(pickRenderer.drawPoints).toHaveBeenCalledTimes(1);
     const [passArg, args] = pickRenderer.drawPoints.mock.calls[0]!;
@@ -442,9 +501,15 @@ describe('bodyGlintsPass.drawPick', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
 
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(camFar), makeCtx(camFar, [marsFar]), state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camFar),
+      ctx: makeCtx(camFar, [marsFar]),
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.points).toHaveLength(0);
@@ -471,9 +536,15 @@ describe('bodyGlintsPass.drawPick', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
 
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(camFar), makeCtx(camFar, [litFar]), state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camFar),
+      ctx: makeCtx(camFar, [litFar]),
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.points).toHaveLength(0);
@@ -482,9 +553,15 @@ describe('bodyGlintsPass.drawPick', () => {
   it('requests the glint pick variant (so glints collapse onto the shallow priority band)', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(CAM_POS), makeCtx(CAM_POS, [JUPITER]), state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(CAM_POS),
+      ctx: makeCtx(CAM_POS, [JUPITER]),
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.variant).toBe('glint');
   });
@@ -496,13 +573,13 @@ describe('bodyGlintsPass.drawPick', () => {
     const IO_LIT = bodyAt('io', 1_120_000, [0.8, 0.8, 0.8]); // seed index 10, lit — a MOON
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
-    GLINTS.drawPick!(
-      PASS_STUB,
-      makeNear0View(CAM_POS),
-      makeCtx(CAM_POS, [JUPITER, IO_LIT], [], EARTH_RESOLVED),
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(CAM_POS),
+      ctx: makeCtx(CAM_POS, [JUPITER, IO_LIT], [], EARTH_RESOLVED),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-    );
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+    });
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     expect(args.points).toHaveLength(3);
@@ -520,13 +597,13 @@ describe('bodyGlintsPass.drawPick', () => {
     const pickRenderer2 = makePickRenderer();
     const camFar: Vec3 = [CAPTION_GONE_MPC * 2, 0, 0];
     const farEarth = makePickState(pickRenderer2);
-    GLINTS.drawPick!(
-      PASS_STUB,
-      makeNear0View(camFar),
-      makeCtx(camFar, [], [], EARTH_RESOLVED),
-      farEarth,
-      { picks: farEarth.gpu.bodyPickRenderer } as never,
-    );
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camFar),
+      ctx: makeCtx(camFar, [], [], EARTH_RESOLVED),
+      state: farEarth,
+      renderers: { picks: farEarth.gpu.bodyPickRenderer } as never,
+    });
     const [, argsB] = pickRenderer2.drawPoints.mock.calls[0]!;
     expect(
       argsB.points.some((p) => p.packedId === packPickWord(PICK_CODES.pickCodeOf('earth'), 0)),
@@ -552,13 +629,13 @@ describe('bodyGlintsPass.drawPick', () => {
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
 
-    GLINTS.drawPick!(
-      PASS_STUB,
-      makeNear0View(camMid),
-      makeCtx(camMid, [], [], earthSubPixel),
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camMid),
+      ctx: makeCtx(camMid, [], [], earthSubPixel),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-    );
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+    });
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     const earthPt = args.points.find(
@@ -576,13 +653,13 @@ describe('bodyGlintsPass.drawPick', () => {
     const EUROPA_LIT = bodyAt('europa', 1_140_000, [0.8, 0.8, 0.8]); // index 11, moon of Jupiter
     const pickRenderer = makePickRenderer();
     const state = makePickState(pickRenderer);
-    GLINTS.drawPick!(
-      PASS_STUB,
-      makeNear0View(CAM_POS),
-      makeCtx(CAM_POS, [JUPITER, IO_LIT, EUROPA_LIT]),
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(CAM_POS),
+      ctx: makeCtx(CAM_POS, [JUPITER, IO_LIT, EUROPA_LIT]),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-    );
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+    });
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     const classOf = (idx: number) =>
@@ -608,9 +685,15 @@ describe('bodyGlintsPass Earth stamp follows the Earth caption band', () => {
       cam: { distance: orbitMpc } as FrameView['cam'],
     };
     const pickRenderer = makePickRenderer();
-    GLINTS.drawPick!(PASS_STUB, makeNear0View(eye), ctx, makePickState(pickRenderer), {
-      picks: pickRenderer,
-    } as never);
+    GLINTS.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(eye),
+      ctx,
+      state: makePickState(pickRenderer),
+      renderers: {
+        picks: pickRenderer,
+      } as never,
+    });
 
     const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
     const stamped = args.points.some(
@@ -618,6 +701,8 @@ describe('bodyGlintsPass Earth stamp follows the Earth caption band', () => {
     );
     expect(viewBandOf(APP_VISIBILITY_REGISTRY, 'label:body', 'earth', ctx) > 0).toBe(captioned);
     expect(stamped).toBe(captioned);
-    expect(GLINTS.pickEnabled!(STATE, ctx, makeNear0View(eye))).toBe(captioned);
+    expect(
+      GLINTS.pickEnabled!({ state: STATE, ctx, view: makeNear0View(eye), sampledDepth: null }),
+    ).toBe(captioned);
   });
 });

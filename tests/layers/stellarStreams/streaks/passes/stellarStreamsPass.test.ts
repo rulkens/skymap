@@ -41,16 +41,16 @@ async function pickedDraw(focusPickId: number | null): Promise<readonly number[]
     meta: () => meta,
   } as unknown as StellarStreamsRuntime;
   const { pass, commands } = fakeRenderPass(device);
-  stellarStreamsPass(runtime).drawPick!(
+  stellarStreamsPass(runtime).drawPick!({
     pass,
-    VIEW,
-    ctxOf(focusPickId),
-    STATE,
-    {
+    view: VIEW,
+    ctx: ctxOf(focusPickId),
+    state: STATE,
+    renderers: {
       ribbons: ready(device, ribbonPick)!,
     },
-    1,
-  );
+    fade: 1,
+  });
   return commandsNamed(commands, 'draw')[0]?.args as number[] | undefined;
 }
 

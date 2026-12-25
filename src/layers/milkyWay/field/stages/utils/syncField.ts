@@ -15,6 +15,7 @@ import { runFieldStages } from './runFieldStages';
 import { startFieldVolumeBake } from './startFieldVolumeBake';
 import { startStarGrainBake } from './startStarGrainBake';
 
+const LOADING: ReadonlySet<string> = new Set(['loading', 'committing']);
 const NOTHING: FieldSyncResult = { pending: false, rebuilt: {} };
 
 /**
@@ -68,5 +69,6 @@ export function syncField(
   const step = runFieldStages(GALAXY_FIELD_STAGES, state.ledger, ctx, 'step');
   const rebuilt: FieldRebuilt = { ...sync, ...step };
   if (rebuilt.ismMapGrid) void state.ismCopy.load(rebuilt.ismMapGrid);
-  return { pending, rebuilt };
+  // A fluid run under way (the slot loading) holds the loading vote, so capture waits for the map.
+  return { pending: pending || LOADING.has(state.ismMap.state().kind), rebuilt };
 }

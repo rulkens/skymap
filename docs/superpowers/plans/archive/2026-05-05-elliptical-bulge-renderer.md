@@ -67,7 +67,7 @@
 - All shell commands assume the working directory is `/Users/rulkens/Development/js/skymap`.
 - Vitest. `npx vitest run <path>` for one file; `npm test` for the whole suite (currently 590+ passing — keep green).
 - WGSL: `SCREAMING_SNAKE` for module constants, `camelCase` for locals.
-- Commits use the user's git identity (rulkens@gmail.com) — no `--author=Claude...`. The `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>` trailer goes in the message body only.
+- Commits use the user's git identity — no `--author=Claude...`. The `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>` trailer goes in the message body only.
 
 ---
 

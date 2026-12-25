@@ -9,8 +9,7 @@ import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescr
 import { DISC_SIGMA_RATIOS } from '../../mixture/data/discSurfaceFit';
 import { dustDiscShape } from './dustDiscShape';
 import { dustNoiseTileUnits } from './dustParticleCloud';
-import { dustExtinctionRgb } from '../../../../../utils/rendering/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../../../../utils/rendering/stretchExtinctionChroma';
+import { extinctionKRgb } from '../../../../../utils/rendering/extinctionKRgb';
 
 import type { DustHeaderLanes } from '../@types/DustHeaderLanes';
 import type { FieldDustCarve } from '../@types/FieldDustCarve';
@@ -55,7 +54,7 @@ export function deriveDustHeaderLanes(
   return {
     // `?? 1`: defensive default, same idiom as `carve` below — an old preset
     // re-entering before `redness` existed loads `undefined` here.
-    extinctionRgb: stretchExtinctionChroma(dustExtinctionRgb(dust.rV), dust.redness ?? 1),
+    extinctionRgb: extinctionKRgb(dust.rV, dust.redness ?? 1),
     reachR,
     noise: live
       ? {

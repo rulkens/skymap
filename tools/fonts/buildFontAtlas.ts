@@ -82,10 +82,9 @@ const SHARED_OPTIONS = {
   // Inter-glyph spacing in the atlas, in pixels.  Must be large enough
   // that a fragment sampling a UV offset outward from a glyph for the
   // outline fringe never lands in a NEIGHBOURING glyph's pixels.
-  // Worst case at runtime is `outlineEmFrac * ATLAS_FONT_SIZE` atlas
-  // pixels past the glyph rect (0.16 em × 84 px ≈ 13.4 px, see
-  // vertex.wesl's fringe expansion).  24 covers that with margin
-  // without inflating glyph cells excessively.
+  // Worst case at runtime is `DISTANCE_RANGE_PX / 2` atlas pixels past
+  // the glyph rect (the clamp on vertex.wesl's fringe expansion).  24
+  // covers that with margin without inflating glyph cells excessively.
   texturePadding: 24,
   distanceRange: DISTANCE_RANGE_PX,
   fieldType: 'msdf',

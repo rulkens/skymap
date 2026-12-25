@@ -3,6 +3,7 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { OcclusionMaskDef } from '../../../../../src/@types/rendering/OcclusionMaskDef';
 import type { Ready } from '../../../../../src/@types/rendering/Ready';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
+import type { SampledDepth } from '../../../../../src/@types/engine/frame/SampledDepth';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import { makeSlab } from '../../../../fixtures/makeSlab';
@@ -24,8 +25,8 @@ const ctx = {
   },
 } as unknown as FrameView;
 
-const sampling = (row: Slab | null): SlabView =>
-  ({ sampledDepth: { view: DEPTH_VIEW, row } }) as unknown as SlabView;
+const VIEW = {} as SlabView;
+const sampling = (row: Slab | null): SampledDepth => ({ view: DEPTH_VIEW, row });
 
 // The draw itself has its own suite; here the spy stands in for it.
 vi.mock(
@@ -42,8 +43,18 @@ describe('occlusionMaskPass', () => {
     const state = { gpu: { occlusionMaskRenderer: mask } } as unknown as EngineState;
     const untouched = sampling(null);
     // On, or `executeFrame` opens no pass and the layer keeps last frame's mask.
-    expect(occlusionMaskPass.enabled(state, ctx, untouched)).toBe(true);
-    occlusionMaskPass.draw({} as GPURenderPassEncoder, untouched, ctx, state, { mask });
+    expect(occlusionMaskPass.enabled({ state, ctx, view: VIEW, sampledDepth: untouched })).toBe(
+      true,
+    );
+    occlusionMaskPass.draw({
+      pass: {} as GPURenderPassEncoder,
+      view: VIEW,
+      sampledDepth: untouched,
+      ctx,
+      state,
+      renderers: { mask },
+      sampled: {},
+    });
     expect(drawOcclusionMask).not.toHaveBeenCalled();
   });
 
@@ -52,7 +63,15 @@ describe('occlusionMaskPass', () => {
     const pass = {} as GPURenderPassEncoder;
     // A world-frame row has no km frame (`sampledDepthKmFrame`), so the joint carries the
     // far placeholder; what matters here is that the draw happens at this view's size.
-    occlusionMaskPass.draw(pass, sampling(makeSlab()), ctx, state, { mask });
+    occlusionMaskPass.draw({
+      pass,
+      view: VIEW,
+      sampledDepth: sampling(makeSlab()),
+      ctx,
+      state,
+      renderers: { mask },
+      sampled: {},
+    });
     const calls = vi.mocked(drawOcclusionMask).mock.calls;
     expect(calls).toHaveLength(1);
     expect(calls[0]![0]).toBe(pass);

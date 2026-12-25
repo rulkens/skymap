@@ -5,13 +5,14 @@ import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
 
 /**
  * Identity at runtime. It types a row's `draw` and `drawPick` from the renderer records the
- * row's own `drawRenderers` and `pickRenderers` declare, then erases the record types so the
- * row sits in a plain `ContentPass[]`.
+ * row's own `drawRenderers` and `pickRenderers` declare, and `sampled` from its `samples`,
+ * then erases those types so the row sits in a plain `ContentPass[]`.
  */
 export function passDef<
   K extends ShowKey = ShowKey,
   D extends RendererRecord = RendererRecord,
   Pk extends RendererRecord = RendererRecord,
->(definition: ContentPassDefinition<K, D, Pk>): ContentPass<K> {
+  const S extends readonly string[] = readonly [],
+>(definition: ContentPassDefinition<K, D, Pk, S>): ContentPass<K> {
   return definition as unknown as ContentPass<K>;
 }

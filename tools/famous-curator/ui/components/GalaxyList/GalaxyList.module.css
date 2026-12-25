@@ -1,0 +1,121 @@
+/* The search stays put; the list takes the rest and scrolls. */
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.search {
+  composes: control from '../../../../../src/components/common/formControl.module.css';
+  flex-shrink: 0;
+  margin: var(--space-6);
+  cursor: text;
+}
+
+.search::placeholder {
+  color: var(--color-fg-tertiary);
+}
+
+.list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  padding: var(--space-4) 0;
+  min-height: 0;
+}
+
+.list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-8);
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition:
+    background 80ms ease,
+    border-color 80ms ease;
+  user-select: none;
+  color: var(--color-fg-base);
+}
+
+.list > li.group {
+  padding-block: var(--space-6) var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: var(--letter-spacing-wider);
+  text-transform: uppercase;
+  color: var(--color-fg-tertiary);
+  background: none;
+  cursor: default;
+}
+
+.list > li:hover {
+  background: var(--surface-control);
+}
+
+.list > li[aria-current='true'] {
+  background: var(--surface-control-hover);
+  border-left-color: var(--color-accent);
+  color: var(--color-fg-base);
+}
+
+.list > li[data-curated='true'] {
+  border-left-color: var(--tool-status-good);
+}
+
+.list > li[data-curated='true']:not([aria-current='true']) {
+  background: color-mix(in srgb, var(--tool-status-good) 12%, transparent);
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-lg);
+}
+
+/* Muted, so the eye locks onto the primary name first. */
+.alias {
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-md);
+  font-family: var(--font-family-mono);
+}
+
+.mark,
+.status {
+  display: flex;
+  color: var(--color-fg-tertiary);
+  flex-shrink: 0;
+}
+
+.list > li[data-status='started'] .status {
+  color: var(--tool-status-warn);
+}
+
+.list > li[data-status='done'] {
+  border-left-color: var(--tool-status-good);
+}
+
+.list > li[data-status='done'] .status {
+  color: var(--tool-status-good);
+}
+
+.check {
+  display: flex;
+  color: var(--tool-status-good);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.error,
+.broken {
+  color: var(--tool-status-warn);
+  font-size: var(--font-size-md);
+}
+
+.error {
+  margin: var(--space-4);
+}

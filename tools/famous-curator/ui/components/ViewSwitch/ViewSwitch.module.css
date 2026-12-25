@@ -1,0 +1,20 @@
+.root {
+  composes: group from '../segmented.module.css';
+  display: flex;
+  margin: var(--space-6) var(--space-6) 0;
+}
+
+.link {
+  composes: segment from '../segmented.module.css';
+}
+
+.root > a {
+  flex: 1;
+  text-align: center;
+  text-decoration: none;
+}
+
+.link[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

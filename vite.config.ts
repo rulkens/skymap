@@ -8,6 +8,7 @@ import { DEV_PORTS } from './tools/utils/io/devPorts.ts';
 import { distDir } from './tools/utils/io/distDir.ts';
 import { toolPages } from './tools/utils/io/toolPages.ts';
 import { readCertPair } from './tools/utils/serve/readCertPair.ts';
+import { devWatchIgnored } from './tools/utils/vite/devWatchIgnored.ts';
 import { inlineEntryCssPlugin } from './tools/utils/vite/inlineEntryCssPlugin.ts';
 import { remoteRelayPlugin } from './tools/utils/vite/remoteRelayPlugin.ts';
 import { satelliteJsDistAlias } from './tools/utils/vite/satelliteJsDistAlias.ts';
@@ -90,9 +91,7 @@ export default defineConfig(({ command }) => ({
   server: {
     port: DEV_PORTS.main,
     ...lanHttpsServer(),
-    // Agent worktrees live in .claude/worktrees (.agents is a symlink to it); their
-    // symlinked node_modules and own tsconfigs made the main dev server run out of heap.
-    watch: { ignored: ['**/.claude/**', '**/.agents/**'] },
+    watch: { ignored: devWatchIgnored(import.meta.dirname) },
   },
   // Dev only: a built bundle must not carry this machine's absolute path.
   define: {

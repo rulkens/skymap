@@ -25,7 +25,7 @@ import package::dustExtinction::io::DustExtinctionUniforms;
 const ZGR23_TO_AV: f32 = 2.8;
 const MPC_TO_PC: f32 = 1000000.0;
 
-// One buffer per view slot (createViewSlotUniformRing): dome faces draw before one submit.
+// One buffer per view slot (one 256-byte slot each): dome faces draw before one submit.
 @group(0) @binding(0) var<uniform> uniforms: DustExtinctionUniforms;
 @group(1) @binding(0) var volume: texture_3d<f32>;
 @group(1) @binding(1) var volumeSampler: sampler;

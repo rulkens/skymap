@@ -90,5 +90,7 @@ export const drawLabels: DrawFn<
   if (glyphCount === 0) return;
   pass.setPipeline(glyphs);
   pass.setVertexBuffer(1, resources.glyphs);
+  // Every dark edge, then every letter (`VsIn.vertexIndex`).
   pass.draw(4, glyphCount, 0, 0);
+  pass.draw(4, glyphCount, 4, 0);
 };

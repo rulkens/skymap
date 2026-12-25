@@ -2,10 +2,8 @@ import type { FadeValueOf } from '../../../@types/animation/FadeValueOf';
 import type { ShowKey } from '../../../@types/animation/ShowKey';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
-import type { PassState } from '../../../@types/engine/frame/PassState';
-import type { SlabView } from '../../../@types/engine/frame/SlabView';
-import type { ReadyRecord } from '../../../@types/rendering/ReadyRecord';
-import type { RendererRecord } from '../../../@types/rendering/RendererRecord';
+import type { PassGateProps } from '../../../@types/engine/frame/PassGateProps';
+import type { PassPickProps } from '../../../@types/engine/frame/PassPickProps';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import { resolveViewFadeValue } from '../presentation/resolveViewFadeValue';
 
@@ -27,29 +25,22 @@ export function gatePassByFade(
     typeof value === 'number' ? value === 0 : Object.values(value).every((v) => v === 0);
   const gated: ContentPass = {
     ...pass,
-    enabled: (s, ctx, view) => {
-      const value = valueOf(ctx);
-      return !isZero(value) && pass.enabled(s, ctx, view, value);
+    enabled: (props) => {
+      const value = valueOf(props.ctx);
+      return !isZero(value) && pass.enabled({ ...props, fade: value });
     },
-    draw: (encoder, view, ctx, s, renderers) =>
-      pass.draw(encoder, view, ctx, s, renderers, valueOf(ctx)),
+    draw: (props) => pass.draw({ ...props, fade: valueOf(props.ctx) }),
   };
   if (pass.pickEnabled !== undefined) {
-    gated.pickEnabled = (s: PassState, ctx: FrameView, view: SlabView) => {
-      const value = valueOf(ctx);
-      return !isZero(value) && pass.pickEnabled!(s, ctx, view, value);
+    gated.pickEnabled = (props: PassGateProps) => {
+      const value = valueOf(props.ctx);
+      return !isZero(value) && pass.pickEnabled!({ ...props, fade: value });
     };
   }
   if (pass.drawPick !== undefined) {
     // `Object.assign`: the pick pair is a union member, so a plain write to it has type `never`.
     Object.assign(gated, {
-      drawPick: (
-        encoder: GPURenderPassEncoder,
-        view: SlabView,
-        ctx: FrameView,
-        s: PassState,
-        renderers: ReadyRecord<RendererRecord>,
-      ) => pass.drawPick!(encoder, view, ctx, s, renderers, valueOf(ctx)),
+      drawPick: (props: PassPickProps) => pass.drawPick!({ ...props, fade: valueOf(props.ctx) }),
     });
   }
   return gated;

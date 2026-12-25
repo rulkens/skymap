@@ -14,8 +14,6 @@ export type RenderStepSpec = {
   readonly passes: readonly string[];
   /** See `FrameStep`'s `depth`. */
   readonly depth?: 'clear' | 'load' | DepthSampleSource;
-  /** See `FrameStep`'s `samples`. */
-  readonly samples?: readonly string[];
   /**
    * GPU-timing slot suffix, appended to `groupKeyOf(step)` with the same
    * separator; the one line in a group without it owns the bare key. A name, not

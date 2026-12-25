@@ -25,7 +25,7 @@ export type CompactInfoTipProps = {
    * `ParamSlider` follows its prose with the store path the slider writes.
    */
   readonly label: ReactNode;
-  readonly placement?: 'top' | 'bottom';
+  readonly placement?: 'top' | 'bottom' | 'right';
   readonly align?: 'center' | 'start' | 'end';
   readonly children?: ReactNode;
 };
@@ -44,6 +44,7 @@ function CompactInfoTip({
         className={cx(
           styles.tip,
           placement === 'bottom' && styles.tipBottom,
+          placement === 'right' && styles.tipRight,
           align === 'start' && styles.tipStart,
           align === 'end' && styles.tipEnd,
         )}

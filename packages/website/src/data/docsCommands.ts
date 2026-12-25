@@ -126,7 +126,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       },
       {
         scripts: ['build-sampled-tracks', 'build-mission-events'],
-        does: 'Write one track file per Voyager and one for 2026 QQ8 from the state vectors and the encounter windows that fetch-horizons and fetch-voyager-windows downloaded, and compile the Voyagers’ launch, flyby and milestone events. Body ids after -- write only those tracks.',
+        does: 'Write one track file per Voyager from the state vectors and the encounter windows that fetch-horizons and fetch-voyager-windows downloaded, and compile the Voyagers’ launch, flyby and milestone events. Body ids after -- write only those tracks.',
         manual: DATA,
       },
       {

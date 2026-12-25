@@ -31,12 +31,12 @@ export function proceduralDisksPass(runtime: GalaxyCatalogRuntime): ContentPass 
 
     pickRenderers: () => ({ pick: runtime.proceduralDiskPickRenderer }),
 
-    enabled(state) {
+    enabled({ state }) {
       if (!state.settings.thumbnails.enabled) return false;
       return runtime.proceduralDisks.lastOutput.instances.length > 0;
     },
 
-    draw(pass, view, ctx, _state, { disks }) {
+    draw({ pass, view, ctx, renderers: { disks } }) {
       drawProceduralDisks(
         pass,
         disks,
@@ -47,7 +47,7 @@ export function proceduralDisksPass(runtime: GalaxyCatalogRuntime): ContentPass 
 
     // Only the CAMERA is caller-supplied (the resolved SlabView), so the pick reflects the frame
     // being picked; the instances are the same last-planned set the visual draw used.
-    drawPick(pass, view, ctx, _state, { pick }) {
+    drawPick({ pass, view, ctx, renderers: { pick } }) {
       drawProceduralDiskPick(
         pass,
         pick,

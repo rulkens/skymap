@@ -4,7 +4,7 @@
   "private": true,
   "description": "Interactive WebGPU 3D explorer for the SDSS, GLADE, and 2MRS galaxy catalogs.",
   "license": "MIT",
-  "author": "Alexander Rulkens <rulkens@gmail.com>",
+  "author": "Alexander Rulkens",
   "homepage": "https://cosmomap.org",
   "repository": {
     "type": "git",

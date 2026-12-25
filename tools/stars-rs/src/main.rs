@@ -3,7 +3,7 @@
 //! format in `src/data/starCatalog/starCatalogFormat.ts` is LOCKED).
 //!
 //! Pipeline: stream 256 Gaia CSV pages → resolve distances (photogeo → geo →
-//! GCNS) → place (ra/dec/dist → heliocentric parsecs) → set-formula dedup
+//! GCNS) → place (ra/dec/dist → heliocentric parsecs) → deredden → set-formula dedup
 //! (GCNS-only supplements; Hipparcos bright patch; famous + HIP↔Gaia
 //! subtraction) → quantize once into a 1024³ Morton grid → per tier, binary-
 //! search the largest brightness cutoff k whose gzipped catalog fits the
@@ -29,6 +29,7 @@
 
 mod compare;
 mod constellations;
+mod dust;
 mod format;
 mod morton;
 mod octree;
@@ -111,9 +112,15 @@ fn main() {
         t0.elapsed().as_secs_f64()
     );
 
-    // ── Population: resolve + place + set formula + clamps ────────────────
+    // The dust bricks come from `--out`, so this runs after `build-dust-bricks`, as the TS build.
+    eprintln!("reading the dust bricks…");
+    let dust = dust::read_dust_bricks(&args.out_dir, dust::EDENHOFER_DUST_ID);
+
+    // ── Population: resolve + place + deredden + set formula + clamps ─────
     eprintln!("building population (resolve + dedup)…");
-    let pop = build_population(&gaia, &gcns, &hip_rows, hip_skipped, &hip_xmatch);
+    let tau_v = |eq_pc| dust::dust_column_tau(&dust, dust::eq_to_gal(eq_pc));
+    let pop = build_population(&gaia, &gcns, &hip_rows, hip_skipped, &hip_xmatch, &tau_v);
+    drop(dust);
     drop(gaia);
     eprintln!(
         "population ({} stars): drops noBailerJones {}, hipNonPositivePlx {}, \

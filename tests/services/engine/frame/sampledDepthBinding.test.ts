@@ -28,8 +28,8 @@ const RESOLVES_EVERY_BODY = ((bodyId: string) =>
     : null) as unknown as ReadyFrameContext['bodyPose'];
 
 describe('sampledDepthBinding', () => {
-  it('binds the far placeholder and a null frame when sampledDepth is undefined', () => {
-    const binding = sampledDepthBinding(undefined, RESOLVES_EVERY_BODY, RENDER_TARGETS);
+  it('binds the far placeholder and a null frame when sampledDepth is null', () => {
+    const binding = sampledDepthBinding(null, RESOLVES_EVERY_BODY, RENDER_TARGETS);
     expect(binding.frame).toBeNull();
     expect(binding.view).toBe(FAR_DEPTH_VIEW);
   });

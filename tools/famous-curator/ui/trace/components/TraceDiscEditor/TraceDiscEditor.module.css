@@ -1,0 +1,27 @@
+.root {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  min-height: 0;
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.frame {
+  position: relative;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 130px);
+  user-select: none;
+  -webkit-user-drag: none;
+}

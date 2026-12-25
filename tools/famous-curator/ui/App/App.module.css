@@ -1,0 +1,15 @@
+/* The attribution form keeps its width; the image picker takes the rest. */
+.metaRow {
+  display: flex;
+  gap: var(--space-8);
+  align-items: stretch;
+}
+
+.metaRow > fieldset:first-child {
+  flex: 0 0 280px;
+}
+
+.metaRow > fieldset:last-child {
+  flex: 1;
+  min-width: 0;
+}

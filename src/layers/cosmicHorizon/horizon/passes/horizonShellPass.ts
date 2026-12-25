@@ -20,7 +20,7 @@ export function horizonShellPass(runtime: CosmicHorizonRuntime): ContentPass<'co
 
     enabled: () => true,
 
-    draw(pass, _view, ctx, _state, { shell }, fade) {
+    draw({ pass, ctx, renderers: { shell }, fade }) {
       drawHorizonShell(pass, shell, ctx.cam, ctx.frustum, fade);
     },
   });

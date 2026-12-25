@@ -3,10 +3,11 @@ import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { SceneBodyPartition } from '../../../@types/engine/frame/SceneBodyPartition';
 import type { PlanetBody } from '../../../@types/scene/PlanetBody';
 import type { MeshBody } from '../../../@types/scene/MeshBody';
+import type { EarthBody } from '../../../@types/scene/EarthBody';
 import type { MeshPresentation } from '../../../@types/scene/MeshPresentation';
 import type { SceneBody } from '../../../@types/scene/SceneBody';
 import { isMeshResident } from '../../gpu/renderers/bodies/utils/isMeshResident';
-import { isMeshBody } from '../../../utils/meshBodies/isMeshBody';
+import { isPlanetBody } from '../../../utils/scene/isPlanetBody';
 import { meshPresentationOf } from '../../../utils/meshBodies/meshPresentationOf';
 import { sceneBodyPresentation } from './sceneBodyPresentation';
 
@@ -26,9 +27,9 @@ export function sceneBodyPartition(
   roster: ReadonlySet<string>,
   hasSurfaceMap: (bodyId: string) => boolean,
 ): SceneBodyPartition {
-  const isOwn = (body: SceneBody): body is PlanetBody | MeshBody => roster.has(body.id);
+  const isOwn = (body: SceneBody): body is PlanetBody | MeshBody | EarthBody => roster.has(body.id);
   const { unresolved, resolved } = sceneBodyPresentation(ctx);
-  const glints: (PlanetBody | MeshBody)[] = [];
+  const glints: (PlanetBody | MeshBody | EarthBody)[] = [];
   const flat: PlanetBody[] = [];
   const textured: PlanetBody[] = [];
   const meshes: MeshPresentation[] = [];
@@ -40,7 +41,8 @@ export function sceneBodyPartition(
     const mesh = meshPresentationOf(body.id);
     if (mesh !== null && meshRenderer !== null && isMeshResident(meshRenderer, body.id))
       meshes.push(mesh);
-    else if (isMeshBody(body)) continue;
+    // No sphere to draw here: a mission mesh body, or Earth (`earthPass`).
+    else if (!isPlanetBody(body)) continue;
     else if (hasSurfaceMap(body.id)) textured.push(body);
     else flat.push(body);
   }

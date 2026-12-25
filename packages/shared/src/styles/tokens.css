@@ -122,6 +122,19 @@
     transparent 100%
   );
 
+  /* ── Galaxy structure lines, drawn over a picture ────────────────────── */
+  --structure-arm: #3fd0ff;
+  --structure-spur: #ffd23f;
+  --structure-filament: #c79bff;
+  --structure-bar-lane: #ff8a5c;
+  --structure-bulge: #ff7ab6;
+  --structure-bar: #7dff9b;
+  --structure-width: #ff9d3f;
+  --structure-line: #fff;
+  --structure-shade: #000;
+  --structure-point: #222;
+  --structure-edge: #9aa7c0;
+
   /* ── Typography ─────────────────────────────────────────────────────── */
   /* System mono (no webfont round-trip): `ui-monospace` is SF Mono / Cascadia Mono / the Linux Mono. */
   --font-family-mono: ui-monospace, 'SF Mono', Menlo, monospace;

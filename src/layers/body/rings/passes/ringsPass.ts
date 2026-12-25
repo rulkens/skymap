@@ -71,12 +71,12 @@ export function ringsPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ ring: runtime.ringRenderer }),
 
-    enabled(state, ctx, view) {
+    enabled({ view, ctx }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       return ringDrawForBody(ctx, view.slab.frame.hostId, runtime) !== null;
     },
 
-    draw(pass, view, ctx, state, { ring: ringRenderer }) {
+    draw({ pass, view, ctx, state, renderers: { ring: ringRenderer } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const drawInputs = ringDrawForBody(ctx, view.slab.frame.hostId, runtime);
       if (drawInputs === null) return;

@@ -1,3 +1,4 @@
+import type { ExtinctionInput } from '../../../../@types/rendering/ExtinctionInput';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
 
 /** One `drawStarPoints` call's view and the shared star appearance (the survey stage reads the same, so a famous leaf and a survey leaf match). */
@@ -13,4 +14,6 @@ export type StarPointFrame = {
   readonly pxPerRad: number;
   /** `FrameView.viewSlot`: which block of the ring this call writes. */
   readonly viewSlot: number;
+  /** The dust row this view sampled, or null: the draw then takes the plain pipeline. */
+  readonly extinction: ExtinctionInput | null;
 };

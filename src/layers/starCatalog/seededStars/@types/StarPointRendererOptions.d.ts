@@ -1,4 +1,4 @@
-import type { StarPointPipelineOptions } from './StarPointPipelineOptions';
-
-/** `createStarPointRenderer`'s options. */
-export type StarPointRendererOptions = StarPointPipelineOptions;
+/** `createStarPointRenderer`'s options: the depthless HDR target's format. */
+export type StarPointRendererOptions = {
+  readonly targetFormat: GPUTextureFormat;
+};

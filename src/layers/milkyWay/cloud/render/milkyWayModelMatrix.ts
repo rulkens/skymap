@@ -30,6 +30,10 @@
  *   | y (disk normal)            | GAL_Z_EQ (NGP)    | column 1     |
  *   | z (in-disk, rotation dir)  | GAL_Y_EQ          | column 2     |
  *
+ * The table is left-handed (det < 0), and the generator's chiral content (bar
+ * angle, arm winding, warp) is authored for it: negating a column mirrors all
+ * three on the sky.
+ *
  * The easy-to-invert trap is column 1: the disk normal is the galactic *Z*
  * axis (the North Galactic Pole), so local +y maps to `GAL_Z_EQ`, not
  * `GAL_Y_EQ`. The galactic basis lives in the orientation-frame registry

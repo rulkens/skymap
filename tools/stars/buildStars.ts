@@ -1,6 +1,6 @@
 /**
- * buildStars — the Gaia star build: parse → resolve distance → dedup (`selectStars`) → distance
- * cap → one `OctreeBuildInput` → `buildOctreeCatalog`, written once by `writeOctreeCatalog`.
+ * buildStars — the Gaia star build: parse → resolve distance → deredden → dedup (`selectStars`)
+ * → distance cap → one `OctreeBuildInput` → `buildOctreeCatalog`, written once by `writeOctreeCatalog`.
  * One bake per catalog serves every tier; the runtime's per-tier budgets cut it.
  *
  * `buildStarCatalog` is pure over parsed rows, so tests drive it on an in-memory fixture; the
@@ -19,8 +19,13 @@ import type { OctreeGrid } from '../../src/@types/octree/OctreeGrid';
 import type { OctreeStratify } from '../../src/@types/octree/OctreeStratify';
 import type { OctreeCatalogMeta } from '../@types/octree/OctreeCatalogMeta';
 import type { OctreeObjects } from '../@types/octree/OctreeObjects';
+import type { DustBricks } from '../@types/volumes/DustBricks';
 import { parseHipparcos2, type Hip2Row } from '../parsers/hipparcos2';
 import { resolveStarDistancePc } from './resolveStarDistancePc';
+import { dereddenGaia } from './dereddenGaia';
+import { dereddenHipparcos } from './dereddenHipparcos';
+import { readDustBricks } from '../volumes/dust/readDustBricks';
+import { EDENHOFER_DUST_ENTRY } from '../../src/layers/interstellarDust/sources/edenhofer-dust';
 import {
   selectStars,
   type GaiaSelectedRow,
@@ -139,6 +144,7 @@ export type BuildStarInputs = {
   hipNonPositivePlx: number; // parseHipparcos2().skipped, threaded for the report
   hipToSourceId: ReadonlyMap<number, bigint>;
   famousGaiaIds: ReadonlySet<bigint>;
+  dust: DustBricks; // every Gaia and Hipparcos row loses its Sun-side dust column
   mortonBitsPerAxis?: number;
 };
 
@@ -194,8 +200,20 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
     hipNonPositivePlx,
     hipToSourceId,
     famousGaiaIds,
+    dust,
     mortonBitsPerAxis = DEFAULT_MORTON_BITS,
   } = inputs;
+  // All three loops deredden before absoluteMagnitude and the LUT quantisation.
+  const gaiaCandidate = (
+    sourceId: bigint,
+    position: Vec3,
+    distPc: number,
+    g: number,
+    c: number,
+  ): GaiaSelectedRow => {
+    const [gMag, bpRp] = dereddenGaia(dust, position, g, c);
+    return { sourceId, position, absMag: absoluteMagnitude(gMag, distPc), bpRp };
+  };
 
   // ── Gaia main rows: resolve distance, drop the placeless ones ─────────────
   const gcnsBySourceId = new Map<bigint, number>();
@@ -231,12 +249,8 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
       noPhotometry++;
       continue;
     }
-    gaiaCandidates.push({
-      sourceId: row.sourceId,
-      position: raDecDistToCartesian(row.raDeg, row.decDeg, distPc),
-      absMag: absoluteMagnitude(row.gMag, distPc),
-      bpRp: row.bpRp,
-    });
+    const position = raDecDistToCartesian(row.raDeg, row.decDeg, distPc);
+    gaiaCandidates.push(gaiaCandidate(row.sourceId, position, distPc, row.gMag, row.bpRp));
   }
 
   // ── GCNS-only rows: the faint nearby stars the G<14 cut never saw ─────────
@@ -259,23 +273,22 @@ export function buildStarCatalog(inputs: BuildStarInputs): BuildStarResult {
       noPhotometry++;
       continue;
     }
-    gaiaCandidates.push({
-      sourceId: row.sourceId,
-      position: raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc),
-      absMag: absoluteMagnitude(row.gMag, row.distPc),
-      bpRp: row.bpRp,
-    });
+    const position = raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc);
+    gaiaCandidates.push(gaiaCandidate(row.sourceId, position, row.distPc, row.gMag, row.bpRp));
   }
 
   // ── Hipparcos-2 bright rows (Hp < 4.0), the Gaia-saturation patch ──────────
   const hipBright: HipBrightRow[] = [];
   for (const row of hipparcos) {
     if (row.hpMag >= HP_BRIGHT_CUT) continue;
+    const position = raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc);
+    const [hpMag, bv] = dereddenHipparcos(dust, position, row.hpMag, row.bv);
+    const bpRp = bvToBpRp(bv);
     hipBright.push({
       hip: row.hip,
-      position: raDecDistToCartesian(row.raDeg, row.decDeg, row.distPc),
-      absMag: absoluteMagnitude(row.hpMag, row.distPc),
-      bpRp: bvToBpRp(row.bv),
+      position,
+      absMag: absoluteMagnitude(hpMag, row.distPc),
+      bpRp,
     });
   }
 
@@ -530,6 +543,10 @@ async function runCli(): Promise<void> {
   const famousSeed = parseFamousStarsSeed(readFileSync(rawDataPath('famous-stars.seed'), 'utf8'));
   const famousGaiaIds = seedToFamousGaiaIds(famousSeed);
 
+  // The dust bricks come from `outDir`, so `build-stars` runs after `build-dust-bricks`.
+  process.stderr.write('reading the dust bricks…\n');
+  const dust = readDustBricks(outDir, EDENHOFER_DUST_ENTRY.id);
+
   process.stderr.write('building star octree (dedup + stratify + chunk)…\n');
   const t0 = performance.now();
   const { objects, meta, drops, clamps } = buildStarCatalog({
@@ -539,6 +556,7 @@ async function runCli(): Promise<void> {
     hipNonPositivePlx: hip.skipped,
     hipToSourceId,
     famousGaiaIds,
+    dust,
   });
   const t1 = performance.now();
 

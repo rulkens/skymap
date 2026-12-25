@@ -1,0 +1,23 @@
+name: Emails
+
+# No path filter: ci.yml skips docs-only PRs, and docs can leak an address too.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  emails:
+    name: emails
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check email addresses
+        run: tools/dev/check-emails.sh

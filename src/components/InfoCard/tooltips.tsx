@@ -18,8 +18,8 @@ export const TIPS = {
         The galaxy's true size across its visible disk, in kiloparsecs (kpc, thousands of parsecs)
         and thousands of light-years. Our own Milky Way spans roughly 30 kpc for comparison. When a
         catalog hasn't measured a galaxy's size directly, we estimate it from its brightness via the
-        Tully size–luminosity relation (brighter galaxies tend to be bigger). The provenance line
-        under the value says which method this row used.
+        Tully size–luminosity relation (brighter galaxies tend to be bigger). Where a line sits
+        under the value, it says which method this row used.
       </>
     ),
   },

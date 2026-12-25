@@ -80,12 +80,28 @@ const PASS_STUB = {
 describe('flowFieldPass.enabled', () => {
   it('returns false when the cube is not loaded, even at full value', () => {
     const pass = flowFieldPass(makeRuntime({ loaded: false }));
-    expect(pass.enabled(makeState(), makeCtx(), makeView(), 1)).toBe(false);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(),
+        view: makeView(),
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('returns true once the cube is loaded', () => {
     const pass = flowFieldPass(makeRuntime({ loaded: true }));
-    expect(pass.enabled(makeState(), makeCtx(), makeView(), 1)).toBe(true);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(),
+        view: makeView(),
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -96,7 +112,16 @@ describe('flowFieldPass.draw', () => {
     const state = makeState();
     const view = makeView();
     const renderer = {};
-    pass.draw(PASS_STUB, view, makeCtx(), state, { flow: renderer } as never, 0.42);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(),
+      state,
+      renderers: { flow: renderer } as never,
+      fade: 0.42,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawFlowRibbons).toHaveBeenCalledWith(
       PASS_STUB,
       renderer,

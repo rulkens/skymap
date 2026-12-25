@@ -13,14 +13,14 @@ export const domeOcclusionResamplePass = passDef({
 
   drawRenderers: (state) => ({ dome: state.gpu.domeResampleRenderer }),
 
-  enabled(state, ctx) {
+  enabled({ ctx, state }) {
     return (
       state.gpu.domeResampleRenderer !== null &&
       ctx.snapshot.renderedTargets.has('dome-cube-occlusion')
     );
   },
 
-  draw(pass, _view, ctx, _state, { dome }) {
+  draw({ pass, ctx, renderers: { dome } }) {
     drawDomeOcclusionResample(pass, dome, ctx.snapshot.renderTargets.viewOf('dome-cube-occlusion'));
   },
 });

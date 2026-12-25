@@ -15,8 +15,7 @@ import {
 } from '../../dust/utils/dustParticleCloud';
 import { dustDiscShape } from '../../dust/utils/dustDiscShape';
 import { DISC_SIGMA_RATIOS, DISC_SURFACE_WEIGHTS } from '../../mixture/data/discSurfaceFit';
-import { dustExtinctionRgb } from '../../../../../utils/rendering/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../../../../utils/rendering/stretchExtinctionChroma';
+import { extinctionKRgb } from '../../../../../utils/rendering/extinctionKRgb';
 import { pcToUnits } from '../../mixture/utils/pcToUnits';
 import type { GalaxyDescription } from '../../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyDustParams } from '../../dust/@types/GalaxyDustParams';
@@ -37,7 +36,7 @@ export function computePlaceDustBudget(
   if (!(sizeMin > 0) || !(sizeMax > sizeMin)) return null;
 
   const shape = dustDiscShape(geometry, dust);
-  const extinctionRgb = stretchExtinctionChroma(dustExtinctionRgb(dust.rV), dust.redness ?? 1);
+  const extinctionRgb = extinctionKRgb(dust.rV, dust.redness ?? 1);
   const sigmaZComplex = shape.sigmaZ * cloud.heightRatio;
   // discSurfaceFit.ts's DISC_SIGMA_RATIOS is fixed at 4 entries — indexed
   // directly rather than via a runtime loop, so a future 5th component fails

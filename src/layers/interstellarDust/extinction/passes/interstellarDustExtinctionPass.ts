@@ -15,7 +15,7 @@ import { drawDustExtinction } from '../render/draw/drawDustExtinction';
 /**
  * the extinction march into the `extinction` row, on NEAR0. It
  * draws only in the extinction view with the pyramid committed, the row's `allocateWhen` gate, so
- * the row is never released under it; in a volume view the stars read the placeholder. τ scales with the Layer's fade, so the dimming eases in, and out
+ * the row is never released under it; in a volume view the stars draw their plain variant. τ scales with the Layer's fade, so the dimming eases in, and out
  * as the camera leaves the band; the switch going off releases the pyramid at once, with no tail.
  */
 export function interstellarDustExtinctionPass(
@@ -32,7 +32,7 @@ export function interstellarDustExtinctionPass(
 
     // Before the mask lands the march would show its unjittered step grid; a mask the loader gave
     // up on marches unjittered rather than keeping the dust off for the session.
-    enabled(state) {
+    enabled({ state }) {
       const mask = runtime.jitterMaskSlot.state().kind;
       return (
         state.settings.interstellarDust.view === 'extinction' &&
@@ -41,7 +41,7 @@ export function interstellarDustExtinctionPass(
       );
     },
 
-    draw(pass, view, ctx, state, { extinction, glow }, fade) {
+    draw({ pass, view, ctx, state, renderers: { extinction, glow }, fade }) {
       const committed = runtime.volume.committed();
       if (committed === null) return;
       const volume = committed.value;

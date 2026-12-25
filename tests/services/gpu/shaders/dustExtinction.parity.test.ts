@@ -23,6 +23,7 @@ import { DUST_CODE_CURVE } from '../../../../src/layers/interstellarDust/volume/
 import { dustColumnTau } from '../../../../tools/volumes/dust/dustColumnTau';
 import { readDustBricks } from '../../../../tools/volumes/dust/readDustBricks';
 import { ZGR23_TO_AV } from '../../../../tools/volumes/dust/data/zgr23ToAv';
+import { dustAxisParts } from '../../../../tools/volumes/utils/dustAxisParts';
 import { encodeVolumeLevel } from '../../../../tools/volumes/utils/encodeVolumeLevel';
 import { VOLUME_PYRAMID_FIELDS } from '../../../../tools/volumes/data/volumePyramidFields';
 import { dustMarch } from '../../../helpers/extinction/dustMarchWgslPort';
@@ -70,8 +71,9 @@ function filteredCode(
 }
 
 const brickCode =
-  ({ grid, bricks }: DustBricks) =>
+  ({ dims, bricks }: DustBricks) =>
   (x: number, y: number, z: number): number => {
+    const grid = dims.map((d) => Math.ceil(d / E)) as Vec3;
     const brick = ((z / E) | 0) * grid[0] * grid[1] + ((y / E) | 0) * grid[0] + ((x / E) | 0);
     return bricks[brick]![(z % E) * E * E + (y % E) * E + (x % E)]!;
   };
@@ -206,7 +208,7 @@ describe('the extinction march from the Sun', () => {
       boxLoPc: [-96, -48, -48],
       voxelPc: 2,
       dims,
-      grid: [2, 1, 1],
+      ...dustAxisParts(dims),
       codeTop,
       bricks: [0, 1].map((bx) =>
         encodeVolumeLevel(

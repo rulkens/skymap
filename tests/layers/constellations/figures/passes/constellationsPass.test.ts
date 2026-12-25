@@ -84,28 +84,32 @@ describe('constellationsPass draw', () => {
   it('skips the draw call when the slot holds no artifact', async () => {
     const { runtime, pass, commands, figures } = await build(null);
     const ctx = makeCtx([0, 0, 0]);
-    constellationsPass(runtime).draw(
+    constellationsPass(runtime).draw({
       pass,
-      slabViewOf(ctx, NEAR0),
+      view: slabViewOf(ctx, NEAR0),
       ctx,
-      makeState(),
-      { figures },
-      1,
-    );
+      state: makeState(),
+      renderers: { figures },
+      fade: 1,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(0);
   });
 
   it('draws once the slot holds the artifact', async () => {
     const { runtime, pass, commands, figures } = await build(ARTIFACT);
     const ctx = makeCtx([0, 0, 0]);
-    constellationsPass(runtime).draw(
+    constellationsPass(runtime).draw({
       pass,
-      slabViewOf(ctx, NEAR0),
+      view: slabViewOf(ctx, NEAR0),
       ctx,
-      makeState(),
-      { figures },
-      1,
-    );
+      state: makeState(),
+      renderers: { figures },
+      fade: 1,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(commandsNamed(commands, 'drawIndexed')).toHaveLength(1);
   });
 
@@ -113,14 +117,16 @@ describe('constellationsPass draw', () => {
     const opacityAt = async (focusBlend: number): Promise<number> => {
       const { device, renderer, runtime, pass, figures } = await build(ARTIFACT);
       const ctx = makeCtx([0, 0, 0], focusBlend);
-      constellationsPass(runtime).draw(
+      constellationsPass(runtime).draw({
         pass,
-        slabViewOf(ctx, NEAR0),
+        view: slabViewOf(ctx, NEAR0),
         ctx,
-        makeState(),
-        { figures },
-        1,
-      );
+        state: makeState(),
+        renderers: { figures },
+        fade: 1,
+        sampled: {},
+        sampledDepth: null,
+      });
       const fade = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.fade)!;
       return (fade.data as Float32Array)[0]!;
     };

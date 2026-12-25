@@ -34,6 +34,8 @@ export function createLabelRenderer(
   { targetFormat }: LabelRendererOptions,
 ): LabelRenderer {
   const styleTable = packLabelStyleTable();
+  // The quad twice: the glyphs' second draw starts at vertex 4.
+  const corners = new Float32Array([...UNIT_QUAD_STRIP_CORNERS, ...UNIT_QUAD_STRIP_CORNERS]);
   return createRenderer(
     device,
     rendererDef({
@@ -53,7 +55,7 @@ export function createLabelRenderer(
         ),
         styles: storageBuffer(styleTable.byteLength, { initial: styleTable }),
         glyphs: vertexBuffer(LABEL_GLYPH_CAPACITY * LABEL_GLYPH_VERTEX_LAYOUT[1].arrayStride),
-        corners: vertexBuffer(UNIT_QUAD_STRIP_CORNERS.byteLength, UNIT_QUAD_STRIP_CORNERS),
+        corners: vertexBuffer(corners.byteLength, corners),
         depthFrame: uniformBuffer(OCCLUSION_DEPTH_UNIFORM_BYTES),
         atlas: keyed((key, atlases: LoadedFontAtlases) => ({
           texture: fontAtlasTexture(atlases),

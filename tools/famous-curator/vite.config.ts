@@ -16,6 +16,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 import { apiPlugin } from './plugin/apiPlugin.ts';
+import { traceApiPlugin } from './plugin/traceApiPlugin.ts';
 import { restartOnPluginChange } from '../utils/vite/restartOnPluginChange.ts';
 import { DEV_PORTS } from '../utils/io/devPorts.ts';
 
@@ -31,6 +32,7 @@ export default defineConfig({
   plugins: [
     restartOnPluginChange(resolve(import.meta.dirname, 'plugin'), 'famous-curator'),
     react(),
+    traceApiPlugin(),
     apiPlugin(),
   ],
 });
