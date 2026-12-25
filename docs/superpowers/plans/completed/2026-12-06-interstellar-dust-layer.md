@@ -11,7 +11,7 @@
 
 **Tech Stack:** Python (numpy, astropy, healpy), TypeScript, WebGPU, WESL, Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-06-interstellar-dust-layer-design.md`.
+**Spec:** `docs/superpowers/specs/completed/2026-12-06-interstellar-dust-layer-design.md`.
 
 ## Global Constraints
 
@@ -110,13 +110,13 @@ export const DUST_ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2);   // ZGR23 per pc; ×
 
 ### Task 3: Bake and hand over the sync (controller)
 
-- [ ] Run the extractor on the full grid, then `build-dust` and `build-dust-bricks` with basisu 2.50.0. Write the manifest union.
-- [ ] Record in the PR body:
+- [x] Run the extractor on the full grid, then `build-dust` and `build-dust-bricks` with basisu 2.50.0. Write the manifest union.
+- [x] Record in the PR body:
   - the file sizes per format;
   - the empty-brick fraction;
   - the Ophiuchus check value;
   - the peak.
-- [ ] Open the PR on `dust-prep-volume-unit`. Ask the owner to run `npm run sync-r2-secure` before the Layer PR deploys.
+- [x] Open the PR on `dust-prep-volume-unit`. Ask the owner to run `npm run sync-r2-secure` before the Layer PR deploys.
 
 ---
 
@@ -291,14 +291,14 @@ Galaxy dereddening removed by owner ruling R13; the column stays for the stars P
 
 ### Task 9: Bake, measure, check (controller)
 
-- [ ] Write the manifest union.
-- [ ] Perf before and after:
+- [x] Write the manifest union.
+- [x] Perf before and after:
   - the existing Milky Way poses, plus two new ones: the Sun looking at Ophiuchus, and 500 pc out;
   - give `PerfScenario` an optional `hash` so a pose runs with `renderer=v2` and the Layer on (fact-sheet G10);
   - budget: the march under 1.5 ms GPU at 1080p, medium tier;
   - report ms and fps. Neutral or negative evidence halts the landing.
-- [ ] The spec's visual checks 1–3 as dash checks, with the v2 Milky Way on.
-- [ ] Open the PR on `dust-data`.
+- [x] The spec's visual checks 1–3 as dash checks, with the v2 Milky Way on.
+- [x] Open the PR on `dust-data`.
 
 ## Stars PR (`dust-stars`)
 
@@ -318,9 +318,9 @@ review: yes (catalog science)
 - **Famous stars:** no change. Their absolute V is curated, intrinsic, and the runtime dims them (fact-sheet G12).
 - **Colour floor:** the build logs the change in clamp count at the −0.6 floor. Over 0.1 % of stars, stop and report.
 
-- [ ] **Step 1:** Write the test: a fixture star behind a fixture cloud comes out brighter and bluer by exactly the coefficients.
-- [ ] **Step 2:** Implement, reusing `dustColumnTau` (Task 8).
-- [ ] **Step 3:** Commit: `feat(stars): Gaia and Hipparcos dereddened at build time`.
+- [x] **Step 1:** Write the test: a fixture star behind a fixture cloud comes out brighter and bluer by exactly the coefficients.
+- [x] **Step 2:** Implement, reusing `dustColumnTau` (Task 8).
+- [x] **Step 3:** Commit: `feat(stars): Gaia and Hipparcos dereddened at build time`.
 
 ### Task 11: The same dereddening in `stars-rs`
 
@@ -328,9 +328,9 @@ review: yes (parity)
 
 **Files:** `tools/stars-rs/src/` (a dust module reading the r8 L0 brick packs, plus the population step), `tools/stars-rs/README.md` (parity section)
 
-- [ ] **Step 1:** Write the test: the Rust and TS columns agree to 1e-4 at five fixture points, the TS values exported as a fixture file.
-- [ ] **Step 2:** Implement, applying the same coefficients at `population.rs:136-139`.
-- [ ] **Step 3:** Commit: `feat(stars-rs): dereddening matches the TS builder`.
+- [x] **Step 1:** Write the test: the Rust and TS columns agree to 1e-4 at five fixture points, the TS values exported as a fixture file.
+- [x] **Step 2:** Implement, applying the same coefficients at `population.rs:136-139`.
+- [x] **Step 3:** Commit: `feat(stars-rs): dereddening matches the TS builder`.
 
 ### Task 12: Star shaders sample the extinction
 
@@ -350,9 +350,9 @@ review: yes (shader, bind groups)
 - **When the dust is off:** the plain pipeline.
 - **Capture steps:** declare nothing, so they stay undimmed (spec non-goal).
 
-- [ ] **Step 1:** Write the test: a TS port of the vertex flux term with τ = 0 gives today's flux, bit for bit.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Commit: `feat(stars): star shaders dim and redden through the extinction slices`.
+- [x] **Step 1:** Write the test: a TS port of the vertex flux term with τ = 0 gives today's flux, bit for bit.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(stars): star shaders dim and redden through the extinction slices`.
 
 ### Task 12b: The Milky Way glow takes the full column
 
@@ -375,20 +375,20 @@ Owner ruling, amending spec R14: the v1 and v2 glows dim and redden by the row's
 
 ### Task 13: Re-bake, check, land (controller)
 
-- [ ] Re-bake the stars with `build-stars` and `build-stars-rs`, after the dust bricks exist, and write the manifest union.
-- [ ] Visual check 1, from Earth toward Ophiuchus, Taurus and Orion with the dust on: the sky must match today's. Run perf.
-- [ ] Open the PR on `dust-layer`. Ask the owner to run `npm run sync-r2-secure` before the deploy.
+- [x] Re-bake the stars with `build-stars` and `build-stars-rs`, after the dust bricks exist, and write the manifest union. (2026-12-25: `build-stars` re-baked and synced. `build-stars-rs` not run: it emits only v1 SKST, which no source reads; the owner ruled the Rust v2 port in its place, backlog "Port stars-rs to the v2 octree".)
+- [x] Visual check 1, from Earth toward Ophiuchus, Taurus and Orion with the dust on: the sky must match today's. Run perf.
+- [x] Open the PR on `dust-layer`. Ask the owner to run `npm run sync-r2-secure` before the deploy.
 
 ## Definition of Done
 
 **Deliverables**
-- [ ] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
+- [x] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
 
-- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, the star shaders sampling the slices, and the Milky Way glow (v1 and v2) taking the full column.
+- [x] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, the star shaders sampling the slices, and the Milky Way glow (v1 and v2) taking the full column. (The Rust builder dereddens and matches the TS column by fixture; its bake waits for the v2 port.)
 
 **Observable behaviours**
-- [ ] Spec visual checks 1–3 pass with the v2 Milky Way on.
-- [ ] Perf: the march under 1.5 ms at 1080p, medium tier.
+- [x] Spec visual checks 1–3 pass with the v2 Milky Way on.
+- [x] Perf: the march under 1.5 ms at 1080p, medium tier.
 
 **Out of scope (Data PR)**
-- [ ] Any runtime code. The dust renders from the Layer PR on.
+- [x] Any runtime code. The dust renders from the Layer PR on.
