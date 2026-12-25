@@ -21,10 +21,10 @@ const { catalog } = buildSatelliteCatalog(
 );
 // Not a catalog value: the row must pack the code its runtime holds.
 const PICK_CODE = 37;
-const runtime = {
+const runtime = fake<SatellitesRuntime>({
   propagator: { catalog: () => catalog },
   pickCode: PICK_CODE,
-} as unknown as SatellitesRuntime;
+});
 const row = satellitesSelectionRow(runtime);
 const AT_MS = Date.parse('2026-10-28T12:00:00Z');
 const AT = unixMsToJulianDays(AT_MS);

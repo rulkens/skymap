@@ -8,6 +8,7 @@ import { fake } from '../../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import { satellitesSourceCounts } from '../../../../../src/layers/satellites/catalog/load/satellitesSourceCounts';
+import type { LoadState } from '../../../../../packages/shared/src/@types/loading/LoadState';
 import type { SatellitesRuntime } from '../../../../../src/layers/satellites/@types/SatellitesRuntime';
 import type { SatelliteCatalog } from '../../../../../src/layers/satellites/catalog/@types/SatelliteCatalog';
 
@@ -15,15 +16,16 @@ describe('satellitesSourceCounts', () => {
   it('reports the catalog size each time the catalog lands', async () => {
     const listeners = new Set<() => void>();
     let catalog: SatelliteCatalog | null = null;
-    const runtime = {
+    const runtime = fake<SatellitesRuntime>({
       slot: {
-        subscribe: (listener: () => void) => {
+        subscribe: (fn) => {
+          const listener = () => fn(fake<LoadState<ArrayBuffer>>({ kind: 'loading' }));
           listeners.add(listener);
-          return () => listeners.delete(listener);
+          return () => void listeners.delete(listener);
         },
       },
       propagator: { catalog: () => catalog },
-    } as unknown as SatellitesRuntime;
+    });
 
     const feed = satellitesSourceCounts(runtime)[Symbol.asyncIterator]();
     const first = feed.next();

@@ -16,12 +16,12 @@ import { initialState } from '../../../../../src/layers/interstellarDust/state/i
 import { EDENHOFER_DUST_ENTRY } from '../../../../../src/layers/interstellarDust/sources/edenhofer-dust';
 import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 
-const runtime = {
+const runtime = fake<InterstellarDustRuntime>({
   volume: { committed: () => ({ value: {}, loadedAtMs: 1 }) },
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
   extinction: { label: 'extinction' },
   renderer: { label: 'glow' },
-} as unknown as InterstellarDustRuntime;
+});
 
 const settingsIn = (view: InterstellarDustView) => ({
   interstellarDust: { ...initialState, enabled: true, view },
@@ -47,10 +47,10 @@ describe('the extinction march and its row', () => {
       }),
     ).toBe(on);
 
-    const engine = {
+    const engine = fake<EngineState>({
       settings: settingsIn(view),
       slotsByKey: new Map([[EDENHOFER_DUST_ENTRY.id, { committed: () => ({}) }]]),
-    } as unknown as EngineState;
+    });
     expect(extinctionRow.allocateWhen!(engine, true)).toBe(on);
   });
 });

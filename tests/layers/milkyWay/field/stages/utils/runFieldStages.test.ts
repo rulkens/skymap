@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake'
 import { describe, expect, it } from 'vitest';
 
 import type { FieldStage } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldStage';
@@ -6,12 +7,12 @@ import type { FieldStageLedger } from '../../../../../../src/layers/milkyWay/fie
 import { runFieldStages } from '../../../../../../src/layers/milkyWay/field/stages/utils/runFieldStages';
 
 const submits: unknown[] = [];
-const ctx = {
+const ctx = fake<FieldStageContext>({
   device: {
     createCommandEncoder: () => ({ finish: () => ({}) }),
-    queue: { submit: (buffers: unknown[]) => submits.push(buffers) },
+    queue: { submit: (buffers) => void submits.push(buffers) },
   },
-} as unknown as FieldStageContext;
+});
 const ledger = (): FieldStageLedger => ({ keys: new Map(), tokens: new Map() });
 const row = (patch: Partial<FieldStage> & Pick<FieldStage, 'name'>): FieldStage => ({
   phase: 'sync',

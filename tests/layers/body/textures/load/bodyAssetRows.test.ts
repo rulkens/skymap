@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake'
 /**
  * bodyAssetRows — the body Layer's texture rows: one per `(body, kind)` key, each
  * handing back the runtime's own slot. Demand is proven at poses in `demandAtPoses.test.ts`.
@@ -17,7 +18,7 @@ const SLOTS = new Map(
     return [key, { name: key }] as const;
   }),
 );
-const ROWS = bodyAssetRows({ textureSlots: SLOTS, atlasSlot: {} } as unknown as BodyRuntime);
+const ROWS = bodyAssetRows(fake<BodyRuntime>({ textureSlots: SLOTS, atlasSlot: {} }));
 
 function rowFor(key: AssetKey) {
   const r = ROWS.find((row) => row.key === key);

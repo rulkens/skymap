@@ -35,8 +35,11 @@ function setup(override: { value: number | null }) {
     requestRender: () => {},
   };
   const slot = createStarCatalogSlot('gaiaStars', host, () => override.value);
-  const runtime = { poolHost: host, catalogs: new Map([['gaiaStars', slot]]) };
-  return { slot, upload, release, chunkStreams, runtime: runtime as unknown as StarCatalogRuntime };
+  const runtime = fake<StarCatalogRuntime>({
+    poolHost: host,
+    catalogs: new Map([['gaiaStars', slot]]),
+  });
+  return { slot, upload, release, chunkStreams, runtime };
 }
 
 const REQ = { source: 'gaiaStars', tier: 'medium' } as const;

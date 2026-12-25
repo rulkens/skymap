@@ -10,8 +10,8 @@ import type { EngineState } from '../../../../../../src/@types/engine/state/Engi
 import type { OrbitCamera } from '../../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -19,8 +19,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 function makeCtx(): FrameView {
@@ -91,7 +91,7 @@ describe('texturedDisksPass', () => {
 
   it('draw() forwards ctx.viewSlot to drawTexturedDisks as the last arg', () => {
     const disks = [{ x: 1 }];
-    const state = {} as unknown as EngineState;
+    const state = fake<EngineState>({});
     const runtime = {
       texturedDisks: { lastOutput: { disks } },
       focusBindGroup: {} as GPUBindGroup,

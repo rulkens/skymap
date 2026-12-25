@@ -13,6 +13,7 @@ import { createSurfaceTileStream } from '../../../src/layers/body/surfaceTiles/s
 import { IDLE_SURFACE_TILE_PLAN } from '../../../src/layers/body/surfaceTiles/plan/subsystems/idleSurfaceTilePlan';
 import { throttleWithTrailingCall } from '../../../src/utils/throttle/throttleWithTrailingCall';
 import { SCENE_EARTH } from '../../../src/data/bodies/sceneEarth';
+import type { SurfaceTileResidency } from '../../../src/layers/body/surfaceTiles/stream/@types/SurfaceTileResidency';
 import type { BodyRuntime } from '../../../src/layers/body/@types/BodyRuntime';
 import type { BodyFacts } from '../../../src/layers/body/@types/BodyFacts';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -49,7 +50,7 @@ describe('surfaceTilePlanner', () => {
     // A `settling` vote re-baked the solar-system sky cubemap every frame a tile was in
     // flight (+36 ms GPU), and tiles draw in no sky capture.
     const apply = vi.fn();
-    const residency = {
+    const residency = fake<SurfaceTileResidency>({
       manifest: () => ({ status: 'pending', value: null }),
       residentSlot: () => null,
       isInFlight: () => false,
@@ -57,22 +58,22 @@ describe('surfaceTilePlanner', () => {
       isEmpty: () => false,
       inFlightCount: () => 0,
       engagedBodyId: () => null,
-    };
-    const runtime = {
+    });
+    const runtime = fake<BodyRuntime>({
       surfaceTiles: { stream: { residency, apply }, plan: IDLE_SURFACE_TILE_PLAN },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
       publish: vi.fn(),
-    } as unknown as BodyRuntime;
+    });
     // Over Earth, 1 km up, but no body row is active, so no view shows it and no cut is walked.
-    const view = {
+    const view = fake<FrameView>({
       cam: {},
       snapshot: { bodyStates: new Map(), slabBodyCandidates: [], meshBodies: [] },
       drawPxPerRad: 1000,
       frustum: { tanLeft: -1, tanRight: 1, tanDown: -1, tanUp: 1 },
       bodyPose: (id: string) =>
         id === 'earth' ? { eyeRelBodyM: [SCENE_EARTH.surface.datumRadiusM + 1000, 0, 0] } : null,
-    } as unknown as FrameView;
+    });
 
     const result = surfaceTilePlanner(runtime).plan(snapshotAt(0), [view], STATE);
 

@@ -34,10 +34,10 @@ describe('interstellarDustRegionPlanner', () => {
     ['density', 510],
   ] as const)('in the %s view, gates at %s px/rad', (view, gatePxPerRad) => {
     const frame = vi.fn((..._args: unknown[]) => ({ draws: {}, busy: false }));
-    const runtime = {
+    const runtime = fake<InterstellarDustRuntime>({
       regions: { frame },
       volume: { committed: () => ({ kind: 'ready' }) },
-    } as unknown as InterstellarDustRuntime;
+    });
     interstellarDustRegionPlanner(runtime).plan(SNAPSHOT, [VIEW], stateWith(view), 1);
     expect(frame.mock.calls[0]![2]).toBe(gatePxPerRad);
   });

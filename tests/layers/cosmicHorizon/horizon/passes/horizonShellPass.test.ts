@@ -26,8 +26,8 @@ import type { CosmicHorizonRuntime } from '../../../../../src/layers/cosmicHoriz
 // ── Stub builders ───────────────────────────────────────────────────────────
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -35,8 +35,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 /**
@@ -90,7 +90,7 @@ function makeCtx(): FrameView {
 }
 
 // The pass reads nothing off state; an empty stub satisfies the signature.
-const STATE_STUB = {} as unknown as EngineState;
+const STATE_STUB = fake<EngineState>({});
 
 describe('horizonShellPass.draw', () => {
   it('uploads the handed fade and the view frustum, and records one quad draw', async () => {

@@ -73,7 +73,7 @@ function spyRenderer(): Ready<AtmosphereDef> {
 
 /** The encode reads only ctx and the static scene tables; `state` is the pass-state it is handed. */
 function makeState(): EngineState {
-  return {} as unknown as EngineState;
+  return fake<EngineState>({});
 }
 
 function makeBodyPose(eyeRelBodyM: Vec3): BodyPoseProvider {

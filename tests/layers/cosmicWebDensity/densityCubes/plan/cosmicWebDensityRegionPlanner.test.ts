@@ -16,15 +16,15 @@ const view = (stillFrames: number) =>
 describe('cosmicWebDensityRegionPlanner', () => {
   it('a busy region holds loading only at rest', () => {
     const frame = vi.fn(() => ({ draws: {}, busy: true }));
-    const committed = () => ({ kind: 'ready' });
-    const runtime = {
+    const committed = () => ({ kind: 'ready' as const });
+    const runtime = fake<CosmicWebDensityRuntime>({
       regions: { frame },
       slots: {
         mcpm: { committed },
         'mcpm-2mrs': { committed },
         'mcpm-workbench': { committed },
       },
-    } as unknown as CosmicWebDensityRuntime;
+    });
     const planner = cosmicWebDensityRegionPlanner(runtime);
 
     const moving = planner.plan(SNAPSHOT, [view(0)], STATE, FADE);

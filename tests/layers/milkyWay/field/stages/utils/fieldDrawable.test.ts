@@ -6,6 +6,7 @@ import { fake } from '../../../../../helpers/fake';
  */
 import { expect, it, vi } from 'vitest';
 import { fieldDrawable } from '../../../../../../src/layers/milkyWay/field/stages/utils/fieldDrawable';
+import type { FieldModelAsset } from '../../../../../../src/layers/milkyWay/field/@types/FieldModelAsset';
 import type { FieldRig } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldRig';
 import type { FieldState } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldState';
 
@@ -16,19 +17,20 @@ vi.mock('../../../../../../src/layers/milkyWay/field/ismMap/resident/utils/ismMa
   ismMapResident: () => true,
 }));
 
+const MODEL = fake<FieldModelAsset>({});
 const rig = fake<FieldRig>({ volumes: {}, ism: {} });
-const state = (committed: unknown, mapLanded: boolean) =>
-  ({
+const state = (committed: FieldModelAsset | null, mapLanded: boolean) =>
+  fake<FieldState>(({
     committed,
     ismMap: { committed: () => (mapLanded ? { req: {} } : null) },
-  }) as unknown as FieldState;
+  }));
 
 it('the field is not drawable before its model commits, even with the GPU half ready', () => {
   expect(fieldDrawable(rig, state(null, true))).toBe(false);
-  expect(fieldDrawable(rig, state({}, true))).toBe(true);
+  expect(fieldDrawable(rig, state(MODEL, true))).toBe(true);
 });
 
 it('the field draws nothing until the first ISM map has landed', () => {
-  expect(fieldDrawable(rig, state({}, false))).toBe(false);
-  expect(fieldDrawable(rig, state({}, true))).toBe(true);
+  expect(fieldDrawable(rig, state(MODEL, false))).toBe(false);
+  expect(fieldDrawable(rig, state(MODEL, true))).toBe(true);
 });

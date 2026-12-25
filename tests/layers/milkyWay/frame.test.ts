@@ -41,14 +41,14 @@ vi.mock('../../../src/layers/milkyWay/field/utils/planField', () => ({
 }));
 
 function makeRuntime(cloudPending = false) {
-  return {
+  return fake<MilkyWayRuntime>({
     cloud: { inFlight: cloudPending },
     field: {},
     fieldState: { active: false, committed: COMMITTED },
     fieldModelSlot: SLOT,
     fieldTuningFor: () => TUNING,
     requestRender: () => {},
-  } as unknown as MilkyWayRuntime;
+  });
 }
 
 function stateStub(enabled: boolean, starCount: number, renderer: MilkyWayRenderer = 'v1') {

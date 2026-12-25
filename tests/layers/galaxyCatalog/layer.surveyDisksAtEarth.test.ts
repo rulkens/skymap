@@ -33,7 +33,7 @@ const STATE = fake<PassState>({
 
 function walkInputAtEarth(): DiskWalkInput {
   const runFrame = vi.fn();
-  const runtime = {
+  const runtime = fake<GalaxyCatalogRuntime>({
     hiResFamous: { committed: () => null },
     diskPlannerWalk: { runFrame },
     proceduralDisks: { beginFrame: vi.fn(() => ({})) },
@@ -44,7 +44,7 @@ function walkInputAtEarth(): DiskWalkInput {
     catalogsVersion: 0,
     pgcAlias: { committed: () => null },
     publish: vi.fn(),
-  } as unknown as GalaxyCatalogRuntime;
+  });
   const engine = fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: {
       fades: createFadeRegistry({ requestRender: () => {} }),

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake'
 /**
  * atmosphereEntry — one body's atmosphere geometry from one view. Pinned: the params row it
  * resolves, the `inside` flag tracking the eye, and null wherever the fields could not be
@@ -13,6 +14,7 @@ import { IDENTITY_MAT3 } from '../../../../../src/utils/math/identityMat3';
 import { outerBoundRadiusM } from '../../../../../src/utils/occlusion/outerBoundRadiusM';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
+import type { BodyRelativePose } from '../../../../../src/@types/engine/camera/BodyRelativePose';
 import type { BodyPoseProvider } from '../../../../../src/@types/engine/camera/BodyPoseProvider';
 import type { Mat3 } from '../../../../../src/@types/math/Mat3';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
@@ -31,12 +33,12 @@ vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
 }));
 
 const EARTH_RADIUS_M = outerBoundRadiusM(SCENE_EARTH.surface);
-const STATE = {} as unknown as EngineState;
+const STATE = fake<EngineState>({});
 
 /** A view whose eye sits `radii` Earth-radii from every body's centre. */
 function ctxAt(radii: number, bodyPose?: BodyPoseProvider): FrameView {
-  const pose = { eyeRelBodyM: [radii * EARTH_RADIUS_M, 0, 0], basisM: [...IDENTITY_MAT3] as Mat3 };
-  return { bodyPose: bodyPose ?? (() => pose) } as unknown as FrameView;
+  const pose: BodyRelativePose = { eyeRelBodyM: [radii * EARTH_RADIUS_M, 0, 0], basisM: [...IDENTITY_MAT3] as Mat3 };
+  return fake<FrameView>({ bodyPose: bodyPose ?? (() => pose) });
 }
 
 describe('atmosphereEntry', () => {

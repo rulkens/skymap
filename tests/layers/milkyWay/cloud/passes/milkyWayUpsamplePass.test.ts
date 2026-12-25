@@ -23,12 +23,12 @@ vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsa
 }));
 
 const aggregateView = {} as GPUTextureView;
-const ctx = {
+const ctx = fake<FrameView>({
   id: 'main',
   snapshot: {
-    renderTargets: { viewOf: (id: string) => (id === 'mw-aggregate' ? aggregateView : null) },
+    renderTargets: { viewOf: (id: string) => (id === 'mw-aggregate' ? aggregateView : fake<GPUTextureView>({})) },
   },
-} as unknown as FrameView;
+});
 const extinction: ExtinctionSettings = { rv: 3.6, redness: 1.5 };
 const state = fake<PassState>({ settings: { extinction } });
 const pass = {} as GPURenderPassEncoder;

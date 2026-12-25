@@ -53,15 +53,14 @@ function makeView(camPos: Vec3, nowMs: number): FrameView {
 
 function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): StarCatalogRuntime {
   // An empty index: the chunk planner walks nothing, so a stubbed stream's counters drive the vote.
-  const catalog = {
-    starCount: 0,
+  const catalog = fake<Octree<StarColumns>>({
     family: 'star',
     grid: { bits: 10, origin: [0, 0, 0], cellEdge: 1 },
     nodes: { count: 0 },
     chunks: [],
     chunkCount: 0,
-  } as unknown as Octree<StarColumns>;
-  return {
+  });
+  return fake<StarCatalogRuntime>({
     chunkStreams: new Map(stream ? [['gaiaStars', stream]] : []),
     renderer: {},
     surveys: new Map(loaded ? [['gaiaStars', { octree: catalog }]] : []),
@@ -69,7 +68,7 @@ function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): 
     catalogs: new Map([
       ['gaiaStars', { committed: () => ({ req: { source: 'gaiaStars', tier: 'medium' } }) }],
     ]),
-  } as unknown as StarCatalogRuntime;
+  });
 }
 
 const STATE = fake<PassState>({
@@ -87,7 +86,7 @@ const STATE = fake<PassState>({
 // The engine adds 1 to `frameIndex` per rendered frame; each `plan` call is one frame.
 let frames = 0;
 const frameState = (state: PassState = STATE): PassState => ({ ...state, frameIndex: ++frames });
-const SNAPSHOT = {} as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({});
 
 describe('starCatalogPlanner', () => {
   beforeEach(() => {

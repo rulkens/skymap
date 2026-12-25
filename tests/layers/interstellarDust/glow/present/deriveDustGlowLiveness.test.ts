@@ -12,11 +12,11 @@ import { deriveDustGlowLiveness } from '../../../../../src/layers/interstellarDu
 import { initialState } from '../../../../../src/layers/interstellarDust/state/interstellarDust/initialState';
 
 function runtimeWith(committed: { value: object } | null) {
-  return {
+  return fake<InterstellarDustRuntime>({
     volume: { committed: () => committed },
     jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
     regionTextures: new Map(),
-  } as unknown as InterstellarDustRuntime;
+  });
 }
 
 const stateWith = (view: InterstellarDustView) =>

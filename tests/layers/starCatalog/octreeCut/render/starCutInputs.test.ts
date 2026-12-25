@@ -39,13 +39,16 @@ vi.mock('../../../../../src/layers/starCatalog/sources/gaia-stars', async (impor
 
 function runtime(committedTier: Tier, requestedTier: Tier = committedTier): StarCatalogRuntime {
   const slot = {
-    committed: () => ({ kind: 'ready', req: { source: 'gaiaStars', tier: committedTier } }),
-    lastRequest: () => ({ source: 'gaiaStars', tier: requestedTier }),
+    committed: () => ({
+      kind: 'ready' as const,
+      req: { source: 'gaiaStars' as const, tier: committedTier },
+    }),
+    lastRequest: () => ({ source: 'gaiaStars' as const, tier: requestedTier }),
   };
-  return {
+  return fake<StarCatalogRuntime>({
     surveys: new Map([['gaiaStars', { octree: {} as Octree<StarColumns> }]]),
     catalogs: new Map([['gaiaStars', slot]]),
-  } as unknown as StarCatalogRuntime;
+  });
 }
 
 const RUNTIME = runtime('medium');

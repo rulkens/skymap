@@ -62,14 +62,14 @@ vi.mock('../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons'
 
 function makeRuntime(over: { loaded?: boolean } = {}): FlowRuntime {
   const ready = over.loaded ?? true;
-  return {
+  return fake<FlowRuntime>({
     slot: {
       committed: () =>
         ready ? { kind: 'ready', req: undefined, value: undefined, loadedAtMs: 0 } : null,
     },
     renderer: {},
     sim: {},
-  } as unknown as FlowRuntime;
+  });
 }
 
 const PASS_STUB = {

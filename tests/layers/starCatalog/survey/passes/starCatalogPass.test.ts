@@ -96,14 +96,14 @@ function makeRuntime(frame: StarCutInputs | null) {
   const { drawCut, pickDraw } = spies;
   drawCut.mockClear();
   pickDraw.mockClear();
-  const catalog = { starCount: 1 } as unknown as Octree<StarColumns>;
+  const catalog = fake<Octree<StarColumns>>({});
   const surveys = new Map([['gaiaStars', { octree: catalog, slotChunks: [], pickSlotChunks: [] }]]);
-  const runtime = {
+  const runtime = fake<StarCatalogRuntime>({
     renderer: {},
     surveys,
     frameCut: { inputs: frame },
     pickCodes: { pickCodeOf: () => 5 },
-  } as unknown as StarCatalogRuntime;
+  });
   return { runtime, drawCut, pickDraw };
 }
 

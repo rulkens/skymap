@@ -21,7 +21,7 @@ import { galaxyPlannerViewOf } from '../../../../helpers/frame/galaxyPlannerView
 // Inert fixture: nothing committed, a no-op planner walk — only the disk-work
 // predicate varies, which is what the votes read.
 function makeRuntime(fading: boolean) {
-  return {
+  return fake<GalaxyCatalogRuntime>({
     hiResFamous: { committed: () => null },
     catalogs: new Map(),
     records: new Map(),
@@ -32,7 +32,7 @@ function makeRuntime(fading: boolean) {
       beginFrame: vi.fn(() => ({})),
       hasFadingContent: () => fading,
     },
-  } as unknown as GalaxyCatalogRuntime;
+  });
 }
 
 const STATE = fake<PassState>({

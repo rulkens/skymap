@@ -67,7 +67,7 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
   };
 }
 
-const STATE = {} as unknown as EngineState;
+const STATE = fake<EngineState>({});
 
 describe('atmosphereProbeSkyPass.enabled', () => {
   it('draws the sky only into a probe captured inside the shell', () => {

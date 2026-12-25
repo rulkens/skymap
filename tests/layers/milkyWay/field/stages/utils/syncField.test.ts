@@ -37,16 +37,16 @@ import type { AssetSlot } from '../../../../../../packages/shared/src/@types/loa
 import type { FieldModelAsset } from '../../../../../../src/layers/milkyWay/field/@types/FieldModelAsset';
 import { syncField } from '../../../../../../src/layers/milkyWay/field/stages/utils/syncField';
 
-const device = {
+const device = fake<GPUDevice>({
   createCommandEncoder: () => ({ finish: () => ({}) }),
   queue: { submit: () => {} },
-};
-const rig = {
+});
+const rig = fake<FieldRig>({
   field: { device, label: 'field' },
   ism: { label: 'ism' },
   placement: { label: 'placement' },
   volumes: {},
-} as unknown as FieldRig;
+});
 const fieldState = (): FieldState =>
   fake<FieldState>({
     committed: null,
@@ -62,10 +62,10 @@ const tuning = fake<FieldHostTuning>({ field: { hii: { shells: {} } } });
 const COMMITTED = fake<FieldModelAsset>({ input: { geometry: null }, model: {}, seq: 1 });
 
 const modelSlot = (committed: FieldModelAsset | null, kind: 'idle' | 'loading' | 'ready') =>
-  ({ current: () => committed, state: () => ({ kind }) }) as unknown as AssetSlot<
+  fake<AssetSlot<
     FieldModelAsset | null,
     unknown
-  >;
+  >>(({ current: () => committed, state: () => ({ kind }) }));
 const COMMITTED_SLOT = modelSlot(COMMITTED, 'ready');
 
 describe('syncField', () => {

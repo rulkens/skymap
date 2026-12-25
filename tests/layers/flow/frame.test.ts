@@ -13,11 +13,11 @@ import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFr
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 
 function committedSlot(loaded: boolean) {
-  return { committed: () => (loaded ? { kind: 'ready', value: undefined } : null) };
+  return { committed: () => (loaded ? { kind: 'ready' as const, value: undefined } : null) };
 }
 
 function makeRuntime(loaded: boolean): FlowRuntime {
-  return { sim: createFlowSim(), slot: committedSlot(loaded) } as unknown as FlowRuntime;
+  return fake<FlowRuntime>({ sim: createFlowSim(), slot: committedSlot(loaded) });
 }
 
 function stateStub(enabled = true): PassState {
@@ -32,8 +32,8 @@ describe('flow frame planner', () => {
     const runtime = makeRuntime(true);
     flowPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true), 1);
     expect(runtime.sim.reseed.consume()).toBe(false);
-    const next = { settings: { flow: { enabled: true, mode: 'streamline', count: 4 } } };
-    flowPlanner(runtime).plan(snapshotStub, viewsStub, next as unknown as PassState, 1);
+    const next = fake<PassState>({ settings: { flow: { enabled: true, mode: 'streamline', count: 4 } } });
+    flowPlanner(runtime).plan(snapshotStub, viewsStub, next, 1);
     expect(runtime.sim.reseed.consume()).toBe(true);
   });
 

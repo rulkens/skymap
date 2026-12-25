@@ -23,7 +23,7 @@ import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 
 function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): FrameView {
   const near0Slab: Slab = makeSlab();
-  return {
+  return fake<FrameView>({
     viewSlot: 0,
     bodyPose: () => null,
     vp: new Float32Array(16),
@@ -31,7 +31,6 @@ function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): Fra
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: camPos,
     drawPxPerRad: 720,
-    fovYRad: (60 * Math.PI) / 180,
     snapshot: {
       nowMs: 0,
       simDays: 0,
@@ -46,7 +45,7 @@ function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): Fra
       },
       renderTargets: {} as never,
     },
-  } as unknown as FrameView;
+  });
 }
 
 function makeState(): EngineState {

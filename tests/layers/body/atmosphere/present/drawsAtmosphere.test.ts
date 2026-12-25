@@ -51,7 +51,7 @@ function ctxAt(radii: number, rows: readonly SlabRow[] = BODY_SLAB_ROWS): FrameV
   });
 }
 
-const STATE = {} as unknown as EngineState;
+const STATE = fake<EngineState>({});
 const EARTH = SCENE_EARTH.id;
 
 describe('drawsAtmosphere', () => {

@@ -39,7 +39,7 @@ function makeRuntime(opts: {
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>([
     ['glade', makeGalaxyCatalog(1, { objIDs: new BigUint64Array([100n]) })],
   ]);
-  const runtime = {
+  const runtime = fake<GalaxyCatalogRuntime>({
     catalogs,
     get records() {
       return galaxyRecordsOver(catalogs);
@@ -49,7 +49,7 @@ function makeRuntime(opts: {
     },
     pgcAlias: { committed: opts.committed },
     publish,
-  } as unknown as GalaxyCatalogRuntime;
+  });
   return { runtime, publish };
 }
 
@@ -109,7 +109,7 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
       ]),
     };
     const publish = vi.fn();
-    const runtime = {
+    const runtime = fake<GalaxyCatalogRuntime>({
       catalogs,
       get records() {
         return galaxyRecordsOver(catalogs);
@@ -119,7 +119,7 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
       },
       pgcAlias: { committed: () => committed },
       publish,
-    } as unknown as GalaxyCatalogRuntime;
+    });
     const tick = galaxyCatalogPlanner(runtime);
 
     tick.plan(SNAPSHOT, VIEWS, STATE, FADE);

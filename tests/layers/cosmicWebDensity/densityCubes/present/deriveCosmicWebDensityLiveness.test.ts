@@ -17,7 +17,7 @@ import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWe
 import type { LoadState } from '../../../../../packages/shared/src/@types/loading/LoadState';
 
 const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
-  ({
+  fake<CosmicWebDensityRuntime>(({
     slots: {
       mcpm: { current: () => ({ texture: {} }), committed: () => ({ loadedAtMs: 0 }) },
       'mcpm-2mrs': { current: () => null, committed: () => null },
@@ -25,7 +25,7 @@ const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
     },
     regionTextures: new Map(),
     jitterMaskSlot: { state: () => ({ kind }) },
-  }) as unknown as CosmicWebDensityRuntime;
+  }));
 const RUNTIME = runtimeWithMask('ready');
 
 const CTX = fake<FrameView>({

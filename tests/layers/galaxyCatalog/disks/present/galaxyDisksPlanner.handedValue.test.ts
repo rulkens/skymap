@@ -34,7 +34,7 @@ function walkInputFor(
   views: readonly FrameView[] = VIEWS,
 ): DiskWalkInput {
   const runFrame = vi.fn();
-  const runtime = {
+  const runtime = fake<GalaxyCatalogRuntime>({
     hiResFamous: { committed: () => null },
     diskPlannerWalk: { runFrame },
     proceduralDisks: { beginFrame: vi.fn(() => ({})) },
@@ -42,7 +42,7 @@ function walkInputFor(
     catalogs: new Map(),
     records: new Map(),
     famousMeta: [],
-  } as unknown as GalaxyCatalogRuntime;
+  });
   galaxyDisksPlanner(runtime).plan(snapshot, views, STATE, fade);
   return runFrame.mock.calls[0]![0] as DiskWalkInput;
 }

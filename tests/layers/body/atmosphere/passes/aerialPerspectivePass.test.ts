@@ -66,7 +66,7 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
   };
 }
 
-const STATE = {} as unknown as EngineState;
+const STATE = fake<EngineState>({});
 
 describe('aerialPerspectivePass.enabled', () => {
   it('is true only for a body whose shell encloses the camera', () => {
