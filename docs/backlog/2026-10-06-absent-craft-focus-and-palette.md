@@ -4,4 +4,4 @@
 
 Options: (a) leave it, the clock jump is the visitor's doing; (b) refuse or defer the focus while `bodyPresent` is false and say why; (c) on focusing an absent craft, move the clock to its launch. (c) is the least surprising but writes the clock from a focus action.
 
-Asteroid 2026 QQ8 has the same problem outside its track (2026-02-01 to 2027-03-31): the card and ring show with no rock. Option (c) was built for it and taken out again (owner, 2026-11-25: too much code for a very special case). It cost a saga that waits for the track before judging absence, a "tracks settled" action from the loader and a date field on the row, and still missed the card's FOCUS button and the `F` key, which write the focus directly.
+Option (c) was tried for asteroid 2026 QQ8 (since removed from the app), which had the same problem outside its track, and taken out again (owner, 2026-11-25: too much code for a very special case). It cost a saga that waits for the track before judging absence, a "tracks settled" action from the loader and a date field on the row, and still missed the card's FOCUS button and the `F` key, which write the focus directly.
