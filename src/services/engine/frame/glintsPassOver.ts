@@ -6,6 +6,7 @@ import { sceneBodyPartition } from './sceneBodyPartition';
 import { sceneBodyStates } from './sceneBodyStates';
 import { bodyGlintBackdropFade } from '../../../utils/scene/bodyGlintBackdropFade';
 import { bodyGlintsOf } from '../../../utils/scene/bodyGlintsOf';
+import { starPeakPerFlux } from '../../../utils/photometry/starPeakPerFlux';
 import { rebaseViewProj } from '../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../utils/math/narrowMat4';
 
@@ -39,6 +40,7 @@ export function glintsPassOver(
         camPosMpc: camPos,
         pxPerRad: ctx.drawPxPerRad,
         backdropFade: bodyGlintBackdropFade(camPos, states),
+        starPeakPerFlux: starPeakPerFlux(state.settings.starCatalogs, camPos, ctx.drawPxPerRad),
       });
       if (instances.length === 0) return;
       const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));

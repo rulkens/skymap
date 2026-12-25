@@ -8,7 +8,7 @@
 // stages share starGlowProfile and the knee in lib/starKnee.wesl.
 
 // Reference star-dot size in px, the divisor for the 'sizePx' slider. TS twin:
-// STAR_SIZE_REF_PX in starCullSlack.ts (pinned by a parity test), NOT
+// STAR_SIZE_REF_PX in starCullSlack.constants.ts (pinned by a parity test), NOT
 // DEFAULT_STAR_SIZE_PX, which only seeds the slider and is deliberately larger.
 const STAR_SIZE_REF_PX: f32 = 2.5;
 

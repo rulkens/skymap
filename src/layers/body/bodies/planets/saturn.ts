@@ -11,6 +11,8 @@ export const SATURN: LayerBody = {
     label: 'Saturn',
     datumRadiusM: 58232000,
     albedo: [0.8, 0.7, 0.5],
+    // NASA NSSDC fact sheet, globe only.
+    geometricAlbedo: 0.499,
   }),
   position: {
     kind: 'orbit',

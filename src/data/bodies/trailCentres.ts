@@ -11,8 +11,9 @@ import { hillRadiusKm } from '../../utils/orbit/hillRadiusKm';
 import type { TrailCentre } from '../../@types/rendering/sampledTrailRenderer/TrailCentre';
 
 /**
- * How many Hill radii around a planet a trail is drawn in that planet's frame. Not 1: asteroid
- * 2026 QQ8 stays bound to Earth out to 1.58 million km, past Earth's 1.5 million km Hill radius.
+ * How many Hill radii around a planet a trail is drawn in that planet's frame. Not 1: a temporarily
+ * captured asteroid can stay bound past the Hill radius (2026 QQ8 did, to 1.58 million km against
+ * Earth's 1.5).
  */
 const TRAIL_REACH_HILL_RADII = 1.5;
 

@@ -318,8 +318,8 @@ describe('timelinePose', () => {
     return Math.hypot(craft[0] - t[0], craft[1] - t[1], craft[2] - t[2]) / pose.distance;
   }
 
-  // Clocks fast enough that the craft travels far past its view during one ease, as 2026 QQ8 does
-  // at 1× on Earth's orbit: the ease must ride along with it, not pull back to where it started.
+  // Clocks fast enough that the craft travels far past its view during one ease, as a captured asteroid
+  // does at 1× on Earth's orbit: the ease must ride along with it, not pull back to where it started.
   it.each([
     ['the post-flyby hand-off', tc + TIMELINE_FLYBY_LEAD_DAYS - 0.02, undefined, 1 / 100],
     ['a step', tc - 1.5, tc - 30, 1 / 1000],

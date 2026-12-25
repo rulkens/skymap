@@ -16,6 +16,8 @@ export const MARS: LayerBody = {
     label: 'Mars',
     datumRadiusM: MARS_DATUM_RADIUS_M,
     albedo: [0.6, 0.32, 0.23],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.17,
     reliefM: [
       MARS_AREOID_RELIEF_M[0] + MARS_DATUM_OFFSET_M,
       MARS_AREOID_RELIEF_M[1] + MARS_DATUM_OFFSET_M,

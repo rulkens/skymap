@@ -11,6 +11,8 @@ export const VENUS: LayerBody = {
     label: 'Venus',
     datumRadiusM: 6052000,
     albedo: [0.85, 0.8, 0.6],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.689,
   }),
   position: {
     kind: 'orbit',
