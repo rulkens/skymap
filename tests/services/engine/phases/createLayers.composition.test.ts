@@ -31,16 +31,18 @@ import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/dat
 import { IDLE_SURFACE_TILE_PLAN } from '../../../../src/layers/body/surfaceTiles/plan/subsystems/idleSurfaceTilePlan';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 import type { OrbitalElements } from '../../../../src/@types/scene/OrbitalElements';
+import type { LabelName } from '../../../../src/@types/animation/LabelName';
 import type { LayerGuides } from '../../../../src/@types/engine/layer/LayerGuides';
 import type { SampledTrailRow } from '../../../../src/@types/engine/layer/SampledTrailRow';
 
 function makeState(): EngineState {
-  const gpu = {
+  const gpu = fake<EngineState['gpu']>({
     focusUniform: {},
     uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
-  } as unknown as EngineState['gpu'];
+  });
+  // Spread, not nested: a whole `gpu` is not assignable into the state's DeepPartial.
   return {
-    gpu,
+    ...fake<EngineState>({
     assets: {
       fontAtlases: fontAtlasesAssetRow(),
       envBrdf: envBrdfAssetRow(gpu),
@@ -53,7 +55,9 @@ function makeState(): EngineState {
     },
     layers: [],
     selectionKindRows: [],
-  } as unknown as EngineState;
+    }),
+    gpu,
+  };
 }
 
 function makeDeps(
@@ -74,33 +78,38 @@ function makeDeps(
  * A Layer contributing one distinctly named row of every kind. `assetKey` and
  * `slot` are separate so a test can aim two Layers at one key.
  */
-function contributingLayer(tag: string, assetKey: string, slot: object): Layer<string, unknown> {
-  return {
+function contributingLayer(
+  tag: string,
+  assetKey: string,
+  slot: object,
+  toggle: LabelName,
+): Layer<string, unknown> {
+  return fake<Layer<string, unknown>>({
     name: tag,
-    create: () => ({}),
+    create: async () => ({}),
     destroy: () => {},
     passes: () => [{ name: `${tag}-pass`, enabled: () => false, draw: () => {} }],
     assets: () => [{ key: assetKey, slot, req: () => undefined, demand: 'always', priority: 1 }],
     guides: () => ({
-      screenLabels: [{ slab: COSMO, toggle: `${tag}-labels` }],
+      screenLabels: [{ slab: COSMO, toggle }],
     }),
-  } as unknown as Layer<string, unknown>;
+  });
 }
 
 function worldLabelLayer(tag: string): Layer<string, unknown> {
-  return {
+  return fake<Layer<string, unknown>>({
     name: tag,
-    create: () => ({}),
+    create: async () => ({}),
     destroy: () => {},
     passes: () => [],
     guides: () => ({ worldLabels: [{ id: `${tag}-world`, produceLabels3D: () => ({}) }] }),
-  } as unknown as Layer<string, unknown>;
+  });
 }
 
 function slabRowLayer(tag: string, anchorIds: readonly string[]): Layer<string, unknown> {
-  return {
+  return fake<Layer<string, unknown>>({
     name: tag,
-    create: () => ({}),
+    create: async () => ({}),
     destroy: () => {},
     passes: () => [],
     slabs: anchorIds.map((anchorId) => ({
@@ -108,17 +117,17 @@ function slabRowLayer(tag: string, anchorIds: readonly string[]): Layer<string, 
       boundingRadiusM: 1,
       footprintRadiusM: 1,
     })),
-  } as unknown as Layer<string, unknown>;
+  });
 }
 
 function guidesLayer(tag: string, guides: LayerGuides): Layer<string, unknown> {
-  return {
+  return fake<Layer<string, unknown>>({
     name: tag,
-    create: () => ({}),
+    create: async () => ({}),
     destroy: () => {},
     passes: () => [],
     guides: () => guides,
-  } as unknown as Layer<string, unknown>;
+  });
 }
 
 describe('createLayers composition', () => {
@@ -128,8 +137,8 @@ describe('createLayers composition', () => {
     const slotB = { name: 'slot-b' };
     const state = makeState();
     const layers = [
-      contributingLayer('a', 'a-asset', slotA),
-      contributingLayer('b', 'b-asset', slotB),
+      contributingLayer('a', 'a-asset', slotA, 'milkyWay'),
+      contributingLayer('b', 'b-asset', slotB, 'missions'),
     ];
 
     await createLayers(state, makeDeps(layers, store));
@@ -149,14 +158,14 @@ describe('createLayers composition', () => {
     expect(state.slotsByKey.get('a-asset' as never)).toBe(slotA);
     expect(state.slotsByKey.get('b-asset' as never)).toBe(slotB);
     const cosmo = state.subsystems.labelDirectors.find((d) => d.row.slab === COSMO)!;
-    expect(cosmo.sources.map((source) => source.toggle)).toEqual(['a-labels', 'b-labels']);
+    expect(cosmo.sources.map((source) => source.toggle)).toEqual(['milkyWay', 'missions']);
   });
 
   it("puts core's rows first in fetch order, always demanded", async () => {
     const { store } = createAppStore();
     const state = makeState();
 
-    await createLayers(state, makeDeps([contributingLayer('a', 'a-asset', {})], store));
+    await createLayers(state, makeDeps([contributingLayer('a', 'a-asset', {}, 'milkyWay')], store));
 
     const byRank = [...state.assetRows].sort((a, b) => a.priority - b.priority);
     expect(byRank.map((row) => row.key)).toEqual([
@@ -227,11 +236,11 @@ describe('createLayers composition', () => {
     const { store } = createAppStore();
     const state = makeState();
     // The app composes missions before body, so array order alone would fetch craft meshes first.
-    const missionsLayerWithoutGpu = {
+    const missionsLayerWithoutGpu: Layer<string, unknown> = {
       ...missionsLayer,
-      create: (deps: LayerCoreDeps) => ({ meshBodies: deps.meshBodies, pickCode: 0 }),
+      create: async (deps: LayerCoreDeps) => ({ meshBodies: deps.meshBodies, pickCode: 0 }),
       destroy: () => {},
-    } as unknown as Layer<string, unknown>;
+    };
     const deps = makeDeps([missionsLayerWithoutGpu, bodyLayerWithoutGpu], store);
     (deps.cb as unknown as { runSaga: unknown }).runSaga = vi.fn();
     await createLayers(state, deps);
@@ -297,8 +306,8 @@ describe('createLayers composition', () => {
     const { store } = createAppStore();
     const state = makeState();
     const layers = [
-      contributingLayer('a', 'shared-asset', {}),
-      contributingLayer('b', 'shared-asset', {}),
+      contributingLayer('a', 'shared-asset', {}, 'milkyWay'),
+      contributingLayer('b', 'shared-asset', {}, 'missions'),
     ];
 
     await expect(createLayers(state, makeDeps(layers, store))).rejects.toThrow(/shared-asset/);
@@ -307,9 +316,9 @@ describe('createLayers composition', () => {
   it('throws at boot when an asset row declares a band its entry lacks', async () => {
     const { store } = createAppStore();
     const state = makeState();
-    const layer = {
+    const layer = fake<Layer<string, unknown>>({
       name: 'bad',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       visibility: [{ key: 'badShow' }],
@@ -323,7 +332,7 @@ describe('createLayers composition', () => {
           gates: 'badShow',
         },
       ],
-    } as unknown as Layer<string, unknown>;
+    });
 
     await expect(createLayers(state, makeDeps([layer], store))).rejects.toThrow(
       /asset row 'bad-asset'.*band 'nope'/,
@@ -334,13 +343,13 @@ describe('createLayers composition', () => {
     const { store } = createAppStore();
     const state = makeState();
     const terrainLayer = (tag: string) =>
-      ({
+      fake<Layer<string, unknown>>(({
         name: tag,
-        create: () => ({}),
+        create: async () => ({}),
         destroy: () => {},
         passes: () => [],
         terrain: () => ({ heightAt: datumOnlyTerrainHeight }),
-      }) as unknown as Layer<string, unknown>;
+      }));
 
     await expect(
       createLayers(state, makeDeps([terrainLayer('a'), terrainLayer('b')], store)),
@@ -353,15 +362,15 @@ describe('createLayers composition', () => {
     const { store } = createAppStore();
     const state = makeState();
     const heightAt = vi.fn(() => 42);
-    const body = {
+    const body = fake<Layer<string, unknown>>({
       ...bodyLayerWithoutGpu,
-      create: () => ({
+      create: async () => ({
         textureSlots: new Map(),
         atlasSlot: {},
         pickCodes: bodyPickCodes(),
         surfaceTiles: { stream: { heightAt }, plan: IDLE_SURFACE_TILE_PLAN },
       }),
-    } as unknown as Layer<string, unknown>;
+    });
     const deps = makeDeps([body], store);
     (deps.cb as unknown as { runSaga: unknown }).runSaga = vi.fn();
 
@@ -373,15 +382,15 @@ describe('createLayers composition', () => {
 
   it('routes a label source to the director owning its named slab, and throws for one naming an unknown slab', async () => {
     const { store } = createAppStore();
-    const nearLayer = {
+    const nearLayer = fake<Layer<string, unknown>>({
       name: 'near',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       guides: () => ({
-        screenLabels: [{ slab: NEAR0, toggle: 'near-label' }],
+        screenLabels: [{ slab: NEAR0, toggle: 'milkyWay' }],
       }),
-    } as unknown as Layer<string, unknown>;
+    });
 
     const state = makeState();
     await createLayers(state, makeDeps([nearLayer], store));
@@ -390,16 +399,16 @@ describe('createLayers composition', () => {
       state.subsystems.labelDirectors
         .find((d) => d.row.slab === slab)!
         .sources.map((source) => source.toggle);
-    expect(sourcesOf(NEAR0)).toEqual(['near-label']);
+    expect(sourcesOf(NEAR0)).toEqual(['milkyWay']);
     expect(sourcesOf(COSMO)).toEqual([]);
 
-    const bodySlabLayer = {
+    const bodySlabLayer = fake<Layer<string, unknown>>({
       name: 'body',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
-      guides: () => ({ screenLabels: [{ slab: 2, toggle: 'body-label' }] }),
-    } as unknown as Layer<string, unknown>;
+      guides: () => ({ screenLabels: [{ slab: 2, toggle: 'structure' }] }),
+    });
 
     await expect(createLayers(makeState(), makeDeps([bodySlabLayer], store))).rejects.toThrow(
       /BODY\[0\]/,
