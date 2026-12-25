@@ -8,9 +8,7 @@ import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
  * are unit-testable without a planner.
  *
  * `procFadeOut` defaults to 1.0 (no fade-out against the textured-disk
- * pass). The caller in `runFrame` overrides it for famous galaxies
- * whose curated WebP is loaded into the atlas — see the famous-WebP
- * crossfade comment at the override site.
+ * pass). The planner body lowers it for a galaxy whose picture is in the atlas.
  */
 export function maybeEmitProceduralDisk(
   px: number,

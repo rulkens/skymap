@@ -71,7 +71,7 @@ struct VsOut {
   // Per-instance fade-IN alpha against the points pass (0..1).
   @location(2) @interpolate(flat) crossfadeAlpha: f32,
   // Per-instance fade-OUT multiplier against the textured-disk pass for
-  // galaxies with a curated famous WebP loaded; 1.0 means no fade-out.
+  // galaxies with a loaded picture; 1.0 means no fade-out.
   // See 'ProceduralDiskInstance.d.ts' for the full semantic.
   @location(3) @interpolate(flat) procFadeOut: f32,
   // Per-instance focus dim in [0.08, 1.0]: 1.0 for members of the
