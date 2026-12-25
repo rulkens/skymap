@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * startLoop — the invariants of the last bootstrap phase.
  *
@@ -28,16 +29,10 @@ import { stubPlannersFor } from '../../../helpers/frame/stubPlannersFor';
 // A `plan` line's planner is never optional, so PRELUDE's and SCENE's Layer-owned rows need a stand-in here.
 const LAYER_PLANNER_STUBS = [...stubPlannersFor(PRELUDE), ...stubPlannersFor(SCENE)];
 
-/** Minimal `EngineState` with what the phase reads: `sources.catalogs` (early-return guard; only
- *  `.size` matters, set by `cloudCount`), `subsystems.scheduler.requestRender`, and the REAL
- *  `gpu.renderTargets.specs` so `checkFrameOrder` runs for real (covered by `frameOrderBoot.test.ts`). */
-function makeState({ cloudCount = 1 } = {}): EngineState {
-  const catalogs = new Map<unknown, unknown>();
-  for (let i = 0; i < cloudCount; i++) {
-    catalogs.set(i, {});
-  }
-  return {
-    sources: { catalogs },
+/** Minimal `EngineState` with what the phase reads: `subsystems.scheduler.requestRender`, and the
+ *  REAL `gpu.renderTargets.specs` so `checkFrameOrder` runs for real (covered by `frameOrderBoot.test.ts`). */
+function makeState(): EngineState {
+  return fake<EngineState>({
     gpu: {
       renderTargets: {
         specs: composeRenderTargetRows(
@@ -49,21 +44,20 @@ function makeState({ cloudCount = 1 } = {}): EngineState {
     subsystems: {
       scheduler: { requestRender: vi.fn() },
     },
-    cam: {} as never,
     viewRig: 'mono',
     // `checkFrameOrder` runs against the COMPOSED rows; over an empty layer
     // tuple that is core's own registry.
     passes: CONTENT_PASSES,
     computes: [],
     planners: LAYER_PLANNER_STUBS,
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(): BootstrapDeps {
-  return {
-    canvas: { width: 800, height: 600 } as HTMLCanvasElement,
-    cb: { store: { dispatch: vi.fn(), getState: () => ({}) } } as never,
-    readRoot: () => ({}) as never,
+  return fake<BootstrapDeps>({
+    canvas: { width: 800, height: 600 },
+    cb: { store: { dispatch: vi.fn(), getState: () => ({}) } },
+    readRoot: () => ({}),
     composition: STUB_COMPOSITION,
     frameRef: { current: () => {} },
     handleRef: { current: null },
@@ -76,12 +70,12 @@ function makeDeps(): BootstrapDeps {
       focusIdOf: () => null,
     },
     phaseLocals: {
-      device: {} as GPUDevice,
-      context: {} as GPUCanvasContext,
-      format: 'bgra8unorm' as GPUTextureFormat,
+      device: {},
+      context: {},
+      format: 'bgra8unorm',
       unwatchHdrCapability: () => {},
     },
-  };
+  });
 }
 
 describe('startLoop', () => {
@@ -91,7 +85,7 @@ describe('startLoop', () => {
     // was wired with `onFrame: () => frameRef.current()`, so if the
     // replacement is dropped, every subsequent tick runs the no-op
     // forever — black canvas indefinitely.
-    const state = makeState({ cloudCount: 1 });
+    const state = makeState();
     const deps = makeDeps();
     const originalFrameBody = deps.frameRef.current;
 
@@ -102,7 +96,7 @@ describe('startLoop', () => {
   });
 
   it('the new frameRef.current invokes runFrame with (state, frameDeps, time)', async () => {
-    const state = makeState({ cloudCount: 1 });
+    const state = makeState();
     const deps = makeDeps();
 
     await startLoop(state, deps);
@@ -120,24 +114,11 @@ describe('startLoop', () => {
     expect(typeof callArgs[2]).toBe('number'); // performance.now() snapshot
   });
 
-  it('starts the loop unconditionally even with no catalogs loaded', async () => {
-    // Progressive disclosure: the loop must start so the Milky Way is
-    // visible on first frame; galaxy catalogs fade in as they arrive.
-    const state = makeState({ cloudCount: 0 });
-    const deps = makeDeps();
-    const originalFrameBody = deps.frameRef.current;
-
-    await startLoop(state, deps);
-
-    expect(state.subsystems.scheduler.requestRender).toHaveBeenCalledTimes(1);
-    expect(deps.frameRef.current).not.toBe(originalFrameBody);
-  });
-
   it('throws a clear error when initGpu never ran', async () => {
     // `phaseLocals` is written only by `initGpu`; its absence is the only
     // reachable way this phase sees it undefined, so a missing value means
     // `initGpu` was skipped or reordered ahead of `startLoop`.
-    const state = makeState({ cloudCount: 1 });
+    const state = makeState();
     const deps = makeDeps();
     delete (deps as { phaseLocals?: unknown }).phaseLocals;
 

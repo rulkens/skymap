@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import type { DiscGeometry } from '../../../../tools/famous-curator/@types/trace/DiscGeometry';
 import type { TraceSubject } from '../../../../tools/famous-curator/@types/trace/TraceSubject';
@@ -15,7 +16,7 @@ const arm = { id: 'arm-1', look: null, kind: 'arm' as const, parent: null, signi
 function subject(sourceWidth: number): TraceSubject {
   const disc = { sourceWidth, sourceHeight: sourceWidth, ...saved };
   const annotation = { version: 3 as const, id: 'm1', disc, alignment, tracer: null, arms: [arm] };
-  return { id: 'm1', annotation, trace: null } as unknown as TraceSubject;
+  return fake<TraceSubject>({ id: 'm1', annotation, trace: null });
 }
 
 const onPhoto = (disc: DiscGeometry, n: (typeof nodes)[number]) =>

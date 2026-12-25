@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The chunk stream over a stubbed fetch: request order under a full pool, the
  * landing and eviction writes it drives, the two ways a fetch can come to
@@ -36,12 +37,12 @@ const CHILDREN: Readonly<Record<number, readonly OctreeChunkRef[]>> = {
 };
 
 // The stream reads only the index's family, refs, chunk count and the schema a chunk decodes against.
-const OCTREE = {
+const OCTREE = fake<Octree<StarColumns>>({
   family: 'star',
   chunks: REFS.slice(0, 3),
   chunkCount: REFS.length,
   columns: STAR_COLUMN_SCHEMA,
-} as unknown as Octree<StarColumns>;
+});
 
 /** Chunk `id` as its object: one row a level below its root, two records, its children named. */
 function chunkBytes(id: number): ArrayBuffer {

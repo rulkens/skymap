@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * zoneOfAvoidanceUpsamplePass tests — the consumer half of the reduced-res
  * band: the hdr-target layer that composites the reduced-res `zoa` offscreen
@@ -37,7 +38,7 @@ const ZOA_VIEW = { __id: 'zoa-view' } as unknown as GPUTextureView;
 function makeCtx(): FrameView {
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -50,16 +51,16 @@ function makeCtx(): FrameView {
     slabs: [cosmoSlab, cosmoSlab],
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, INSIDE_CAM_DIST] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 function makeRuntime(): ZoneOfAvoidanceRuntime {
-  return { upsample: { label: 'upsample' } } as unknown as ZoneOfAvoidanceRuntime;
+  return fake<ZoneOfAvoidanceRuntime>({ upsample: { label: 'upsample' } });
 }
 
 describe('zoneOfAvoidanceUpsamplePass.draw', () => {
   it('composites the zoa offscreen into HDR', () => {
-    const upsample = { label: 'ready-upsample' } as unknown as Ready<UpsampleDef>;
+    const upsample = fake<Ready<UpsampleDef>>({ label: 'ready-upsample' });
     const pass = zoneOfAvoidanceUpsamplePass(makeRuntime());
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);

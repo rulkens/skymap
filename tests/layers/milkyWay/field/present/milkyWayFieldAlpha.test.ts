@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import { milkyWayFieldAlpha } from '../../../../../src/layers/milkyWay/field/present/milkyWayFieldAlpha';
@@ -8,7 +9,7 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
 import type { MilkyWayRuntime } from '../../../../../src/layers/milkyWay/@types/MilkyWayRuntime';
 
-const RUNTIME = {} as unknown as MilkyWayRuntime;
+const RUNTIME = fake<MilkyWayRuntime>({});
 const PLANNER = milkyWayPlanner(RUNTIME);
 const LIVE: FieldPlannerValue = {
   tuning: {} as never,
@@ -18,7 +19,7 @@ const LIVE: FieldPlannerValue = {
 
 // 720-px viewport, 60° fovY; framing the disc from 150 kpc, where it draws at full strength.
 function makeCtx(value: FieldPlannerValue): FrameView {
-  return {
+  return fake<FrameView>({
     id: 'canvas',
     snapshot: {
       nowMs: 0,
@@ -29,11 +30,11 @@ function makeCtx(value: FieldPlannerValue): FrameView {
     },
     drawCamPos: [0, 0, 0.15],
     drawPxPerRad: 720 / (2 * Math.tan(Math.PI / 6)),
-  } as unknown as FrameView;
+  });
 }
 
 function stateWith(disabledPasses: Record<string, boolean>): PassState {
-  return { settings: { debug: { disabledPasses } } } as unknown as PassState;
+  return fake<PassState>({ settings: { debug: { disabledPasses } } });
 }
 
 describe('milkyWayFieldAlpha', () => {

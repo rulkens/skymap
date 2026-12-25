@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /** create — the one detail region reaches both marches, and its detach is seen by both. */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -35,10 +36,12 @@ vi.mock('../../../src/layers/interstellarDust/extinction/render/dustExtinctionRe
 
 describe('interstellarDust create', () => {
   it('one attached region texture is the one both marches read, and its detach clears it', async () => {
-    const runtime = await create({
-      ctx: { device: {} as GPUDevice },
-      requestRender: () => {},
-    } as unknown as LayerCoreDeps);
+    const runtime = await create(
+      fake<LayerCoreDeps>({
+        ctx: { device: {} as GPUDevice },
+        requestRender: () => {},
+      }),
+    );
     const attach = (hostDeps.current as DetailRegionHostDeps<InterstellarDustFieldId>).attachOf(
       EDENHOFER_DUST_ENTRY.id,
     );

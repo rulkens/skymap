@@ -24,7 +24,7 @@ vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawCompo
   drawComposite: vi.fn(),
 }));
 vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
-  drawUpsample: vi.fn((_pass: unknown, upsample: { draw?(): void }) => upsample.draw?.()),
+  drawUpsample: vi.fn(),
 }));
 import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import { drawLetterbox } from '../../../../src/services/gpu/renderers/letterbox/render/draw/drawLetterbox';

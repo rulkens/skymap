@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * cosmicWebDensityAssetRows — the request each row builds from its storage and the tier.
  */
@@ -9,7 +10,7 @@ import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWe
 import { reqCtxAt } from '../../../../helpers/loading/reqCtxAt';
 
 // Only `slot` reads the runtime, and nothing here inspects it.
-const ROWS = cosmicWebDensityAssetRows({ slots: {} } as unknown as CosmicWebDensityRuntime);
+const ROWS = cosmicWebDensityAssetRows(fake<CosmicWebDensityRuntime>({ slots: {} }));
 
 describe('cosmicWebDensityAssetRows', () => {
   it('medium and large ask for the same pyramid level; small asks for level 2', () => {

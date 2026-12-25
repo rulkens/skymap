@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * The body, the missions craft, the earthScenes and the probeSpheres rosters split the body-slab
  * roster between four mesh passes and four glint passes. A body in two draws twice (z-fighting,
@@ -29,13 +30,13 @@ import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 const SIM_DAYS = 0;
 const STATES = deriveBodyStates(SIM_DAYS);
-const STATE = {
+const STATE = fake<PassState>({
   gpu: { meshBodyRenderer: fakeMeshBodyRenderer() },
-} as unknown as PassState;
+});
 const NO_MAPS = residentMapsRuntime() as BodyRuntime;
 
 function ctxAt(camPosMpc: Readonly<Vec3>, pxPerRad: number): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       simDays: SIM_DAYS,
       meshBodies: SCENE_MESH_BODIES,
@@ -43,7 +44,7 @@ function ctxAt(camPosMpc: Readonly<Vec3>, pxPerRad: number): FrameView {
     },
     drawCamPos: camPosMpc,
     drawPxPerRad: pxPerRad,
-  } as unknown as FrameView;
+  });
 }
 
 const idsOf = (bodies: readonly { readonly id: string }[]) => bodies.map((body) => body.id);

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -11,12 +12,12 @@ import { interstellarDustGlowAccumulationPlanner } from '../../../src/layers/int
 import { DUST_GLOW_SAMPLE_CAP_BY_TIER } from '../../../src/layers/interstellarDust/glow/data/dustGlowSampleCapByTier.constants';
 import { initialState } from '../../../src/layers/interstellarDust/state/interstellarDust/initialState';
 
-const runtime = {
+const runtime = fake<InterstellarDustRuntime>({
   volume: { committed: () => ({ value: {}, loadedAtMs: 1 }) },
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
   regionTextures: new Map(),
   renderer: {},
-} as unknown as InterstellarDustRuntime;
+});
 
 const planner = interstellarDustGlowAccumulationPlanner(runtime);
 
@@ -28,15 +29,15 @@ const step = (
   stillFrames: number,
   dust: InterstellarDustSettings = glowOn,
 ) => {
-  const view = {
+  const view = fake<FrameView>({
     stillFrames,
     snapshot: { plans: { get: () => ({ draws: {} }) } },
-  } as unknown as FrameView;
-  const state = {
+  });
+  const state = fake<PassState>({
     tier: 'medium',
     frameIndex,
     settings: { interstellarDust: dust },
-  } as unknown as PassState;
+  });
   return planner.plan(view, state, prev, 1).value;
 };
 

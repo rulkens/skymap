@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * composeSelectionRows, driven through the real selection rows via
  * `selectionResolverOver` — the composed resolver's dispatch and its
@@ -141,10 +142,10 @@ const structures: StructureRowFixture = {
 
 /** The starCatalog Layer's slice of the composed resolver — its own live read. */
 function starsFixture(catalog: Octree<StarColumns> | null): StarRowFixture {
-  return {
+  return fake<StarRowFixture>({
     surveys: new Map(catalog ? [['gaiaStars', { octree: catalog }]] : []),
     chunkStreams: new Map(),
-  } as unknown as StarRowFixture;
+  });
 }
 
 const resolver = selectionResolverOver(structures, galaxies, starsFixture(null));
@@ -581,10 +582,12 @@ describe('focusIdOf over the Layers the shared resolver omits', () => {
       earthSceneSelectionRow(),
       zoneOfAvoidanceSelectionRow(zoneOfAvoidancePickCode()),
       blackHoleSelectionRow(blackHolePickCode()),
-      satellitesSelectionRow({
-        propagator: { catalog: () => catalog },
-        pickCode: satellitesPickCode(),
-      } as unknown as SatellitesRuntime),
+      satellitesSelectionRow(
+        fake<SatellitesRuntime>({
+          propagator: { catalog: () => catalog },
+          pickCode: satellitesPickCode(),
+        }),
+      ),
     ],
     () => NO_KINDS_OFF,
   );
@@ -611,9 +614,9 @@ describe('composeSelectionRows — claim-then-decode contract', () => {
   function stubRow(
     type: string,
     prefix: string,
-    decode: (id: string) => unknown,
+    decode: NonNullable<SelectionKindRow['focusId']>['decode'],
   ): SelectionKindRow {
-    return {
+    return fake<SelectionKindRow>({
       type,
       pickSources: [],
       resolvePick: () => null,
@@ -623,7 +626,7 @@ describe('composeSelectionRows — claim-then-decode contract', () => {
         decode,
         encode: () => null,
       },
-    } as unknown as SelectionKindRow;
+    });
   }
 
   it('a claiming row is authoritative even when its decode is absent', () => {

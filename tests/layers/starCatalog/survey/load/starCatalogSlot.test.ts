@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starCatalogSlot + resizeStarPools — the pool size handed to `renderer.upload` is
  * the override when set, else the tier's `slots`; a resize reuses the loaded
@@ -34,8 +35,11 @@ function setup(override: { value: number | null }) {
     requestRender: () => {},
   };
   const slot = createStarCatalogSlot('gaiaStars', host, () => override.value);
-  const runtime = { poolHost: host, catalogs: new Map([['gaiaStars', slot]]) };
-  return { slot, upload, release, chunkStreams, runtime: runtime as unknown as StarCatalogRuntime };
+  const runtime = fake<StarCatalogRuntime>({
+    poolHost: host,
+    catalogs: new Map([['gaiaStars', slot]]),
+  });
+  return { slot, upload, release, chunkStreams, runtime };
 }
 
 const REQ = { source: 'gaiaStars', tier: 'medium' } as const;
@@ -77,7 +81,7 @@ describe('resizeStarPools', () => {
     const { slot, chunkStreams, runtime } = setup({ value: null });
     await slot.load(REQ);
     const destroy = vi.fn();
-    chunkStreams.set('gaiaStars', { destroy } as unknown as OctreeChunkStream<StarColumns>);
+    chunkStreams.set('gaiaStars', fake<OctreeChunkStream<StarColumns>>({ destroy }));
     expect(resizeStarPools(runtime, 512)).toBe(`only ${POOL_CAP} slots fit`);
     expect(destroy).not.toHaveBeenCalled();
     expect(chunkStreams.has('gaiaStars')).toBe(true);

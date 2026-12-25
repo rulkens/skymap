@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * The star cut's per-frame uniforms on the fake device: the fade step each encode writes, the
  * skipped re-cut, and the once-per-frame capture cut.
@@ -63,10 +64,10 @@ function setup() {
   const surveys: StarSurveyLedger = new Map();
   uploadStarCatalog(renderer, surveys, 'gaiaStars', CATALOG, 0);
   // The kernels never run on the fake device, so stand-in pipelines are enough to record a dispatch.
-  const star = {
+  const star = fake<Ready<StarCatalogDef>>({
     ...renderer,
     pipelines: { histogram: {}, pickThreshold: {}, emit: {} },
-  } as unknown as Ready<StarCatalogDef>;
+  });
   const encoder = device.createCommandEncoder();
   const encode = (nowMs: number, recut = true) =>
     encodeStarCut(encoder, star, surveys, frame(nowMs), recut, () => ({}));

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * deriveCosmicWebDensityLiveness — the state reads behind live density work:
  * each field's opacity is the value core hands, scaled only by its own distance
@@ -16,7 +17,7 @@ import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWe
 import type { LoadState } from '../../../../../packages/shared/src/@types/loading/LoadState';
 
 const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
-  ({
+  fake<CosmicWebDensityRuntime>({
     slots: {
       mcpm: { current: () => ({ texture: {} }), committed: () => ({ loadedAtMs: 0 }) },
       'mcpm-2mrs': { current: () => null, committed: () => null },
@@ -24,19 +25,19 @@ const runtimeWithMask = (kind: LoadState<unknown>['kind']) =>
     },
     regionTextures: new Map(),
     jitterMaskSlot: { state: () => ({ kind }) },
-  }) as unknown as CosmicWebDensityRuntime;
+  });
 const RUNTIME = runtimeWithMask('ready');
 
-const CTX = {
+const CTX = fake<FrameView>({
   snapshot: { isReady: true, nowMs: 0, focusBlend: 0, focusPickId: null },
   vp: new Float32Array(16) as unknown as Mat4,
   slabs: [],
   canvasSize: { width: 1280, height: 720 },
   // Inside every field's bands, so only the handed value moves the answer.
   drawCamPos: [0, 0, 1] as Readonly<[number, number, number]>,
-} as unknown as FrameView;
+});
 
-const STATE = { settings: INITIAL_SETTINGS } as unknown as PassState;
+const STATE = fake<PassState>({ settings: INITIAL_SETTINGS });
 
 const fadeOf = (mcpm: number) => ({ mcpm, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 });
 

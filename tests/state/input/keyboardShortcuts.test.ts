@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * keyboardShortcuts — pure `run(state)` behaviour of each `KEYBOARD_SHORTCUTS`
  * entry. No DOM, no hotkeys-js, no store: each `run` is a pure function of a
@@ -33,7 +34,7 @@ const byKeys = (keys: string) => {
 // reads, hand-rolled the way sibling slice tests do (e.g. tourSlice.test.ts's
 // `asState`).
 const stateWith = (partial: Partial<RootState>): RootState =>
-  ({ takeover: { active: null }, ...partial }) as unknown as RootState;
+  fake<RootState>({ takeover: { active: null }, ...partial });
 
 const ui = (paletteOpen: boolean): UiState => ({
   paletteOpen,

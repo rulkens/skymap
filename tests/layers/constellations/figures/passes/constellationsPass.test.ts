@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * constellationsPass — the draw is gated on the slot holding an artifact; the slot commit's
  * job is the upload, never this pass's.
@@ -22,7 +23,7 @@ import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 
 function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): FrameView {
   const near0Slab: Slab = makeSlab();
-  return {
+  return fake<FrameView>({
     viewSlot: 0,
     bodyPose: () => null,
     vp: new Float32Array(16),
@@ -30,7 +31,6 @@ function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): Fra
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: camPos,
     drawPxPerRad: 720,
-    fovYRad: (60 * Math.PI) / 180,
     snapshot: {
       nowMs: 0,
       simDays: 0,
@@ -45,13 +45,13 @@ function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): Fra
       },
       renderTargets: {} as never,
     },
-  } as unknown as FrameView;
+  });
 }
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { constellations: { enabled: true, intensity: 1 } },
-  } as unknown as EngineState;
+  });
 }
 
 const ARTIFACT: ConstellationsArtifact = {
@@ -71,10 +71,10 @@ async function build(artifact: ConstellationsArtifact | null) {
   const renderer = createConstellationRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(renderer.pipelines));
   await uploadConstellations(renderer, ARTIFACT);
-  const runtime = {
+  const runtime = fake<ConstellationsRuntime>({
     renderer,
     slot: { current: () => artifact },
-  } as unknown as ConstellationsRuntime;
+  });
   const figures = ready(device, renderer)!;
   const { pass, commands } = fakeRenderPass(device);
   return { device, renderer, figures, runtime, pass, commands };

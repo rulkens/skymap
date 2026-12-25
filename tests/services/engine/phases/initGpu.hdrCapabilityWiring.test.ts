@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * initGpu.hdrCapabilityWiring — the HDR-capability listener wiring inside `initGpu`: boot dispatch,
  * re-dispatch on a live change, and that `phaseLocals.unwatchHdrCapability` survives a later throw.
@@ -147,10 +148,8 @@ import { GPU_HANDLE_ROWS } from '../../../../src/services/engine/gpuHandles/gpuH
 import { STUB_COMPOSITION } from '../../../helpers/engine/stubComposition';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      galaxyPointRenderer: null,
-      galaxyPickRenderer: null,
       pickProgram: null,
       renderTargets: null,
       compositorTonemap: null,
@@ -160,8 +159,6 @@ function makeState(): EngineState {
       labelRendererCosmo: null,
       labelRendererNear: null,
       selectionRingRenderer: null,
-      texturedDiskRenderer: null,
-      proceduralDiskRenderer: null,
       pickDebugOverlay: null,
       bodyPickRenderer: null,
       orbitTrailRenderer: null,
@@ -174,13 +171,13 @@ function makeState(): EngineState {
         requestRender: vi.fn(),
       },
     },
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(): BootstrapDeps {
   return {
     canvas: { width: 800, height: 600 } as HTMLCanvasElement,
-    cb: { store: { dispatch: vi.fn() } } as unknown as EngineCallbacks,
+    cb: fake<EngineCallbacks>({ store: { dispatch: vi.fn() } }),
     readRoot: () => ({}) as never,
     composition: STUB_COMPOSITION,
     frameRef: { current: () => {} },

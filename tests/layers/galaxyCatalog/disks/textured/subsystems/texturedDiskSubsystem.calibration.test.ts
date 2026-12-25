@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * texturedDiskSubsystem — famous-galaxy calibration wiring.
  *
@@ -81,8 +82,8 @@ function makeDenseCloud(count: number, ar = 0.7, pa = 45): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -90,8 +91,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function makeInput(

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * clipPlayer — unit tests for the side-effecting Resource that owns the clip's
  * scene cues, the `clipOpacity` channel, and clip-completion lifecycle.
@@ -90,7 +91,7 @@ function installClip(store: TestStore, data: ClipData): ClipData {
 
 /** Minimal stub EngineState for the getEngineState dep. */
 function makeEngineStateStub(): EngineState {
-  return {} as unknown as EngineState;
+  return fake<EngineState>({});
 }
 
 /**
@@ -332,9 +333,9 @@ describe('clipPlayer', () => {
     // replacing `cameraRuntime` wholesale must not change what `tick` returns —
     // the epoch is the argument's, advanced, and nothing else.
     const store = makeStore();
-    const engineState = {
+    const engineState = fake<EngineState>({
       cameraRuntime: { epochs: UNSTARTED_EPOCHS },
-    } as unknown as EngineState;
+    });
     const player = createClipPlayer({
       store,
       requestRender: () => {},
@@ -346,12 +347,12 @@ describe('clipPlayer', () => {
       startMs: 1000,
     };
 
-    engineState.cameraRuntime = {
+    engineState.cameraRuntime = fake<EngineState['cameraRuntime']>({
       epochs: {
         ...UNSTARTED_EPOCHS,
         clip: { ref: store.getState().camera.intent.clip, startMs: 0 },
       },
-    } as unknown as EngineState['cameraRuntime'];
+    });
     const { clipEpoch } = player.tick(handed, 1500);
 
     expect(clipEpoch).toBe(handed);

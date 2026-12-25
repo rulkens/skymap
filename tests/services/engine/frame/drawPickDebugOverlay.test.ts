@@ -19,6 +19,8 @@
  * swap-chain view is acquired fresh and the pass preserves the frame beneath.
  */
 
+import { fake } from '../../../helpers/fake';
+import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import { describe, it, expect, vi } from 'vitest';
 
 // The stub overlay has no device to compile on: it reads ready, and the draw is recorded.
@@ -133,7 +135,7 @@ function makeState({
   // As the starCatalog `create` does; ties the overlay's 'gaiaStars' to the entry id.
   pickCodes.codeOf('starCatalog', GAIA_STARS_ENTRY.id);
 
-  return {
+  return fake<EngineState>({
     pickCodes,
     settings: {
       debug: { overlays: { 'pick-buffer': pickBufferOn }, renderStrategy: 'auto' },
@@ -144,7 +146,7 @@ function makeState({
       },
       pickDebugOverlay: { label: 'pickDebugOverlay' },
     },
-  } as unknown as import('../../../../src/@types/engine/state/EngineState').EngineState;
+  });
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────

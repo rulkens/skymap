@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * `requestView` over a real store with the clock pinned. Standing at Copenhagen, a fixed target
  * placed at a stated azimuth and altitude must end the head turn there; anything underfoot flies.
@@ -93,7 +94,7 @@ function build() {
   });
   store.dispatch(setSimDays({ simDays: SIM_DAYS, nowMs: 0 }));
   store.dispatch(pause({ nowMs: 0 }));
-  const galaxies = { catalogs: new Map() } as unknown as GalaxyRowFixture;
+  const galaxies = fake<GalaxyRowFixture>({ catalogs: new Map() });
   const structures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
   const ctx = {
     bodies: BODIES,

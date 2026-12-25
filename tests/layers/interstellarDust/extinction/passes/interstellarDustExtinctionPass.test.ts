@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /** The extinction march and its row run only in the extinction view: elsewhere the row is never
  *  written, so the star consumers bind the 1×1 placeholder and nothing dims. */
 
@@ -15,12 +16,12 @@ import { initialState } from '../../../../../src/layers/interstellarDust/state/i
 import { EDENHOFER_DUST_ENTRY } from '../../../../../src/layers/interstellarDust/sources/edenhofer-dust';
 import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 
-const runtime = {
+const runtime = fake<InterstellarDustRuntime>({
   volume: { committed: () => ({ value: {}, loadedAtMs: 1 }) },
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
   extinction: { label: 'extinction' },
   renderer: { label: 'glow' },
-} as unknown as InterstellarDustRuntime;
+});
 
 const settingsIn = (view: InterstellarDustView) => ({
   interstellarDust: { ...initialState, enabled: true, view },
@@ -34,7 +35,7 @@ describe('the extinction march and its row', () => {
     ['glow', false],
     ['density', false],
   ] as const)('in the %s view, march and row: %s', (view, on) => {
-    const state = { settings: settingsIn(view) } as unknown as PassState;
+    const state = fake<PassState>({ settings: settingsIn(view) });
     const pass = interstellarDustExtinctionPass(runtime);
     expect(
       pass.enabled({
@@ -46,10 +47,10 @@ describe('the extinction march and its row', () => {
       }),
     ).toBe(on);
 
-    const engine = {
+    const engine = fake<EngineState>({
       settings: settingsIn(view),
       slotsByKey: new Map([[EDENHOFER_DUST_ENTRY.id, { committed: () => ({}) }]]),
-    } as unknown as EngineState;
+    });
     expect(extinctionRow.allocateWhen!(engine, true)).toBe(on);
   });
 });

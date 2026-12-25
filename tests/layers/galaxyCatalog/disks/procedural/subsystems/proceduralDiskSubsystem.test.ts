@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * proceduralDiskSubsystem — unit tests for the LOD-1 per-frame planner body.
  *
@@ -62,8 +63,8 @@ function makeDenseCloud(count: number, ar = 0.7, pa = 45): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -71,8 +72,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function makeInput(
@@ -182,7 +183,7 @@ describe('createProceduralDiskSubsystem', () => {
      * the loaded-photo path — everything else can throw to prove the negative.
      */
     function makeStubAtlas(loadedKeys: ReadonlySet<string>) {
-      return {
+      return fake<ProceduralDiskDeps['atlas']>({
         isLoaded: (key: string) => loadedKeys.has(key),
         // Surface that the subsystem doesn't touch the rest of the atlas
         // API.  If a future change starts calling these, the test will
@@ -207,7 +208,7 @@ describe('createProceduralDiskSubsystem', () => {
           throw new Error('atlas.setEvictHandler not expected');
         },
         destroy: () => {},
-      } as unknown as ProceduralDiskDeps['atlas'];
+      });
     }
 
     it('keeps procFadeOut at 1.0 when no atlas is injected', () => {

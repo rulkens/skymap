@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * bodyTextureSlots — commit-dispatch tests for the body Layer's texture slots: commit
  * routes each entry to its renderers — `'earth'` to `setBodyMap` on Earth's map layers, every
@@ -13,6 +14,10 @@ import { setBodyMap } from '../../../../../src/services/gpu/resources/setBodyMap
 import { clearBodyMap } from '../../../../../src/services/gpu/resources/clearBodyMap';
 import { setBodyRingMap } from '../../../../../src/services/gpu/resources/setBodyRingMap';
 import { setAtmosphereRingTexture } from '../../../../../src/layers/body/atmosphere/utils/setAtmosphereRingTexture';
+import type { EarthRenderer } from '../../../../../src/layers/body/earth/@types/EarthRenderer';
+import type { CloudShellRenderer } from '../../../../../src/layers/body/clouds/@types/CloudShellRenderer';
+import type { RingRenderer } from '../../../../../src/layers/body/rings/@types/RingRenderer';
+import type { TexturedBodyRenderer } from '../../../../../src/layers/body/spheres/@types/TexturedBodyRenderer';
 import type { BodyTextureSinks } from '../../../../../src/layers/body/textures/@types/BodyTextureSinks';
 
 const fetch = useFetchMock();
@@ -28,10 +33,10 @@ vi.mock('../../../../../src/services/gpu/resources/setBodyRingMap', () => ({
 vi.mock('../../../../../src/layers/body/atmosphere/utils/setAtmosphereRingTexture', () => ({
   setAtmosphereRingTexture: vi.fn(),
 }));
-const EARTH = { device: {}, resources: { maps: {} } };
-const CLOUD_SHELL = { device: {}, resources: { maps: {} } };
-const RING = { device: {}, resources: { maps: {} } };
-const TEXTURED = {
+const EARTH = fake<EarthRenderer>({ device: {}, resources: { maps: {} } });
+const CLOUD_SHELL = fake<CloudShellRenderer>({ device: {}, resources: { maps: {} } });
+const RING = fake<RingRenderer>({ device: {}, resources: { maps: {} } });
+const TEXTURED = fake<TexturedBodyRenderer>({
   device: {},
   // Pre-filled, so `resourcesFor` returns these instead of creating GPU objects.
   resources: {
@@ -39,17 +44,17 @@ const TEXTURED = {
       cache: new Map(['moon', 'mars', 'saturn'].map((id) => [id, { maps: {}, uniforms: {} }])),
     },
   },
-};
+});
 const mapsOf = (id: string) => TEXTURED.resources.bodies.cache.get(id)!.maps;
 
 function makeSinks() {
-  return {
+  return fake<BodyTextureSinks>({
     earthRenderer: EARTH,
     cloudShellRenderer: CLOUD_SHELL,
     texturedBodyRenderer: TEXTURED,
     ringRenderer: RING,
     atmosphereRenderer: {},
-  };
+  });
 }
 
 describe('createBodyTextureSlots', () => {
@@ -78,7 +83,7 @@ describe('createBodyTextureSlots', () => {
 
   it("the 'earth:clouds' slot's commit fans ONE bitmap to both the surface renderer and the cloud shell", async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get('earth:clouds')!;
+    const slot = createBodyTextureSlots(sinks).get('earth:clouds')!;
     slot.load({ bodyId: 'earth', kind: 'clouds', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
 
@@ -96,7 +101,7 @@ describe('createBodyTextureSlots', () => {
 
   it("the 'moon:normal' slot's commit routes to setBodyMap on the moon's layers with kind 'normal'", async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get('moon:normal')!;
+    const slot = createBodyTextureSlots(sinks).get('moon:normal')!;
     slot.load({ bodyId: 'moon', kind: 'normal', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
 
@@ -107,7 +112,7 @@ describe('createBodyTextureSlots', () => {
 
   it("a non-'earth' body slot's onRelease frees its texture via clearBodyMap(its layers, kind)", async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get('mars:surface')!;
+    const slot = createBodyTextureSlots(sinks).get('mars:surface')!;
     slot.load({ bodyId: 'mars', kind: 'surface', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
     // Per-KIND release: a per-body clear would destroy a sibling kind.
@@ -118,7 +123,7 @@ describe('createBodyTextureSlots', () => {
 
   it("releasing 'earth:clouds' frees both copies: Earth's map and the cloud shell's", async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get('earth:clouds')!;
+    const slot = createBodyTextureSlots(sinks).get('earth:clouds')!;
     slot.load({ bodyId: 'earth', kind: 'clouds', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
     slot.release();
@@ -132,7 +137,7 @@ describe('createBodyTextureSlots', () => {
   // commit (up to 128 MiB at 8k) only doubles the map's footprint.
   it('closes the bitmap once every sink has copied it', async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get('earth:clouds')!;
+    const slot = createBodyTextureSlots(sinks).get('earth:clouds')!;
     slot.load({ bodyId: 'earth', kind: 'clouds', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
 
@@ -154,7 +159,7 @@ describe('createBodyTextureSlots', () => {
       ),
     );
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get('mars:surface')!;
+    const slot = createBodyTextureSlots(sinks).get('mars:surface')!;
     void slot.load({ bodyId: 'mars', kind: 'surface', tier: 'small' });
     await slot.load({ bodyId: 'mars', kind: 'surface', tier: 'medium' });
 
@@ -164,9 +169,7 @@ describe('createBodyTextureSlots', () => {
 
   it('the ring strip lands in the ring, textured-body and atmosphere renderers', async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks as unknown as BodyTextureSinks).get(
-      'saturn-ring:surface',
-    )!;
+    const slot = createBodyTextureSlots(sinks).get('saturn-ring:surface')!;
     slot.load({ bodyId: 'saturn-ring', kind: 'surface', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
 

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { constellationLabelSource } from '../../../../../src/layers/constellations/figures/present/constellationLabelSource';
@@ -12,9 +13,9 @@ const ARTIFACT = {
   constellations: [{ name: 'Orion', labelAnchorPc: [200, -50, 100] as Vec3, segments: [] }],
 };
 const runtimeOf = (value: typeof ARTIFACT | undefined) =>
-  ({
-    slot: { committed: () => (value === undefined ? undefined : { kind: 'ready', value }) },
-  }) as unknown as ConstellationsRuntime;
+  fake<ConstellationsRuntime>({
+    slot: { committed: () => (value === undefined ? null : { kind: 'ready', value }) },
+  });
 const STATE = {} as EngineState;
 
 describe('constellationLabelSource', () => {

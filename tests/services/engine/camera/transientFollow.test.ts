@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A transient object the user focused: core places it each frame (`placeLiveSelection`), and the
  * camera poses from it and follows it as the clock moves, through the same runFrame loop a body
@@ -75,10 +76,10 @@ describe('following a transient object', () => {
   it('poses from it and keeps it as the target while the clock moves it', () => {
     const h = makeCameraSimHarness();
     h.state.selectionKindRows = [
-      {
+      fake<SelectionKindRow>({
         type: 'starCatalog',
         extractRow: (_ref: unknown, simDays: number) => rowAt(simDays),
-      } as unknown as SelectionKindRow,
+      }),
     ];
     h.store.dispatch(updateSelectionFocus(REF, 'cut'));
     h.store.dispatch(setSelectionRow({ slot: 'focus', row: rowAt(CONST_J2000), id: null }));

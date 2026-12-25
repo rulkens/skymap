@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * filamentsPass — the handed value reaches the fade block as its opacity, and the SlabView
  * (not ctx.vp/ctx.canvasSize) is what the draw is threaded with.
@@ -23,7 +24,7 @@ import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 function makeCtx(focusBlend: number): FrameView {
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -49,21 +50,21 @@ function makeCtx(focusBlend: number): FrameView {
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
 function makeState(filamentsOverrides: Partial<{ intensity: number }> = {}): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { cosmicWebFilaments: { enabled: true, intensity: 1, ...filamentsOverrides } },
-  } as unknown as EngineState;
+  });
 }
 
-const CLOUD = {
+const CLOUD = fake<FilamentCloud>({
   vertexCount: 2,
   stripCount: 1,
   vertices: new Float32Array([0, 0, 0, 0, 1, 1, 1, 1]),
   stripOffsets: new Uint32Array([0, 2]),
-} as unknown as FilamentCloud;
+});
 
 /** The pass over a real renderer on the fake device: `drawn` is the uniform and fade words it wrote. */
 async function draw(ctx: FrameView, state: EngineState, handed: number) {
@@ -73,7 +74,7 @@ async function draw(ctx: FrameView, state: EngineState, handed: number) {
   await uploadFilaments(renderer, CLOUD);
   const view = slabViewOf(ctx, COSMO);
   const { pass } = fakeRenderPass(device);
-  filamentsPass({ renderer, slot: {} } as unknown as CosmicWebFilamentsRuntime).draw({
+  filamentsPass(fake<CosmicWebFilamentsRuntime>({ renderer, slot: {} })).draw({
     pass,
     view,
     ctx,
@@ -113,11 +114,11 @@ describe('filamentsPass draw', () => {
   it('stays enabled whatever its switch says: the fade gate alone decides', () => {
     // The pass must keep drawing through a fade-out tail, after the switch went
     // off; `gatePassByFade` skips it once the handed value reaches 0.
-    const state = {
+    const state = fake<EngineState>({
       settings: { cosmicWebFilaments: { enabled: false, intensity: 1 } },
-    } as unknown as EngineState;
+    });
     const ctx = makeCtx(0);
-    const pass = filamentsPass({ renderer: {}, slot: {} } as unknown as CosmicWebFilamentsRuntime);
+    const pass = filamentsPass(fake<CosmicWebFilamentsRuntime>({ renderer: {}, slot: {} }));
     expect(
       pass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), fade: 0.4, sampledDepth: null }),
     ).toBe(true);

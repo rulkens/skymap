@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * galaxyCatalogAssetRows — the Layer's demand + request cases. The registry is
  * pure data, so each row's declared demand is evaluated against a stub `DemandCtx`
@@ -22,7 +23,7 @@ import { reqCtxAt } from '../../../../helpers/loading/reqCtxAt';
 
 // The rows as the demand loop sees them — `createLayers` folds companions over
 // core's authored table plus every Layer's, and the fold is per-key local.
-const RUNTIME = { points: new Map() } as unknown as GalaxyCatalogRuntime;
+const RUNTIME = fake<GalaxyCatalogRuntime>({ points: new Map() });
 const EXPANDED_ROWS = expandCompanionRows(galaxyCatalogAssetRows(RUNTIME));
 
 function rowFor(key: AssetKey) {

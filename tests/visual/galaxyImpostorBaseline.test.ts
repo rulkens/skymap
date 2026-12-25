@@ -1,3 +1,4 @@
+import { fake } from '../helpers/fake';
 /**
  * Visual baseline — galaxy-impostor draw-call sequence.
  *
@@ -69,8 +70,8 @@ function makeCloud(count: number): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -78,8 +79,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function round6(v: number): number {

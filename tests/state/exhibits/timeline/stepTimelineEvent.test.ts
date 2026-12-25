@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import { stepTimelineEvent } from '../../../../src/state/exhibits/timeline/stepTimelineEvent';
@@ -14,7 +15,7 @@ const SAVED = MISSION_EVENTS;
 const TIMELINE = voyagerTimeline();
 const V1 = SAVED.filter((e) => e.bodyId === 'voyager1');
 const stateAt = (iso: string, craft: string | null = 'voyager1'): RootState =>
-  ({
+  fake<RootState>({
     settings: { missionTrails: { enabled: true }, timeline: { lane: craft } },
     time: {
       mode: 'manual',
@@ -24,7 +25,7 @@ const stateAt = (iso: string, craft: string | null = 'voyager1'): RootState =>
       paused: true,
       profile: null,
     },
-  }) as unknown as RootState;
+  });
 
 const stepsTo = (e: { id: string }) =>
   expect.objectContaining({

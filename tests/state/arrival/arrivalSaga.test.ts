@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * arrivalSaga — over a real store with the selection, reveal and focus-tween
  * watchers running. The camera runtime starts absent and appears the way `wireInput`
@@ -122,11 +123,11 @@ function build({
     },
   };
   // Demand loads the catalog only while the section is shown.
-  const satellites = {
+  const satellites = fake<SatellitesRuntime>({
     propagator: {
       catalog: () => (selectSettings(store.getState()).satellites.enabled ? SATELLITES : null),
     },
-  } as unknown as SatellitesRuntime;
+  });
   mw.setContext({
     nextFrame,
     selection: composeSelectionRows(

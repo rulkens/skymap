@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * The renderer's chunk pool on a recording device: buffer sizes from the index
  * and slot count, the caps it refuses past, and the order a landing or evicted
@@ -353,10 +354,10 @@ describe('starCatalogRenderer chunk pool', () => {
     const renderer = createStarCatalogRenderer(device, { targetFormat: 'rgba16float' });
     const surveys: StarSurveyLedger = new Map();
     uploadStarCatalog(renderer, surveys, 'gaiaStars', octreeOf(), 2);
-    const star = {
+    const star = fake<Ready<StarCatalogDef>>({
       ...renderer,
       pipelines: { histogram: {}, pickThreshold: {}, emit: {} },
-    } as unknown as Ready<StarCatalogDef>;
+    });
     submitStarCaptureCut(star, surveys, { inputs: frame(0), recut: true, captured: false });
 
     writes.length = 0;

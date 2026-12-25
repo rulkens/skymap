@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A survey star must hold still on screen while the camera moves AU-close to it.
  * Its camera-relative position is a near-cancellation of parsec-sized terms, so
@@ -21,12 +22,12 @@ import type { ReferenceStarRecord } from '../../../helpers/starCatalog/@types/Re
 
 const CELL_EDGE_PC = 23;
 const ORIGIN_PC: Vec3 = [-11776.5, -11776.25, -11776.125];
-const OCTREE = {
+const OCTREE = fake<Octree<StarColumns>>({
   family: 'star',
   grid: { bits: 10, cellEdge: CELL_EDGE_PC, origin: ORIGIN_PC },
   nodes: { count: 1 },
   chunkNodeCap: 0,
-} as unknown as Octree<StarColumns>;
+});
 const CUT = {
   refineThreshold: 0.05,
   fadeStep: 0.1,

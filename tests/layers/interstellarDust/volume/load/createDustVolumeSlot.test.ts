@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /** createDustVolumeSlot — the slot owns the pyramid: a tier switch or a release frees the old one. */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,7 @@ vi.mock('../../../../../src/services/loading/volume/fetchVolumePyramidSidecar', 
   }),
 }));
 
-const fakeVolume = () => ({ texture: { destroy: vi.fn() }, gain: 3.82 }) as unknown as GpuVolume;
+const fakeVolume = () => fake<GpuVolume>({ texture: { destroy: vi.fn() }, gain: 3.82 });
 
 describe('createDustVolumeSlot', () => {
   // No renderer owns the texture, and WebGPU never frees one on GC: a 240 MB leak per tier switch.

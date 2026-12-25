@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * executeFrame — unit tests for the strategy-parameterized frame executor.
@@ -43,6 +44,7 @@ import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
 import type { CaptureFaceContexts } from '../../../../src/@types/engine/frame/CaptureFaceContexts';
+import type { FramePlannerResultStore } from '../../../../src/@types/engine/frame/FramePlannerResultStore';
 import type { FrameContentPlanner } from '../../../../src/@types/engine/frame/FrameContentPlanner';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RenderTargetSpec } from '../../../../src/@types/engine/frame/RenderTargetSpec';
@@ -96,27 +98,27 @@ function makeTimingService(slots?: Set<string>) {
       endOfPassWriteIndex: 1,
     };
   });
-  const svc = {
+  const svc = fake<GpuTimingService>({
     enabled: true,
     beginFrame: vi.fn(),
     descriptorFor,
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
   return { svc, descriptorFor };
 }
 
 /** No-op timing service — `descriptorFor` always returns undefined. */
 function makeNoTiming(): GpuTimingService {
-  return {
+  return fake<GpuTimingService>({
     enabled: false,
     beginFrame: vi.fn(),
     descriptorFor: vi.fn(() => undefined),
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
 }
 
 // ── Fake content layer ───────────────────────────────────────────────────────
@@ -259,7 +261,7 @@ function makeCtx(): FrameView {
     // the 1×1 far-cleared placeholder `SampledDepth.view` carries with `row: null`.
     farDepthView: vi.fn(() => FAR_VIEW),
   };
-  return {
+  return fake<FrameView>({
     id: 'canvas',
     snapshot: {
       renderTargets,
@@ -268,11 +270,11 @@ function makeCtx(): FrameView {
       // Set per frame, mirroring `frameContext.ts`. Distinct from the
       // executor's own per-call `touched`, which this fixture never sees.
       renderedTargets: new Set<string>(),
-    } as unknown as FrameView['snapshot'],
+    },
     slabs: [slab, slab],
     canvasSize: { width: 100, height: 50 },
     drawCamPos: [0, 0, 0] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 /**
@@ -299,7 +301,7 @@ type StateInit = {
   /** `draw` receives `drawComposite`'s arguments without the renderer: (pass, src, blend, tone). */
   compositor?: { draw: ReturnType<typeof vi.fn>; spec?: RenderPipelineSpec };
   /** The probe row's subject this frame, and the renderer holding its probe. */
-  probe?: { subject: string; probeOf: (id: string) => unknown };
+  probe?: { subject: string; probeOf: Parameters<typeof fakeMeshBodyRenderer>[1] };
 };
 
 function makeState(init: StateInit = {}): EngineState {
@@ -312,7 +314,7 @@ function makeState(init: StateInit = {}): EngineState {
   vi.mocked(drawComposite)
     .mockReset()
     .mockImplementation((pass, _renderer, src, blend, tone) => draw(pass, src, blend, tone));
-  return {
+  return fake<EngineState>({
     settings: {
       debug: { disabledPasses: init.disabledPasses ?? {} },
     },
@@ -325,7 +327,7 @@ function makeState(init: StateInit = {}): EngineState {
     },
     computes: [],
     cubemapCaptures: { probe: { subject: init.probe?.subject ?? null } },
-  } as unknown as EngineState;
+  });
 }
 
 // ── Arg assembly ─────────────────────────────────────────────────────────────
@@ -406,7 +408,7 @@ describe('executeFrame — declared pipelines', () => {
   const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
     ...makeContentPass({ name: 'row' }),
     drawRenderers: () => ({
-      row: { label: 'row', pipelines: { ...specs } } as unknown as Renderer,
+      row: fake<Renderer>({ label: 'row', pipelines: Object.fromEntries(specs.entries()) }),
     }),
   });
   const programOf = (row: SpyPass): FrameStep[] => [
@@ -1312,13 +1314,13 @@ describe('executeFrame: a retained target', () => {
           viewOf: (id: string, viewId?: string) =>
             id === ACCUM.id && viewId === 'canvas' ? ACCUM_CANVAS_VIEW : targets.viewOf(id),
         },
-        plans: {
-          get: (planner: FrameContentPlanner<unknown>, view?: FrameView) => {
+        plans: fake<FramePlannerResultStore>({
+          get: <T>(planner: FrameContentPlanner<T>, view?: FrameView): T => {
             if (planner !== PLANNER || view !== ctx) throw new Error('never planned');
-            return planned;
+            return planned as T;
           },
-        },
-      } as unknown as FrameView['snapshot'],
+        }),
+      },
     };
     const pass = makeContentPass({ name: 'accumulate' });
     const program: FrameStep[] = [

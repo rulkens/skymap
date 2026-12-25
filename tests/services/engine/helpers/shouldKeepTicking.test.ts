@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * shouldKeepTicking — the render-on-demand keep-alive predicate. An animated
  * Layer (e.g. flow, mid-advection) must keep the loop ticking INDEPENDENTLY
@@ -33,13 +34,12 @@ function rootWithCamera(
     paused?: boolean;
   } = {},
 ): RootState {
-  return {
+  return fake<RootState>({
     camera: {
       intent: {
         tween: over.tween ?? null,
         autoRotate: { active: over.autoRotateActive ?? false },
         clip: null,
-        clipId: null,
         frameTween: null,
         // The auto-rotate term is arm-gated (see `selectCameraActive`), so the
         // fixture carries the at-rest arm every real store boots with.
@@ -51,7 +51,7 @@ function rootWithCamera(
       mode: over.timeMode ?? 'live',
       paused: over.paused ?? false,
     },
-  } as unknown as RootState;
+  });
 }
 
 /** At-rest camera — the default for tests exercising the EngineState terms. */
@@ -75,10 +75,8 @@ function makeState(over: {
   followWinner?: boolean;
   followSaturated?: boolean | null;
 }): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      galaxyPointRenderer: null,
-      galaxyPickRenderer: null,
       renderTargets: null,
     },
     booted: false,
@@ -92,11 +90,10 @@ function makeState(over: {
           : { saturated: over.followSaturated },
     },
     subsystems: {
-      texturedDisks: null,
       fades: { isAnyAnimating: () => over.fadesAnimating ?? false },
       recedingFocus: { isAwake: () => over.focusAwake ?? false },
     },
-  } as unknown as EngineState;
+  });
 }
 
 describe('shouldKeepTicking', () => {

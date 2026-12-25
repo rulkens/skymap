@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * fieldStarSpherePass — unit tests for the close-range field-star sphere whose
  * PRESENCE is derived from PROXIMITY, not selection.
@@ -16,7 +17,7 @@
  * absent stays absent — which the two-sub-case hysteresis test exercises.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { residencyOf } from '../../../../fixtures/residencyOf';
 
 import { fieldStarSpherePass } from '../../../../../src/layers/starCatalog/resolvedStars/passes/fieldStarSpherePass';
@@ -51,12 +52,13 @@ vi.mock('../../../../../src/layers/starCatalog/resolvedStars/render/draw/drawSta
   drawStar: drawStarMock,
 }));
 const STAR_RECORD = { starRenderer: {} } as never;
+const pickSphereSpy = vi.hoisted(() =>
+  vi.fn<(pass: GPURenderPassEncoder, args: { packedId: number }) => void>(),
+);
+beforeEach(() => pickSphereSpy.mockClear());
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
-  drawBodyPickSphere: (
-    pass: unknown,
-    r: { drawSphere(p: unknown, a: unknown): void },
-    args: unknown,
-  ) => r.drawSphere(pass, args),
+  drawBodyPickSphere: (pass: GPURenderPassEncoder, _pick: unknown, args: { packedId: number }) =>
+    pickSphereSpy(pass, args),
 }));
 
 /** Codes from 40 up: a stamp that packs the catalog value instead fails. */
@@ -109,39 +111,33 @@ function camAt(starPos: Readonly<Vec3>, distMpc: number): Vec3 {
 const NO_CHUNKS: OctreeResidency<StarColumns> = residencyOf();
 
 function makeCtx(camPos: Vec3): FrameView {
-  return {
+  return fake<FrameView>({
     drawCamPos: camPos,
     canvasSize: { width: 1280, height: VIEWPORT_H },
     drawPxPerRad: VIEWPORT_H / (2 * Math.tan(FOV / 2)),
-  } as unknown as FrameView;
+  });
 }
 
 /**
  * The Layer's runtime exposing the two handles the layer touches: the catalog
  * renderer (`loadedCatalogs` — the presence-query seam) and the sphere
- * renderer (`draw`).
+ * renderer.
  */
-function makeRuntime(
-  catalog: Octree<StarColumns> | null,
-  overrides: Record<string, unknown> = {},
-): StarCatalogRuntime {
-  return {
+function makeRuntime(catalog: Octree<StarColumns> | null): StarCatalogRuntime {
+  return fake<StarCatalogRuntime>({
     surveys: new Map(catalog === null ? [] : [['gaiaStars', { octree: catalog }]]),
     chunkStreams: new Map(),
-    starRenderer: { draw: vi.fn() },
+    starRenderer: {},
     pickCodes: PICK_CODES,
-    ...overrides,
-  } as unknown as StarCatalogRuntime;
+  });
 }
 
 /**
  * Engine state exposing the core `bodyPickRenderer` handle. NO
  * `selectionRows` — the layer must not read them.
  */
-function makeState(overrides: Record<string, unknown> = {}): EngineState {
-  return {
-    gpu: { bodyPickRenderer: { drawSphere: vi.fn() }, ...overrides },
-  } as unknown as EngineState;
+function makeState(): EngineState {
+  return fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
 }
 
 const PASS_STUB = {} as unknown as GPURenderPassEncoder;
@@ -307,7 +303,7 @@ describe('fieldStarSpherePass.draw', () => {
     const cam = camAt(starPos, ON_MPC * 0.5);
     const drawSpy = drawStarMock;
     drawSpy.mockClear();
-    const pass = fieldStarSpherePass(makeRuntime(cat, { starRenderer: { draw: drawSpy } }));
+    const pass = fieldStarSpherePass(makeRuntime(cat));
     const state = makeState();
 
     // enabled runs first (the executor's contract) → stores the present star.
@@ -338,7 +334,7 @@ describe('fieldStarSpherePass.draw', () => {
     const cam = camAt(resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc, ON_MPC * 0.5);
     const drawSpy = drawStarMock;
     drawSpy.mockClear();
-    const pass = fieldStarSpherePass(makeRuntime(cat, { starRenderer: { draw: drawSpy } }));
+    const pass = fieldStarSpherePass(makeRuntime(cat));
     const state = makeState();
     const fade = { ...ALL_ON, gaiaStars: 0.5 };
 
@@ -371,12 +367,8 @@ describe('fieldStarSpherePass.drawPick', () => {
     const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
     const cam = camAt(starPos, ON_MPC * 0.5);
 
-    let packedId = -1;
-    const drawSphere = vi.fn((_pass: GPURenderPassEncoder, args: { packedId: number }) => {
-      packedId = args.packedId;
-    });
     const pass = fieldStarSpherePass(makeRuntime(cat));
-    const state = makeState({ bodyPickRenderer: { drawSphere } });
+    const state = makeState();
 
     expect(
       pass.enabled({
@@ -396,9 +388,9 @@ describe('fieldStarSpherePass.drawPick', () => {
       fade: ALL_ON,
     });
 
-    expect(drawSphere).toHaveBeenCalledTimes(1);
+    expect(pickSphereSpy).toHaveBeenCalledTimes(1);
     // The nearest resolvable record is the middle star, index 1.
-    const decoded = unpackPick(packedId)!;
+    const decoded = unpackPick(pickSphereSpy.mock.calls[0]![1].packedId)!;
     expect(decoded.sourceCode).toBe(PICK_CODES.pickCodeOf('gaiaStars'));
     expect(decoded.localIdx).toBe(1);
   });

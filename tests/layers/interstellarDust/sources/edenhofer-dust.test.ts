@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /** The dust look the owner ruled on the cube-root bake: the uniforms the glow and density views send. */
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +9,7 @@ import type { DustVolume } from '../../../../src/layers/interstellarDust/volume/
 
 describe('dust look on the cube-root bake', () => {
   it('stretches the codes by 1 / 0.36 and trims the window at 0.31', () => {
-    expect(dustGlowVolume({ gain: 1 } as unknown as DustVolume).gain).toBeCloseTo(1 / 0.36, 10);
+    expect(dustGlowVolume(fake<DustVolume>({ gain: 1 })).gain).toBeCloseTo(1 / 0.36, 10);
     expect(EDENHOFER_DUST_ENTRY.trim).toBe(0.31);
   });
 
