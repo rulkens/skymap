@@ -7,9 +7,10 @@ import { fake } from '../../../helpers/fake';
  * test controls when the build resolves.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { RenderTargetSpec } from '../../../../src/@types/engine/frame/RenderTargetSpec';
+import type { LabelRenderer } from '../../../../src/services/gpu/renderers/labels/@types/LabelRenderer';
 import type { SwapRendererSet } from '../../../../src/@types/engine/handles/SwapRendererSet';
 
 vi.mock('../../../../src/services/engine/phases/buildSwapRenderers', () => ({
@@ -35,7 +36,15 @@ function request(state: EngineState, format: GPUTextureFormat) {
   return applySwapFormat(state, format);
 }
 
-const makeRenderer = () => ({ destroy: vi.fn() });
+// A renderer is data: disposing one destroys the GPU buffers reachable from its resources.
+const destroys = new WeakMap<LabelRenderer, Mock>();
+const makeRenderer = () => {
+  const destroy = vi.fn();
+  const renderer = fake<LabelRenderer>({ resources: { uniforms: fake<GPUBuffer>({ destroy }) } });
+  destroys.set(renderer, destroy);
+  return renderer;
+};
+const destroyOf = (renderer: LabelRenderer) => destroys.get(renderer);
 
 function makeState(liveFormat: GPUTextureFormat) {
   const specs: RenderTargetSpec[] = [
@@ -52,7 +61,7 @@ function makeState(liveFormat: GPUTextureFormat) {
   const setSwapFormat = vi.fn();
   const requestRender = vi.fn();
   const oldRenderer = makeRenderer();
-  const state = {
+  const state = fake<EngineState>({
     desiredSwapFormat: liveFormat,
     gpu: {
       renderTargets: { specs, specOf: () => specs[0]!, setSwapFormat },
@@ -60,7 +69,7 @@ function makeState(liveFormat: GPUTextureFormat) {
       labelRendererCosmo: oldRenderer,
     },
     subsystems: { scheduler: { requestRender } },
-  } as unknown as EngineState;
+  });
   return { state, device, configure, setSwapFormat, requestRender, oldRenderer };
 }
 
@@ -94,7 +103,7 @@ describe('applySwapFormat', () => {
     request(state, 'rgba16float');
     await flush();
 
-    expect(oldRenderer.destroy).not.toHaveBeenCalled();
+    expect(destroyOf(oldRenderer)).not.toHaveBeenCalled();
     expect(configure).not.toHaveBeenCalled();
     expect(setSwapFormat).not.toHaveBeenCalled();
 
@@ -102,7 +111,7 @@ describe('applySwapFormat', () => {
     resolveBuild(new Map([['labelRendererCosmo', fresh]]));
     await flush();
 
-    expect(oldRenderer.destroy).toHaveBeenCalledTimes(1);
+    expect(destroyOf(oldRenderer)).toHaveBeenCalledTimes(1);
     expect(state.gpu.labelRendererCosmo).toBe(fresh);
     expect(setSwapFormat).toHaveBeenCalledWith('rgba16float');
   });
@@ -122,8 +131,8 @@ describe('applySwapFormat', () => {
     await flush();
 
     expect(state.gpu.labelRendererCosmo).toBe(second);
-    expect(first.destroy).toHaveBeenCalledTimes(1);
-    expect(second.destroy).not.toHaveBeenCalled();
+    expect(destroyOf(first)).toHaveBeenCalledTimes(1);
+    expect(destroyOf(second)).not.toHaveBeenCalled();
     expect(configure).toHaveBeenCalledTimes(1);
     expect(setSwapFormat).toHaveBeenCalledWith('rgba8unorm');
   });
@@ -139,8 +148,8 @@ describe('applySwapFormat', () => {
     resolveBuild(new Map([['labelRendererCosmo', fresh]]));
     await flush();
 
-    expect(fresh.destroy).toHaveBeenCalledTimes(1);
-    expect(oldRenderer.destroy).not.toHaveBeenCalled();
+    expect(destroyOf(fresh)).toHaveBeenCalledTimes(1);
+    expect(destroyOf(oldRenderer)).not.toHaveBeenCalled();
     expect(configure).not.toHaveBeenCalled();
   });
 
