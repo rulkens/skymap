@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MetadataForm } from '../../../../../../tools/famous-curator/ui/components/MetadataForm/MetadataForm';
+import MetadataForm from '../../../../../../tools/famous-curator/ui/components/MetadataForm/MetadataForm';
 
 describe('MetadataForm', () => {
   it('typing into license calls onChange with the merged metadata', () => {

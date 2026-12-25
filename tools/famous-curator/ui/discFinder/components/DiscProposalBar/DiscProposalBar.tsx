@@ -4,15 +4,15 @@ import { BAR_PROPOSAL_MIN } from '../../discFinder.constants';
 import styles from './DiscProposalBar.module.css';
 import { radToDeg } from '../../../../../../src/utils/math/radToDeg';
 
-type DiscProposalBarProps = {
-  state: DiscProposalState;
-  onFind: () => void;
-  onDismiss: () => void;
+export type DiscProposalBarProps = {
+  readonly state: DiscProposalState;
+  readonly onFind: () => void;
+  readonly onDismiss: () => void;
   /** The view's accept and take-back buttons. */
-  children?: ReactNode;
+  readonly children?: ReactNode;
 };
 
-export function DiscProposalBar({ state, onFind, onDismiss, children }: DiscProposalBarProps) {
+function DiscProposalBar({ state, onFind, onDismiss, children }: DiscProposalBarProps): ReactNode {
   const percent = (share: number): string => `${Math.round(share * 100)}%`;
   return (
     <div className={styles.root}>
@@ -44,3 +44,5 @@ export function DiscProposalBar({ state, onFind, onDismiss, children }: DiscProp
     </div>
   );
 }
+
+export default DiscProposalBar;

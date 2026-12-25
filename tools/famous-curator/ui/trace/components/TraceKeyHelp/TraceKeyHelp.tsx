@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { TRACE_KEY_HELP } from '../../data/traceKeyHelp';
 import styles from './TraceKeyHelp.module.css';
 
 /** The key list behind "?". A native popover, so a click elsewhere closes it. */
-export function TraceKeyHelp() {
+function TraceKeyHelp(): ReactNode {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Capture, so Escape closes the list and keeps the selection behind it.
@@ -34,3 +34,5 @@ export function TraceKeyHelp() {
     </>
   );
 }
+
+export default TraceKeyHelp;

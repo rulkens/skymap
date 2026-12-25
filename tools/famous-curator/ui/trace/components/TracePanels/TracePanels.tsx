@@ -19,40 +19,39 @@ import { discBounds } from '../../utils/discBounds';
 import { faceOnFrame } from '../../utils/faceOnFrame';
 import { skyFrame } from '../../utils/skyFrame';
 import { unwrappedFrame } from '../../utils/unwrappedFrame';
-import { TraceOverlay } from '../TraceOverlay/TraceOverlay';
-import { TracePanel } from '../TracePanel/TracePanel';
+import TraceOverlay from '../TraceOverlay/TraceOverlay';
+import TracePanel from '../TracePanel/TracePanel';
 import styles from './TracePanels.module.css';
+import { POLAR_HOME } from './data/polarHome.constant';
+import { POLAR_HEIGHT } from './data/polarHeight.constant';
 
-const POLAR_HEIGHT = 1500;
-const POLAR_HOME = { x: 0, y: 0, width: 1000, height: POLAR_HEIGHT };
-
-type TracePanelsProps = {
-  images: TraceImages;
-  disc: DiscGeometry;
-  alignment: DiscAlignment;
-  view: TraceViewSettings;
-  curves: readonly GalaxyArmCurve[];
-  ghosts: readonly GalaxyArmCurve[];
-  centre: readonly GalaxyOutline[];
-  proposed: readonly ProposedShape[];
-  cursor: ReturnType<typeof createCursorStore>;
-  selection: TraceSelectionState;
-  hidden: boolean;
-  onWidthScroll: (curve: number, node: number, factor: number) => void;
-  onWidthScrollEnd: () => void;
-  resetKey: string;
-  onTogglePolar: () => void;
-  onHover: (curve: number | null) => void;
-  onPick: (curve: number) => void;
-  onGrab: (target: TraceDragTarget, e: React.PointerEvent) => void;
-  onPoint: (at: TraceMark) => void;
-  onClickAt: (at: TraceMark) => void;
-  onRelease: () => void;
-  onInsert: (curve: number, at: number) => void;
+export type TracePanelsProps = {
+  readonly images: TraceImages;
+  readonly disc: DiscGeometry;
+  readonly alignment: DiscAlignment;
+  readonly view: TraceViewSettings;
+  readonly curves: readonly GalaxyArmCurve[];
+  readonly ghosts: readonly GalaxyArmCurve[];
+  readonly centre: readonly GalaxyOutline[];
+  readonly proposed: readonly ProposedShape[];
+  readonly cursor: ReturnType<typeof createCursorStore>;
+  readonly selection: TraceSelectionState;
+  readonly hidden: boolean;
+  readonly onWidthScroll: (curve: number, node: number, factor: number) => void;
+  readonly onWidthScrollEnd: () => void;
+  readonly resetKey: string;
+  readonly onTogglePolar: () => void;
+  readonly onHover: (curve: number | null) => void;
+  readonly onPick: (curve: number) => void;
+  readonly onGrab: (target: TraceDragTarget, e: React.PointerEvent) => void;
+  readonly onPoint: (at: TraceMark) => void;
+  readonly onClickAt: (at: TraceMark) => void;
+  readonly onRelease: () => void;
+  readonly onInsert: (curve: number, at: number) => void;
 };
 
 /** The photo (or its face-on view) and, unless switched off, the same galaxy's polar view. */
-export function TracePanels(props: TracePanelsProps) {
+function TracePanels(props: TracePanelsProps): ReactNode {
   const { images, disc, view, selection } = props;
   const { alignment } = props;
   const left = useMemo(
@@ -169,3 +168,5 @@ export function TracePanels(props: TracePanelsProps) {
     </>
   );
 }
+
+export default TracePanels;

@@ -1,29 +1,6 @@
-/**
- * CropCanvas — source preview + crop overlay with rotation.
- *
- * Layout:
- *   - When `source` is undefined, renders a drop-zone placeholder.
- *   - When `source` is set, renders an <img> at the preview URL plus
- *     an absolutely-positioned crop rectangle with corner + edge handles,
- *     a body-drag region, and a rotation knob above the N edge.
- *
- * Pointer math: every pointermove on a resize/move handle translates
- * into a screen-px delta.  When the crop is rotated, we rotate the
- * delta by -rotationDeg into the rect's LOCAL frame before passing it
- * to cropMath.  The rotation handle is its own special case: we compute
- * the cursor's angle relative to the crop center and update
- * rotationDeg directly.
- *
- * `onFileDrop(file)` fires when the user drag-drops a local file onto
- * the canvas.  The parent calls /api/fetch with { bytes, mediaType }.
- *
- * Why is zoom a local state and not in the Redux-style reducer?
- * Zoom is purely a canvas-viewport preference — it doesn't affect the
- * crop coordinates that get persisted.
- */
 import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent, DragEvent, ReactNode } from 'react';
-import { DiskOverlay } from '../DiskOverlay/DiskOverlay';
+import DiskOverlay from '../DiskOverlay/DiskOverlay';
 import {
   resetCrop,
   translateCrop,
@@ -49,35 +26,36 @@ import {
 import type { Crop, Bounds } from '../../cropMath';
 import type { RecipeDisk } from '../../../plugin/recipe';
 import styles from './CropCanvas.module.css';
-
-type Handle = 'body' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';
+import type { CropDragState } from '../../../@types/crop/CropDragState';
+import type { CropHandle } from '../../../@types/crop/CropHandle';
+import cx from 'classnames';
 
 export type CropCanvasProps = {
-  source: { width: number; height: number; previewUrl: string } | undefined;
-  crop: Crop | undefined;
-  onCropChange: (c: Crop) => void;
-  onFileDrop: (file: File) => void;
+  readonly source: { width: number; height: number; previewUrl: string } | undefined;
+  readonly crop: Crop | undefined;
+  readonly onCropChange: (c: Crop) => void;
+  readonly onFileDrop: (file: File) => void;
   /**
    * Current disk-overlay annotation.  Passed through to DiskOverlay; the
    * parent owns the canonical value (state.disk in the reducer).
    */
-  disk?: RecipeDisk;
+  readonly disk?: RecipeDisk;
   /**
    * Catalog-derived axis ratio (b/a) from the seed.  Threaded into
    * DiskOverlay so the first creation gesture pre-fills the minor axis.
    */
-  catalogAxisRatio?: number;
+  readonly catalogAxisRatio?: number;
   /** Called whenever the disk geometry changes; mirrors onCropChange. */
-  onDiskChange: (d: RecipeDisk) => void;
+  readonly onDiskChange: (d: RecipeDisk) => void;
   /** Drawn over the photo, in the frame that zooms with it. */
-  overlay?: ReactNode;
+  readonly overlay?: ReactNode;
   /**
    * When set, enables the "Download original" button.  The URL is
    * expected to serve the full-resolution source bytes (PNG); we hint
    * the browser to download rather than navigate via the `download`
    * attribute.
    */
-  downloadOriginalUrl?: string;
+  readonly downloadOriginalUrl?: string;
   /**
    * Aspect lock for the deproject crop.  `undefined` = square / as-shot
    * (today's behaviour).  A number locks `height = width * deprojectAspect`
@@ -86,34 +64,24 @@ export type CropCanvasProps = {
    * "Reset rotation" button are hidden — the App owns rotation, pinning
    * it to the disk's position angle.
    */
-  deprojectAspect?: number | undefined;
+  readonly deprojectAspect?: number | undefined;
   /**
    * Seed margin (fractional sky padding) for the disk-overlay's deproject
    * crop preview.  Forwarded verbatim to DiskOverlay alongside
    * `deprojectAspect` so the preview rect matches the crop the App seeds.
    */
-  margin?: number | undefined;
+  readonly margin?: number | undefined;
 };
 
-type DragState = {
-  handle: Handle;
-  startX: number;
-  startY: number;
-  startCrop: Crop;
-  /** on-screen px per source-image px at drag start */
-  canvasScale: number;
-  /**
-   * For rotation drags: cursor's angle relative to the crop center at
-   * the moment of pointerdown.  Used to convert subsequent cursor
-   * positions into a rotation delta from `startCrop.rotationDeg`.
-   */
-  startAngleRad?: number;
-  /** Crop center in screen coords, captured at pointerdown. */
-  centerScreenX?: number;
-  centerScreenY?: number;
-};
-
-export function CropCanvas(props: CropCanvasProps) {
+/**
+ * The source preview with the crop rectangle (and its rotation knob) over it, or a drop zone while
+ * there is no source. A file dropped on it goes to `onFileDrop`.
+ *
+ * @note A resize delta is rotated by -rotationDeg into the rect's own frame before cropMath sees it;
+ * the rotation handle instead measures the cursor's angle about the crop centre.
+ * @note Zoom is local state: a viewport preference that never reaches the persisted crop.
+ */
+function CropCanvas(props: CropCanvasProps): ReactNode {
   const [zoom, setZoom] = useState(1);
   // mode: 'crop' — crop rect is interactive, DiskOverlay is visual-only.
   //       'disk' — DiskOverlay is interactive, crop rect is non-interactive.
@@ -124,10 +92,10 @@ export function CropCanvas(props: CropCanvasProps) {
   // Mutable drag state — not React state because we don't want to re-render
   // on every pointermove (~60 re-renders/s for no visual gain; parent
   // re-renders on onCropChange which is enough).
-  const dragRef = useRef<DragState | null>(null);
+  const dragRef = useRef<CropDragState | null>(null);
 
   const startDrag = useCallback(
-    (handle: Handle) => (e: PointerEvent<HTMLElement>) => {
+    (handle: CropHandle) => (e: PointerEvent<HTMLElement>) => {
       if (!props.source || !props.crop) return;
       const img = imgRef.current;
       if (!img) return;
@@ -138,7 +106,7 @@ export function CropCanvas(props: CropCanvasProps) {
       const imgRect = img.getBoundingClientRect();
       const canvasScale = imgRect.width / props.source.width;
 
-      const next: DragState = {
+      const next: CropDragState = {
         handle,
         startX: e.clientX,
         startY: e.clientY,
@@ -282,7 +250,7 @@ export function CropCanvas(props: CropCanvasProps) {
   if (!props.source || !props.crop) {
     return (
       <div
-        className={`${styles.root} ${styles.empty}`}
+        className={cx(styles.root, styles.empty)}
         data-testid="curator-crop-dropzone"
         onDrop={onDrop}
         onDragOver={onDragOver}
@@ -419,7 +387,7 @@ export function CropCanvas(props: CropCanvasProps) {
             {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((h) => (
               <span
                 key={h}
-                className={`${styles.handle} ${styles[h]}`}
+                className={cx(styles.handle, styles[h])}
                 data-handle={h}
                 onPointerDown={(e) => {
                   e.stopPropagation();
@@ -437,7 +405,7 @@ export function CropCanvas(props: CropCanvasProps) {
               <>
                 <span className={styles.rotateStem} aria-hidden="true" />
                 <span
-                  className={`${styles.handle} ${styles.rotate}`}
+                  className={cx(styles.handle, styles.rotate)}
                   data-handle="rotate"
                   data-testid="rotate-handle"
                   aria-label="Rotate crop"
@@ -474,3 +442,5 @@ export function CropCanvas(props: CropCanvasProps) {
     </div>
   );
 }
+
+export default CropCanvas;

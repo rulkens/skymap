@@ -1,14 +1,14 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import styles from './SliderRow.module.css';
 
-type SliderRowProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
-  label: string;
+export type SliderRowProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
+  readonly label: string;
   /** What the value reads as beside the label. */
-  readout?: ReactNode;
+  readonly readout?: ReactNode;
 };
 
 /** The curator's one slider row: label, value, range. */
-export function SliderRow({ label, readout, ...input }: SliderRowProps) {
+function SliderRow({ label, readout, ...input }: SliderRowProps): ReactNode {
   return (
     <label className={styles.root}>
       {label}
@@ -17,3 +17,5 @@ export function SliderRow({ label, readout, ...input }: SliderRowProps) {
     </label>
   );
 }
+
+export default SliderRow;

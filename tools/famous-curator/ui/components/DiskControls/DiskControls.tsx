@@ -1,37 +1,26 @@
-/**
- * DiskControls — "Deproject to face-on" toggle and disk b/a readout.
- *
- * Renders nothing when no disk has been drawn — there is no geometry to
- * configure, so showing the fieldset would be misleading.
- *
- * Edge-on advisory: DEPROJECT_MIN_AXIS_RATIO is advisory, not a lockout.
- * The checkbox is always interactive — a curator may force deprojection
- * even on a very edge-on disk.  When the effective b/a falls below the
- * advisory threshold a non-blocking warning notes that the minor-axis
- * stretch will be aggressive.  The stored deproject value is NOT coerced
- * from render — auto-flipping state on render would cause a render loop
- * (each flip re-renders, re-triggering the flip).
- *
- * Effective axis ratio resolution: disk.axisRatio > catalogAxisRatio > 1
- * (same chain as DiskOverlay and the export route), so the warning reads
- * from the same value the pipeline will use.
- */
+import type { ReactNode } from 'react';
 import type { RecipeDisk } from '../../../plugin/recipe';
 import {
   DEPROJECT_MIN_AXIS_RATIO,
   DEFAULT_DISK_MARGIN,
 } from '../../../../../src/data/galaxyCatalog/famousCalibration';
-import { SliderRow } from '../SliderRow/SliderRow';
+import SliderRow from '../SliderRow/SliderRow';
 import styles from './DiskControls.module.css';
 
 export type DiskControlsProps = {
-  disk: RecipeDisk | undefined;
+  readonly disk: RecipeDisk | undefined;
   /** Catalog-derived b/a from the seed's HyperLEDA enrichment. */
-  catalogAxisRatio: number | undefined;
-  onDiskChange: (d: RecipeDisk) => void;
+  readonly catalogAxisRatio: number | undefined;
+  readonly onDiskChange: (d: RecipeDisk) => void;
 };
 
-export function DiskControls(props: DiskControlsProps) {
+/**
+ * The "Deproject to face-on" toggle, its sky margin and the b/a the pipeline will use
+ * (disk, else catalog, else 1); nothing until a disk is drawn.
+ *
+ * @note DEPROJECT_MIN_AXIS_RATIO only warns. Turning the stored value off during render would loop.
+ */
+function DiskControls(props: DiskControlsProps): ReactNode {
   const { disk, catalogAxisRatio, onDiskChange } = props;
 
   // No disk drawn → nothing to configure.
@@ -82,3 +71,5 @@ export function DiskControls(props: DiskControlsProps) {
     </fieldset>
   );
 }
+
+export default DiskControls;

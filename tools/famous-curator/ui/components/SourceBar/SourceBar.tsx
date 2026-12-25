@@ -1,18 +1,16 @@
-/**
- * SourceBar — URL input + Fetch button shown above the crop canvas.
- * Drag-drop happens on the CropCanvas itself; this bar is the URL
- * path.
- */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import styles from './SourceBar.module.css';
 
 export type SourceBarProps = {
-  disabled?: boolean;
-  busy?: boolean;
-  onFetch: (url: string) => void;
+  readonly disabled?: boolean;
+  readonly busy?: boolean;
+  readonly onFetch: (url: string) => void;
 };
 
-export function SourceBar(props: SourceBarProps) {
+/**
+ * The URL field and Fetch button above the crop canvas; a file is dropped on the canvas instead.
+ */
+function SourceBar(props: SourceBarProps): ReactNode {
   const [url, setUrl] = useState('');
   // Shared by the Fetch button and Enter-in-the-field so both honour the same
   // guard: a galaxy must be selected, no fetch in flight, and a URL present.
@@ -42,3 +40,5 @@ export function SourceBar(props: SourceBarProps) {
     </div>
   );
 }
+
+export default SourceBar;

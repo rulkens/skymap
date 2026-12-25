@@ -1,25 +1,25 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import { sampleCurve } from '../../../../../../src/utils/galaxy/structure/curves/nodes/sampleCurve';
 import { curveOutline } from '../../utils/curveOutline';
 import { KIND_COLOURS } from '../../data/kindColours';
-import { TraceTurns } from '../TraceTurns/TraceTurns';
+import TraceTurns from '../TraceTurns/TraceTurns';
 import styles from './TraceCurveShape.module.css';
 import { nearestAngle } from '../../../../../../src/utils/math/nearestAngle';
 
 export type TraceCurveShapeProps = {
-  curve: GalaxyArmCurve;
-  parent: GalaxyArmCurve | undefined;
-  frame: PanelFrame;
-  number: number;
-  state: 'plain' | 'hover' | 'selected' | 'ghost';
-  band: boolean;
-  onHover: (curve: number | null) => void;
-  onPick: (curve: number, e: React.PointerEvent<SVGElement>) => void;
+  readonly curve: GalaxyArmCurve;
+  readonly parent: GalaxyArmCurve | undefined;
+  readonly frame: PanelFrame;
+  readonly number: number;
+  readonly state: 'plain' | 'hover' | 'selected' | 'ghost';
+  readonly band: boolean;
+  readonly onHover: (curve: number | null) => void;
+  readonly onPick: (curve: number, e: React.PointerEvent<SVGElement>) => void;
 };
 
-export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveShapeProps) {
+function TraceCurveShape(props: TraceCurveShapeProps): ReactNode {
   const { curve, parent, frame, state } = props;
   const { line, sure, doubt, band } = useMemo(
     () => curveOutline(sampleCurve(curve.nodes), frame),
@@ -138,4 +138,6 @@ export const TraceCurveShape = memo(function TraceCurveShape(props: TraceCurveSh
       </g>
     </TraceTurns>
   );
-});
+}
+
+export default memo(TraceCurveShape);

@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { GalaxyList } from '../../../../../../tools/famous-curator/ui/components/GalaxyList/GalaxyList';
+import GalaxyList from '../../../../../../tools/famous-curator/ui/components/GalaxyList/GalaxyList';
 
 const ENTRY = (
   id: string,

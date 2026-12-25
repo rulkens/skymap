@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Root } from '../../../../tools/famous-curator/ui/components/Root/Root';
+import Root from '../../../../tools/famous-curator/ui/components/Root/Root';
 
-vi.mock('../../../../tools/famous-curator/ui/App/App', () => ({ App: () => <p>crop view</p> }));
+vi.mock('../../../../tools/famous-curator/ui/App/App', () => ({ default: () => <p>crop view</p> }));
 vi.mock('../../../../tools/famous-curator/ui/containers/trace/TracePanelsContainer', () => ({
-  TracePanelsContainer: () => null,
+  default: () => null,
 }));
 vi.mock('../../../../tools/famous-curator/ui/trace/utils/loadTraceImages', () => ({
   loadTraceImages: async () => ({ width: 100, height: 100, photoUrl: 'blob:x' }),

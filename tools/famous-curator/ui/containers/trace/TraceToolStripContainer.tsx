@@ -1,12 +1,16 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode, memo } from 'react';
 import type { TraceTool } from '../../../@types/trace/TraceTool';
 import { selectSettledCurves } from '../../state/document/selectSettledCurves';
 import { selectionChanged } from '../../state/selection/selectionSlice';
 import { selectDrawing } from '../../state/view/selectDrawing';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceToolStrip } from '../../trace/components/TraceToolStrip/TraceToolStrip';
+import TraceToolStrip from '../../trace/components/TraceToolStrip/TraceToolStrip';
 
-export function TraceToolStripContainer({ onKey }: { onKey: (key: string) => void }) {
+export type TraceToolStripContainerProps = {
+  readonly onKey: (key: string) => void;
+};
+
+function TraceToolStripContainer({ onKey }: TraceToolStripContainerProps): ReactNode {
   const dispatch = useTraceDispatch();
   const curves = useTraceSelector(selectSettledCurves);
   const selection = useTraceSelector((s) => s.selection);
@@ -47,3 +51,5 @@ export function TraceToolStripContainer({ onKey }: { onKey: (key: string) => voi
     />
   );
 }
+
+export default memo(TraceToolStripContainer);

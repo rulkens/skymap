@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { App } from '../../../../../tools/famous-curator/ui/App/App';
+import App from '../../../../../tools/famous-curator/ui/App/App';
 import { ApiProvider } from '../../../../../tools/famous-curator/ui/apiContext';
 import type { Api } from '../../../../../tools/famous-curator/ui/api';
 

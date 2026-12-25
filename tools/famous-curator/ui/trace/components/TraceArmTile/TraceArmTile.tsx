@@ -1,22 +1,22 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
 import { KIND_COLOURS } from '../../data/kindColours';
 import { armThumbPath } from '../../utils/armThumbPath';
 import styles from './TraceArmTile.module.css';
 
-type TraceArmTileProps = {
-  curve: GalaxyArmCurve;
-  index: number;
+export type TraceArmTileProps = {
+  readonly curve: GalaxyArmCurve;
+  readonly index: number;
   /** A spur's arm, by its number on the tiles; 0 for none. */
-  parent: number;
-  hover: boolean;
-  selected: boolean;
-  onSelect: (curve: number) => void;
-  onHover: (curve: number | null) => void;
+  readonly parent: number;
+  readonly hover: boolean;
+  readonly selected: boolean;
+  readonly onSelect: (curve: number) => void;
+  readonly onHover: (curve: number | null) => void;
 };
 
 /** One arm by its own shape; memoised, so a hover renders two tiles and not the list. */
-export const TraceArmTile = memo(function TraceArmTile(props: TraceArmTileProps) {
+function TraceArmTile(props: TraceArmTileProps): ReactNode {
   const { curve, index } = props;
   const path = useMemo(() => armThumbPath(curve.nodes, 52, 36), [curve]);
   return (
@@ -37,4 +37,6 @@ export const TraceArmTile = memo(function TraceArmTile(props: TraceArmTileProps)
       </button>
     </li>
   );
-});
+}
+
+export default memo(TraceArmTile);

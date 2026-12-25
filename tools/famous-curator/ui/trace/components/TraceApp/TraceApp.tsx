@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
-import { TraceAppContainer } from '../../../containers/trace/TraceAppContainer';
+import TraceAppContainer from '../../../containers/trace/TraceAppContainer';
 import { createTraceStore } from '../../../store/createTraceStore';
 
 /** The trace view and its store, made anew each time the view is opened. */
-export function TraceApp() {
+function TraceApp(): ReactNode {
   const [{ store, resources }] = useState(createTraceStore);
   return (
     <Provider store={store}>
@@ -12,3 +12,5 @@ export function TraceApp() {
     </Provider>
   );
 }
+
+export default TraceApp;

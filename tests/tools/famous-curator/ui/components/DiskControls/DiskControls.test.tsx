@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { DiskControls } from '../../../../../../tools/famous-curator/ui/components/DiskControls/DiskControls';
+import DiskControls from '../../../../../../tools/famous-curator/ui/components/DiskControls/DiskControls';
 import type { RecipeDisk } from '../../../../../../tools/famous-curator/plugin/recipe';
 
 const baseDisk: RecipeDisk = {

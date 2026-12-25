@@ -1,20 +1,4 @@
-/**
- * Curator App — composes GalaxyList + SourceBar + CropCanvas +
- * ParamSliders + PreviewPane + MetadataForm and wires the
- * action callbacks to the reducer + API client.
- *
- * Process-flow wiring:
- *   - Selecting a galaxy resets the workspace.
- *   - Selecting an already-curated galaxy also fetches its recipe.json and
- *     re-fetches the source image, so sliders + crop box reconstruct the
- *     prior session automatically (resumable flow).
- *   - Fetch → setSource (resets crop + clears previews).
- *   - Crop / StarNet changes mark dirty → Process gets an orange dot.
- *   - Process → /api/process → previews + markProcessed.
- *   - Alpha changes → /api/process/alpha-only (only after processedOnce).
- *   - Export → /api/export, then markCuratedById to update the list.
- */
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { useApi } from '../apiContext';
 import { reducer, initialState, canCommit } from '../state';
 import { seedDeprojectCrop, fitCropToSource, rescaleCrop } from '../cropMath';
@@ -22,23 +6,31 @@ import { rescaleDisk } from '../diskOverlay';
 import { willDeproject } from '../../../famous/deprojectDisk';
 import { DEFAULT_DISK_MARGIN } from '../../../../src/data/galaxyCatalog/famousCalibration';
 import type { RecipeDisk } from '../../plugin/recipe';
-import { CuratorShell } from '../components/CuratorShell/CuratorShell';
-import { GalaxyList } from '../components/GalaxyList/GalaxyList';
-import { SourceBar } from '../components/SourceBar/SourceBar';
-import { CropCanvas } from '../components/CropCanvas/CropCanvas';
-import { ParamSliders } from '../components/ParamSliders/ParamSliders';
-import { PreviewPane } from '../components/PreviewPane/PreviewPane';
-import { MetadataForm } from '../components/MetadataForm/MetadataForm';
-import { WikipediaImagePicker } from '../components/WikipediaImagePicker/WikipediaImagePicker';
-import { DiskControls } from '../components/DiskControls/DiskControls';
-import { CropFindDisc } from '../discFinder/components/CropFindDisc/CropFindDisc';
-import { DiscProposalOverlay } from '../discFinder/components/DiscProposalOverlay/DiscProposalOverlay';
+import CuratorShell from '../components/CuratorShell/CuratorShell';
+import GalaxyList from '../components/GalaxyList/GalaxyList';
+import SourceBar from '../components/SourceBar/SourceBar';
+import CropCanvas from '../components/CropCanvas/CropCanvas';
+import ParamSliders from '../components/ParamSliders/ParamSliders';
+import PreviewPane from '../components/PreviewPane/PreviewPane';
+import MetadataForm from '../components/MetadataForm/MetadataForm';
+import WikipediaImagePicker from '../components/WikipediaImagePicker/WikipediaImagePicker';
+import DiskControls from '../components/DiskControls/DiskControls';
+import CropFindDisc from '../discFinder/components/CropFindDisc/CropFindDisc';
+import DiscProposalOverlay from '../discFinder/components/DiscProposalOverlay/DiscProposalOverlay';
 import { useDiscProposal } from '../discFinder/hooks/useDiscProposal';
 import { resolveWikipediaMedia } from '../wikipediaMedia';
-import type { CommitPhase } from '../components/ParamSliders/ParamSliders';
+import type { CommitPhase } from '../../@types/crop/CommitPhase';
 import styles from './App.module.css';
 
-function AppInner() {
+/**
+ * The crop view: pick a galaxy, fetch a source image, crop it, process, commit.
+ *
+ * @note Selecting an already-curated galaxy re-fetches its source and restores its recipe, so a
+ * session is resumable. Source bytes are not kept across sessions.
+ * @note StarNet or crop changes only mark the view dirty; alpha changes re-render after a
+ * debounce once something has been processed.
+ */
+function App(): ReactNode {
   const api = useApi();
   const [state, dispatch] = useReducer(reducer, initialState);
   // In-flight flags for the three blocking server round-trips.  Local
@@ -457,9 +449,4 @@ function AppInner() {
   );
 }
 
-export function App() {
-  // When used outside an ApiProvider (e.g. ReactDOM.render directly),
-  // fall back to the default API.  When tests wrap us in ApiProvider,
-  // useApi() picks up the override.
-  return <AppInner />;
-}
+export default App;

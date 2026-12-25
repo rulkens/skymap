@@ -1,26 +1,15 @@
-/**
- * PreviewPane — right-column thumbnails for the starless intermediate
- * and the alpha output.  Both update with the responses from
- * /api/process and /api/process/alpha-only respectively.
- *
- * Why two separate <figure> elements?  The starless and alpha images
- * have different lifecycles: /api/process produces both at once,
- * /api/process/alpha-only only refreshes alpha.  Keeping them in
- * separate figures lets Plan D (styling) lay them out independently
- * (side by side, or stacked at narrow widths) without JS involvement.
- *
- * Why placeholder <p> text instead of a spinner?  The component is
- * purely props-driven — it does not know whether a request is in flight.
- * The parent App shows a loading indicator during fetches; the PreviewPane
- * only needs to cover the "nothing yet" case before the first Process.
- */
+import type { ReactNode } from 'react';
 import styles from './PreviewPane.module.css';
 
 export type PreviewPaneProps = {
-  previews: { starless?: string; alpha?: string };
+  readonly previews: { starless?: string; alpha?: string };
 };
 
-export function PreviewPane(props: PreviewPaneProps) {
+/**
+ * The starless and alpha previews, each with its own "nothing yet" text: /api/process refreshes
+ * both, /api/process/alpha-only only the alpha.
+ */
+function PreviewPane(props: PreviewPaneProps): ReactNode {
   return (
     <section className={styles.root}>
       <figure>
@@ -42,3 +31,5 @@ export function PreviewPane(props: PreviewPaneProps) {
     </section>
   );
 }
+
+export default PreviewPane;

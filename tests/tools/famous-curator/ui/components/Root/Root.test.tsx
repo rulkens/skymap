@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Root } from '../../../../../../tools/famous-curator/ui/components/Root/Root';
+import Root from '../../../../../../tools/famous-curator/ui/components/Root/Root';
 
 vi.mock('../../../../../../tools/famous-curator/ui/App/App', () => ({
-  App: () => <input aria-label="crop work" />,
+  default: () => <input aria-label="crop work" />,
 }));
 vi.mock('../../../../../../tools/famous-curator/ui/trace/components/TraceApp/TraceApp', () => ({
-  TraceApp: () => <p>trace view</p>,
+  default: () => <p>trace view</p>,
 }));
 
 afterEach(() => {

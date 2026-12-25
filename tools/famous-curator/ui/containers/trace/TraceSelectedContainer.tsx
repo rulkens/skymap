@@ -1,14 +1,18 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode, memo } from 'react';
 import { centreParts } from '../../../../../src/utils/galaxy/structure/centreParts';
 import { curveWidthSet, strokeEnded } from '../../state/document/documentSlice';
 import { selectCentre } from '../../state/document/selectCentre';
 import { selectCurves } from '../../state/document/selectCurves';
 import { selectSettledCurves } from '../../state/document/selectSettledCurves';
 import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/hooks';
-import { TraceSelected } from '../../trace/components/TraceSelected/TraceSelected';
+import TraceSelected from '../../trace/components/TraceSelected/TraceSelected';
 import { meanWidth } from '../../trace/utils/meanWidth';
 
-export function TraceSelectedContainer({ onKey }: { onKey: (key: string) => void }) {
+export type TraceSelectedContainerProps = {
+  readonly onKey: (key: string) => void;
+};
+
+function TraceSelectedContainer({ onKey }: TraceSelectedContainerProps): ReactNode {
   const dispatch = useTraceDispatch();
   const store = useTraceStore();
   const curves = useTraceSelector(selectSettledCurves);
@@ -48,3 +52,5 @@ export function TraceSelectedContainer({ onKey }: { onKey: (key: string) => void
     />
   );
 }
+
+export default memo(TraceSelectedContainer);

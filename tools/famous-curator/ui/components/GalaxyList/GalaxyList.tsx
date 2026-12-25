@@ -1,5 +1,4 @@
-/** The galaxy list both views show; a row carries whichever marks its view knows of. */
-import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GalaxyListItem } from '../../../@types/GalaxyListItem';
 import CheckIcon from '../../../../../src/components/icons/CheckIcon/CheckIcon';
 import BarIcon from '../../../../../packages/shared/src/components/icons/BarIcon/BarIcon';
@@ -7,18 +6,20 @@ import DashedCurveIcon from '../../../../../packages/shared/src/components/icons
 import DustIcon from '../../../../../packages/shared/src/components/icons/DustIcon/DustIcon';
 import ProgressIcon from '../../../../../packages/shared/src/components/icons/ProgressIcon/ProgressIcon';
 import styles from './GalaxyList.module.css';
+import { STATUS_TITLES } from './data/statusTitles.constant';
 
 export type GalaxyListProps = {
-  galaxies: ReadonlyArray<GalaxyListItem>;
-  activeId: string | undefined;
-  onSelect: (id: string) => void;
+  readonly galaxies: ReadonlyArray<GalaxyListItem>;
+  readonly activeId: string | undefined;
+  readonly onSelect: (id: string) => void;
   /** Why there is no list. */
-  error?: string | null;
+  readonly error?: string | null;
 };
 
-const STATUS = { new: 'untouched', started: 'started', done: 'done' } as const;
-
-export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
+/**
+ * The galaxy list both views show; a row carries whichever marks its view knows of.
+ */
+function GalaxyList(props: GalaxyListProps): ReactNode {
   const [query, setQuery] = useState('');
   const active = useRef<HTMLLIElement>(null);
   // A block body: newer Chrome returns a Promise here, which React would call as the cleanup.
@@ -64,7 +65,7 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
               onClick={() => props.onSelect(g.id)}
             >
               {g.status && (
-                <span className={styles.status} title={STATUS[g.status]}>
+                <span className={styles.status} title={STATUS_TITLES[g.status]}>
                   <ProgressIcon size={14} state={g.status} />
                 </span>
               )}
@@ -134,4 +135,6 @@ export const GalaxyList = memo(function GalaxyList(props: GalaxyListProps) {
       </ul>
     </div>
   );
-});
+}
+
+export default memo(GalaxyList);

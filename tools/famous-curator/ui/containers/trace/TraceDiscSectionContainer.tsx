@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode, memo } from 'react';
 import { normaliseOutline } from '../../../../../src/utils/galaxy/structure/normaliseOutline';
 import type { TraceEllipse } from '../../../../@types/galaxyStructure/TraceEllipse';
 import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
@@ -12,16 +12,19 @@ import {
 } from '../../state/document/documentSlice';
 import { discEditorOpened } from '../../state/view/viewSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceDiscSection } from '../../trace/components/TraceDiscSection/TraceDiscSection';
+import TraceDiscSection from '../../trace/components/TraceDiscSection/TraceDiscSection';
 import { useStableCallback } from '../../trace/hooks/useStableCallback';
 
-type TraceDiscSectionContainerProps = {
+export type TraceDiscSectionContainerProps = {
   /** Null on a dust map. */
-  proposal: ReturnType<typeof useDiscProposal> | null;
-  shapes: readonly ProposedShape[];
+  readonly proposal: ReturnType<typeof useDiscProposal> | null;
+  readonly shapes: readonly ProposedShape[];
 };
 
-export function TraceDiscSectionContainer({ proposal, shapes }: TraceDiscSectionContainerProps) {
+function TraceDiscSectionContainer({
+  proposal,
+  shapes,
+}: TraceDiscSectionContainerProps): ReactNode {
   const dispatch = useTraceDispatch();
   const subject = useTraceSelector((s) => s.subject.subject);
   const aligns = subject?.kind === 'famous' && (subject.dust || subject.trace);
@@ -58,3 +61,5 @@ export function TraceDiscSectionContainer({ proposal, shapes }: TraceDiscSection
     />
   );
 }
+
+export default memo(TraceDiscSectionContainer);

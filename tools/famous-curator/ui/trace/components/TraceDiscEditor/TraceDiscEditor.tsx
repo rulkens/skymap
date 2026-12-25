@@ -1,24 +1,23 @@
+import type { ReactNode } from 'react';
 import type { DiscGeometry } from '../../../../@types/trace/DiscGeometry';
 import type { TraceImages } from '../../../../@types/trace/TraceImages';
-import { DiskOverlay } from '../../../components/DiskOverlay/DiskOverlay';
+import DiskOverlay from '../../../components/DiskOverlay/DiskOverlay';
 import styles from './TraceDiscEditor.module.css';
+import { MIN_RADIUS_PX } from './data/minRadiusPx.constant';
 
-/** A shorter press than this, in image pixels, is a slip rather than a disc. */
-const MIN_RADIUS_PX = 10;
-
-type TraceDiscEditorProps = {
-  images: TraceImages;
-  disc: DiscGeometry | null;
-  catalogAxisRatio: number | undefined;
-  onChange: (disc: DiscGeometry) => void;
-  onDone: () => void;
+export type TraceDiscEditorProps = {
+  readonly images: TraceImages;
+  readonly disc: DiscGeometry | null;
+  readonly catalogAxisRatio: number | undefined;
+  readonly onChange: (disc: DiscGeometry) => void;
+  readonly onDone: () => void;
 };
 
 /**
  * Draws the disc of a galaxy whose recipe has none, with the crop view's own disk overlay.
  * The disc is kept in the annotation; the recipe is not touched.
  */
-export function TraceDiscEditor(props: TraceDiscEditorProps) {
+function TraceDiscEditor(props: TraceDiscEditorProps): ReactNode {
   const { images, disc, catalogAxisRatio } = props;
   return (
     <div className={styles.root} data-panel="disc">
@@ -49,3 +48,5 @@ export function TraceDiscEditor(props: TraceDiscEditorProps) {
     </div>
   );
 }
+
+export default TraceDiscEditor;

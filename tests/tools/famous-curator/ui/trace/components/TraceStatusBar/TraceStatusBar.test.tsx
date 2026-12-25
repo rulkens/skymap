@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { TraceStatusBar } from '../../../../../../../tools/famous-curator/ui/trace/components/TraceStatusBar/TraceStatusBar';
+import TraceStatusBar from '../../../../../../../tools/famous-curator/ui/trace/components/TraceStatusBar/TraceStatusBar';
 
 it('offers both ways out of a file changed elsewhere', () => {
   const onRetry = vi.fn();

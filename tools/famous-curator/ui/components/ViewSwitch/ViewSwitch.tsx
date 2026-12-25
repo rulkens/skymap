@@ -1,8 +1,13 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import styles from './ViewSwitch.module.css';
 
+export type ViewSwitchProps = {
+  readonly trace: boolean;
+  readonly held?: boolean;
+};
+
 /** The way between the curator's two views, in the same corner of both. */
-export const ViewSwitch = memo(function ViewSwitch(props: { trace: boolean; held?: boolean }) {
+function ViewSwitch(props: ViewSwitchProps): ReactNode {
   const { trace, held } = props;
   return (
     <nav className={styles.root} aria-label="View">
@@ -22,4 +27,6 @@ export const ViewSwitch = memo(function ViewSwitch(props: { trace: boolean; held
       ))}
     </nav>
   );
-});
+}
+
+export default memo(ViewSwitch);

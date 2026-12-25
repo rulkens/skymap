@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { GalaxyOutline } from '../../../../../../src/@types/galaxy/GalaxyOutline';
 import type { TraceMark } from '../../../../../@types/galaxyStructure/TraceMark';
@@ -8,34 +8,34 @@ import type { TraceDragTarget } from '../../../../@types/trace/TraceDragTarget';
 import type { TraceSelectionState } from '../../../../@types/trace/TraceSelectionState';
 import type { TraceViewSettings } from '../../../../@types/trace/TraceViewSettings';
 import type { createCursorStore } from '../../utils/createCursorStore';
-import { TraceCursor } from '../TraceCursor/TraceCursor';
+import TraceCursor from '../TraceCursor/TraceCursor';
 import { sampleCurve } from '../../../../../../src/utils/galaxy/structure/curves/nodes/sampleCurve';
 import { curveFromPoints } from '../../utils/curveFromPoints';
-import { TraceCurveShape } from '../TraceCurveShape/TraceCurveShape';
+import TraceCurveShape from '../TraceCurveShape/TraceCurveShape';
 import { centreParts } from '../../../../../../src/utils/galaxy/structure/centreParts';
-import { TraceEllipseShape } from '../TraceEllipseShape/TraceEllipseShape';
-import { TraceNodeHandles } from '../TraceNodeHandles/TraceNodeHandles';
-import { TraceProposalShape } from '../TraceProposalShape/TraceProposalShape';
-import { TraceTurns } from '../TraceTurns/TraceTurns';
+import TraceEllipseShape from '../TraceEllipseShape/TraceEllipseShape';
+import TraceNodeHandles from '../TraceNodeHandles/TraceNodeHandles';
+import TraceProposalShape from '../TraceProposalShape/TraceProposalShape';
+import TraceTurns from '../TraceTurns/TraceTurns';
 
 export type TraceOverlayProps = {
-  frame: PanelFrame;
-  px: number;
-  view: TraceViewSettings;
-  curves: readonly GalaxyArmCurve[];
-  ghosts: readonly GalaxyArmCurve[];
-  centre: readonly GalaxyOutline[];
-  proposed: readonly ProposedShape[];
-  cursor: ReturnType<typeof createCursorStore>;
-  selection: TraceSelectionState;
-  onHover: (curve: number | null) => void;
-  onPick: (curve: number, e: React.PointerEvent<SVGElement>) => void;
-  onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
+  readonly frame: PanelFrame;
+  readonly px: number;
+  readonly view: TraceViewSettings;
+  readonly curves: readonly GalaxyArmCurve[];
+  readonly ghosts: readonly GalaxyArmCurve[];
+  readonly centre: readonly GalaxyOutline[];
+  readonly proposed: readonly ProposedShape[];
+  readonly cursor: ReturnType<typeof createCursorStore>;
+  readonly selection: TraceSelectionState;
+  readonly onHover: (curve: number | null) => void;
+  readonly onPick: (curve: number, e: React.PointerEvent<SVGElement>) => void;
+  readonly onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
 };
 
 const ignore = (): void => {};
 
-export const TraceOverlay = memo(function TraceOverlay(props: TraceOverlayProps) {
+function TraceOverlay(props: TraceOverlayProps): ReactNode {
   const { frame, px, view, selection } = props;
   const disc = useMemo(
     () =>
@@ -133,4 +133,6 @@ export const TraceOverlay = memo(function TraceOverlay(props: TraceOverlayProps)
       <TraceCursor store={props.cursor} frame={frame} px={px} />
     </>
   );
-});
+}
+
+export default memo(TraceOverlay);

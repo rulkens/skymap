@@ -1,42 +1,22 @@
-import { memo } from 'react';
-import BandIcon from '../../../../../../packages/shared/src/components/icons/BandIcon/BandIcon';
-import BulgeIcon from '../../../../../../packages/shared/src/components/icons/BulgeIcon/BulgeIcon';
-import CoverageIcon from '../../../../../../packages/shared/src/components/icons/CoverageIcon/CoverageIcon';
-import CurveIcon from '../../../../../../packages/shared/src/components/icons/CurveIcon/CurveIcon';
-import DashedCurveIcon from '../../../../../../packages/shared/src/components/icons/DashedCurveIcon/DashedCurveIcon';
-import DiscRingIcon from '../../../../../../packages/shared/src/components/icons/DiscRingIcon/DiscRingIcon';
-import DustIcon from '../../../../../../packages/shared/src/components/icons/DustIcon/DustIcon';
+import { memo, type ReactNode } from 'react';
 import EyeIcon from '../../../../../../packages/shared/src/components/icons/EyeIcon/EyeIcon';
-import FaceOnIcon from '../../../../../../packages/shared/src/components/icons/FaceOnIcon/FaceOnIcon';
-import SplitPaneIcon from '../../../../../../packages/shared/src/components/icons/SplitPaneIcon/SplitPaneIcon';
 import type { TraceViewSettings } from '../../../../@types/trace/TraceViewSettings';
-import { SliderRow } from '../../../components/SliderRow/SliderRow';
-import { ToolButton } from '../../../components/ToolButton/ToolButton';
+import SliderRow from '../../../components/SliderRow/SliderRow';
+import ToolButton from '../../../components/ToolButton/ToolButton';
 import { DUST_SLIDER_FIELDS } from '../../data/dustSliderFields';
 import styles from './TraceViewSection.module.css';
+import { VIEW_TOGGLES } from './data/viewToggles.constant';
 
-const TOGGLES = [
-  ['curves', 'Arms', 'c', CurveIcon],
-  ['bands', 'Widths', 'b', BandIcon],
-  ['auto', 'Automatic', 'h', DashedCurveIcon],
-  ['ellipses', 'Bulge / bar', 'u', BulgeIcon],
-  ['disc', 'Disc', 'i', DiscRingIcon],
-  ['faceOn', 'Face-on', 'f', FaceOnIcon],
-  ['polar', 'Polar view', 'e', SplitPaneIcon],
-  ['coverage', 'Coverage', 'v', CoverageIcon],
-  ['dust', 'Dust', 'd', DustIcon],
-] as const;
-
-type TraceViewSectionProps = {
-  view: TraceViewSettings;
-  hidden: boolean;
-  onToggleHidden: () => void;
-  hasDust: boolean;
-  hasTrace: boolean;
-  onView: (patch: Partial<TraceViewSettings>) => void;
+export type TraceViewSectionProps = {
+  readonly view: TraceViewSettings;
+  readonly hidden: boolean;
+  readonly onToggleHidden: () => void;
+  readonly hasDust: boolean;
+  readonly hasTrace: boolean;
+  readonly onView: (patch: Partial<TraceViewSettings>) => void;
 };
 
-export const TraceViewSection = memo(function TraceViewSection(props: TraceViewSectionProps) {
+function TraceViewSection(props: TraceViewSectionProps): ReactNode {
   const { view, hasDust, onView } = props;
   return (
     <fieldset className={styles.root}>
@@ -50,7 +30,7 @@ export const TraceViewSection = memo(function TraceViewSection(props: TraceViewS
         onClick={props.onToggleHidden}
       />
       <div className={styles.toggles}>
-        {TOGGLES.map(([key, label, hint, Glyph]) => (
+        {VIEW_TOGGLES.map(([key, label, hint, Glyph]) => (
           <ToolButton
             key={key}
             icon={<Glyph size={16} />}
@@ -76,4 +56,6 @@ export const TraceViewSection = memo(function TraceViewSection(props: TraceViewS
       ))}
     </fieldset>
   );
-});
+}
+
+export default memo(TraceViewSection);

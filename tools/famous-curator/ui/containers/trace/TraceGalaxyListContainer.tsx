@@ -1,9 +1,9 @@
-import { useCallback, useMemo } from 'react';
-import { GalaxyList } from '../../components/GalaxyList/GalaxyList';
+import { useCallback, useMemo, type ReactNode, memo } from 'react';
+import GalaxyList from '../../components/GalaxyList/GalaxyList';
 import { galaxyRequested } from '../../state/list/listSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
 
-export function TraceGalaxyListContainer() {
+function TraceGalaxyListContainer(): ReactNode {
   const dispatch = useTraceDispatch();
   const subjects = useTraceSelector((s) => s.list.subjects);
   const activeId = useTraceSelector((s) => s.list.activeId);
@@ -28,3 +28,5 @@ export function TraceGalaxyListContainer() {
     />
   );
 }
+
+export default memo(TraceGalaxyListContainer);

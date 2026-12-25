@@ -1,35 +1,29 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import CheckIcon from '../../../../../../src/components/icons/CheckIcon/CheckIcon';
 import type { TraceTool } from '../../../../@types/trace/TraceTool';
-import { ToolButton } from '../../../components/ToolButton/ToolButton';
-import { TraceKeyHelp } from '../TraceKeyHelp/TraceKeyHelp';
+import ToolButton from '../../../components/ToolButton/ToolButton';
+import TraceKeyHelp from '../TraceKeyHelp/TraceKeyHelp';
 import styles from './TraceStatusBar.module.css';
+import { TOOL_HINTS } from './data/toolHints.constant';
 
-const HINTS: Readonly<Record<TraceTool, string>> = {
-  select: '',
-  draw: 'Click from the inner end',
-  join: 'Click the arm to join',
-  parent: 'Click the parent arm',
-};
-
-type TraceStatusBarProps = {
-  save: 'saved' | 'saving' | 'failed';
+export type TraceStatusBarProps = {
+  readonly save: 'saved' | 'saving' | 'failed';
   /** The write that did not land, if one did not. */
-  failed: { message: string; conflict: boolean } | null;
-  onRetry: () => void;
-  onReload: () => void;
-  done: boolean;
+  readonly failed: { message: string; conflict: boolean } | null;
+  readonly onRetry: () => void;
+  readonly onReload: () => void;
+  readonly done: boolean;
   /** False where nothing can be saved yet: no disc. */
-  savable: boolean;
-  tool: TraceTool;
-  onDone: () => void;
-  onFinish: () => void;
+  readonly savable: boolean;
+  readonly tool: TraceTool;
+  readonly onDone: () => void;
+  readonly onFinish: () => void;
 };
 
 /** Done, the save state and what the next click does, each in a place that never moves. */
-export const TraceStatusBar = memo(function TraceStatusBar(props: TraceStatusBarProps) {
+function TraceStatusBar(props: TraceStatusBarProps): ReactNode {
   return (
-    <section>
+    <section className={styles.root}>
       <div className={styles.row}>
         <ToolButton
           icon={<CheckIcon size={16} />}
@@ -62,10 +56,12 @@ export const TraceStatusBar = memo(function TraceStatusBar(props: TraceStatusBar
         </div>
       ) : (
         <div className={styles.hint}>
-          {HINTS[props.tool]}
+          {TOOL_HINTS[props.tool]}
           {props.tool === 'draw' && <button onClick={props.onFinish}>Finish ↵</button>}
         </div>
       )}
     </section>
   );
-});
+}
+
+export default memo(TraceStatusBar);

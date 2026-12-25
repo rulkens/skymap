@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { App } from '../../App/App';
-import { TraceApp } from '../../trace/components/TraceApp/TraceApp';
+import { useEffect, useState, type ReactNode } from 'react';
+import App from '../../App/App';
+import TraceApp from '../../trace/components/TraceApp/TraceApp';
 
 const isTrace = (): boolean => location.hash.startsWith('#trace');
 
@@ -8,7 +8,7 @@ const isTrace = (): boolean => location.hash.startsWith('#trace');
  * Which of the curator's two views the address asks for: `#trace` is the structure view. The crop
  * view stays mounted once opened, hidden: its uncommitted work lives only in it.
  */
-export function Root() {
+function Root(): ReactNode {
   const [trace, setTrace] = useState(isTrace);
   const [cropOpened, setCropOpened] = useState(() => !isTrace());
   useEffect(() => {
@@ -30,3 +30,5 @@ export function Root() {
     </>
   );
 }
+
+export default Root;

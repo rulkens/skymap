@@ -1,15 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode, memo } from 'react';
 import type { TraceViewSettings } from '../../../@types/trace/TraceViewSettings';
 import { settingsChanged } from '../../state/view/viewSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceViewSection } from '../../trace/components/TraceViewSection/TraceViewSection';
+import TraceViewSection from '../../trace/components/TraceViewSection/TraceViewSection';
 
-type TraceViewSectionContainerProps = {
-  hasDust: boolean;
-  onKey: (key: string) => void;
+export type TraceViewSectionContainerProps = {
+  readonly hasDust: boolean;
+  readonly onKey: (key: string) => void;
 };
 
-export function TraceViewSectionContainer({ hasDust, onKey }: TraceViewSectionContainerProps) {
+function TraceViewSectionContainer({ hasDust, onKey }: TraceViewSectionContainerProps): ReactNode {
   const dispatch = useTraceDispatch();
   const view = useTraceSelector((s) => s.view.settings);
   const hidden = useTraceSelector((s) => s.view.hidden);
@@ -30,3 +30,5 @@ export function TraceViewSectionContainer({ hasDust, onKey }: TraceViewSectionCo
     />
   );
 }
+
+export default memo(TraceViewSectionContainer);

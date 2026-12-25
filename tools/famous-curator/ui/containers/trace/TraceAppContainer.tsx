@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
+import { useCallback, useEffect, useMemo, useState, type ReactNode, memo } from 'react';
 import type { TraceResources } from '../../../@types/trace/TraceResources';
-import { CuratorShell } from '../../components/CuratorShell/CuratorShell';
+import CuratorShell from '../../components/CuratorShell/CuratorShell';
 import { useDiscProposal } from '../../discFinder/hooks/useDiscProposal';
 import { proposedShapes } from '../../discFinder/utils/proposedShapes';
 import { selectDisc } from '../../state/document/selectDisc';
@@ -13,24 +12,27 @@ import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/h
 import { useTraceKeys } from '../../trace/hooks/useTraceKeys';
 import { createTraceDrag } from '../../trace/utils/createTraceDrag';
 import { runTraceKey } from '../../trace/utils/runTraceKey';
-import { TraceArmListContainer } from './TraceArmListContainer';
-import { TraceDiscEditorContainer } from './TraceDiscEditorContainer';
-import { TraceDiscSectionContainer } from './TraceDiscSectionContainer';
-import { TraceGalaxyListContainer } from './TraceGalaxyListContainer';
-import { TracePanelsContainer } from './TracePanelsContainer';
-import { TraceSelectedContainer } from './TraceSelectedContainer';
-import { TraceStatusBarContainer } from './TraceStatusBarContainer';
-import { TraceToolStripContainer } from './TraceToolStripContainer';
-import { TraceViewSectionContainer } from './TraceViewSectionContainer';
+import TraceArmListContainer from './TraceArmListContainer';
+import TraceDiscEditorContainer from './TraceDiscEditorContainer';
+import TraceDiscSectionContainer from './TraceDiscSectionContainer';
+import TraceGalaxyListContainer from './TraceGalaxyListContainer';
+import TracePanelsContainer from './TracePanelsContainer';
+import TraceSelectedContainer from './TraceSelectedContainer';
+import TraceStatusBarContainer from './TraceStatusBarContainer';
+import TraceToolStripContainer from './TraceToolStripContainer';
+import TraceViewSectionContainer from './TraceViewSectionContainer';
 import styles from './TraceAppContainer.module.css';
+import { NO_SHAPES } from './data/noShapes.constant';
 
-const NO_SHAPES: readonly ProposedShape[] = [];
+export type TraceAppContainerProps = {
+  readonly resources: TraceResources;
+};
 
 /**
  * The trace view: two synchronised panels over one galaxy's structure, corrected with the tools or
  * their keys. Nothing selected here changes during a drag.
  */
-export function TraceAppContainer({ resources }: { resources: TraceResources }) {
+function TraceAppContainer({ resources }: TraceAppContainerProps): ReactNode {
   const dispatch = useTraceDispatch();
   const store = useTraceStore();
   const subject = useTraceSelector((s) => s.subject.subject);
@@ -127,3 +129,5 @@ export function TraceAppContainer({ resources }: { resources: TraceResources }) 
     </CuratorShell>
   );
 }
+
+export default memo(TraceAppContainer);

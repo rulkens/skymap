@@ -1,24 +1,29 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import type { TraceDragTarget } from '../../../../@types/trace/TraceDragTarget';
 import { widthEnds } from '../../utils/widthEnds';
-import { TraceTurns } from '../TraceTurns/TraceTurns';
+import TraceTurns from '../TraceTurns/TraceTurns';
+import { HANDLE_CLEARANCE_PX } from './data/handleClearancePx.constant';
 
-type TraceNodeHandlesProps = {
-  curve: GalaxyArmCurve;
-  index: number;
-  node: number | null;
-  frame: PanelFrame;
-  px: number;
-  onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
+export type TraceNodeHandlesProps = {
+  readonly curve: GalaxyArmCurve;
+  readonly index: number;
+  readonly node: number | null;
+  readonly frame: PanelFrame;
+  readonly px: number;
+  readonly onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
 };
 
-// Screen px from a point's centre to a square's: their radii and a gap.
-const CLEARANCE = 13;
-
 /** The drag handles of the curve being corrected: its points, and the width at the held one. */
-export function TraceNodeHandles({ curve, index, node, frame, px, onGrab }: TraceNodeHandlesProps) {
+function TraceNodeHandles({
+  curve,
+  index,
+  node,
+  frame,
+  px,
+  onGrab,
+}: TraceNodeHandlesProps): ReactNode {
   const held = node !== null && curve.nodes[node] ? node : null;
   // The point under the pointer is what the wheel will widen; its squares only preview that.
   const [over, setOver] = useState<number | null>(null);
@@ -36,9 +41,9 @@ export function TraceNodeHandles({ curve, index, node, frame, px, onGrab }: Trac
             let slack = 0;
             // Out from under the point on a band narrower than the handles.
             const reach = Math.hypot(x - cx, y - cy);
-            if (reach < CLEARANCE * px && reach > 0) {
-              x = cx + ((x - cx) * CLEARANCE * px) / reach;
-              y = cy + ((y - cy) * CLEARANCE * px) / reach;
+            if (reach < HANDLE_CLEARANCE_PX * px && reach > 0) {
+              x = cx + ((x - cx) * HANDLE_CLEARANCE_PX * px) / reach;
+              y = cy + ((y - cy) * HANDLE_CLEARANCE_PX * px) / reach;
               const at = frame.fromPanel(x, y, n.angle);
               slack =
                 Math.hypot(
@@ -87,3 +92,5 @@ export function TraceNodeHandles({ curve, index, node, frame, px, onGrab }: Trac
     </TraceTurns>
   );
 }
+
+export default TraceNodeHandles;

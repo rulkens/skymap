@@ -1,24 +1,24 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
-import { SliderRow } from '../../../components/SliderRow/SliderRow';
+import SliderRow from '../../../components/SliderRow/SliderRow';
 import styles from './TraceSelected.module.css';
 
-type TraceSelectedProps = {
+export type TraceSelectedProps = {
   /** Null with no arm selected: the rows stay, disabled, so nothing below them moves. */
-  kind: GalaxyArmCurve['kind'] | null;
+  readonly kind: GalaxyArmCurve['kind'] | null;
   /** The parent's number as the list shows it. */
-  parent: number | null;
+  readonly parent: number | null;
   /** Mean width, disc radii. */
-  width: number | null;
-  points: number | null;
+  readonly width: number | null;
+  readonly points: number | null;
   /** The kind of the selected outline, which its shape decides; null with none selected. */
-  outline: 'bar' | 'bulge' | null;
-  onKey: (key: string) => void;
-  onWidth: (width: number) => void;
-  onWidthEnd: () => void;
+  readonly outline: 'bar' | 'bulge' | null;
+  readonly onKey: (key: string) => void;
+  readonly onWidth: (width: number) => void;
+  readonly onWidthEnd: () => void;
 };
 
-export const TraceSelected = memo(function TraceSelected(props: TraceSelectedProps) {
+function TraceSelected(props: TraceSelectedProps): ReactNode {
   const { kind, width } = props;
   const off = kind === null;
   return (
@@ -58,4 +58,6 @@ export const TraceSelected = memo(function TraceSelected(props: TraceSelectedPro
       />
     </fieldset>
   );
-});
+}
+
+export default memo(TraceSelected);

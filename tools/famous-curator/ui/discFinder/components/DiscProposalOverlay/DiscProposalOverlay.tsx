@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GalaxyDiscFinding } from '../../../../@types/discFinder/GalaxyDiscFinding';
 import { UNTURNED } from '../../../../discFinder/discFinder.constants';
 import { discToPhoto } from '../../../trace/utils/discToPhoto';
@@ -5,13 +6,13 @@ import { ellipsePoint } from '../../../trace/utils/ellipsePoint';
 import { proposedShapes } from '../../utils/proposedShapes';
 import styles from './DiscProposalOverlay.module.css';
 
-type DiscProposalOverlayProps = {
-  finding: GalaxyDiscFinding;
-  source: { width: number; height: number };
+export type DiscProposalOverlayProps = {
+  readonly finding: GalaxyDiscFinding;
+  readonly source: { width: number; height: number };
 };
 
 /** The proposal over the crop view's photo, in source pixels. */
-export function DiscProposalOverlay({ finding, source }: DiscProposalOverlayProps) {
+function DiscProposalOverlay({ finding, source }: DiscProposalOverlayProps): ReactNode {
   return (
     <svg className={styles.root} viewBox={`0 0 ${source.width} ${source.height}`}>
       {proposedShapes(finding).map(({ which, ellipse }) => {
@@ -37,3 +38,5 @@ export function DiscProposalOverlay({ finding, source }: DiscProposalOverlayProp
     </svg>
   );
 }
+
+export default DiscProposalOverlay;

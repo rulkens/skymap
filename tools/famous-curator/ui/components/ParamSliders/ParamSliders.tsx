@@ -1,24 +1,11 @@
-/**
- * ParamSliders — StarNet + Alpha controls + a single Commit button.
- *
- * Commit runs the full save: re-process if crop/starnet dirty, export
- * the four-WebP trio + recipe, then rebuild famous.bin.  The button's
- * label tracks the current step so the maintainer can see which phase
- * is taking time.  data-dirty=true when crop OR starnet is dirty
- * (drives the orange-dot affordance in the stylist's CSS).
- *
- * Why two separate fieldsets?  StarNet and Alpha represent different
- * server round-trips: /api/process (full starnet + alpha) vs
- * /api/process/alpha-only (cheap, ~1 s vs ~30 s).  Grouping them
- * separately visually signals this cost difference to the operator.
- */
+import type { ReactNode } from 'react';
 import { ALPHA_SLIDER_FIELDS } from '../../data/alphaSliderFields';
 import { STARNET_SLIDER_FIELDS } from '../../data/starnetSliderFields';
 import type { StarnetParams, AlphaParams, DirtyFlags } from '../../state';
-import { SliderRow } from '../SliderRow/SliderRow';
+import SliderRow from '../SliderRow/SliderRow';
 import styles from './ParamSliders.module.css';
-
-export type CommitPhase = 'idle' | 'processing' | 'exporting' | 'building';
+import { SNAP_STRIDES } from './data/snapStrides.constant';
+import type { CommitPhase } from '../../../@types/crop/CommitPhase';
 
 function commitLabel(phase: CommitPhase): string {
   switch (phase) {
@@ -33,11 +20,6 @@ function commitLabel(phase: CommitPhase): string {
   }
 }
 
-// Stride must be a power of 2 in [16..512].  The user drags a continuous
-// slider; we snap the raw value to the nearest legal stride.  This avoids
-// presenting a stepped slider (which would be hard to hit on touch) while
-// still enforcing the StarNet tile-size constraint.
-const SNAP_STRIDES = [16, 32, 64, 128, 256, 512] as const;
 function snapStride(v: number): number {
   // Explicit `number` annotation avoids the const-tuple literal union narrowing
   // `best` to `16` on init, which TypeScript would reject when we later assign
@@ -55,19 +37,25 @@ function snapStride(v: number): number {
 }
 
 export type ParamSlidersProps = {
-  starnet: StarnetParams;
-  alpha: AlphaParams;
-  dirty: DirtyFlags;
+  readonly starnet: StarnetParams;
+  readonly alpha: AlphaParams;
+  readonly dirty: DirtyFlags;
   /** True when the maintainer has filled in the required metadata + a source is loaded. */
-  canCommit: boolean;
+  readonly canCommit: boolean;
   /** Current step of an in-flight Commit, or 'idle' when nothing is running. */
-  commitPhase: CommitPhase;
-  onStarnet: (p: StarnetParams) => void;
-  onAlpha: (p: AlphaParams) => void;
-  onCommit: () => void;
+  readonly commitPhase: CommitPhase;
+  readonly onStarnet: (p: StarnetParams) => void;
+  readonly onAlpha: (p: AlphaParams) => void;
+  readonly onCommit: () => void;
 };
 
-export function ParamSliders(props: ParamSlidersProps) {
+/**
+ * The StarNet and alpha sliders and the Commit button, whose label tracks the step running.
+ *
+ * @note Two groups because the round trips differ: /api/process takes about 30 s, alpha-only
+ * about 1 s.
+ */
+function ParamSliders(props: ParamSlidersProps): ReactNode {
   // Process is dirty if the crop or starnet params have changed since the
   // last server round-trip.  Alpha-only dirtiness doesn't block Export
   // (alpha re-runs at export time), but it does mean the preview is stale.
@@ -128,3 +116,5 @@ export function ParamSliders(props: ParamSlidersProps) {
     </section>
   );
 }
+
+export default ParamSliders;

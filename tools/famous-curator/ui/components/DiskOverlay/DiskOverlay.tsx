@@ -1,38 +1,4 @@
-/**
- * DiskOverlay — SVG layer that sits on top of the source image in the
- * crop frame, showing a galaxy disk ellipse and three draggable handles.
- *
- * Coordinate system:
- *   All geometry is in SOURCE-image pixels (not CSS px, not screen px).
- *   The SVG viewBox matches the source dimensions so disk.centerPx,
- *   disk.radiusPx, etc. map directly into SVG user units with no scaling
- *   arithmetic inside this component.
- *
- * Overlay alignment:
- *   The parent crop frame is an inline-block that shrink-wraps
- *   its contents.  The crop <img> inside it
- *   renders at its natural (preview) size — display:block, no max-width.
- *   We position the SVG absolutely with inset:0 and set width/height to
- *   100% of the frame, which matches the img exactly.  Using
- *   preserveAspectRatio="none" would distort the ellipse if the SVG
- *   element's aspect ever drifted from the viewBox's; the default
- *   'xMidYMid meet' is safer here because the frame and img share the
- *   same natural dimensions, so the SVG fills the frame completely while
- *   still honouring the viewBox aspect ratio — no letterboxing, no
- *   distortion.
- *
- * Interaction model:
- *   When interactive=false (crop mode), the root SVG has pointer-events:none
- *   so crop handles beneath it receive events.  When interactive=true
- *   (disk mode), draggable handles enable their own pointer-events and the
- *   SVG background creates new disks on press-drag-release.
- *
- * Drag pattern mirrors CropCanvas:
- *   A mutable ref (NOT state) holds the in-flight drag to avoid ~60
- *   re-renders/s.  setPointerCapture on pointerdown + releasePointerCapture
- *   on pointerup keeps events locked to the initiating element.
- */
-import { useRef, useCallback, useState, useEffect } from 'react';
+import { useRef, useCallback, useState, useEffect, type ReactNode } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { RecipeDisk } from '../../../plugin/recipe';
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -49,31 +15,25 @@ import {
   DEFAULT_DISK_MARGIN,
 } from '../../../../../src/data/galaxyCatalog/famousCalibration';
 import styles from './DiskOverlay.module.css';
+import { HANDLE_RADIUS_SCREEN } from './data/handleRadiusScreen.constant';
+import type { DiskDragState } from '../../../@types/crop/DiskDragState';
+import type { DiskHandle } from '../../../@types/crop/DiskHandle';
 
 export type DiskOverlayProps = {
-  source: { width: number; height: number; previewUrl: string };
-  disk: RecipeDisk | undefined;
+  readonly source: { width: number; height: number; previewUrl: string };
+  readonly disk: RecipeDisk | undefined;
   /**
    * Catalog-derived axis ratio (b/a) from the seed's HyperLEDA enrichment.
    * Pre-fills the minor axis and seeds the deproject toggle on first creation;
    * the user can override by dragging the minor handle.
    */
-  catalogAxisRatio?: number | undefined;
-  interactive: boolean;
-  onDiskChange: (d: RecipeDisk) => void;
+  readonly catalogAxisRatio?: number | undefined;
+  readonly interactive: boolean;
+  readonly onDiskChange: (d: RecipeDisk) => void;
   /** Locked aspect (height/width = b/a) for the preview rect; absent ⇒ no preview drawn. */
-  deprojectAspect?: number | undefined;
+  readonly deprojectAspect?: number | undefined;
   /** Seed margin for the preview-rect framing; DEFAULT_DISK_MARGIN when absent. */
-  margin?: number | undefined;
-};
-
-/** Draggable handle kinds. */
-type DiskHandle = 'center' | 'edge' | 'minor';
-
-type DragState = {
-  handle: DiskHandle | 'create';
-  /** Nucleus position when handle='create', captured at pointerdown. */
-  createCenter?: Vec2;
+  readonly margin?: number | undefined;
 };
 
 /**
@@ -100,21 +60,19 @@ function toSourcePx(
 }
 
 /**
- * Grab-handle and stroke sizes are authored in SCREEN px and converted into
- * the SVG's source-px user units at render time.  Anything left in user units
- * shrinks as the source grows: a 4000px source shown in a 400px frame renders
- * an 8-unit handle as a sub-pixel dot.  Stroke widths have the same problem in
- * WebKit, which ignores the CSS `vector-effect` property — so the strokes also
- * carry `vector-effect="non-scaling-stroke"` as an element attribute (honoured
- * everywhere) rather than relying on the stylesheet alone.
+ * The galaxy disc over the source image: an ellipse with centre, major and minor handles; a
+ * press-drag-release on the background draws a new one. All geometry is in SOURCE-image pixels, the
+ * SVG's viewBox units.
+ *
+ * @note With `interactive` false (crop mode) the SVG takes no pointer events, so the crop handles
+ * beneath get them.
+ * @note The drag is a ref, not state, as in CropCanvas, with pointer capture to hold it.
  */
-const HANDLE_RADIUS_SCREEN = 7;
-
-export function DiskOverlay(props: DiskOverlayProps) {
+function DiskOverlay(props: DiskOverlayProps): ReactNode {
   const { source, disk, catalogAxisRatio, interactive, onDiskChange, deprojectAspect, margin } =
     props;
   const svgRef = useRef<SVGSVGElement>(null);
-  const dragRef = useRef<DragState | null>(null);
+  const dragRef = useRef<DiskDragState | null>(null);
 
   // Live display scale (rendered px per source px).  Tracked so screen-constant
   // handle radii can be expressed in the SVG's source-px user units; a
@@ -369,3 +327,5 @@ export function DiskOverlay(props: DiskOverlayProps) {
     </svg>
   );
 }
+
+export default DiskOverlay;

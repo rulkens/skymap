@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
 import styles from './ToolButton.module.css';
 
-type ToolButtonProps = {
-  icon: ReactNode;
+export type ToolButtonProps = {
+  readonly icon: ReactNode;
   /** The accessible name, and the tooltip where no label shows. */
-  label: string;
+  readonly label: string;
   /** The key that does the same, printed on the button. */
-  keys?: string;
+  readonly keys?: string;
   /** Words beside the icon. */
-  text?: string;
+  readonly text?: string;
   /** Set on a toggle and on the active tool. */
-  pressed?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
+  readonly pressed?: boolean;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
 };
 
-export function ToolButton(props: ToolButtonProps) {
+function ToolButton(props: ToolButtonProps): ReactNode {
   const name = props.keys ? `${props.label} (${props.keys})` : props.label;
   return (
     <button
@@ -34,3 +34,5 @@ export function ToolButton(props: ToolButtonProps) {
     </button>
   );
 }
+
+export default ToolButton;

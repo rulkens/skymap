@@ -1,3 +1,7 @@
+.root {
+  display: block;
+}
+
 .row {
   display: flex;
   align-items: center;

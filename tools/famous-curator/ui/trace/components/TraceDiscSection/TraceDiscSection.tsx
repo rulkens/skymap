@@ -1,31 +1,31 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { TraceEllipse } from '../../../../../@types/galaxyStructure/TraceEllipse';
 import type { DiscProposalState } from '../../../../@types/discFinder/DiscProposalState';
 import type { DiscAlignment } from '../../../../@types/trace/DiscAlignment';
-import { SliderRow } from '../../../components/SliderRow/SliderRow';
+import SliderRow from '../../../components/SliderRow/SliderRow';
 import { DISC_ALIGNMENT_SLIDER_FIELDS } from '../../data/discAlignmentSliderFields';
-import { DiscProposalBar } from '../../../discFinder/components/DiscProposalBar/DiscProposalBar';
+import DiscProposalBar from '../../../discFinder/components/DiscProposalBar/DiscProposalBar';
 import styles from './TraceDiscSection.module.css';
 
-type TraceDiscSectionProps = {
+export type TraceDiscSectionProps = {
   /** Null on a dust map, which has no disc to find in it. */
-  proposal: DiscProposalState | null;
+  readonly proposal: DiscProposalState | null;
   /** The bar the finder proposes, if any. */
-  bar: TraceEllipse | null;
+  readonly bar: TraceEllipse | null;
   /** The recipe has no disk, so the disc is the owner's. */
-  drawable: boolean;
+  readonly drawable: boolean;
   /** Null when the trace and the photo share one frame by construction. */
-  alignment: DiscAlignment | null;
-  onFind: () => void;
-  onDismiss: () => void;
-  onUseBar: (bar: TraceEllipse) => void;
-  onUseDisc: () => void;
-  onDraw: () => void;
-  onAlignment: (alignment: DiscAlignment) => void;
-  onAlignmentEnd: () => void;
+  readonly alignment: DiscAlignment | null;
+  readonly onFind: () => void;
+  readonly onDismiss: () => void;
+  readonly onUseBar: (bar: TraceEllipse) => void;
+  readonly onUseDisc: () => void;
+  readonly onDraw: () => void;
+  readonly onAlignment: (alignment: DiscAlignment) => void;
+  readonly onAlignmentEnd: () => void;
 };
 
-export const TraceDiscSection = memo(function TraceDiscSection(props: TraceDiscSectionProps) {
+function TraceDiscSection(props: TraceDiscSectionProps): ReactNode {
   const { proposal, alignment, drawable, bar } = props;
   if (!proposal && !drawable && !alignment) return null;
   return (
@@ -63,4 +63,6 @@ export const TraceDiscSection = memo(function TraceDiscSection(props: TraceDiscS
         ))}
     </fieldset>
   );
-});
+}
+
+export default memo(TraceDiscSection);

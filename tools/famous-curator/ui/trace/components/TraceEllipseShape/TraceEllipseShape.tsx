@@ -1,26 +1,27 @@
+import type { ReactNode } from 'react';
 import type { GalaxyOutline } from '../../../../../../src/@types/galaxy/GalaxyOutline';
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import type { TraceDragTarget } from '../../../../@types/trace/TraceDragTarget';
 import { ellipsePoint } from '../../utils/ellipsePoint';
 
 export type TraceEllipseShapeProps = {
-  index: number;
-  kind: 'bulge' | 'bar';
-  ellipse: GalaxyOutline;
-  frame: PanelFrame;
-  px: number;
-  selected: boolean;
-  onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
+  readonly index: number;
+  readonly kind: 'bulge' | 'bar';
+  readonly ellipse: GalaxyOutline;
+  readonly frame: PanelFrame;
+  readonly px: number;
+  readonly selected: boolean;
+  readonly onGrab: (target: TraceDragTarget, e: React.PointerEvent<SVGElement>) => void;
 };
 
-export function TraceEllipseShape({
+function TraceEllipseShape({
   index,
   kind,
   ellipse,
   frame,
   px,
   ...props
-}: TraceEllipseShapeProps) {
+}: TraceEllipseShapeProps): ReactNode {
   const colour = kind === 'bulge' ? 'var(--trace-bulge)' : 'var(--trace-bar)';
   const centred = { x: 0, y: 0, ...ellipse };
   let near = 0;
@@ -61,3 +62,5 @@ export function TraceEllipseShape({
     </g>
   );
 }
+
+export default TraceEllipseShape;

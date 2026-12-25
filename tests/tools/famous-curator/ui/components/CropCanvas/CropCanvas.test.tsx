@@ -10,7 +10,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { CropCanvas } from '../../../../../../tools/famous-curator/ui/components/CropCanvas/CropCanvas';
+import CropCanvas from '../../../../../../tools/famous-curator/ui/components/CropCanvas/CropCanvas';
 
 describe('CropCanvas', () => {
   it('renders the source preview at the given URL', () => {

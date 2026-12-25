@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
 import { useColumnWidth } from '../../hooks/useColumnWidth';
-import { Splitter } from '../Splitter/Splitter';
-import { ViewSwitch } from '../ViewSwitch/ViewSwitch';
+import Splitter from '../Splitter/Splitter';
+import ViewSwitch from '../ViewSwitch/ViewSwitch';
 import styles from './CuratorShell.module.css';
 
-type CuratorShellProps = {
-  trace?: boolean;
+export type CuratorShellProps = {
+  readonly trace?: boolean;
   /** Keeps the view from being left: unsaved work would go with it. */
-  held?: boolean;
-  list: ReactNode;
+  readonly held?: boolean;
+  readonly list: ReactNode;
   /** The right panel's content. */
-  panel: ReactNode;
-  children: ReactNode;
+  readonly panel: ReactNode;
+  readonly children: ReactNode;
 };
 
 /** The frame both views share: galaxy list, work area, one panel, resizable. */
-export function CuratorShell(props: CuratorShellProps) {
+function CuratorShell(props: CuratorShellProps): ReactNode {
   const [left, dragLeft] = useColumnWidth('curator.leftW', 200, 160, 480);
   const [right, dragRight] = useColumnWidth('curator.rightW', 264, 260, 480);
   return (
@@ -34,3 +34,5 @@ export function CuratorShell(props: CuratorShellProps) {
     </div>
   );
 }
+
+export default CuratorShell;

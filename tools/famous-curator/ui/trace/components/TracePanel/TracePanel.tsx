@@ -7,35 +7,35 @@ import { createWheelGesture } from '../../../../../../src/utils/input/createWhee
 import { wheelWidthFactor } from '../../../../../../src/utils/input/wheelWidthFactor';
 import styles from './TracePanel.module.css';
 
-type TracePanelProps = {
-  name: 'sky' | 'polar';
-  title: string;
+export type TracePanelProps = {
+  readonly name: 'sky' | 'polar';
+  readonly title: string;
   /** The pane's own button, over its top right corner. */
-  button: ReactNode;
-  frame: PanelFrame;
-  photoUrl: string | null;
-  dustUrl: string | null;
-  dustOpacity: number;
-  wipe: number;
+  readonly button: ReactNode;
+  readonly frame: PanelFrame;
+  readonly photoUrl: string | null;
+  readonly dustUrl: string | null;
+  readonly dustOpacity: number;
+  readonly wipe: number;
   /** What shows before any zoom: the frame's bounds of interest. */
-  home: { x: number; y: number; width: number; height: number };
+  readonly home: { x: number; y: number; width: number; height: number };
   /** Changes when the content does, to drop the zoom. */
-  resetKey: string;
-  children: (px: number) => ReactNode;
-  onPoint: (at: TraceMark) => void;
-  onClickAt: (at: TraceMark) => void;
-  onRelease: () => void;
+  readonly resetKey: string;
+  readonly children: (px: number) => ReactNode;
+  readonly onPoint: (at: TraceMark) => void;
+  readonly onClickAt: (at: TraceMark) => void;
+  readonly onRelease: () => void;
   /** Draws the picture alone. */
-  hidden: boolean;
+  readonly hidden: boolean;
   /** The selected line, when a press on it would add a point. */
-  line: readonly GalaxyCurveNode[] | null;
-  onInsert: (at: number) => void;
+  readonly line: readonly GalaxyCurveNode[] | null;
+  readonly onInsert: (at: number) => void;
   /** A wheel step over a point of the selected curve. */
-  onWidthScroll: (curve: number, node: number, factor: number) => void;
-  onWidthScrollEnd: () => void;
+  readonly onWidthScroll: (curve: number, node: number, factor: number) => void;
+  readonly onWidthScrollEnd: () => void;
 };
 
-export function TracePanel(props: TracePanelProps) {
+function TracePanel(props: TracePanelProps): ReactNode {
   const { frame } = props;
   const svg = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<{ cx: number; cy: number; w: number } | null>(null);
@@ -205,3 +205,5 @@ export function TracePanel(props: TracePanelProps) {
     </section>
   );
 }
+
+export default TracePanel;

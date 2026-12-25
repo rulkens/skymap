@@ -1,13 +1,13 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import styles from './Splitter.module.css';
 
-type SplitterProps = {
-  label: string;
+export type SplitterProps = {
+  readonly label: string;
   /** Pointer movement since the last call, CSS px. */
-  onDrag: (dx: number) => void;
+  readonly onDrag: (dx: number) => void;
 };
 
-export function Splitter({ label, onDrag }: SplitterProps) {
+function Splitter({ label, onDrag }: SplitterProps): ReactNode {
   const lastX = useRef<number | null>(null);
   return (
     <div
@@ -28,3 +28,5 @@ export function Splitter({ label, onDrag }: SplitterProps) {
     />
   );
 }
+
+export default Splitter;

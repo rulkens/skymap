@@ -1,36 +1,20 @@
-/**
- * WikipediaImagePicker — thumbnail grid of images from the active
- * galaxy's Wikipedia article.  Clicking a thumbnail triggers `onPick`
- * with the mediaviewer-style article URL, which the parent feeds into
- * the same fetch pipeline a manual URL paste goes through (so author +
- * license metadata are extracted automatically).
- *
- * Lifecycle:
- *   - On mount or when `names` changes, the component fetches the
- *     image list once.  Cancellation guards prevent stale resolutions
- *     from overwriting newer state.
- *   - The legend includes a "open article" link so the maintainer can
- *     jump to the source page if a desired image isn't surfaced (e.g.
- *     filtered out as an icon, or buried in a sub-article).
- */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { fetchWikipediaArticleImages, type WikipediaImage } from '../../wikipediaArticleImages';
 import { wikipediaArticleUrl, wikipediaCandidateOrder } from '../../wikipediaTitle';
 import styles from './WikipediaImagePicker.module.css';
+import type { PickerState } from '../../../@types/crop/PickerState';
 
 export type WikipediaImagePickerProps = {
-  names: ReadonlyArray<string>;
-  onPick: (articleUrl: string) => void;
+  readonly names: ReadonlyArray<string>;
+  readonly onPick: (articleUrl: string) => void;
 };
 
-type PickerState =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'loaded'; images: WikipediaImage[] }
-  | { kind: 'empty' }
-  | { kind: 'error'; message: string };
-
-export function WikipediaImagePicker(props: WikipediaImagePickerProps) {
+/**
+ * Thumbnails of the images in the galaxy's Wikipedia article; a click hands `onPick` the
+ * media-viewer URL, so author and licence come with the fetch. The article link covers images the
+ * list filtered out.
+ */
+function WikipediaImagePicker(props: WikipediaImagePickerProps): ReactNode {
   const [state, setState] = useState<PickerState>({ kind: 'idle' });
   const articleHref = wikipediaArticleUrl(props.names);
 
@@ -99,3 +83,5 @@ export function WikipediaImagePicker(props: WikipediaImagePickerProps) {
     </fieldset>
   );
 }
+
+export default WikipediaImagePicker;

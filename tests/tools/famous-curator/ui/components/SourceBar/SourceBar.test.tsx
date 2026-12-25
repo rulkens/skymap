@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SourceBar } from '../../../../../../tools/famous-curator/ui/components/SourceBar/SourceBar';
+import SourceBar from '../../../../../../tools/famous-curator/ui/components/SourceBar/SourceBar';
 
 describe('SourceBar', () => {
   it('fetches on Enter in the URL field', () => {

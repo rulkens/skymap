@@ -10,7 +10,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { DiskOverlay } from '../../../../../../tools/famous-curator/ui/components/DiskOverlay/DiskOverlay';
+import DiskOverlay from '../../../../../../tools/famous-curator/ui/components/DiskOverlay/DiskOverlay';
 import type { RecipeDisk } from '../../../../../../tools/famous-curator/plugin/recipe';
 
 const source = { width: 500, height: 400, previewUrl: '/p.webp' };

@@ -1,5 +1,4 @@
-import { useCallback } from 'react';
-import type { GalaxyArmCurve } from '../../../../../src/@types/galaxy/GalaxyArmCurve';
+import { useCallback, type ReactNode, memo } from 'react';
 import type { TraceMark } from '../../../../@types/galaxyStructure/TraceMark';
 import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
 import type { TraceImages } from '../../../@types/trace/TraceImages';
@@ -9,18 +8,17 @@ import { selectDisc } from '../../state/document/selectDisc';
 import { curvePicked, hoverChanged, selectionChanged } from '../../state/selection/selectionSlice';
 import { settingsChanged } from '../../state/view/viewSlice';
 import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/hooks';
-import { TracePanels } from '../../trace/components/TracePanels/TracePanels';
+import TracePanels from '../../trace/components/TracePanels/TracePanels';
 import type { createTraceDrag } from '../../trace/utils/createTraceDrag';
+import { NO_CURVES } from './data/noCurves.constant';
 
-const NO_CURVES: readonly GalaxyArmCurve[] = [];
-
-type TracePanelsContainerProps = {
-  images: TraceImages;
-  drag: ReturnType<typeof createTraceDrag>;
-  proposed: readonly ProposedShape[];
+export type TracePanelsContainerProps = {
+  readonly images: TraceImages;
+  readonly drag: ReturnType<typeof createTraceDrag>;
+  readonly proposed: readonly ProposedShape[];
 };
 
-export function TracePanelsContainer({ images, drag, proposed }: TracePanelsContainerProps) {
+function TracePanelsContainer({ images, drag, proposed }: TracePanelsContainerProps): ReactNode {
   const dispatch = useTraceDispatch();
   const store = useTraceStore();
   // The disc drawing stands in for the panels while there is no disc.
@@ -89,3 +87,5 @@ export function TracePanelsContainer({ images, drag, proposed }: TracePanelsCont
     />
   );
 }
+
+export default memo(TracePanelsContainer);

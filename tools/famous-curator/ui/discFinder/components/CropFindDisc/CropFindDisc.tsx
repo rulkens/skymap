@@ -1,20 +1,20 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { RecipeDisk } from '../../../../plugin/recipe';
 import type { useDiscProposal } from '../../hooks/useDiscProposal';
-import { DiscProposalBar } from '../DiscProposalBar/DiscProposalBar';
+import DiscProposalBar from '../DiscProposalBar/DiscProposalBar';
 
-type CropFindDiscProps = {
-  proposal: ReturnType<typeof useDiscProposal>;
-  disk: RecipeDisk | undefined;
-  onDiskChange: (disk: RecipeDisk) => void;
-  onClearDisk: () => void;
+export type CropFindDiscProps = {
+  readonly proposal: ReturnType<typeof useDiscProposal>;
+  readonly disk: RecipeDisk | undefined;
+  readonly onDiskChange: (disk: RecipeDisk) => void;
+  readonly onClearDisk: () => void;
 };
 
 /**
  * "Find disc" of the crop view. Only the disc goes into the recipe here; the bar is
  * the trace view's. Nothing is saved until Commit.
  */
-export function CropFindDisc({ proposal, disk, onDiskChange, onClearDisk }: CropFindDiscProps) {
+function CropFindDisc({ proposal, disk, onDiskChange, onClearDisk }: CropFindDiscProps): ReactNode {
   // The disk an accept replaced; null when there is nothing to take back.
   const [replaced, setReplaced] = useState<{ disk: RecipeDisk | undefined } | null>(null);
   const finding = proposal.state.status === 'done' ? proposal.state.finding : null;
@@ -62,3 +62,5 @@ export function CropFindDisc({ proposal, disk, onDiskChange, onClearDisk }: Crop
     </DiscProposalBar>
   );
 }
+
+export default CropFindDisc;

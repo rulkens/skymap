@@ -1,15 +1,16 @@
+import type { ReactNode } from 'react';
 import type { ProposedShape } from '../../../../@types/discFinder/ProposedShape';
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import { ellipsePoint } from '../../utils/ellipsePoint';
 import styles from './TraceProposalShape.module.css';
 
-type TraceProposalShapeProps = ProposedShape & {
-  frame: PanelFrame;
-  px: number;
+export type TraceProposalShapeProps = ProposedShape & {
+  readonly frame: PanelFrame;
+  readonly px: number;
 };
 
 /** A found shape not yet accepted: dashed, named, and not draggable. */
-export function TraceProposalShape({ which, ellipse, frame, px }: TraceProposalShapeProps) {
+function TraceProposalShape({ which, ellipse, frame, px }: TraceProposalShapeProps): ReactNode {
   let near = Math.atan2(ellipse.y, ellipse.x);
   const points = Array.from({ length: 97 }, (_, i) => {
     const p = ellipsePoint(ellipse, i / 96, near);
@@ -26,3 +27,5 @@ export function TraceProposalShape({ which, ellipse, frame, px }: TraceProposalS
     </g>
   );
 }
+
+export default TraceProposalShape;

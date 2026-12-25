@@ -1,15 +1,15 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import type { createCursorStore } from '../../utils/createCursorStore';
 
-type TraceCursorProps = {
-  store: ReturnType<typeof createCursorStore>;
-  frame: PanelFrame;
-  px: number;
+export type TraceCursorProps = {
+  readonly store: ReturnType<typeof createCursorStore>;
+  readonly frame: PanelFrame;
+  readonly px: number;
 };
 
 /** The crosshair where the pointer is, in whichever panel it is over. */
-export function TraceCursor({ store, frame, px }: TraceCursorProps) {
+function TraceCursor({ store, frame, px }: TraceCursorProps): ReactNode {
   const at = useSyncExternalStore(store.subscribe, store.get);
   if (!at) return null;
   const [rawX, y] = frame.toPanel(at.angle, at.radius);
@@ -24,3 +24,5 @@ export function TraceCursor({ store, frame, px }: TraceCursorProps) {
     />
   );
 }
+
+export default TraceCursor;

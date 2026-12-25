@@ -1,26 +1,16 @@
-/**
- * MetadataForm — sourceUrl / license / author inputs.  All three are
- * required for Export; the form just reports values upward, the
- * canExport selector in state.ts enforces the validity gate.
- *
- * Why purely props-driven (no local state)?  The parent App holds the
- * single authoritative State blob via useReducer.  Keeping MetadataForm
- * stateless means the values survive a panel re-mount or future tab
- * switching without any syncing logic here.
- *
- * Why a <fieldset> with <legend>?  Groups the three attribution inputs
- * under a semantic boundary that screen-readers announce as a unit, and
- * gives Plan D (styling) a natural CSS scope without a wrapper div.
- */
+import type { ReactNode } from 'react';
 import type { MetadataParams } from '../../state';
 import styles from './MetadataForm.module.css';
 
 export type MetadataFormProps = {
-  metadata: MetadataParams;
-  onChange: (m: MetadataParams) => void;
+  readonly metadata: MetadataParams;
+  readonly onChange: (m: MetadataParams) => void;
 };
 
-export function MetadataForm(props: MetadataFormProps) {
+/**
+ * The attribution inputs (source URL, licence, author), all required before a commit.
+ */
+function MetadataForm(props: MetadataFormProps): ReactNode {
   // Merge a partial patch into the current metadata and report upward.
   // Spreading props.metadata first preserves every field that this
   // particular onChange didn't touch — avoids losing sourceUrl when the
@@ -57,3 +47,5 @@ export function MetadataForm(props: MetadataFormProps) {
     </fieldset>
   );
 }
+
+export default MetadataForm;
