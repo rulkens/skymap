@@ -4,7 +4,7 @@ import { fake } from '../../../../helpers/fake';
  *
  * Load-bearing: (1) the f64 seam, every conic's Ginv composes from `view.slab.vp`, NOT the
  * f32-narrowed `view.vp` (identity-pinned via a mocked `composeOrbitConic`); (2) ONE
- * `renderer.draw` paints every VISIBLE conic at as one row of the renderer's columns, with sub-cull orbits dropped from the batch.
+ * `drawOrbitTrails` paints every VISIBLE conic at as one row of the renderer's columns, with sub-cull orbits dropped from the batch.
  *
  * Plus the handle gates: `enabled` is renderer presence AND the foreground distance gate AND the
  * per-REGION sub-pixel bound, and `draw` no-ops on a null handle. The roster is
@@ -13,9 +13,11 @@ import { fake } from '../../../../helpers/fake';
 
 import { SEEDED_STAR_CATALOGS } from '../../../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs';
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { mat4d } from 'wgpu-matrix';
 
+import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
+import type { OrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
 import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { orbitTrailsPass } from '../../../../../src/services/engine/frame/passes/orbitTrailsPass';
@@ -256,12 +258,7 @@ function makeEyeCtx(simDays: number, eye: Vec3): FrameView {
 }
 
 function makeRendererSpy() {
-  const device = fakeGpuDevice();
-  return {
-    draw: vi.fn<(pass: GPURenderPassEncoder, args: OrbitTrailDrawArgs) => void>(),
-    device,
-    resources: createOrbitTrailRenderer(device, 'rgba16float').resources,
-  };
+  return createOrbitTrailRenderer(fakeGpuDevice(), 'rgba16float');
 }
 
 // The 46-float record of each row, the columns laid end to end in `OrbitInstance` order: the
@@ -296,14 +293,14 @@ function recordsOf({ columns, count }: OrbitTrailDrawArgs): Float32Array {
 // The default roster is core's group at fade 1; `groups` swaps in groups with their own fades,
 // `impostorOn` drives the debug overlay, `selection` the selected/focused refs.
 function makeState(
-  orbitTrailRenderer: unknown,
+  orbitTrailRenderer: OrbitTrailRenderer | null,
   opts: {
     impostorOn?: boolean;
     groups?: EngineState['orbitTrailGroups'];
     selection?: Partial<EngineState['selection']>;
   } = {},
 ): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { orbitTrailRenderer },
     selection: { select: null, focus: null, ...opts.selection },
     settings: {
@@ -312,14 +309,15 @@ function makeState(
       },
     },
     orbitTrailGroups: opts.groups ?? [{ show: 'orbitTrails', rows: TRAIL_ROWS, fade: () => 1 }],
-  } as unknown as EngineState;
+  });
 }
 
-// The pass hands its record to drawOrbitTrails; forward to the spy so the packed args stay observable.
+// The pass hands its packed record to drawOrbitTrails; the spy keeps it observable.
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails', () => ({
-  drawOrbitTrails: (pass: unknown, r: { draw(p: unknown, a: unknown): void }, args: unknown) =>
-    r.draw(pass, args),
+  drawOrbitTrails: vi.fn(),
 }));
+const drawn = () => vi.mocked(drawOrbitTrails);
+beforeEach(() => drawn().mockClear());
 
 describe('orbitTrailsPass.enabled', () => {
   it("stays on while any group's fade is above 0, and is off when all are 0", () => {
@@ -474,8 +472,8 @@ describe('orbitTrailsPass.draw', () => {
     expect(call0[4]).toBe(view.viewportPx);
     expect(call0[5]).toBe(RENDER_ORIGIN_MPC);
 
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, args] = renderer.draw.mock.calls[0]!;
+    expect(drawn()).toHaveBeenCalledTimes(1);
+    const [passArg, , args] = drawn().mock.calls[0]!;
     const { count } = args;
     const staging = recordsOf(args);
     expect(passArg).toBe(PASS_STUB);
@@ -513,7 +511,7 @@ describe('orbitTrailsPass.draw', () => {
       sampled: {},
     });
 
-    const [, args] = renderer.draw.mock.calls[0]!;
+    const [, , args] = drawn().mock.calls[0]!;
     const staging = recordsOf(args);
     expect(staging[18]).toBe(view.viewportPx[0]);
     expect(staging[19]).toBe(view.viewportPx[1]);
@@ -543,7 +541,7 @@ describe('orbitTrailsPass.draw', () => {
       } as never,
       sampled: {},
     });
-    const [, args] = renderer.draw.mock.calls[0]!;
+    const [, , args] = drawn().mock.calls[0]!;
     const { occluders } = args;
     const staging = recordsOf(args);
     const first = MERCURY_CONIC;
@@ -580,7 +578,7 @@ describe('orbitTrailsPass.draw', () => {
       sampled: {},
     });
 
-    const [, { depth }] = renderer.draw.mock.calls[0]!;
+    const [, , { depth }] = drawn().mock.calls[0]!;
     const { frame: depthFrame, view: depthView } = depth;
     expect(depthView).toBe(DEPTH_VIEW_STUB);
     expect(depthFrame).not.toBeNull();
@@ -614,10 +612,10 @@ describe('orbitTrailsPass.draw', () => {
       } as never,
       sampled: {},
     });
-    expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
-    expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
+    expect(drawn().mock.calls[0]![2].depth.frame).toBeNull();
+    expect(drawn().mock.calls[0]![2].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
 
-    renderer.draw.mockClear();
+    drawn().mockClear();
     orbitTrailsPass.draw({
       pass: PASS_STUB,
       view: makeNear0View(),
@@ -629,8 +627,8 @@ describe('orbitTrailsPass.draw', () => {
       } as never,
       sampled: {},
     });
-    expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
-    expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
+    expect(drawn().mock.calls[0]![2].depth.frame).toBeNull();
+    expect(drawn().mock.calls[0]![2].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
   });
 
   it("multiplies each group's own fade into that group's per-orbit alpha", () => {
@@ -651,7 +649,7 @@ describe('orbitTrailsPass.draw', () => {
       renderers: { orbits: renderer } as never,
       sampled: {},
     });
-    const [, args] = renderer.draw.mock.calls[0]!;
+    const [, , args] = drawn().mock.calls[0]!;
     const { count } = args;
     const staging = recordsOf(args);
     expect(count).toBe(2);
@@ -690,7 +688,7 @@ describe('orbitTrailsPass.draw', () => {
         renderers: { orbits: renderer } as never,
         sampled: {},
       });
-      expect(renderer.draw.mock.calls[0]![1].count).toBe(expected);
+      expect(drawn().mock.calls[0]![2].count).toBe(expected);
     },
   );
 
@@ -804,15 +802,14 @@ describe('orbitTrailsPass.draw', () => {
         pass: PASS_STUB,
         view: makeNear0View(),
         ctx,
-        state: {
-          ...makeState(renderer),
-          orbitTrailGroups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
-        } as unknown as EngineState,
+        state: makeState(renderer, {
+          groups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
+        }),
         renderers: { orbits: renderer } as never,
         sampled: {},
       });
 
-      const [, args] = renderer.draw.mock.calls[0]!;
+      const [, , args] = drawn().mock.calls[0]!;
       const { count } = args;
       const staging = recordsOf(args);
       expect(count).toBe(1);
@@ -872,15 +869,14 @@ describe('orbitTrailsPass.draw', () => {
         pass: PASS_STUB,
         view: makeNear0View(),
         ctx,
-        state: {
-          ...makeState(renderer),
-          orbitTrailGroups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
-        } as unknown as EngineState,
+        state: makeState(renderer, {
+          groups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
+        }),
         renderers: { orbits: renderer } as never,
         sampled: {},
       });
 
-      const [, args] = renderer.draw.mock.calls[0]!;
+      const [, , args] = drawn().mock.calls[0]!;
       const { count } = args;
       const staging = recordsOf(args);
       expect(count).toBe(1);
@@ -912,20 +908,20 @@ describe('orbitTrailsPass.draw', () => {
       const eye: Vec3 = [bodyMpc[0] + 100 * SCALE_UNITS.KM_TO_MPC, bodyMpc[1], bodyMpc[2]];
       const ctx = makeEyeCtx(simDays, eye);
       const renderer = makeRendererSpy();
+      drawn().mockClear();
       orbitTrailsPass.draw({
         sampledDepth: makeDepth(),
         pass: PASS_STUB,
         view: makeNear0View(),
         ctx,
-        state: {
-          ...makeState(renderer),
-          orbitTrailGroups: [{ show: 'orbitTrails', rows: [el], fade: () => 1 }],
-        } as unknown as EngineState,
+        state: makeState(renderer, {
+          groups: [{ show: 'orbitTrails', rows: [el], fade: () => 1 }],
+        }),
         renderers: { orbits: renderer } as never,
         sampled: {},
       });
 
-      const [, args] = renderer.draw.mock.calls[0]!;
+      const [, , args] = drawn().mock.calls[0]!;
       const { count } = args;
       const staging = recordsOf(args);
       expect(count).toBe(1);
@@ -1058,7 +1054,7 @@ describe('orbitTrailsPass.draw', () => {
       } as never,
       sampled: {},
     });
-    expect(renderer.draw).not.toHaveBeenCalled();
+    expect(drawn()).not.toHaveBeenCalled();
     expect(composeMock).not.toHaveBeenCalled(); // culled before composing Ginv
   });
 
@@ -1069,7 +1065,7 @@ describe('orbitTrailsPass.draw', () => {
     const renderer = makeRendererSpy();
     const view = makeNear0View();
     composeMock.mockClear();
-    renderer.draw.mockClear();
+    drawn().mockClear();
 
     orbitTrailsPass.draw({
       sampledDepth: makeDepth(),
@@ -1082,7 +1078,7 @@ describe('orbitTrailsPass.draw', () => {
       } as never,
       sampled: {},
     });
-    const baselineCount = renderer.draw.mock.calls[0]![1].count;
+    const baselineCount = drawn().mock.calls[0]![2].count;
     expect(baselineCount).toBeGreaterThan(1); // need a second composed orbit to single out below
 
     const defaultImpl = composeMock.getMockImplementation() as unknown as (
@@ -1094,7 +1090,7 @@ describe('orbitTrailsPass.draw', () => {
       if (call === 2) writeSentinels([0, 0])(...args);
       else defaultImpl(...args);
     });
-    renderer.draw.mockClear();
+    drawn().mockClear();
 
     orbitTrailsPass.draw({
       sampledDepth: makeDepth(),
@@ -1107,7 +1103,7 @@ describe('orbitTrailsPass.draw', () => {
       } as never,
       sampled: {},
     });
-    expect(renderer.draw.mock.calls[0]![1].count).toBe(baselineCount - 1);
+    expect(drawn().mock.calls[0]![2].count).toBe(baselineCount - 1);
 
     composeMock.mockImplementation(defaultImpl); // restore the default for later tests
   });
@@ -1137,6 +1133,6 @@ describe('orbitTrailsPass.draw', () => {
       renderers: { orbits: renderer, impostor } as never,
       sampled: {},
     });
-    expect(renderer.draw.mock.calls[0]![1].impostor).toBe(impostor);
+    expect(drawn().mock.calls[0]![2].impostor).toBe(impostor);
   });
 });
