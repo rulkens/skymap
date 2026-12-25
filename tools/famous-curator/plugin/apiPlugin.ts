@@ -73,6 +73,9 @@ const PREVIEW_RE = /^\/api\/preview\/([a-f0-9]+)\/([\w.-]+)$/;
 // so we can't rely on Vite's static handler — this route fills that gap.
 const CURATED_RE = /^\/api\/curated\/([\w-]+)\/([\w.-]+)$/;
 
+const USER_AGENT =
+  'skymap-curator/0.3 (https://github.com/rulkens/skymap; skymap-curator@example.com)';
+
 // MIME type map for preview-served files.  Only image types we produce;
 // anything else gets the generic octet-stream fallback.
 const MIME: Readonly<Record<string, string>> = {
@@ -241,8 +244,7 @@ export function apiPlugin(): Plugin {
                     // and is good citizenship for any other origin we hit.
                     const r = await fetch(url, {
                       headers: {
-                        'User-Agent':
-                          'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
+                        'User-Agent': USER_AGENT,
                       },
                     });
                     if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
@@ -279,8 +281,7 @@ export function apiPlugin(): Plugin {
               htmlFetcher: async (u) => {
                 const r = await fetch(u, {
                   headers: {
-                    'User-Agent':
-                      'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
+                    'User-Agent': USER_AGENT,
                   },
                 });
                 if (!r.ok) throw new Error(`HTTP ${r.status} for ${u}`);
