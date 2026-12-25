@@ -2,7 +2,7 @@
  * The padded billboard radius shared by the point soft glow, the procedural
  * disc and the uncalibrated textured disc: one 4× padding and one 30-kpc
  * missing-diameter floor, so those three hand off without a size step. A famous
- * galaxy is never padded (`footprintScale`, `resolveDiskPlacement`).
+ * galaxy is unpadded close up (`footprintScale`, `resolveDiskPlacement`).
  *
  * ## Return value convention
  *
