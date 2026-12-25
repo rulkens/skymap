@@ -480,6 +480,7 @@
     "type": "SBm",
     "description": "The Antennae Galaxies are a pair of interacting galaxies in the constellation Corvus. They are currently going through a starburst phase, in which the collision of clouds of gas and dust, with entangled magnetic fields, causes rapid star formation. They were discovered by William Herschel in 1785.",
     "axisRatio": 0.6982324040771714,
+    "positionAngleDeg": 0,
     "magB": 10.85,
     "magV": 10.2,
     "magK": 7.705
