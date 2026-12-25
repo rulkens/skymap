@@ -30,13 +30,13 @@ export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly 
   const occluders: OccluderBody[] = [];
   for (const positioned of ctx.snapshot.sceneBodies) {
     const { body, positionMpc } = positioned;
+    if ('glintTint' in body) continue; // Earth: its own loop below
     if ('surface' in body && isBodyResolved(positioned, ctx.drawCamPos, ctx.drawPxPerRad)) {
       occluders.push(occluderOf(positionMpc, body.surface));
     }
   }
 
-  // Earth is not a sorted scene body (`earthPass` draws it alone, with no glint form),
-  // yet uses its resolve size: under 3 px its disc hides under a pixel of stroke.
+  // Earth is sized by its inner bound: under 3 px its disc hides under a pixel of stroke.
   for (let i = 0; i < SCENE_EARTH_BODIES.length; i++) {
     const earthBody = SCENE_EARTH_BODIES[i]!;
     const earth = occluderOf(

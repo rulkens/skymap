@@ -1,10 +1,10 @@
-// Tuning anchors live in `data/starExposureRamp.ts`, documented there.
+// Tuning anchors live in `data/rendering/starExposureRamp.constants.ts`, documented there.
 import {
   SHADER_BAKED_NEAR_EXPOSURE,
   RAMP_NEAR_MPC,
   RAMP_MID_MPC,
   RAMP_FAR_MPC,
-} from '../data/starExposureRamp';
+} from '../../data/rendering/starExposureRamp.constants';
 
 /**
  * DISPLAY exposure multiplier at a camera distance: inverse-square flux dims

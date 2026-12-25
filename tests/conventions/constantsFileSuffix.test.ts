@@ -397,8 +397,6 @@ const ALLOWED: readonly string[] = [
   'src/layers/satellites/sweep/data/satelliteSweepTiming.ts',
   'src/layers/starCatalog/captions/data/starMapCaptionBand.ts',
   'src/layers/starCatalog/octreeCut/data/starPlanIntervalFrames.ts',
-  'src/layers/starCatalog/photometry/data/starCullSlack.ts',
-  'src/layers/starCatalog/photometry/data/starExposureRamp.ts',
   'src/layers/starCatalog/seededStars/data/famousStarPickRadiusPx.ts',
   'src/layers/starCatalog/seededStars/data/seededStarCatalogs.ts',
   'src/layers/starCatalog/seededStars/data/seededStarCatalogsBySource.ts',

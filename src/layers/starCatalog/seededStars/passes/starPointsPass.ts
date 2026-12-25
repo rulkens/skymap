@@ -12,7 +12,7 @@ import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStat
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
-import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
+import { starExposureRamp } from '../../../../utils/photometry/starExposureRamp';
 import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';

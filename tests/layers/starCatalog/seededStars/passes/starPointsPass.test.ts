@@ -22,7 +22,7 @@ import { FRAME_ORDER } from '../../../../../src/services/engine/frame/frameOrder
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
 import { rebaseViewProj } from '../../../../../src/utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
-import { starExposureRamp } from '../../../../../src/layers/starCatalog/photometry/utils/starExposureRamp';
+import { starExposureRamp } from '../../../../../src/utils/photometry/starExposureRamp';
 import { SEEDED_STAR_CATALOGS } from '../../../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs';
 import { GALACTIC_CENTRE_ANCHOR } from '../../../../../src/data/places/galacticCentre';
 import { SCENE_S_STARS } from '../../../../../src/layers/starCatalog/bodies/sceneSStars';

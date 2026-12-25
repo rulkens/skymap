@@ -98,8 +98,11 @@ function bodyAt(id: string, posKm: number, albedo: Vec3): SeededPlanet {
 // full phase. Mid-fade size, bright albedo.
 const LIT = bodyAt('saturn', 1_100_000, [0.8, 0.8, 0.8]);
 // UNLIT: 0.9e6 km out (closer than the camera) → camera beyond it along the sun
-// ray → new phase, illuminated fraction 0 → zero brightness → skipped.
-const UNLIT = bodyAt('neptune', 900_000, [0.8, 0.8, 0.8]);
+// ray → new phase, and under 1 px (no disc to ease to) → zero brightness → skipped.
+const UNLIT: SeededPlanet = {
+  ...bodyAt('neptune', 900_000, [0.8, 0.8, 0.8]),
+  surface: { datumRadiusM: 40000, reliefM: [0, 0] },
+};
 
 const PASS_STUB = {
   setPipeline: vi.fn(),
@@ -159,7 +162,10 @@ function makeRenderer() {
   };
 }
 
-const STATE = { gpu: {} } as unknown as EngineState;
+const SETTINGS = {
+  starCatalogs: { sizePx: 4.7, brightness: 1, exposureNearX: 1, exposureMidX: 1, exposureFarX: 1 },
+};
+const STATE = { gpu: {}, settings: SETTINGS } as unknown as EngineState;
 
 /** The pass over a runtime holding `renderer`; no surface map is resident (the
  *  glints branch is decided by apparent size before residency anyway). */
@@ -263,7 +269,7 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
       });
       const [, instances] = renderer.draw.mock.calls[0]!;
       expect(instances).toHaveLength(1);
-      return instances[0]!.brightness;
+      return instances[0]!.color[0];
     };
 
     const full = brightnessAt(dFull);
@@ -425,7 +431,7 @@ const EARTH_RESOLVED: SeededPlanet = {
 };
 
 function makePickState(bodyPickRenderer: unknown): EngineState {
-  return { gpu: { bodyPickRenderer } } as unknown as EngineState;
+  return { gpu: { bodyPickRenderer }, settings: SETTINGS } as unknown as EngineState;
 }
 
 describe('bodyGlintsPass.drawPick', () => {

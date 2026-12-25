@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { starCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/render/starCutInputs';
 import { FLOATS_PER_VIEW } from '../../../../../src/services/gpu/octree/octreeCutLayout';
-import { STAR_PICK_MIN_RADIUS_PX } from '../../../../../src/layers/starCatalog/photometry/data/starCullSlack';
+import { STAR_PICK_MIN_RADIUS_PX } from '../../../../../src/data/rendering/starCullSlack.constants';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
