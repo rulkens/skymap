@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * satellitesSourceCounts — the catalog landing must be reported: it is the pulse the selection
  * reconciler re-resolves on, so without it a satellite linked before the catalog loaded never
@@ -27,7 +28,7 @@ describe('satellitesSourceCounts', () => {
     const feed = satellitesSourceCounts(runtime)[Symbol.asyncIterator]();
     const first = feed.next();
     for (const l of listeners) l(); // loading: no catalog yet, nothing to report
-    catalog = { noradId: new Uint32Array(3) } as unknown as SatelliteCatalog;
+    catalog = fake<SatelliteCatalog>({ noradId: new Uint32Array(3) });
     for (const l of listeners) l();
     expect((await first).value).toEqual({ source: 'satellites', count: 3 });
     await feed.return?.();

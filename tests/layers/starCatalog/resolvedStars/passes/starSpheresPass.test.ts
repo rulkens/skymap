@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starSpheresPass — unit tests for the resolved-partition star content row.
  *
@@ -112,7 +113,7 @@ function makeCtx(
   camPos: Readonly<Vec3>,
   sceneBodies: readonly PositionedSceneBody[] = EVERY_SEEDED,
 ): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { simDays: CONST_J2000, sceneBodies },
     cam: { distance: Math.hypot(camPos[0], camPos[1], camPos[2]) },
     drawCamPos: camPos,
@@ -120,7 +121,7 @@ function makeCtx(
     // The drawPick radius floor (`minPickRadiusMpc`) reads this pinhole
     // radian→pixel conversion: 720 / (2·tan(30°)).
     drawPxPerRad: 720 / (2 * Math.tan(Math.PI / 6)),
-  } as unknown as FrameView;
+  });
 }
 
 // A below-gate camera 5 kpc down +z: inside FOREGROUND_MAX_DISTANCE_MPC
@@ -156,7 +157,7 @@ function makeNear0View(camPos: Vec3): SlabView {
 }
 
 function makeState(): EngineState {
-  return { gpu: {} } as unknown as EngineState;
+  return fake<EngineState>({ gpu: {} });
 }
 
 /** The Layer's runtime, carrying only the `starRenderer` this pass reads. */
@@ -429,7 +430,7 @@ describe('starSpheresPass.drawPick', () => {
     };
     const camPos = halfAuFrom(SIRIUS.positionMpc);
     const view = makeNear0View(camPos);
-    const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
+    const state = fake<EngineState>({ gpu: { bodyPickRenderer } });
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
 
     pass.drawPick!({
@@ -465,7 +466,7 @@ describe('starSpheresPass.drawPick', () => {
       drawPoints: vi.fn(),
       destroy: vi.fn(),
     };
-    const state = { gpu: { bodyPickRenderer } } as unknown as EngineState;
+    const state = fake<EngineState>({ gpu: { bodyPickRenderer } });
     const pass = starSpheresPass(makeRuntime({ draw: vi.fn() }));
     for (const star of [SUN, SIRIUS]) {
       const camPos = halfAuFrom(star.positionMpc);

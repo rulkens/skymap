@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /** interstellarDustRegionPlanner — the region gates on the row the view draws: the extinction row's
  *  or the half-res volume row's, never the one at rest, or its bricks are fetched for nothing. */
 
@@ -11,10 +12,10 @@ import type { InterstellarDustView } from '../../../../../src/layers/interstella
 import { interstellarDustRegionPlanner } from '../../../../../src/layers/interstellarDust/volume/plan/interstellarDustRegionPlanner';
 import { initialState } from '../../../../../src/layers/interstellarDust/state/interstellarDust/initialState';
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
-const VIEW = { drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames: 0 } as unknown as FrameView;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
+const VIEW = fake<FrameView>({ drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames: 0 });
 const stateWith = (view: InterstellarDustView) =>
-  ({
+  fake<PassState>({
     settings: {
       interstellarDust: {
         ...initialState,
@@ -24,7 +25,7 @@ const stateWith = (view: InterstellarDustView) =>
     },
     tier: 'large',
     frameIndex: 0,
-  }) as unknown as PassState;
+  });
 
 describe('interstellarDustRegionPlanner', () => {
   it.each([

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * The v1 glow takes the dust's full column where this view wrote a row, and the plain additive
  * upsample, with no extinction group, where it did not.
@@ -29,7 +30,7 @@ const ctx = {
   },
 } as unknown as FrameView;
 const extinction: ExtinctionSettings = { rv: 3.6, redness: 1.5 };
-const state = { settings: { extinction } } as unknown as PassState;
+const state = fake<PassState>({ settings: { extinction } });
 const pass = {} as GPURenderPassEncoder;
 const renderers = { extinctedUpsample: {}, upsample: {} };
 

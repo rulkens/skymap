@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { writeSatelliteProfiles } from '../../../src/layers/satellites/points/utils/writeSatelliteProfiles';
 import { satellitesPlanner } from '../../../src/layers/satellites/frame';
@@ -31,7 +32,7 @@ function planThrough() {
     planner.plan(
       SNAPSHOT,
       [],
-      { settings: { satelliteTuning: { colors } } } as unknown as PassState,
+      fake<PassState>({ settings: { satelliteTuning: { colors } } }),
       FADE,
     );
 }

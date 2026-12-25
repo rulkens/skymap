@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock(
@@ -59,9 +60,9 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
     drawCamPos: [0, 0, 1],
   }) as unknown as FrameView;
 
-const STATE = { settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' } as unknown as PassState;
+const STATE = fake<PassState>({ settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' });
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
-const VIEW = { vp: new Float32Array(16), camPos: [0, 0, 0] } as unknown as SlabView;
+const VIEW = fake<SlabView>({ vp: new Float32Array(16), camPos: [0, 0, 0] });
 
 describe('cosmicWebDensityPass', () => {
   const march = cosmicWebDensityPass(RUNTIME, PLANNER);

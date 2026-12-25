@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * horizonShellPass — against stub state + ctx and a fake device: `draw` must hand the shader the
  * view's own frustum (its rays must match its `vp`) and the core-resolved fade as its alpha.
@@ -54,7 +55,7 @@ function makeCtx(): FrameView {
   const renderTargets = { viewOf: vi.fn(() => ({}) as GPUTextureView) } as any;
   const drawCamPos = [0, 0, 5] as Readonly<[number, number, number]>;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -85,7 +86,7 @@ function makeCtx(): FrameView {
     // Nothing in this file reads bodyPose — a stub that never resolves a
     // body is a safe default.
     bodyPose: () => null,
-  } as unknown as FrameView;
+  });
 }
 
 // The pass reads nothing off state; an empty stub satisfies the signature.
@@ -100,7 +101,7 @@ describe('horizonShellPass.draw', () => {
     const ctx = makeCtx();
     const { pass, commands } = fakeRenderPass(device);
 
-    horizonShellPass({ renderer } as unknown as CosmicHorizonRuntime).draw({
+    horizonShellPass(fake<CosmicHorizonRuntime>({ renderer })).draw({
       pass,
       view: slabViewOf(ctx, COSMO),
       ctx,

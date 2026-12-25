@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 import { terrain } from '../../../src/layers/body/terrain';
 import { IDLE_SURFACE_TILE_PLAN } from '../../../src/layers/body/surfaceTiles/plan/subsystems/idleSurfaceTilePlan';
@@ -16,7 +17,7 @@ describe('terrain', () => {
     } as unknown as BodyRuntime['surfaceTiles'];
     const { heightAt } = terrain({ surfaceTiles: tiles } as BodyRuntime);
 
-    tiles.plan = { ...IDLE_SURFACE_TILE_PLAN, params } as unknown as SurfaceTilePlan;
+    tiles.plan = fake<SurfaceTilePlan>({ ...IDLE_SURFACE_TILE_PLAN, params });
 
     expect(heightAt(asSceneBodyId('earth'), [0, 0, 1])).toBe(1234);
   });

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /** The extinction march and its row run only in the extinction view: elsewhere the row is never
  *  written, so the star consumers bind the 1×1 placeholder and nothing dims. */
 
@@ -34,7 +35,7 @@ describe('the extinction march and its row', () => {
     ['glow', false],
     ['density', false],
   ] as const)('in the %s view, march and row: %s', (view, on) => {
-    const state = { settings: settingsIn(view) } as unknown as PassState;
+    const state = fake<PassState>({ settings: settingsIn(view) });
     const pass = interstellarDustExtinctionPass(runtime);
     expect(
       pass.enabled({

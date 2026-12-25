@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * earthPass — Earth's two `'body'`-slab content rows: the base globe (`earthPass`) and the
  * detail patches over it (`surfaceTilesPass`). One suite because the rows share every fixture.
@@ -159,14 +160,14 @@ function makeCtx(): FrameView {
     SEEDED_EARTH.positionMpc[1],
     SEEDED_EARTH.positionMpc[2],
   ];
-  return {
+  return fake<FrameView>({
     snapshot: { meshBodies: [], sceneBodies: [] },
     cam: { position: drawCamPos, target: SEEDED_EARTH.positionMpc },
     drawCamPos,
     bodyPose: makeBodyPose(drawCamPos, SEEDED_EARTH.positionMpc),
     canvasSize: { width: 1280, height: 720 },
     drawPxPerRad: 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2)),
-  } as unknown as FrameView;
+  });
 }
 
 // Tests asserting `toHaveBeenCalledTimes(1)` call `makeCtx` fresh instead of sharing this:
@@ -221,7 +222,7 @@ function makeRuntime(
 }
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { meshBodyRenderer: null },
     // Seeded from EARTH_SURFACE_PARAMS so the packed tail slots equal the authored defaults.
     settings: {
@@ -231,7 +232,7 @@ function makeState(): EngineState {
       },
       surfaceTileDebug: { overlays: { 'surface-lod-overlay': false } },
     },
-  } as unknown as EngineState;
+  });
 }
 
 const HEIGHT_ATLAS_VIEW = {} as GPUTextureView;
@@ -443,7 +444,7 @@ describe('earthPass.draw', () => {
       SEEDED_EARTH.positionMpc[1],
       SEEDED_EARTH.positionMpc[2],
     ];
-    const closeCtx = {
+    const closeCtx = fake<FrameView>({
       snapshot: { meshBodies: [], sceneBodies: [] },
       cam: {
         position: drawCamPos,
@@ -452,7 +453,7 @@ describe('earthPass.draw', () => {
       drawCamPos,
       bodyPose: makeBodyPose(drawCamPos, SEEDED_EARTH.positionMpc),
       canvasSize: { width: 1280, height: 720 },
-    } as unknown as FrameView;
+    });
 
     globe.draw({
       pass: PASS_STUB,
@@ -711,7 +712,7 @@ describe('earthPass.draw — the base globe is always drawn', () => {
       SEEDED_EARTH.positionMpc[1],
       SEEDED_EARTH.positionMpc[2],
     ];
-    return {
+    return fake<FrameView>({
       snapshot: { meshBodies: [], sceneBodies: [] },
       cam: {
         position: drawCamPos,
@@ -720,7 +721,7 @@ describe('earthPass.draw — the base globe is always drawn', () => {
       drawCamPos,
       bodyPose: makeBodyPose(drawCamPos, SEEDED_EARTH.positionMpc),
       canvasSize: { width: 1280, height: 720 },
-    } as unknown as FrameView;
+    });
   }
 
   it('draws the base globe at low altitude under a full cut', () => {

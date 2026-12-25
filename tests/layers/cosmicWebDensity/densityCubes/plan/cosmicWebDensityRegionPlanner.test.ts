@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
@@ -6,11 +7,11 @@ import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWe
 import { cosmicWebDensityRegionPlanner } from '../../../../../src/layers/cosmicWebDensity/densityCubes/plan/cosmicWebDensityRegionPlanner';
 import { INITIAL_SETTINGS } from '../../../../../src/state/settings/initialSettings';
 
-const SNAPSHOT = { nowMs: 0, focusBlend: 0, focusPickId: null } as unknown as ReadyFrameContext;
-const STATE = { settings: INITIAL_SETTINGS, tier: 'large', frameIndex: 7 } as unknown as PassState;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0, focusBlend: 0, focusPickId: null });
+const STATE = fake<PassState>({ settings: INITIAL_SETTINGS, tier: 'large', frameIndex: 7 });
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
 const view = (stillFrames: number) =>
-  ({ drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames }) as unknown as FrameView;
+  fake<FrameView>({ drawCamPos: [0, 0, 0], drawPxPerRad: 1020, stillFrames });
 
 describe('cosmicWebDensityRegionPlanner', () => {
   it('a busy region holds loading only at rest', () => {

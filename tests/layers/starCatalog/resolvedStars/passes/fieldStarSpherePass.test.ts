@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * fieldStarSpherePass — unit tests for the close-range field-star sphere whose
  * PRESENCE is derived from PROXIMITY, not selection.
@@ -109,11 +110,11 @@ function camAt(starPos: Readonly<Vec3>, distMpc: number): Vec3 {
 const NO_CHUNKS: OctreeResidency<StarColumns> = residencyOf();
 
 function makeCtx(camPos: Vec3): FrameView {
-  return {
+  return fake<FrameView>({
     drawCamPos: camPos,
     canvasSize: { width: 1280, height: VIEWPORT_H },
     drawPxPerRad: VIEWPORT_H / (2 * Math.tan(FOV / 2)),
-  } as unknown as FrameView;
+  });
 }
 
 /**

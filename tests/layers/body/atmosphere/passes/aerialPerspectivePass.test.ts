@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * aerialPerspectivePass — the inside-the-shell half of the atmosphere split.
  * `enabled` IS the contract: exactly one of this row and `atmosphere-shell`
@@ -47,12 +48,12 @@ function makeCtx(eyeRelBodyM: Vec3): FrameView {
     eyeRelBodyM,
     basisM: [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as BodyRelativePose['basisM'],
   };
-  return {
+  return fake<FrameView>({
     slabs: bodySlabsOf(),
     drawCamPos: [0, 0, 0],
     bodyPose: (() => pose) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {
@@ -69,9 +70,11 @@ const STATE = {} as unknown as EngineState;
 
 describe('aerialPerspectivePass.enabled', () => {
   it('is true only for a body whose shell encloses the camera', () => {
-    const pass = aerialPerspectivePass({
-      atmosphereRenderer: {},
-    } as unknown as BodyRuntime);
+    const pass = aerialPerspectivePass(
+      fake<BodyRuntime>({
+        atmosphereRenderer: {},
+      }),
+    );
     const view = makeBodyView(asSceneBodyId('earth'));
 
     expect(

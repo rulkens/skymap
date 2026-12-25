@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starAggregateUpsamplePass — the HDR composite that reads the half-res
  * `star-aggregates` offscreen and adds the knee'd result into HDR. Pins that
@@ -40,7 +41,7 @@ const PASS_STUB = {
 
 /** ctx whose 'star-aggregates' offscreen view is a captured sentinel. */
 function makeCtx(offscreenView: GPUTextureView, camPos: Readonly<Vec3>): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       renderTargets: {
@@ -48,7 +49,7 @@ function makeCtx(offscreenView: GPUTextureView, camPos: Readonly<Vec3>): FrameVi
       },
     },
     drawCamPos: camPos,
-  } as unknown as FrameView;
+  });
 }
 
 function makeCatalog(): Octree<StarColumns> {
@@ -76,7 +77,7 @@ const inBand: Vec3 = [0, 0, 1_000 * PC_TO_MPC];
 describe('starAggregateUpsamplePass', () => {
   it('draws the upsample with the HDR pass and the offscreen view', () => {
     const offscreenView = {} as GPUTextureView;
-    const upsample = { label: 'ready-upsample' } as unknown as Ready<UpsampleDef>;
+    const upsample = fake<Ready<UpsampleDef>>({ label: 'ready-upsample' });
     const runtime = makeRuntime({ label: 'upsample' });
     const pass = starAggregateUpsamplePass(runtime);
     pass.draw!({

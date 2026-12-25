@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * The Layer's `galaxyDisksPlanner` work votes. Both read the LANDED half of
  * the textured planner's thumbnail work, never the outstanding-fetch half:
@@ -34,15 +35,15 @@ function makeRuntime(fading: boolean) {
   } as unknown as GalaxyCatalogRuntime;
 }
 
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     bias: { mode: 0, absMagLimit: -19 },
     galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1, items: makeGalaxyCatalogItems() },
   },
   selectionRows: { select: null },
-} as unknown as PassState;
+});
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
 const FADE = makeGalaxyCatalogFade();
 const VIEWS = [galaxyPlannerViewOf()];
 

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * blackHoleMarkerPass — the far-field marker's brightness across the lens band,
  * and the pick stamp that follows the marker alone: inside the band the caption's
@@ -64,12 +65,12 @@ const INSIDE_BAND: Vec3 = [ANCHOR[0] + 50 * SCALE_UNITS.AU_TO_MPC, ANCHOR[1], AN
 const RECEDE_ALL: FocusUniformsValue = { ...RECEDE_ALL_FOCUS_SPHERE, blend: 1 };
 
 function makeCtx(camPos: Vec3, focus: FocusUniformsValue = ZERO_FOCUS): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { focus },
     cam: { distance: 1e-6 },
     drawCamPos: camPos,
     drawPxPerRad: 600,
-  } as unknown as FrameView;
+  });
 }
 
 function makeView(camPos: Vec3): SlabView {

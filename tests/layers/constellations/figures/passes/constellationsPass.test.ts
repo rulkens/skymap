@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * constellationsPass — the draw is gated on the slot holding an artifact; the slot commit's
  * job is the upload, never this pass's.
@@ -49,9 +50,9 @@ function makeCtx(camPos: readonly [number, number, number], focusBlend = 0): Fra
 }
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { constellations: { enabled: true, intensity: 1 } },
-  } as unknown as EngineState;
+  });
 }
 
 const ARTIFACT: ConstellationsArtifact = {
@@ -71,10 +72,10 @@ async function build(artifact: ConstellationsArtifact | null) {
   const renderer = createConstellationRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(renderer.pipelines));
   await uploadConstellations(renderer, ARTIFACT);
-  const runtime = {
+  const runtime = fake<ConstellationsRuntime>({
     renderer,
     slot: { current: () => artifact },
-  } as unknown as ConstellationsRuntime;
+  });
   const figures = ready(device, renderer)!;
   const { pass, commands } = fakeRenderPass(device);
   return { device, renderer, figures, runtime, pass, commands };

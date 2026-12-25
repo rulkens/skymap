@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /** deriveDustGlowLiveness — the gate both volume passes and the accumulation planner share: a
  *  volume view, a committed pyramid, and the look that view draws. */
 
@@ -19,7 +20,7 @@ function runtimeWith(committed: { value: object } | null) {
 }
 
 const stateWith = (view: InterstellarDustView) =>
-  ({ settings: { interstellarDust: { ...initialState, view } } }) as unknown as PassState;
+  fake<PassState>({ settings: { interstellarDust: { ...initialState, view } } });
 const ctx = {} as FrameView;
 
 describe('deriveDustGlowLiveness', () => {
@@ -46,9 +47,9 @@ describe('deriveDustGlowLiveness', () => {
   // A restored scene keeps raw values: a negative densityScale would invert the march's alpha.
   it('clamps the glow at the read edge, as every cosmic-web field is', () => {
     const glow = { ...initialState.glow, densityScale: -2, exposure: Number.NaN };
-    const state = {
+    const state = fake<PassState>({
       settings: { interstellarDust: { ...initialState, view: 'glow', glow } },
-    } as unknown as PassState;
+    });
     const live = deriveDustGlowLiveness(runtimeWith({ value: {} }), state, ctx, 1);
     expect(live?.settingsOf('edenhofer-dust').densityScale).toBe(0);
     expect(live?.settingsOf('edenhofer-dust').exposure).toBe(1);

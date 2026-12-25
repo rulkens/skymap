@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * ringsPass — the translucent planetary-ring row, one `'body'`-slab row per host body. Pinned: the
  * profile (`slab: 'body'`, `(foreground:0)`, blend 'over'); the gate (draws only when `SCENE_RINGS` has
@@ -101,11 +102,11 @@ const PASS_STUB = {
 } as unknown as GPURenderPassEncoder;
 
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     drawCamPos: [0, 0, 0],
     bodyPose: (() => STUB_POSE) as FrameView['bodyPose'],
     canvasSize: { width: 1280, height: 720 },
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {

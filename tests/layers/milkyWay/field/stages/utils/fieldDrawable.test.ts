@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * The tool app plans the field whenever `fieldDrawable` holds, and `planField` throws without a
  * committed model. The ISM textures and noise bake start beside the model's build, so the GPU
@@ -15,7 +16,7 @@ vi.mock('../../../../../../src/layers/milkyWay/field/ismMap/resident/utils/ismMa
   ismMapResident: () => true,
 }));
 
-const rig = { volumes: {}, ism: {} } as unknown as FieldRig;
+const rig = fake<FieldRig>({ volumes: {}, ism: {} });
 const state = (committed: unknown, mapLanded: boolean) =>
   ({
     committed,

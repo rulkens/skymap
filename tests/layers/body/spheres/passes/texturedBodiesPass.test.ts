@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * texturedBodiesPass — the `textured` branch of the body partition, one `'body'`-slab row per body.
  * Pinned: the f64 seam (MVP from `view.slab.vp`, NOT the f32 `view.vp`; pose off `ctx.bodyPose`); the
@@ -107,12 +108,12 @@ const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 3 / 2));
 
 function makeCtx(planets: readonly SeededPlanet[]): FrameView {
   vi.mocked(sceneBodyStates).mockReturnValue(seededBodyStates(0, planets));
-  return {
+  return fake<FrameView>({
     snapshot: { meshBodies: [], sceneBodies: positionedBodiesOf(planets) },
     drawCamPos: [0, 0, 0],
     bodyPose: (() => STUB_POSE) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {
@@ -143,7 +144,7 @@ function makeFixture(
   surfaceIds: readonly string[] = [],
   horizonIds: readonly string[] = [],
 ) {
-  const state = { gpu: {} } as unknown as EngineState;
+  const state = fake<EngineState>({ gpu: {} });
   const textured = texturedBodiesPass({
     texturedBodyRenderer: renderer,
     ...residentMapsRuntime([
@@ -331,10 +332,10 @@ describe('texturedBodiesPass.draw', () => {
     );
     const ctx = makeCtx(bodies);
     const overlays: Record<string, boolean> = { 'terrain-no-shadows': false };
-    const state = {
+    const state = fake<EngineState>({
       gpu: {},
       settings: { surfaceTileDebug: { overlays } },
-    } as unknown as EngineState;
+    });
 
     textured.draw({
       pass: PASS_STUB,

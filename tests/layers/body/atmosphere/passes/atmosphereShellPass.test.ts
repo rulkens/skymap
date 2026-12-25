@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * atmosphereShellPass — the in-scatter atmosphere's `'body'`-slab content row, invoked once
  * per body-m row. Load-bearing: the slab's f64 `view.slab.vp` must reach `composeBodySlabMvp`
@@ -96,7 +97,7 @@ const PASS_STUB = {
 const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2));
 
 function makeCtx(pose = STUB_POSE): FrameView {
-  return {
+  return fake<FrameView>({
     drawCamPos: [0, 0, 0],
     bodyPose: (() => pose) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
@@ -104,7 +105,7 @@ function makeCtx(pose = STUB_POSE): FrameView {
       renderTargets: { farDepthView: () => FAR_DEPTH_VIEW },
     },
     slabs: bodySlabsOf(),
-  } as unknown as FrameView;
+  });
 }
 
 const FAR_DEPTH_VIEW = { label: 'far-placeholder' } as unknown as GPUTextureView;
@@ -125,9 +126,9 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
 
 const SEEDED_BODIES = [SEEDED_EARTH, SEEDED_MARS, SEEDED_MOON];
 
-const STATE = {
+const STATE = fake<EngineState>({
   settings: { earth: { atmosphereExposure: ATMOSPHERE_PARAMS.earth!.exposure } },
-} as unknown as EngineState;
+});
 
 const drawSpy = vi.fn<(...args: unknown[]) => void>();
 const RENDERERS = {

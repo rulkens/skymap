@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * cloudShellPass — Earth's translucent cloud-shell `'body'`-slab content row. Pinned: the pose
  * comes off `ctx.bodyPose(bodyId)` and composes against the slab's f64 `view.slab.vp`; non-Earth
@@ -88,12 +89,12 @@ const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2));
 function ctxAtAltitude(altitudeRadii: number): FrameView {
   const radiusMpc = EARTH.surface.datumRadiusM * SCALE_UNITS.M_TO_MPC;
   const distanceMpc = radiusMpc * (1 + altitudeRadii);
-  return {
+  return fake<FrameView>({
     cam: { distance: FOREGROUND_MAX_DISTANCE_MPC / 2 },
     drawCamPos: [EARTH.positionMpc[0] - distanceMpc, EARTH.positionMpc[1], EARTH.positionMpc[2]],
     bodyPose: (() => STUB_POSE) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function makeFixture(renderer: unknown, resident: boolean) {
@@ -102,9 +103,9 @@ function makeFixture(renderer: unknown, resident: boolean) {
       ? [[bodyTextureSlotKey('earth', 'clouds'), { current: () => ({}) as ImageBitmap }] as const]
       : [],
   );
-  const state = {
+  const state = fake<EngineState>({
     settings: { earth: { ambientLight: 0.08 } },
-  } as unknown as EngineState;
+  });
   const pass = cloudShellPass({
     cloudShellRenderer: renderer,
     textureSlots,

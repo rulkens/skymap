@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * milkyWayPass — the DUST draw + the one registry row whose pick set is
  * NARROWER than its draw set. Its hit target is a disc sized from the
@@ -39,7 +40,7 @@ const PASS = milkyWayPass({} as unknown as MilkyWayRuntime);
 // The value is a MULTIPLIER in `deriveMilkyWayCloudAlpha`: 0 makes every case vacuously
 // unpickable.
 const stateFor = (renderer: MilkyWayRenderer): EngineState =>
-  ({ settings: { milkyWay: { enabled: true, renderer } } }) as unknown as EngineState;
+  fake<EngineState>({ settings: { milkyWay: { enabled: true, renderer } } });
 const STATE = stateFor('v1');
 
 // 720-px viewport, 60° fovY, tangent-exact.

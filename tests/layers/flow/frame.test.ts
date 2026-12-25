@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * flow's `flowPlanner` — reconciles the sim against the live
  * settings (a mode change arms a reseed), and votes: awake while its handed value is above 0 and the cube is
@@ -20,7 +21,7 @@ function makeRuntime(loaded: boolean): FlowRuntime {
 }
 
 function stateStub(enabled = true): PassState {
-  return { settings: { flow: { enabled, mode: 'advect', count: 4 } } } as unknown as PassState;
+  return fake<PassState>({ settings: { flow: { enabled, mode: 'advect', count: 4 } } });
 }
 
 const snapshotStub = {} as ReadyFrameContext;

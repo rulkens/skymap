@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * `starCutInputs` — what the frame reduces to for the GPU cut: frustum planes
  * per view, the angular cull margin sized for the widest view, and each
@@ -49,7 +50,7 @@ function runtime(committedTier: Tier, requestedTier: Tier = committedTier): Star
 
 const RUNTIME = runtime('medium');
 
-const SETTINGS = {
+const SETTINGS = fake<StarCatalogSettings>({
   sizePx: 2.5,
   brightness: 1,
   refineThreshold: 0.05,
@@ -58,7 +59,7 @@ const SETTINGS = {
   exposureNearX: 1,
   exposureMidX: 1,
   exposureFarX: 1,
-} as unknown as StarCatalogSettings;
+});
 
 const fadeOf = (gaiaStars: number) => ({ famousStar: 1, gaiaStars, sStar: 1, sun: 1 });
 const ALL_ON = fadeOf(1);
@@ -66,12 +67,12 @@ const ALL_ON = fadeOf(1);
 const EYE = [1000 * SCALE_UNITS.PC_TO_MPC, 0, 0] as const;
 
 function view(pxPerRad: number): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { nowMs: 0 },
     drawCamPos: EYE,
     drawPxPerRad: pxPerRad,
     slabs: [makeSlab()],
-  } as unknown as FrameView;
+  });
 }
 
 describe('starCutInputs', () => {

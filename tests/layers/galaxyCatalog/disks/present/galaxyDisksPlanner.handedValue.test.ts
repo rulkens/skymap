@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * galaxyDisksPlanner — the disk walk's visible catalogs and the LOD disks' per-source opacity
  * come from the value core hands the planner, never from settings or the fade
@@ -17,15 +18,15 @@ import type { PassState } from '../../../../../src/@types/engine/frame/PassState
 import type { ReadyFrameContext } from '../../../../../src/@types/engine/frame/ReadyFrameContext';
 import type { GalaxyCatalogRuntime } from '../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
 const VIEWS = [galaxyPlannerViewOf()];
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     bias: { mode: 0, absMagLimit: -19 },
     galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1, items: makeGalaxyCatalogItems() },
   },
   selectionRows: { select: null },
-} as unknown as PassState;
+});
 
 function walkInputFor(
   fade: ReturnType<typeof makeGalaxyCatalogFade>,

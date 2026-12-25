@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * Risk: a row skipped because its renderer is still compiling must run once when the renderer
  * is ready, and never twice. The gate is that no row runs (so none records a key) until the volumes,
@@ -47,7 +48,7 @@ const rig = {
   volumes: {},
 } as unknown as FieldRig;
 const fieldState = (): FieldState =>
-  ({
+  fake<FieldState>({
     committed: null,
     ledger: { keys: new Map(), tokens: new Map() },
     active: false,
@@ -56,9 +57,9 @@ const fieldState = (): FieldState =>
     grain: { contrast: null, running: false, abort: null },
     ismCopy: { current: () => null, release: () => {}, load: () => Promise.resolve() },
     youngMean: null,
-  }) as unknown as FieldState;
-const tuning = { field: { hii: { shells: {} } } } as unknown as FieldHostTuning;
-const COMMITTED = { input: { geometry: null }, model: {}, seq: 1 } as unknown as FieldModelAsset;
+  });
+const tuning = fake<FieldHostTuning>({ field: { hii: { shells: {} } } });
+const COMMITTED = fake<FieldModelAsset>({ input: { geometry: null }, model: {}, seq: 1 });
 
 const modelSlot = (committed: FieldModelAsset | null, kind: 'idle' | 'loading' | 'ready') =>
   ({ current: () => committed, state: () => ({ kind }) }) as unknown as AssetSlot<

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -32,11 +33,11 @@ const step = (
     stillFrames,
     snapshot: { plans: { get: () => ({ draws: {} }) } },
   } as unknown as FrameView;
-  const state = {
+  const state = fake<PassState>({
     tier: 'medium',
     frameIndex,
     settings: { interstellarDust: dust },
-  } as unknown as PassState;
+  });
   return planner.plan(view, state, prev, 1).value;
 };
 

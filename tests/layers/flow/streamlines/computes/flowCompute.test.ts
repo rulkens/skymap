@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * flowCompute — the row's own gate (handed value above 0 AND the cube committed) and what
  * it hands the renderer: the frame's single encoder, never an out-of-band submit.
@@ -15,7 +16,7 @@ vi.mock('../../../../../src/layers/flow/streamlines/render/encode/encodeFlow', (
   encodeFlow: vi.fn(),
 }));
 
-const RENDERER = { label: 'flow' } as unknown as FlowFieldRenderer;
+const RENDERER = fake<FlowFieldRenderer>({ label: 'flow' });
 
 function flowStub(over: Partial<FlowSettings> = {}): FlowSettings {
   return {
@@ -50,13 +51,13 @@ function makeRuntime(init: { slot?: unknown } = {}): FlowRuntime {
 
 /** The minimal `PassState` `encode` reads: `settings.flow`, forwarded to the renderer. */
 function stateStub(flow?: Partial<FlowSettings>): PassState {
-  return { settings: { flow: flowStub(flow) } } as unknown as PassState;
+  return fake<PassState>({ settings: { flow: flowStub(flow) } });
 }
 
 const encoder = {} as unknown as GPUCommandEncoder;
 
 const NOW_MS = 12345;
-const ctxStub = { snapshot: { nowMs: NOW_MS } } as unknown as FrameView;
+const ctxStub = fake<FrameView>({ snapshot: { nowMs: NOW_MS } });
 
 /** Runs the row the way the executor does: the renderers it declares, then `encode` with them. */
 function run(runtime: FlowRuntime, state: PassState, fade: number, claim = () => ({})) {

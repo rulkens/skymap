@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * encodeAtmosphereSkyView — the per-frame sky-view LUT bake. Pinned: (1) the `SkyViewParams` packing
  * contract: the values handed to `dispatchSkyView` are recomputed from the contract's formulae; (2) the SOURCE of the camera altitude: the entry's
@@ -65,9 +66,9 @@ vi.mock('../../../../../../src/layers/body/atmosphere/render/encode/ensureAtmosp
 function spyRenderer(): Ready<AtmosphereDef> {
   dispatchSpy.mockClear();
   bakedSpy.mockClear();
-  return {
+  return fake<Ready<AtmosphereDef>>({
     resources: {},
-  } as unknown as Ready<AtmosphereDef>;
+  });
 }
 
 /** The encode reads only ctx and the static scene tables; `state` is the pass-state it is handed. */
@@ -96,10 +97,10 @@ function makeCtx(input: {
   bodyPose: BodyPoseProvider;
   roster?: readonly PositionedId[];
 }): FrameView {
-  return {
+  return fake<FrameView>({
     bodyPose: input.bodyPose,
     snapshot: { plans: rosterPlans(input.roster ?? [SCENE_EARTH.id]) },
-  } as unknown as FrameView;
+  });
 }
 
 // The rendered pose (what `atmosphereShellPass`'s fragment sees): the camera

@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createSurfaceTileRenderer } from '../../../../../../src/layers/body/surfaceTiles/patch/render/surfaceTileRenderer';
 import type { SurfaceCutTile } from '../../../../../../src/layers/body/surfaceTiles/plan/@types/SurfaceCutTile';
@@ -14,7 +15,7 @@ import { ready } from '../../../../../../src/services/gpu/ready';
 const RADIUS_M = 6_371_000;
 const view = {} as GPUTextureView;
 
-const TILE: SurfaceCutTile = {
+const TILE: SurfaceCutTile = fake<SurfaceCutTile>({
   id: { z: 8, x: 1, y: 1 },
   anchor: { lon0Rad: 0, lat0Rad: 0, dLonRad: 0.1, dLatRad: 0.1 },
   albedo: {
@@ -27,7 +28,7 @@ const TILE: SurfaceCutTile = {
   height: { slot: 0, levelDelta: 0, originPosts: [0, 0] },
   standalone: { night: null, horizon: null },
   edgeCoarser: [0, 0, 0, 0],
-} as unknown as SurfaceCutTile;
+});
 
 const BARE = { effects: [], effectInputs: {} } as const;
 const EARTH = {

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import { milkyWayFieldAlpha } from '../../../../../src/layers/milkyWay/field/present/milkyWayFieldAlpha';
@@ -33,7 +34,7 @@ function makeCtx(value: FieldPlannerValue): FrameView {
 }
 
 function stateWith(disabledPasses: Record<string, boolean>): PassState {
-  return { settings: { debug: { disabledPasses } } } as unknown as PassState;
+  return fake<PassState>({ settings: { debug: { disabledPasses } } });
 }
 
 describe('milkyWayFieldAlpha', () => {

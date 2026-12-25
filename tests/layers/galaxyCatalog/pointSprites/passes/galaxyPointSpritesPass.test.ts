@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * galaxyPointSpritesPass — the selection packing, the handed per-catalog value
  * and the SlabView threading, all
@@ -62,7 +63,7 @@ function makeCtx(overrides: { drawCamPos?: Readonly<[number, number, number]> } 
   const cam = makeCam();
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -88,12 +89,12 @@ function makeCtx(overrides: { drawCamPos?: Readonly<[number, number, number]> } 
     // Nothing here reads bodyPose.
     bodyPose: () => null,
     ...overrides,
-  } as unknown as FrameView;
+  });
 }
 
 const FULL = makeGalaxyCatalogFade();
 
-const STATE_STUB = { gpu: {} } as unknown as EngineState;
+const STATE_STUB = fake<EngineState>({ gpu: {} });
 
 const PASS_STUB = {
   setPipeline: vi.fn(),

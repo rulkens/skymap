@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 import { createLocalBubbleRenderer } from '../../../../../src/layers/localBubble/shell/render/localBubbleRenderer';
 import { drawLocalBubble } from '../../../../../src/layers/localBubble/shell/render/draw/drawLocalBubble';
@@ -10,14 +11,14 @@ import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass'
 import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
 
 const meshOf = (dtype: 'f16' | 'f32'): ShellMesh =>
-  ({
+  fake<ShellMesh>({
     dtype,
     frame: 'galactic',
     centrePc: [0, 0, 0],
     positions: dtype === 'f32' ? new Float32Array(12) : new Uint16Array(12),
     normals: dtype === 'f32' ? new Float32Array(12) : new Uint16Array(12),
     indices: new Uint32Array([0, 1, 2]),
-  }) as unknown as ShellMesh;
+  });
 
 async function build() {
   const device = fakeGpuDevice();

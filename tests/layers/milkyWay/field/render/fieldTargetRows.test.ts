@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * The dust transmit pass reads the dust map with a 1:1 `textureLoad` and
  * writes one colour attachment per layer, so a row that drifts from the dust
@@ -14,11 +15,11 @@ import { weslStructLayouts } from '../../../../../tools/utils/wesl/weslStructLay
 import FRAGMENT from '../../../../../src/services/gpu/shaders/milkyWay/field/dustTransmit/fragment.wesl?static';
 
 // Every divisor distinct, so only the dust map's own can match it.
-const state = {
+const state = fake<EngineState>({
   settings: {
     milkyWay: { field: { divisors: { dustMap: 7, field: 2, shells: 3, young: 4, dig: 5 } } },
   },
-} as unknown as EngineState;
+});
 
 function rowOf(id: string): RenderTargetSpec {
   const row = FIELD_TARGET_ROWS.find((candidate) => candidate.id === id);

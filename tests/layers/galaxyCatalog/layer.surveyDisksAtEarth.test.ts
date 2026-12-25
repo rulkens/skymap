@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * Selecting a famous galaxy at Earth makes the survey records resident (the `selects` lift).
  * The point sprites stay at 0 inside the deep-zoom band, so the disks must too: the Layer's
@@ -20,15 +21,15 @@ import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFr
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import type { GalaxyCatalogRuntime } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
 const AU = SCALE_UNITS.AU_TO_MPC;
 const AT_EARTH = { ...galaxyPlannerViewOf([AU, 0, 0]), drawCamPos: [AU, 0, 0] } as FrameView;
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1, items: makeGalaxyCatalogItems() },
   },
   selectionRows: { select: null },
-} as unknown as PassState;
+});
 
 function walkInputAtEarth(): DiskWalkInput {
   const runFrame = vi.fn();
@@ -44,13 +45,13 @@ function walkInputAtEarth(): DiskWalkInput {
     pgcAlias: { committed: () => null },
     publish: vi.fn(),
   } as unknown as GalaxyCatalogRuntime;
-  const engine = {
+  const engine = fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: {
       fades: createFadeRegistry({ requestRender: () => {} }),
       clipPlayer: { clipOpacityOf: () => 1 },
     },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
-  } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+  });
   for (const planner of galaxyCatalogLayer.planners!(runtime as never)) {
     const gated = gatePlannerByFade(planner, engine);
     if (gated.scope !== 'once') throw new Error('expected once-scope planners');

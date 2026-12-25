@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * planetsPass — the seeded-planets `'body'`-slab content row. Pinned: (1) the f64 seam — MVP from
  * `view.slab.vp`, NOT the f32 `view.vp`, with the pose off `ctx.bodyPose(bodyId)`; (2) the partition
@@ -119,13 +120,13 @@ const PASS_STUB = {
 /** A ctx comfortably inside the shared foreground gate, with a fixed pose for every body. */
 function makeCtx(planets: readonly SeededPlanet[]): FrameView {
   vi.mocked(sceneBodyStates).mockReturnValue(seededBodyStates(0, planets));
-  return {
+  return fake<FrameView>({
     snapshot: { meshBodies: [], sceneBodies: positionedBodiesOf(planets) },
     drawCamPos: [0, 0, 0],
     bodyPose: (() => STUB_POSE) as FrameView['bodyPose'],
     canvasSize: { width: 1280, height: 720 },
     drawPxPerRad: 720 / (2 * Math.tan(Math.PI / 6)),
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {
@@ -161,7 +162,7 @@ function makePartitionFixture() {
     texturedBodyRenderer: { draw: vi.fn() },
     ...residentMapsRuntime(['mars:surface']),
   };
-  const state = { gpu: {} } as unknown as EngineState;
+  const state = fake<EngineState>({ gpu: {} });
   return {
     state,
     bodies: [flat, textured, glint],

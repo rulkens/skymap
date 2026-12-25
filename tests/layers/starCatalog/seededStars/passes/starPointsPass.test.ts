@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starPointsPass — the point-partition star content row.
  *
@@ -80,13 +81,13 @@ const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('star
 const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
 
 // Non-default values so the ramp fold is observable (a raw-brightness bug would show).
-const STAR_CATALOG_SETTINGS = {
+const STAR_CATALOG_SETTINGS = fake<StarCatalogSettings>({
   sizePx: 3.25,
   brightness: 0.8,
   exposureNearX: 15,
   exposureMidX: 57,
   exposureFarX: 70,
-} as unknown as StarCatalogSettings;
+});
 
 type Catalogs = Partial<Record<SeededStarCatalogId, boolean>>;
 const MAP_AND_SUN: Catalogs = { famousStar: true, sun: true };
@@ -125,7 +126,7 @@ function makeCtx(
   focus: FocusUniformsValue = ZERO_FOCUS,
   catalogs: Catalogs = MAP_AND_SUN,
 ): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       simDays: CONST_J2000,
       nowMs: 0,
@@ -135,7 +136,7 @@ function makeCtx(
     },
     drawCamPos: camPos,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 // A camera 5 kpc down +z, parsecs beyond every seeded star, so all 24 non-Sun neighbours
@@ -261,13 +262,13 @@ describe('the (hdr, NEAR0) render group above the foreground gate', () => {
     // it must be empty (not just the (foreground:0, NEAR0) body group) for the skip to be wholesale.
     // Both rows yield through their entries' bands, resolved here over the real entries with
     // every fade at 1.
-    const gateState = {
+    const gateState = fake<EngineState>({
       visibilityEntries: APP_VISIBILITY_REGISTRY,
       subsystems: {
         fades: { opacityOf: () => 1 },
         clipPlayer: { clipOpacityOf: () => 1 },
       },
-    } as unknown as EngineState;
+    });
     const pointsPass = gatePassByFade(starPointsPass(makeRuntime(makeRenderer())), gateState);
     const state = {
       gpu: {

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The `body` kind is the body Layer's, so before `createLayers` no row claims or extracts
  * anything. The home ref (seeded at boot) waits on the engineStatusChanged pulse `wireSlots`
@@ -27,7 +28,7 @@ import type { BootstrapDeps } from '../../../src/@types/engine/BootstrapDeps';
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
@@ -40,7 +41,7 @@ function makeState(): EngineState {
     },
     layers: [],
     selectionKindRows: [],
-  } as unknown as EngineState;
+  });
 }
 
 describe('the body selection kind at boot', () => {
@@ -61,12 +62,15 @@ describe('the body selection kind at boot', () => {
     await flush();
     expect(rows().select).toBeNull();
 
-    await createLayers(state, {
-      canvas: {},
-      cb: { store, runSaga: handle.runSaga },
-      composition: { layers: [bodyLayerWithoutGpu] },
-      phaseLocals: { device: {}, context: {}, format: 'bgra8unorm' },
-    } as unknown as BootstrapDeps);
+    await createLayers(
+      state,
+      fake<BootstrapDeps>({
+        canvas: {},
+        cb: { store, runSaga: handle.runSaga },
+        composition: { layers: [bodyLayerWithoutGpu] },
+        phaseLocals: { device: {}, context: {}, format: 'bgra8unorm' },
+      }),
+    );
     store.dispatch(engineStatusChanged({ kind: 'loading' }));
     await flush();
 

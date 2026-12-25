@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * bodyGlintsPass — the sub-pixel body glint content row. Pinned: the zero-brightness skip
  * (`feedback_opacity_zero_no_render`: an unlit far-side body is NOT packed, a mid-fade LIT one is,
@@ -165,7 +166,7 @@ function makeRenderer() {
 const SETTINGS = {
   starCatalogs: { sizePx: 4.7, brightness: 1, exposureNearX: 1, exposureMidX: 1, exposureFarX: 1 },
 };
-const STATE = { gpu: {}, settings: SETTINGS } as unknown as EngineState;
+const STATE = fake<EngineState>({ gpu: {}, settings: SETTINGS });
 
 /** The pass over a runtime holding `renderer`; no surface map is resident (the
  *  glints branch is decided by apparent size before residency anyway). */

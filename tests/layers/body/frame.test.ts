@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * surfaceTilePlanner — the body Layer's once-per-frame tile row: it writes the runtime's plan,
  * applies it, votes the loop awake through a fetch, and publishes the DebugPanel's tile readout.
@@ -31,13 +32,13 @@ vi.mock(
   },
 );
 
-const STATE = {
+const STATE = fake<PassState>({
   tier: 'medium',
   settings: { terrainPickMarker: { enabled: false } },
-} as unknown as PassState;
+});
 
 function snapshotAt(nowMs: number): ReadyFrameContext {
-  return { nowMs } as unknown as ReadyFrameContext;
+  return fake<ReadyFrameContext>({ nowMs });
 }
 
 describe('surfaceTilePlanner', () => {
@@ -86,12 +87,12 @@ describe('surfaceTilePlanner', () => {
     // Bug caught: the loop slept, and `settled()` resolved, mid-crossfade, so the
     // frame froze half-blended and two shots of one link differed.
     const fadingTile = { albedo: { fallback: {}, readyAtMs: 1000 } };
-    const runtime = {
+    const runtime = fake<BodyRuntime>({
       surfaceTiles: { stream: { apply: vi.fn() }, plan: IDLE_SURFACE_TILE_PLAN },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
-    } as unknown as BodyRuntime;
-    const plan = { ...IDLE_SURFACE_TILE_PLAN, cut: [fadingTile] } as unknown as SurfaceTilePlan;
+    });
+    const plan = fake<SurfaceTilePlan>({ ...IDLE_SURFACE_TILE_PLAN, cut: [fadingTile] });
     vi.mocked(planSurfaceTiles).mockReturnValueOnce(plan).mockReturnValueOnce(plan);
     const planner = surfaceTilePlanner(runtime);
 
@@ -105,7 +106,7 @@ describe('surfaceTilePlanner', () => {
     // Bug caught: a dispatch every frame, or one while no panel can read it.
     let open = false;
     const publish = vi.fn<(patch: Partial<BodyFacts>) => void>();
-    const runtime = {
+    const runtime = fake<BodyRuntime>({
       surfaceTiles: {
         stream: createSurfaceTileStream({ device: {} as GPUDevice, requestRender: () => {} }),
         plan: IDLE_SURFACE_TILE_PLAN,
@@ -114,7 +115,7 @@ describe('surfaceTilePlanner', () => {
       debugPanelOpen: () => open,
       publish,
       readoutGate: throttleWithTrailingCall(250, () => {}),
-    } as unknown as BodyRuntime;
+    });
     const planner = surfaceTilePlanner(runtime);
 
     for (let frame = 0; frame < 20; frame++) planner.plan(snapshotAt(frame * 16), [], STATE);

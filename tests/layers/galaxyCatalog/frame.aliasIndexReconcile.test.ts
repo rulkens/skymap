@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The Layer's `galaxyCatalogPlanner` alias-index reconcile: rebuilds and
  * republishes the command palette's PGC alias index only when the pgcAlias
@@ -18,17 +19,17 @@ import { galaxyPlannerViewOf } from '../../helpers/frame/galaxyPlannerViewOf';
 import { galaxyRecordsOver } from '../../support/galaxyRecordsOver';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
 const FADE = makeGalaxyCatalogFade();
 const VIEWS = [galaxyPlannerViewOf()];
 
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     bias: { mode: 0, absMagLimit: -19 },
     galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1, items: makeGalaxyCatalogItems() },
   },
   selectionRows: { select: null },
-} as unknown as PassState;
+});
 
 function makeRuntime(opts: {
   committed: () => { value: ReadonlyMap<bigint, readonly string[]> } | null;

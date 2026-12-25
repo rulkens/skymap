@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * `starCatalogPlanner` — the once-scope row: reduce the frame to the GPU cut's
  * inputs and vote awake for `NODE_FADE_MS` after they last changed.
@@ -40,14 +41,14 @@ function camAtPc(x: number): Vec3 {
 }
 
 function makeView(camPos: Vec3, nowMs: number): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { nowMs, focus: ZERO_FOCUS, bodyStates: BODY_STATES, sceneBodies: [] },
     drawCamPos: camPos,
     drawPxPerRad: 600,
     viewSlot: 0,
     viewKind: 'frame',
     slabs: [makeSlab()],
-  } as unknown as FrameView;
+  });
 }
 
 function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): StarCatalogRuntime {
@@ -71,7 +72,7 @@ function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): 
   } as unknown as StarCatalogRuntime;
 }
 
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     starCatalogs: {
       sizePx: 2.5,
@@ -82,7 +83,7 @@ const STATE = {
       chunkSlotsOverride: null,
     },
   },
-} as unknown as PassState;
+});
 // The engine adds 1 to `frameIndex` per rendered frame; each `plan` call is one frame.
 let frames = 0;
 const frameState = (state: PassState = STATE): PassState => ({ ...state, frameIndex: ++frames });
@@ -123,13 +124,13 @@ describe('starCatalogPlanner', () => {
 
   it('re-cuts every other frame while the cut moves, every frame at rest, and at once on a landing', () => {
     const counters = { epoch: 0 };
-    const stream = {
+    const stream = fake<OctreeChunkStream<StarColumns>>({
       update: vi.fn(),
       resident: () => null,
       hasFailed: () => false,
       inFlightCount: () => 0,
       epoch: () => counters.epoch,
-    } as unknown as OctreeChunkStream<StarColumns>;
+    });
     const runtime = makeRuntime(true, stream);
     const planner = starCatalogPlanner(runtime);
     const recut = (x: number, t: number) => {
@@ -153,13 +154,13 @@ describe('starCatalogPlanner', () => {
   describe('chunk residency', () => {
     function stubStream() {
       const counters = { inFlight: 0, epoch: 0 };
-      const stream = {
+      const stream = fake<OctreeChunkStream<StarColumns>>({
         update: vi.fn(),
         resident: () => null,
         hasFailed: () => false,
         inFlightCount: () => counters.inFlight,
         epoch: () => counters.epoch,
-      } as unknown as OctreeChunkStream<StarColumns>;
+      });
       return { stream, counters };
     }
 
@@ -234,7 +235,7 @@ describe('starCatalogPlanner', () => {
         mat4d.perspective(1, 1, 0.1, 100),
         mat4d.rotationY(yawRad),
       ) as Float64Array;
-      return { ...makeView(camAtPc(xPc), nowMs), slabs: [{ vp }] } as unknown as FrameView;
+      return fake<FrameView>({ ...makeView(camAtPc(xPc), nowMs), slabs: [{ vp }] });
     }
 
     /** Votes for frames 8 ms apart; `pose(i)` gives each frame's eye (pc) and yaw (rad). */
@@ -297,9 +298,11 @@ describe('starCatalogPlanner', () => {
       planner.plan(
         SNAPSHOT,
         [makeView(camAtPc(MID_BAND_PC), 0)],
-        frameState({
-          settings: { starCatalogs: { ...STATE.settings.starCatalogs, chunkSlotsOverride } },
-        } as unknown as PassState),
+        frameState(
+          fake<PassState>({
+            settings: { starCatalogs: { ...STATE.settings.starCatalogs, chunkSlotsOverride } },
+          }),
+        ),
         ALL_ON,
       );
 
