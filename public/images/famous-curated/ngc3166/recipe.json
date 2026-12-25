@@ -2,11 +2,11 @@
   "version": 1,
   "id": "ngc3166",
   "crop": {
-    "x": 2455.5508018085507,
-    "y": 2461.737849147787,
-    "width": 1539.2527054649302,
-    "height": 940.3941647181244,
-    "rotationDeg": 217.95143768794208
+    "x": 2470.8,
+    "y": 2493.4,
+    "width": 1539.3,
+    "height": 973.5,
+    "rotationDeg": 212.87
   },
   "starnet": {
     "stride": 256,
@@ -22,19 +22,19 @@
     "license": "CC BY 4.0",
     "author": "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)"
   },
-  "processedAt": "2026-06-04T00:37:10.436Z",
+  "processedAt": "2026-12-25T12:28:31.705Z",
   "source": {
     "width": 5260,
     "height": 4500
   },
   "disk": {
     "centerPx": [
-      3225.1771545410156,
-      2931.9349315068494
+      3240.4,
+      2980.1
     ],
-    "radiusPx": 615.701082185972,
-    "paDeg": 217.95143768794208,
-    "axisRatio": 0.610942024905572,
+    "radiusPx": 520,
+    "paDeg": 212.87,
+    "axisRatio": 0.6324118513762195,
     "deproject": true
   }
 }

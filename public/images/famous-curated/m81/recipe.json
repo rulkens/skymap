@@ -2,11 +2,11 @@
   "version": 1,
   "id": "m81",
   "crop": {
-    "x": 151.6681258481649,
-    "y": 830.4207391324644,
-    "width": 3753.87077955367,
-    "height": 1951.9977768720573,
-    "rotationDeg": 220.78143947004898
+    "x": 170.1,
+    "y": 817.8,
+    "width": 3753.9,
+    "height": 1952,
+    "rotationDeg": 226.63
   },
   "starnet": {
     "stride": 256,
@@ -22,18 +22,18 @@
     "license": "CC BY-SA 4.0",
     "author": "Ken Crawford"
   },
-  "processedAt": "2026-06-03T08:28:18.946Z",
+  "processedAt": "2026-12-25T12:27:28.615Z",
   "source": {
     "width": 3840,
     "height": 3834
   },
   "disk": {
     "centerPx": [
-      2028.603515625,
-      1806.419627568493
+      2047.1,
+      1793.8
     ],
-    "radiusPx": 1501.5483118214681,
-    "paDeg": 220.78143947004898,
+    "radiusPx": 1437.2,
+    "paDeg": 226.63,
     "axisRatio": 0.519995996533516,
     "deproject": true
   }

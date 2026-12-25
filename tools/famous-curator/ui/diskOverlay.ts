@@ -145,6 +145,13 @@ export function rescaleDisk(disk: RecipeDisk, scale: number): RecipeDisk {
     ...disk,
     centerPx: [disk.centerPx[0] * scale, disk.centerPx[1] * scale],
     radiusPx: disk.radiusPx * scale,
+    ...(disk.erase !== undefined && {
+      erase: disk.erase.map((e) => ({
+        ...e,
+        centerPx: [e.centerPx[0] * scale, e.centerPx[1] * scale] as [number, number],
+        radiusPx: e.radiusPx * scale,
+      })),
+    }),
   };
 }
 
