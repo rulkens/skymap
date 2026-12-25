@@ -149,9 +149,9 @@ No new test: the wrapper is plumbing (same as `bakeClouds.ts`). The existing Rus
 
 **Check, once, not committed:** before deleting the generated file, a throwaway test asserts that the seed loader yields exactly its two arrays. Record the result in the ledger and don't commit the test: a committed snapshot would break every time a famous star is added.
 
-- [ ] Run the one-off check → equal sets. Implement, then `cargo test` → green.
-- [ ] Delete the generated file and the TS writer. `npx vitest run tests/tools/famous` → green.
-- [ ] Commit: `refactor(stars-rs): famous ids come from the seed at bake time`.
+- [x] Run the one-off check → equal sets. Implement, then `cargo test` → green.
+- [x] Delete the generated file and the TS writer. `npx vitest run tests/tools/famous` → green.
+- [x] Commit: `refactor(stars-rs): famous ids come from the seed at bake time`.
 
 ---
 

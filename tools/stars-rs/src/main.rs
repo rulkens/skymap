@@ -38,7 +38,7 @@ mod taper;
 mod tiers;
 
 use constellations::{
-    build_artifact, bright_population, load_famous_seed, load_overrides, parse_lines, ResolveError,
+    build_artifact, bright_population, famous_dedup_ids, load_famous_seed, FamousSeed, load_overrides, parse_lines, ResolveError,
 };
 use population::{build_population, derive_grid, quantize_population, DEFAULT_MORTON_BITS, Population};
 use rustc_hash::FxHashMap;
@@ -138,7 +138,9 @@ fn main() {
     // ── Population: resolve + place + deredden + set formula + clamps ─────
     eprintln!("building population (resolve + dedup)…");
     let tau_v = |eq_pc| dust::dust_column_tau(&dust, dust::eq_to_gal(eq_pc));
-    let pop = build_population(&gaia, &gcns, &hip_rows, hip_skipped, &hip_xmatch, &tau_v);
+    let famous = load_famous_seed(&args.famous_seed);
+    let (famous_gaia, famous_hip) = famous_dedup_ids(&famous);
+    let pop = build_population(&gaia, &gcns, &hip_rows, hip_skipped, &hip_xmatch, &famous_gaia, &famous_hip, &tau_v);
     drop(dust);
     drop(gaia);
     eprintln!(
@@ -163,7 +165,7 @@ fn main() {
     // Runs here, while `pop` (stars + id sidecar) is still alive — the resolver
     // maps each stick-figure vertex back to a real star through those ids, so it
     // must precede the `drop(pop)` below. Writes constellations.json under `--out`.
-    emit_constellations(&args, &pop, t0.elapsed().as_secs_f64());
+    emit_constellations(&args, &famous, &pop, t0.elapsed().as_secs_f64());
 
     // ── Quantize once; sort once ──────────────────────────────────────────
     let grid = derive_grid(&pop.stars, DEFAULT_MORTON_BITS);
@@ -251,14 +253,13 @@ fn main() {
 /// collects every unresolvable vertex across the whole run rather than
 /// stopping at the first, so curating the override seed is one build per
 /// batch of misses instead of one build per miss.
-fn emit_constellations(args: &Args, pop: &Population, elapsed: f64) {
+fn emit_constellations(args: &Args, famous: &FamousSeed, pop: &Population, elapsed: f64) {
     let lines = parse_lines(&args.constellation_lines);
-    let famous = load_famous_seed(&args.famous_seed);
     let overrides = load_overrides(&args.constellation_overrides);
     // Scan only the naked-eye stars — the resolver never matches fainter ones.
     let bright = bright_population(pop);
 
-    let (artifact, usage) = match build_artifact(&lines, &famous, &bright, &overrides) {
+    let (artifact, usage) = match build_artifact(&lines, famous, &bright, &overrides) {
         Ok(a) => a,
         Err(errors) => {
             for e in &errors {

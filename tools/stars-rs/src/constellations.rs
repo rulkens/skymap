@@ -37,6 +37,7 @@
 use crate::population::{
     ra_dec_dist_to_cartesian, ClampCounts, DropCounts, Population, Star, StarIds,
 };
+use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -125,9 +126,9 @@ pub fn parse_lines_str(text: &str) -> Vec<ConstellationLine> {
 
 /// One famous-star seed entry, as far as the resolver cares: its authoritative
 /// sky position + distance (where the labelled body renders) and its V magnitude.
-/// A vertex carries only `ra`/`dec`, so the match is positional — the seed's
-/// `hip` is the population-dedup key (handled in population.rs) and is not read
-/// here. Extra seed fields (name, spectral type, description, …) are ignored.
+/// A vertex carries only `ra`/`dec`, so the match is positional. The three id fields
+/// are the population-dedup keys (`famous_dedup_ids`). Extra seed fields (name,
+/// spectral type, description, …) are ignored.
 #[derive(Deserialize, Clone, Debug)]
 pub struct FamousSeedEntry {
     pub ra: f64,
@@ -136,6 +137,14 @@ pub struct FamousSeedEntry {
     pub distance_pc: f64,
     #[serde(rename = "magV")]
     pub mag_v: f64,
+    /// Gaia DR3 source_id as a string (a u64 overflows JSON numbers); null for the saturated bright stars.
+    #[serde(default, rename = "gaiaDr3")]
+    pub gaia_dr3: Option<String>,
+    #[serde(default)]
+    pub hip: Option<u32>,
+    /// Further Hipparcos rows of one multi-component entry (Alpha Centauri).
+    #[serde(default, rename = "hipCompanions")]
+    pub hip_companions: Vec<u32>,
 }
 
 /// The parsed famous-star seed (`data/seeds/famous_stars.seed.json`).
@@ -149,6 +158,25 @@ pub fn load_famous_seed(path: &Path) -> FamousSeed {
     let entries: Vec<FamousSeedEntry> =
         serde_json::from_str(&text).expect("famous_stars.seed.json parse");
     FamousSeed { entries }
+}
+
+/// The Gaia and Hipparcos ids the population subtracts as famous: every non-null `gaiaDr3`, and
+/// every non-null `hip` with its `hipCompanions`. Mirrors `selectDedupEntries` / `selectHipEntries`
+/// in `tools/parsers/famousStarsSeed.ts`.
+pub fn famous_dedup_ids(seed: &FamousSeed) -> (FxHashSet<u64>, FxHashSet<u32>) {
+    let gaia = seed
+        .entries
+        .iter()
+        .filter_map(|e| e.gaia_dr3.as_deref())
+        .map(|id| id.parse().unwrap_or_else(|_| panic!("famous seed: gaiaDr3 {id} is not a u64")))
+        .collect();
+    let hip = seed
+        .entries
+        .iter()
+        .filter(|e| e.hip.is_some())
+        .flat_map(|e| e.hip.into_iter().chain(e.hip_companions.iter().copied()))
+        .collect();
+    (gaia, hip)
 }
 
 // ── Overrides seed ────────────────────────────────────────────────────────
@@ -709,7 +737,29 @@ mod tests {
     }
 
     fn famous_entry(ra: f64, dec: f64, dist_pc: f64, mag_v: f64) -> FamousSeedEntry {
-        FamousSeedEntry { ra, dec, distance_pc: dist_pc, mag_v }
+        FamousSeedEntry {
+            ra,
+            dec,
+            distance_pc: dist_pc,
+            mag_v,
+            gaia_dr3: None,
+            hip: None,
+            hip_companions: vec![],
+        }
+    }
+
+    #[test]
+    fn dedup_ids_take_non_null_gaia_and_hip_with_companions() {
+        let mut a = famous_entry(0.0, 0.0, 1.0, 0.0);
+        a.gaia_dr3 = Some("5853498713190525696".into());
+        a.hip = Some(70890);
+        let mut b = famous_entry(0.0, 0.0, 1.0, 0.0);
+        b.hip = Some(71683);
+        b.hip_companions = vec![71681];
+        let sun = famous_entry(0.0, 0.0, 0.0, 0.0);
+        let (gaia, hip) = famous_dedup_ids(&famous(vec![a, b, sun]));
+        assert_eq!(gaia, [5853498713190525696u64].into_iter().collect());
+        assert_eq!(hip, [70890u32, 71683, 71681].into_iter().collect());
     }
 
     // Orion endpoints: one resolved from the famous seed (step 1), one from the
