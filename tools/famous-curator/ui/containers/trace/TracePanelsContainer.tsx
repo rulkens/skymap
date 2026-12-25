@@ -9,7 +9,7 @@ import { selectDisc } from '../../state/document/selectDisc';
 import { curvePicked, hoverChanged, selectionChanged } from '../../state/selection/selectionSlice';
 import { settingsChanged } from '../../state/view/viewSlice';
 import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/hooks';
-import { TracePanels } from '../../trace/components/TracePanels';
+import { TracePanels } from '../../trace/components/TracePanels/TracePanels';
 import type { createTraceDrag } from '../../trace/utils/createTraceDrag';
 
 const NO_CURVES: readonly GalaxyArmCurve[] = [];

@@ -5,7 +5,7 @@ import { selectSettledDoc } from '../../state/document/selectSettledDoc';
 import { reloadRequested } from '../../state/list/listSlice';
 import { retryRequested } from '../../state/save/saveSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceStatusBar } from '../../trace/components/TraceStatusBar';
+import { TraceStatusBar } from '../../trace/components/TraceStatusBar/TraceStatusBar';
 
 export function TraceStatusBarContainer({ onKey }: { onKey: (key: string) => void }) {
   const dispatch = useTraceDispatch();

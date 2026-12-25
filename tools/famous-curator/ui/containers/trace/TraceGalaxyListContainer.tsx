@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { GalaxyList } from '../../components/GalaxyList';
+import { GalaxyList } from '../../components/GalaxyList/GalaxyList';
 import { galaxyRequested } from '../../state/list/listSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
 

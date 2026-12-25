@@ -12,7 +12,7 @@ import {
 } from '../../state/document/documentSlice';
 import { discEditorOpened } from '../../state/view/viewSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceDiscSection } from '../../trace/components/TraceDiscSection';
+import { TraceDiscSection } from '../../trace/components/TraceDiscSection/TraceDiscSection';
 import { useStableCallback } from '../../trace/hooks/useStableCallback';
 
 type TraceDiscSectionContainerProps = {

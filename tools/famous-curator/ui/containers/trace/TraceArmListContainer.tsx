@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { selectSettledCurves } from '../../state/document/selectSettledCurves';
 import { curvePicked, hoverChanged } from '../../state/selection/selectionSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceArmList } from '../../trace/components/TraceArmList';
+import { TraceArmList } from '../../trace/components/TraceArmList/TraceArmList';
 
 export function TraceArmListContainer() {
   const dispatch = useTraceDispatch();

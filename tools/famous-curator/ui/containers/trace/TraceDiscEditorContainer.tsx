@@ -4,7 +4,7 @@ import { discDrawn } from '../../state/document/documentSlice';
 import { selectDisc } from '../../state/document/selectDisc';
 import { discEditorClosed } from '../../state/view/viewSlice';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceDiscEditor } from '../../trace/components/TraceDiscEditor';
+import { TraceDiscEditor } from '../../trace/components/TraceDiscEditor/TraceDiscEditor';
 
 export function TraceDiscEditorContainer({ images }: { images: TraceImages }) {
   const dispatch = useTraceDispatch();

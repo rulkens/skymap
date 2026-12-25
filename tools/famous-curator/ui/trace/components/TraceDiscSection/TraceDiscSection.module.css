@@ -1,0 +1,3 @@
+.root {
+  composes: section from '../../../components/fieldset.module.css';
+}

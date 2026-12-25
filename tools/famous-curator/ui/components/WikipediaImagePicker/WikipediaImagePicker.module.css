@@ -1,0 +1,60 @@
+.root {
+  composes: titled from '../fieldset.module.css';
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--c-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.articleLink {
+  color: var(--c-accent);
+  text-decoration: none;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.articleLink:hover {
+  text-decoration: underline;
+}
+.hint {
+  font-size: 12px;
+  color: var(--c-muted);
+  font-style: italic;
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+.grid {
+  display: grid;
+  /* auto-fill packs as many ~100px cards as the row holds, then wraps.
+     max-height prevents the grid from pushing the rest of the layout
+     off-screen on Wikipedia pages with many images. */
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: var(--space-2);
+  max-height: 240px;
+  overflow-y: auto;
+}
+.card {
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 100ms ease,
+    transform 100ms ease;
+}
+.card:hover {
+  border-color: var(--c-accent);
+  transform: translateY(-1px);
+}
+.card img {
+  display: block;
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  background: #070910;
+}

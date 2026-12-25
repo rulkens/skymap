@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ProposedShape } from '../../../@types/discFinder/ProposedShape';
 import type { TraceResources } from '../../../@types/trace/TraceResources';
-import { CuratorShell } from '../../components/CuratorShell';
+import { CuratorShell } from '../../components/CuratorShell/CuratorShell';
 import { useDiscProposal } from '../../discFinder/hooks/useDiscProposal';
 import { proposedShapes } from '../../discFinder/utils/proposedShapes';
 import { selectDisc } from '../../state/document/selectDisc';

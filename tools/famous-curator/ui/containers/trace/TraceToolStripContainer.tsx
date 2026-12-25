@@ -4,7 +4,7 @@ import { selectSettledCurves } from '../../state/document/selectSettledCurves';
 import { selectionChanged } from '../../state/selection/selectionSlice';
 import { selectDrawing } from '../../state/view/selectDrawing';
 import { useTraceDispatch, useTraceSelector } from '../../store/hooks';
-import { TraceToolStrip } from '../../trace/components/TraceToolStrip';
+import { TraceToolStrip } from '../../trace/components/TraceToolStrip/TraceToolStrip';
 
 export function TraceToolStripContainer({ onKey }: { onKey: (key: string) => void }) {
   const dispatch = useTraceDispatch();

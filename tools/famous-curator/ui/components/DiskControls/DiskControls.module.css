@@ -1,0 +1,19 @@
+.root {
+  composes: section from '../fieldset.module.css';
+}
+
+.check {
+  composes: check from '../controlRow.module.css';
+}
+
+.note {
+  font-size: 11px;
+  color: var(--c-warning);
+  font-style: italic;
+}
+
+.ratio {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--c-muted);
+}

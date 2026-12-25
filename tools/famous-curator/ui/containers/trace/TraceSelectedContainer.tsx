@@ -5,7 +5,7 @@ import { selectCentre } from '../../state/document/selectCentre';
 import { selectCurves } from '../../state/document/selectCurves';
 import { selectSettledCurves } from '../../state/document/selectSettledCurves';
 import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/hooks';
-import { TraceSelected } from '../../trace/components/TraceSelected';
+import { TraceSelected } from '../../trace/components/TraceSelected/TraceSelected';
 import { meanWidth } from '../../trace/utils/meanWidth';
 
 export function TraceSelectedContainer({ onKey }: { onKey: (key: string) => void }) {

@@ -1,9 +1,0 @@
-.root {
-  composes: section from '../../components/fieldset.module.css';
-}
-
-.toggles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
-}

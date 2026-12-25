@@ -1750,7 +1750,7 @@ export const DOC_ABOVE_DECLARATION_DEBT: ReadonlySet<string> = new Set([
   'tools/deploy/r2/dataFamilies.ts',
   'tools/famous-curator/plugin/apiPlugin.ts',
   'tools/famous-curator/plugin/routes/recipe.ts',
-  'tools/famous-curator/ui/App.tsx',
+  'tools/famous-curator/ui/App/App.tsx',
   'tools/famous-curator/vite.config.ts',
   'tools/famous/@types/StarSeedArtefact.d.ts',
   'tools/famous/buildFamousThumbs.ts',
