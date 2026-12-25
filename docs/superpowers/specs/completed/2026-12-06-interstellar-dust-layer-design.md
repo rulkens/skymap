@@ -6,11 +6,11 @@ Supersedes `2026-08-20-edenhofer-dust-volume.md` (deleted in this change; git hi
 
 The Edenhofer et al. 2024 3D dust map (A&A 685, A82; Zenodo [10.5281/zenodo.8187943](https://doi.org/10.5281/zenodo.8187943), CC-BY 4.0) as a new Layer, `interstellarDust`:
 
-- **Extinction.** The dust dims and reddens the Gaia stars behind it, per star. Galaxies, the cosmic web and the v2 glow take no column (R14).
+- **Extinction.** The dust dims and reddens the Gaia stars behind it, per star, and the Milky Way glow (v1 and v2) by the full column. Galaxies and the cosmic web never dim (R14).
 - **Glow.** An emissive view of the same field, so its 3D shape shows against empty sky.
 - **Dereddened stars.** Gaia brightnesses lose the Sun-side dust at build time, so runtime extinction is never applied twice.
 
-Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non-default.
+Every visual check runs with the v2 Milky Way on (`renderer` = v2). v2 becomes the default renderer with the Stars PR (owner, 2026-12-06), so the dust lands beside the Milky Way it was checked against.
 
 ## Rulings (2026-12-06)
 
@@ -29,7 +29,7 @@ Every visual check runs with the v2 Milky Way on (`renderer` = v2); v2 stays non
 | R11 | Layer `interstellarDust`; R_V stays tunable at runtime (grill Q5 holds); the spec rides prep PR P1 |
 | R12 | Every volume declares its length unit (Mpc down to µm): prep PR P4; `volume-pyramid/v2` and SCFD v4; placement for volumes below about 1 km waits in the backlog |
 | R13 | Galaxy surveys are not dereddened |
-| R14 | No fold: galaxies, the cosmic web and the v2 glow stay undimmed; extinction reaches only the stars. Supersedes R7 |
+| R14 | No fold: stars dim per star, the Milky Way glow (v1 and v2) by the full column; galaxies and the cosmic web never. Supersedes R7 |
 | R15 | No inner band: the dust is live from the Sun outward (ask cLFW) |
 | R16 | Layer and Stars PRs land back to back |
 | R17 | March cost accepted at ~1.8 ms at 2800×1800 |
@@ -169,7 +169,8 @@ export function extinctionKRgb(rv: number): Vec3;
 
 ```wgsl
 // src/services/gpu/shaders/lib/extinction.wesl
-fn extinctionTauAt(texel: vec4u, eyeDistPc: f32) -> f32
+fn extinctionBracket(eyeDistPc: f32) -> ExtinctionBracket   // resolved once per star or blob
+fn extinctionTauIn(texel: vec4u, bracket: ExtinctionBracket) -> f32
 fn extinctionTauColumn(texel: vec4u) -> f32
 fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 ```
@@ -180,7 +181,7 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 - **R_V is tunable at runtime (R11, grill Q5).** It's a core setting, `settings.extinction.rv`, defaulting to `EXTINCTION_BUILD_RV`. It's core, not dust-Layer, because star consumers read it and Layers don't read each other's slices. Each consumer packs `extinctionKRgb(rv)` into its own uniform per frame, so the law has one TS home and WGSL only multiplies. The DebugPanel knob sits in the dust Layer's debug section and writes the core setting.
 - **The R_V trade:** with τ_V defined as A_V (`k_V = 1`), changing R_V shifts the reddening hue, not the grey dimming. The view from Earth matches the catalog exactly only at the build value; the knob explores the law away from it. The bake records its R_V in the data manifest.
 - **Who declares the row:** the dust Layer declares it in its `targets`, `allocateWhen` the Layer is shown, at `scale: settings.interstellarDust.extinction.scale` (default 2). Core owns only the id, the layout constants and the WGSL.
-- **When the dust is off:** `sampled[EXTINCTION_TARGET_ID]` (a consumer declaring `samples: [EXTINCTION_TARGET_ID]`) is `null`, so consumers bind a core 1×1×4 placeholder with τ = 0. Consumer code doesn't branch.
+- **When the dust is off:** `sampled[EXTINCTION_TARGET_ID]` (a consumer declaring `samples: [EXTINCTION_TARGET_ID]`) is `null`, so each consumer's draw takes its plain pipeline, which has no extinction group and no extinction math.
 - **Size:** 960×540×16 B ≈ 8.3 MB at 1080p, scale 2. No hardware filtering: stars `textureLoad` their texel.
 
 ### The extinction march
@@ -194,8 +195,10 @@ fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f   // exp(-τ · kRgb)
 
 ### No fold (R14)
 
-- R7 is superseded: galaxies, the cosmic web and the v2 glow stay undimmed on screen (owner, 2026-12-06). The v2 model carries its own analytic dust, so measured dust on top would darken it twice anyway (R4).
-- Extinction reaches only the stars, which sample the slices per star. The row has no other consumer.
+- R7 is superseded: galaxies and the cosmic web stay undimmed on screen (owner, 2026-12-06). The observed band map, when it comes, stays undimmed too: nothing dims "all sky backgrounds".
+- The stars sample the slices per star (below).
+- The Milky Way glow, v1 and v2, takes the full column (owner, amending R14 on 2026-12-06). It lies behind all the measured dust, so one load of `extinctionTauColumn` and one `exp` per pixel dim it. Both renderers composite through `createExtinctedUpsampleRenderer` (`additiveUpsample/extinctedFragment.wesl`) on the hdr NEAR0 step, which samples the row. v2 pays the pair once per composite target (up to four). v2's own model dust stays too: the owner accepts the double count, unmasked.
+- Outside the extinction view the row is never written, so the glow draws the plain additive upsample and is bit for bit today's. Capture faces carry no Milky Way pass.
 
 ### Star consumers
 
@@ -237,7 +240,7 @@ Q7's split:
 - **SettingsPanel:** an "Interstellar dust" section with the Layer on/off on its header and the "View" select (Extinction, Glow, Density).
 - **DebugPanel:** the same "View" select, bound to the same setting, then only that view's sliders:
   - **Extinction** (default): the march runs and the stars dim and redden; no volume is drawn. Extinction density scale, `extinction.scale` and R_V.
-  - **Glow:** the emissive volume in the fixed dust palette; the march does not run, so the stars read the 1×1 placeholder, undimmed. Intensity, contrast, trim, density scale, exposure.
+  - **Glow:** the emissive volume in the fixed dust palette; the march does not run, so the stars draw plain, undimmed. Intensity, contrast, trim, density scale, exposure.
   - **Density:** the same volume through the cosmic web's density palette (`inferno`); no dimming. Density scale and contrast.
 
 Copy goes through the `copy` skill.

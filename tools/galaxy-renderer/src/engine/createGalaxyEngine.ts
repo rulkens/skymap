@@ -575,7 +575,10 @@ export async function createGalaxyEngine(
       // dust view shares the gate its pass ran under inside `encodeField`.
       drawUpsample(pass, aggregateUpsample, targets.aggregateTex.createView());
       if (fieldLive && plan) {
-        encodeFieldComposites(pass, aggregateUpsample, plan, fieldTargets);
+        // The tool has no dust map, so the field composites are the plain additive upsample.
+        encodeFieldComposites(plan, fieldTargets, (view) =>
+          drawUpsample(pass, aggregateUpsample, view),
+        );
         if (debugViews.dust > 0) drawUpsample(pass, aggregateUpsample, fieldTargets.dustView.view);
         // The three diagnostics present straight into `sceneTex` at full
         // canvas resolution — a divisor-matched offscreen and the upsample's

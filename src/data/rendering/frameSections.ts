@@ -152,8 +152,8 @@ export const SCENE: FrameSection = {
         'structure-markers-cosmo',
       ],
     },
-    // The dust's extinction row (τ to fixed distance edges), ahead of every star step that
-    // samples it.
+    // The dust's extinction row (τ to fixed distance edges), ahead of the two steps whose passes
+    // sample it; a capture view never writes it, so captured stars stay undimmed.
     {
       kind: 'render',
       target: EXTINCTION_TARGET_ID,

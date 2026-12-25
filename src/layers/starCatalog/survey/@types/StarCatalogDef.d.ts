@@ -9,7 +9,8 @@ import type { StarSourceRecord } from './StarSourceRecord';
 
 /**
  * The survey stars. `kneed` / `linear` are keyed by compression, not stream (a main view's
- * aggregates draw linear for the upsample to knee; a capture face has no upsample). The three
+ * aggregates draw linear for the upsample to knee; a capture face has no upsample). `Extincted` / `Plain`
+ * is the dust variant: a view that sampled no row draws plain. The three
  * compute specs are the octree cut's kernels. A camera ring holds one `StarUniforms` block per
  * view slot, per stream (the aggregate stream rasterises a low-res target, so its viewport and
  * pxPerRad differ from the leaf's); a recorded draw reads its buffer only at submit, so one
@@ -17,13 +18,17 @@ import type { StarSourceRecord } from './StarSourceRecord';
  */
 export type StarCatalogDef = RendererDef<
   {
-    kneed: RenderPipelineSpec;
-    linear: RenderPipelineSpec;
+    kneedExtincted: RenderPipelineSpec;
+    linearExtincted: RenderPipelineSpec;
+    kneedPlain: RenderPipelineSpec;
+    linearPlain: RenderPipelineSpec;
     histogram: ComputePipelineSpec;
     pickThreshold: ComputePipelineSpec;
     emit: ComputePipelineSpec;
   },
   {
+    /** The law's kRgb (`@group(3)`), rewritten by every extincted draw. */
+    extinctionKRgb: UniformBufferSpec;
     leafCamera: UniformBufferSpec;
     aggregateCamera: UniformBufferSpec;
     leafStream: UniformBufferSpec;

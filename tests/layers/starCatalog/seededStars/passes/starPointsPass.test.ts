@@ -52,6 +52,7 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCodes';
 import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
 import { testPickCode } from '../../../../support/testPickCode';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 
 // The draw function is the seam under test: route it to the stub renderer's `setStars` / `draw` spies.
 vi.mock('../../../../../src/layers/starCatalog/seededStars/render/draw/drawStarPoints', () => ({
@@ -185,7 +186,7 @@ function makeRenderer() {
         pass: GPURenderPassEncoder,
         viewProj: Float32Array,
         viewportPx: Vec2,
-        opts: { sizePx: number; brightness: number },
+        opts: { sizePx: number; brightness: number; extinction: unknown },
       ) => void
     >(),
   };
@@ -194,9 +195,15 @@ function makeRenderer() {
 function makeState(): EngineState {
   return {
     gpu: { bodyPickRenderer: { drawPoints: vi.fn() } },
-    settings: { starCatalogs: STAR_CATALOG_SETTINGS, bodies: { items: makeBodyItems() } },
+    settings: {
+      starCatalogs: STAR_CATALOG_SETTINGS,
+      bodies: { items: makeBodyItems() },
+      extinction: { rv: 3.1, redness: 1 },
+    },
   } as unknown as EngineState;
 }
+
+const EXTINCTION_ROW = {} as GPUTextureView;
 
 function makeRuntime(starPointRenderer: unknown): StarCatalogRuntime {
   return { starPointRenderer, pickCodes: PICK_CODES } as unknown as StarCatalogRuntime;
@@ -318,12 +325,12 @@ describe('starPointsPass.draw', () => {
       state,
       renderers: { points: renderer } as never,
       fade: ALL_ON,
-      sampled: {},
+      sampled: { [EXTINCTION_TARGET_ID]: EXTINCTION_ROW },
       sampledDepth: null,
     });
 
     expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
+    const [passArg, vpArg, viewportArg, opts] = renderer.draw.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     // The vp is rebased into the camera-relative frame off the f64 slab vp —
     // NOT the f32-narrowed view.vp, whose translation bits are already gone and
@@ -333,6 +340,7 @@ describe('starPointsPass.draw', () => {
     expect(vpArg).not.toBe(view.vp);
     expect(vpArg).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, camPos)));
     expect(viewportArg).toBe(view.viewportPx);
+    expect(opts.extinction).toMatchObject({ row: EXTINCTION_ROW });
   });
 
   it('uploads camera-relative anchors (pos − camPos), not the raw star positions', () => {

@@ -6,6 +6,7 @@ import { HDR_TARGET_FORMAT } from '../../data/renderTargetFormats';
 import { createMilkyWayPickRenderer } from './picking/render/milkyWayPickRenderer';
 import { createMilkyWayCloudRenderer } from './cloud/render/milkyWayCloudRenderer';
 import { MILKY_WAY_ENTRY } from './sources/milky-way';
+import { createExtinctedUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/extinctedUpsampleRenderer';
 import { createAdditiveUpsampleRenderer } from '../../services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
 import { createFieldRig } from './field/stages/utils/createFieldRig';
 import { createFieldState } from './field/stages/utils/createFieldState';
@@ -15,7 +16,7 @@ import { DUST_MAP_FORMAT } from './field/host/data/dustMapFormat';
 
 /**
  * the five handles, in construction order: the pick impostor, the
- * cloud's generation record, its two-pass renderer, the additive upsample (shared by
+ * cloud's generation record, its two-pass renderer, the extincted and plain upsamples (shared by
  * the aggregate offscreen and the field targets), and the v2 field's renderers and state,
  * which allocate and compile nothing until the field part is on.
  */
@@ -27,7 +28,10 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
   const cloudRenderer = createMilkyWayCloudRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
-  const additiveUpsample = createAdditiveUpsampleRenderer(deps.ctx.device, {
+  const extinctedUpsampleRenderer = createExtinctedUpsampleRenderer(deps.ctx.device, {
+    targetFormat: HDR_TARGET_FORMAT,
+  });
+  const upsampleRenderer = createAdditiveUpsampleRenderer(deps.ctx.device, {
     targetFormat: HDR_TARGET_FORMAT,
   });
   const field = createFieldRig(deps.ctx.device, {
@@ -42,7 +46,8 @@ export async function create(deps: LayerCoreDeps): Promise<MilkyWayRuntime> {
     // v1 draws.
     cloud: { buffers: null, starCount: 0, inFlight: false, released: false },
     cloudRenderer,
-    additiveUpsample,
+    extinctedUpsampleRenderer,
+    upsampleRenderer,
     field,
     fieldState: createFieldState(field.ism, deps.requestRender),
     fieldModelSlot: createFieldModelSlot(deps.requestRender),

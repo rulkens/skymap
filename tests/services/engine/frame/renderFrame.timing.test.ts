@@ -16,7 +16,7 @@ vi.mock('../../../../src/services/gpu/renderers/volumeField/render/draw/drawVolu
   drawVolumeFields: vi.fn(),
 }));
 vi.mock('../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
-  drawUpsample: vi.fn(),
+  drawUpsample: vi.fn((_pass: unknown, upsample: { draw?(): void }) => upsample.draw?.()),
 }));
 vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
   drawComposite: vi.fn(),
@@ -89,18 +89,17 @@ describe('renderFrame — timing service hookup', () => {
     const slotsCalled = descriptorFor.mock.calls.map((c) => c[0]);
     expect(slotsCalled).toContain('point-sprites');
     expect(slotsCalled).toContain('milky-way-aggregate');
-    // The fixture builds no additive upsample, and a row whose renderer is not built is skipped.
-    expect(slotsCalled).not.toContain('milky-way-upsample');
+    expect(slotsCalled).toContain('milky-way-upsample');
     expect(slotsCalled).toContain('milky-way');
     expect(slotsCalled).toContain('hdr→swap');
     expect(slotsCalled).not.toContain('ui-overlay');
     expect(slotsCalled).not.toContain('tone-map');
-    expect(descriptorFor).toHaveBeenCalledTimes(4);
+    expect(descriptorFor).toHaveBeenCalledTimes(5);
 
     // Every opened pass carries its slot's timestampWrites (the first HDR pass carries the clear AND
-    // its own descriptor), so all four begins are tagged; the composite's pass is opened by the
+    // its own descriptor), so all five begins are tagged; the composite's pass is opened by the
     // executor against the swap view.
-    expect(beginRenderPass.mock.calls).toHaveLength(4);
+    expect(beginRenderPass.mock.calls).toHaveLength(5);
     const stubSlots = beginRenderPass.mock.calls.map(([desc]) => {
       const tw = (desc as TimedDescriptor).timestampWrites;
       expect(tw).toBeDefined();
@@ -110,7 +109,13 @@ describe('renderFrame — timing service hookup', () => {
     // hdr layer and the two hdr NEAR0 rows it feeds; within the hdr NEAR0 step
     // the upsample precedes the dust so the dust extincts the cloud's own
     // starlight.
-    expect(stubSlots).toEqual(['point-sprites', 'milky-way-aggregate', 'milky-way', 'hdr→swap']);
+    expect(stubSlots).toEqual([
+      'point-sprites',
+      'milky-way-aggregate',
+      'milky-way-upsample',
+      'milky-way',
+      'hdr→swap',
+    ]);
 
     // The timed path's composite takes the same tone gate as the merged one:
     // an SDR swap chain gets no headroom, whatever the settings knobs say.

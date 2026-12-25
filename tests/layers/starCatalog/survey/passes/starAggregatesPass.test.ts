@@ -15,6 +15,7 @@ import type { PassState } from '../../../../../src/@types/engine/frame/PassState
 import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@types/StarCatalogRuntime';
 import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 
 // The star entry's handed value with every catalog fully faded in.
 const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
@@ -73,6 +74,8 @@ const FRAME: StarCutInputs = {
   aggregateIntensityCap: 0.06,
 };
 
+const EXTINCTION_ROW = {} as GPUTextureView;
+
 function makeRuntime() {
   drawCut.mockClear();
   return {
@@ -91,7 +94,7 @@ function makeNear0View(): SlabView {
   };
 }
 
-const STATE = {} as unknown as PassState;
+const STATE = { settings: { extinction: { rv: 3.1, redness: 1 } } } as unknown as PassState;
 
 describe('starAggregatesPass', () => {
   it('records the AGGREGATE stream, sized to the half-res offscreen without mutating the shared view', () => {
@@ -104,7 +107,7 @@ describe('starAggregatesPass', () => {
       state: STATE,
       renderers: RENDERERS,
       fade: ALL_ON,
-      sampled: {},
+      sampled: { [EXTINCTION_TARGET_ID]: EXTINCTION_ROW },
       sampledDepth: null,
     });
 
@@ -115,6 +118,7 @@ describe('starAggregatesPass', () => {
     expect(args.pxPerRad).toBe(300);
     // One SlabView is shared by every layer in the render step.
     expect(view.viewportPx).toEqual([1280, 720]);
+    expect(args.extinction).toMatchObject({ row: EXTINCTION_ROW });
   });
 
   it('sizes against the capture face during a capture draw', () => {

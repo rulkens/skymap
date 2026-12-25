@@ -26,6 +26,7 @@ import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatal
 import type { StarCatalogPickDrawArgs } from '../../../../../src/layers/starCatalog/survey/@types/StarCatalogPickDrawArgs';
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 // The star entry's handed value with every catalog fully faded in.
@@ -105,7 +106,7 @@ function makeRuntime(frame: StarCutInputs | null) {
   return { runtime, drawCut, pickDraw };
 }
 
-const STATE = {} as PassState;
+const STATE = { settings: { extinction: { rv: 3.1, redness: 1 } } } as unknown as PassState;
 
 // Distinct f64 slab vp and f32 vp, so identity reveals which one is rebased.
 function makeNear0View(camPos: Vec3): SlabView {
@@ -203,6 +204,24 @@ describe('starCatalogPass.draw', () => {
       expect(sphere.centerRelCamMpc).toEqual([3, 4, 5]);
       expect(sphere.blend).toBe(1);
     }
+  });
+
+  it('the leaf stream carries the dust row the step sampled', () => {
+    const camPos = camAtPc(1_000);
+    const { runtime, drawCut } = makeRuntime(makeFrame(camPos));
+    const row = {} as GPUTextureView;
+    starCatalogPass(runtime).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+      sampled: { [EXTINCTION_TARGET_ID]: row },
+      sampledDepth: null,
+    });
+    const { extinction } = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
+    expect(extinction).toMatchObject({ row });
   });
 
   it('draws nothing when the frame has no cut', () => {

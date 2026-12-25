@@ -5,12 +5,12 @@ import PICK_FRAGMENT from '../../../../../services/gpu/shaders/starCatalog/pickF
 import { resolveDepthCompare } from '../../../../../utils/gpu/resolveDepthCompare';
 import { STAR_CATALOG_PIPELINE_LAYOUT } from '../layouts/starCatalogPipelineLayout';
 
-/** The survey's r32uint pick pipeline: the draw's vertex stage, depth-tested so the nearest star wins a pixel. */
+/** The survey's r32uint pick pipeline: the draw's plain vertex stage (a pick view samples no dust row), depth-tested so the nearest star wins a pixel. */
 export function starCatalogPickPipeline(opts: StarCatalogPickPipelineOptions): RenderPipelineSpec {
   return {
     label: 'star-catalog-pick-pipeline',
-    layout: STAR_CATALOG_PIPELINE_LAYOUT,
-    vertex: { module: VERTEX, entryPoint: 'vs' },
+    layout: STAR_CATALOG_PIPELINE_LAYOUT.plain,
+    vertex: { module: VERTEX, entryPoint: 'vsPlain' },
     fragment: {
       module: PICK_FRAGMENT,
       entryPoint: 'fsPick',

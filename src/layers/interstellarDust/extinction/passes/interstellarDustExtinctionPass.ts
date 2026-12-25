@@ -15,7 +15,7 @@ import { drawDustExtinction } from '../render/draw/drawDustExtinction';
 /**
  * the extinction march into the `extinction` row, on NEAR0. It
  * draws only in the extinction view with the pyramid committed, the row's `allocateWhen` gate, so
- * the row is never released under it; in a volume view the stars read the placeholder. τ scales with the Layer's fade, so the dimming eases in, and out
+ * the row is never released under it; in a volume view the stars draw their plain variant. τ scales with the Layer's fade, so the dimming eases in, and out
  * as the camera leaves the band; the switch going off releases the pyramid at once, with no tail.
  */
 export function interstellarDustExtinctionPass(

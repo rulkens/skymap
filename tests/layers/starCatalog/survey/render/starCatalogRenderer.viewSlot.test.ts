@@ -64,6 +64,7 @@ function args(viewSlot: number): StarCatalogCutDrawArgs {
     glowOverlap: 1,
     aggregateIntensityCap: 0.06,
     viewSlot,
+    extinction: null,
   };
 }
 
@@ -76,7 +77,12 @@ function setup() {
   surveys.get('gaiaStars')!.live.lastMs = 0;
   const star = {
     ...renderer,
-    pipelines: { kneed: { label: 'kneed' }, linear: { label: 'linear' } },
+    pipelines: {
+      kneedPlain: { label: 'kneedPlain' },
+      linearPlain: { label: 'linearPlain' },
+      kneedExtincted: { label: 'kneedExtincted' },
+      linearExtincted: { label: 'linearExtincted' },
+    },
   } as unknown as Ready<StarCatalogDef>;
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   return { device, star, surveys, pass };
@@ -132,6 +138,44 @@ describe('drawStarCutStream viewSlot isolation', () => {
     const labels = device.calls.passes[0]!.commands.filter((c) => c.method === 'setPipeline').map(
       (c) => (c.args[0] as { label: string }).label,
     );
-    expect(labels).toEqual(['kneed', 'linear', 'kneed']);
+    expect(labels).toEqual(['kneedPlain', 'linearPlain', 'kneedPlain']);
+  });
+
+  it('with no extinction draws the plain pipeline and binds no extinction group', () => {
+    const { device, star, surveys, pass } = setup();
+
+    drawStarCutStream(pass, star, surveys, args(0));
+
+    const commands = device.calls.passes[0]!.commands;
+    expect(commands.find((c) => c.method === 'setPipeline')!.args[0]).toMatchObject({
+      label: 'kneedPlain',
+    });
+    expect(commands.filter((c) => c.method === 'setBindGroup').map((c) => c.args[0])).toEqual([
+      0, 1, 2,
+    ]);
+  });
+
+  it('with an extinction row draws the extincted pipeline and binds the row and kRgb at group 3', () => {
+    const { device, star, surveys, pass } = setup();
+    const extinction = {
+      row: {} as GPUTextureView,
+      kRgb: [1.1, 1, 0.8] as [number, number, number],
+    };
+
+    drawStarCutStream(pass, star, surveys, { ...args(0), extinction });
+
+    const commands = device.calls.passes[0]!.commands;
+    expect(commands.find((c) => c.method === 'setPipeline')!.args[0]).toMatchObject({
+      label: 'kneedExtincted',
+    });
+    expect(commands.filter((c) => c.method === 'setBindGroup').map((c) => c.args[0])).toEqual([
+      0, 1, 2, 3,
+    ]);
+    const kRgbWrite = device.calls.writeBuffer.find(
+      (w) => (w.buffer as { label?: string }).label === 'starCatalog.extinctionKRgb',
+    )!;
+    expect(Array.from(kRgbWrite.data as Float32Array)).toEqual(
+      Array.from(Float32Array.of(...extinction.kRgb)),
+    );
   });
 });

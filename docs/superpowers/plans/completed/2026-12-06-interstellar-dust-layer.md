@@ -11,7 +11,7 @@
 
 **Tech Stack:** Python (numpy, astropy, healpy), TypeScript, WebGPU, WESL, Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-06-interstellar-dust-layer-design.md`.
+**Spec:** `docs/superpowers/specs/completed/2026-12-06-interstellar-dust-layer-design.md`.
 
 ## Global Constraints
 
@@ -38,7 +38,7 @@
    - The GPU march reads L0 only inside the detail region and L1–L3 beyond it, but the bake integrates L0 everywhere.
    - Expect a small residual where the region doesn't reach. Visual check 1 judges it, and the Task 6 parity test pins the single-level case.
 5. **The dust off, or the camera beyond the band:**
-   - The extinction row isn't allocated, and every consumer binds the τ = 0 placeholder.
+   - The extinction row isn't allocated, and every consumer draws its plain variant, with no extinction group.
    - Stars and galaxies must look exactly as they do today.
 
 ---
@@ -110,13 +110,13 @@ export const DUST_ZERO_BELOW_RAW = 0.001 / (2.8 * 48 * 2);   // ZGR23 per pc; ×
 
 ### Task 3: Bake and hand over the sync (controller)
 
-- [ ] Run the extractor on the full grid, then `build-dust` and `build-dust-bricks` with basisu 2.50.0. Write the manifest union.
-- [ ] Record in the PR body:
+- [x] Run the extractor on the full grid, then `build-dust` and `build-dust-bricks` with basisu 2.50.0. Write the manifest union.
+- [x] Record in the PR body:
   - the file sizes per format;
   - the empty-brick fraction;
   - the Ophiuchus check value;
   - the peak.
-- [ ] Open the PR on `dust-prep-volume-unit`. Ask the owner to run `npm run sync-r2-secure` before the Layer PR deploys.
+- [x] Open the PR on `dust-prep-volume-unit`. Ask the owner to run `npm run sync-r2-secure` before the Layer PR deploys.
 
 ---
 
@@ -151,7 +151,8 @@ export type ExtinctionSettings = { readonly rv: number };    // settings.extinct
 
 ```wgsl
 // lib/extinction.wesl
-fn extinctionTauAt(texel: vec4u, eyeDistPc: f32) -> f32   // linear in distance between edges; clamps to the full column past the last edge
+fn extinctionBracket(eyeDistPc: f32) -> ExtinctionBracket  // { near, blend }: edge 0 the eye, 1..14 the slices, 15 the full column
+fn extinctionTauIn(texel: vec4u, bracket: ExtinctionBracket) -> f32  // linear in distance between edges; the full column past the last edge
 fn extinctionTauColumn(texel: vec4u) -> f32
 fn extinctionT(tau: f32, kRgb: vec3f) -> vec3f             // exp(-tau · kRgb)
 fn extinctionPack(taus: array<f32, 14>, column: f32, dither: f32) -> vec4u
@@ -165,7 +166,7 @@ fn extinctionPack(taus: array<f32, 14>, column: f32, dither: f32) -> vec4u
   - `extinctionKRgb` matches CCM89 at R_V 3.1 and 5.0, to 3 significant digits, at the chosen wavelengths. Cite CCM89 Table 3 in the test.
   - Edge and `TAU_MAX` parity between TS and WGSL.
   - A pack and unpack round trip through a TS port of the WGSL: τ is recovered within half a code step at 0, 0.1, 1 and 10, and the full column within 1e-3 relative.
-  - `extinctionTauAt` is monotone across the edges.
+  - τ through `extinctionBracket` + `extinctionTauIn` is monotone across the edges.
 - [x] **Step 2:** The tests fail.
 - [x] **Step 3:** Implement. The core settings slice follows `bloomSlice.ts`.
 - [x] **Step 4:** Run `npx vitest run tests/data tests/utils tests/state tests/packages/website tests/conventions`.
@@ -290,14 +291,14 @@ Galaxy dereddening removed by owner ruling R13; the column stays for the stars P
 
 ### Task 9: Bake, measure, check (controller)
 
-- [ ] Write the manifest union.
-- [ ] Perf before and after:
+- [x] Write the manifest union.
+- [x] Perf before and after:
   - the existing Milky Way poses, plus two new ones: the Sun looking at Ophiuchus, and 500 pc out;
   - give `PerfScenario` an optional `hash` so a pose runs with `renderer=v2` and the Layer on (fact-sheet G10);
   - budget: the march under 1.5 ms GPU at 1080p, medium tier;
   - report ms and fps. Neutral or negative evidence halts the landing.
-- [ ] The spec's visual checks 1–3 as dash checks, with the v2 Milky Way on.
-- [ ] Open the PR on `dust-data`.
+- [x] The spec's visual checks 1–3 as dash checks, with the v2 Milky Way on.
+- [x] Open the PR on `dust-data`.
 
 ## Stars PR (`dust-stars`)
 
@@ -317,9 +318,9 @@ review: yes (catalog science)
 - **Famous stars:** no change. Their absolute V is curated, intrinsic, and the runtime dims them (fact-sheet G12).
 - **Colour floor:** the build logs the change in clamp count at the −0.6 floor. Over 0.1 % of stars, stop and report.
 
-- [ ] **Step 1:** Write the test: a fixture star behind a fixture cloud comes out brighter and bluer by exactly the coefficients.
-- [ ] **Step 2:** Implement, reusing `dustColumnTau` (Task 8).
-- [ ] **Step 3:** Commit: `feat(stars): Gaia and Hipparcos dereddened at build time`.
+- [x] **Step 1:** Write the test: a fixture star behind a fixture cloud comes out brighter and bluer by exactly the coefficients.
+- [x] **Step 2:** Implement, reusing `dustColumnTau` (Task 8).
+- [x] **Step 3:** Commit: `feat(stars): Gaia and Hipparcos dereddened at build time`.
 
 ### Task 11: The same dereddening in `stars-rs`
 
@@ -327,9 +328,9 @@ review: yes (parity)
 
 **Files:** `tools/stars-rs/src/` (a dust module reading the r8 L0 brick packs, plus the population step), `tools/stars-rs/README.md` (parity section)
 
-- [ ] **Step 1:** Write the test: the Rust and TS columns agree to 1e-4 at five fixture points, the TS values exported as a fixture file.
-- [ ] **Step 2:** Implement, applying the same coefficients at `population.rs:136-139`.
-- [ ] **Step 3:** Commit: `feat(stars-rs): dereddening matches the TS builder`.
+- [x] **Step 1:** Write the test: the Rust and TS columns agree to 1e-4 at five fixture points, the TS values exported as a fixture file.
+- [x] **Step 2:** Implement, applying the same coefficients at `population.rs:136-139`.
+- [x] **Step 3:** Commit: `feat(stars-rs): dereddening matches the TS builder`.
 
 ### Task 12: Star shaders sample the extinction
 
@@ -338,35 +339,56 @@ review: yes (shader, bind groups)
 **Files:**
 - `starCatalogRenderer.ts:108`: a new group 3 holding the extinction view and its `kRgb` uniform
 - `starCatalogPickRenderer.ts:47`: the same group
-- `seededStars/render/starPointRenderer.ts` with `shaders/bodies/starPoints/{io,vertex}.wesl`: the extinction in group 0
+- `seededStars/render/starPointRenderer.ts` with `shaders/bodies/starPoints/vertex.wesl`: the extinction in group 1
 
-- **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauAt(texel, |worldRelCam| · MPC_TO_PC), kRgb)`. It tints by that value over its luminance.
-- **Aggregates:** sample at their flux centroid.
-- **Pick:** follows the drawn size.
-- **Frame order:** the `star-aggregates` step and the hdr NEAR0 step declare `samples: [EXTINCTION_TARGET_ID]`.
-- **When the dust is off:** the core placeholder.
+- **Survey stars:** the vertex shader `textureLoad`s the star's texel and scales flux by the luminance of `extinctionT(extinctionTauIn(texel, extinctionBracket(|worldRelCam| · MPC_TO_PC)), kRgb)`. It tints by that value over its luminance.
+- **Aggregates:** dim per fragment. A blob covers tens of px, so one sample at its flux centroid flattened the lanes inside it (lane-crop dimming std 0.056 against the leaves' 0.216). The vertex stage resolves the blob's distance bracket once (`extinctionBracket`: edge index plus blend) and hands it to `fsLinear` flat; the fragment loads its own texel (position over the low-res target's viewport), decodes two edges, and applies the Fog cap after the dust. Capture faces draw plain and take the kneed `fs`, which applies the cap undimmed. The group is VERTEX | FRAGMENT visible.
+- **Pick:** draws the plain pipeline. The cropped pick view has no screen texel to read, and a billboard's size doesn't depend on its flux.
+- **Frame order:**
+  - the `star-aggregates` step and the hdr NEAR0 roster declare `samples: [EXTINCTION_TARGET_ID]`;
+  - the `POST_LENSING` hdr NEAR0 line declares nothing. `expandFrameOrder`'s merge folds steps whose `samples` differ and gives the folded step their union, so the line still merges into the roster when no lens row runs.
+- **When the dust is off:** the plain pipeline.
 - **Capture steps:** declare nothing, so they stay undimmed (spec non-goal).
 
-- [ ] **Step 1:** Write the test: a TS port of the vertex flux term with τ = 0 gives today's flux, bit for bit.
-- [ ] **Step 2:** Implement.
-- [ ] **Step 3:** Commit: `feat(stars): star shaders dim and redden through the extinction slices`.
+- [x] **Step 1:** Write the test: a TS port of the vertex flux term with τ = 0 gives today's flux, bit for bit.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(stars): star shaders dim and redden through the extinction slices`.
+
+### Task 12b: The Milky Way glow takes the full column
+
+review: yes (shader, bind groups)
+
+Owner ruling, amending spec R14: the v1 and v2 glows dim and redden by the row's full column; galaxies and the cosmic web never.
+
+**Files:**
+- `services/gpu/passes/extinctedUpsample.ts` with `shaders/additiveUpsample/extinctedFragment.wesl`: the additive blit times `extinctionT(extinctionTauColumn(texel), kRgb)`, the extinction group in group 1
+- `shaders/additiveUpsample/lowPass.wesl`: the 4-tap low-pass both upsample fragments share
+- `layers/milkyWay/`: the extincted and plain upsamples and the survey and seeded star variants; `milky-way-upsample` (v1) and `milky-way-field` (v2) composite through the extincted upsample
+
+- **Price:** one `textureLoad` and one `exp` per pixel per composite: once for v1, once per planned field target for v2 (up to four). One merged v2 composite would sum the targets in f32 before the single fp16 blend, so the glow would no longer be bit-identical outside the extinction view.
+- **Frame order:** none. Both passes sit on the hdr NEAR0 roster, which already samples the row.
+- **Outside the extinction view:** the glow draws the plain additive upsample, so it is bit for bit today's.
+
+- [x] **Step 1:** Write the tests: both passes composite through their view's extinction group; their step samples the row; τ = 0 leaves the glow bit for bit.
+- [x] **Step 2:** Implement.
+- [x] **Step 3:** Commit: `feat(milkyWay): the glow dims by the dust's full column`.
 
 ### Task 13: Re-bake, check, land (controller)
 
-- [ ] Re-bake the stars with `build-stars` and `build-stars-rs`, after the dust bricks exist, and write the manifest union.
-- [ ] Visual check 1, from Earth toward Ophiuchus, Taurus and Orion with the dust on: the sky must match today's. Run perf.
-- [ ] Open the PR on `dust-layer`. Ask the owner to run `npm run sync-r2-secure` before the deploy.
+- [x] Re-bake the stars with `build-stars` and `build-stars-rs`, after the dust bricks exist, and write the manifest union. (2026-12-25: `build-stars` re-baked and synced. `build-stars-rs` not run: it emits only v1 SKST, which no source reads; the owner ruled the Rust v2 port in its place, backlog "Port stars-rs to the v2 octree".)
+- [x] Visual check 1, from Earth toward Ophiuchus, Taurus and Orion with the dust on: the sky must match today's. Run perf.
+- [x] Open the PR on `dust-layer`. Ask the owner to run `npm run sync-r2-secure` before the deploy.
 
 ## Definition of Done
 
 **Deliverables**
-- [ ] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
+- [x] `edenhofer_median_d{1,2,4,8}.npy` come from the rewritten extractor. The `edenhofer-dust` pyramid and L0 bricks are under `volume-pyramid/v2/`.
 
-- [ ] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, and the star shaders sampling the slices.
+- [x] The core extinction contract (Task 4), the `interstellarDust` Layer with its march and glow, the dereddened star bakes in both builders, the star shaders sampling the slices, and the Milky Way glow (v1 and v2) taking the full column. (The Rust builder dereddens and matches the TS column by fixture; its bake waits for the v2 port.)
 
 **Observable behaviours**
-- [ ] Spec visual checks 1–3 pass with the v2 Milky Way on.
-- [ ] Perf: the march under 1.5 ms at 1080p, medium tier.
+- [x] Spec visual checks 1–3 pass with the v2 Milky Way on.
+- [x] Perf: the march under 1.5 ms at 1080p, medium tier.
 
 **Out of scope (Data PR)**
-- [ ] Any runtime code. The dust renders from the Layer PR on.
+- [x] Any runtime code. The dust renders from the Layer PR on.

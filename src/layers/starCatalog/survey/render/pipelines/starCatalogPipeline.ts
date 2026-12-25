@@ -5,15 +5,18 @@ import VERTEX from '../../../../../services/gpu/shaders/starCatalog/vertex.wesl?
 import FRAGMENT from '../../../../../services/gpu/shaders/starCatalog/fragment.wesl?static';
 import { STAR_CATALOG_PIPELINE_LAYOUT } from '../layouts/starCatalogPipelineLayout';
 
-/** One survey draw pipeline: additive points, no `depthStencil` (neither the hdr nor the star-aggregates target has depth). */
+/** One survey draw pipeline, extincted or plain: additive points, no `depthStencil` (neither the hdr nor the star-aggregates target has depth). */
 export function starCatalogPipeline(opts: StarCatalogPipelineOptions): RenderPipelineSpec {
   return {
     label: opts.label,
-    layout: STAR_CATALOG_PIPELINE_LAYOUT,
-    vertex: { module: VERTEX, entryPoint: 'vs' }, // records vertex-pulled, no vertex buffers
+    layout: STAR_CATALOG_PIPELINE_LAYOUT[opts.variant],
+    vertex: { module: VERTEX, entryPoint: opts.variant === 'plain' ? 'vsPlain' : 'vs' }, // records vertex-pulled, no vertex buffers
     fragment: {
       module: FRAGMENT,
-      entryPoint: opts.entryPoint,
+      entryPoint:
+        opts.variant === 'plain' && opts.entryPoint === 'fsLinear'
+          ? 'fsLinearPlain'
+          : opts.entryPoint,
       // One/one additive on premultiplied output: overlapping stars brighten.
       targets: [{ format: opts.targetFormat, blend: ADDITIVE_BLEND }],
     },

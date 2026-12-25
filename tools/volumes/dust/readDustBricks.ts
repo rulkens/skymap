@@ -7,6 +7,7 @@ import { decodeArchiveIndex } from '../../../src/utils/archive/decodeArchiveInde
 import { findArchiveEntry } from '../../../src/utils/archive/findArchiveEntry';
 import { volumeBrickArchivePath } from '../../../src/utils/volume/volumeBrickArchivePath';
 import { VOLUME_UNIT_TO_MPC } from '../../../packages/shared/src/data/volume/volumeUnitToMpc';
+import { dustAxisParts } from '../utils/dustAxisParts';
 import { DUST_CODE_CURVE } from '../../../src/layers/interstellarDust/volume/data/dustCodeCurve.constants';
 import type { DustBricks } from '../../@types/volumes/DustBricks';
 import type { VolumePyramidSidecar } from '../../../src/@types/data/volume/VolumePyramidSidecar';
@@ -51,7 +52,7 @@ export function readDustBricks(dataDir: string, id: string): DustBricks {
     ) as Vec3,
     voxelPc: sidecar.voxelSize * toPc,
     dims,
-    grid,
+    ...dustAxisParts(dims),
     codeTop: sidecar.codeTop,
     bricks,
   };
