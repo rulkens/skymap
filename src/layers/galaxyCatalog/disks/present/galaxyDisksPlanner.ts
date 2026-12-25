@@ -93,6 +93,7 @@ export function galaxyDisksPlanner(
           sbScale: state.settings.galaxyCatalogs.sbScale,
           sbMax: state.settings.galaxyCatalogs.sbMax,
           brightness: state.settings.galaxyCatalogs.brightness,
+          famousGalaxiesMeta: runtime.famousMeta,
         }),
         runtime.texturedDisks.beginFrame({
           ...sharedInput,

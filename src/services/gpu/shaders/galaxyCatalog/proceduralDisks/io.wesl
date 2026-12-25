@@ -38,9 +38,9 @@
 // only the vertex shader actually consuming the binding, the
 // 'FRAGMENT' bit is harmless paint).
 
-// The @group(0) @binding(0) uniform is lib/camera.wesl's CameraPosUniforms. The disk math
-// reads only its 'cam' prefix: orientation derives from the line of sight 'normalize(pos)',
-// so 'camPosWorld' and 'pxPerRad' are kept for ABI continuity with the CPU upload.
+// The @group(0) @binding(0) uniform is lib/camera.wesl's CameraPosUniforms. Orientation
+// derives from the line of sight 'normalize(pos)'; only the pick's depth reads
+// 'camPosWorld', and 'pxPerRad' is kept for ABI continuity with the CPU upload.
 
 // ── per-instance attributes ────────────────────────────────────────
 

@@ -1,3 +1,4 @@
+import type { FamousGalaxyMetaEntry } from '../../../../../@types/loading/FamousGalaxyMetaEntry';
 import type { DiskWalkInput } from '../../../lod/@types/DiskWalkInput';
 
 /**
@@ -13,4 +14,6 @@ export type ProceduralDiskFrameInput = DiskWalkInput & {
   readonly sbScale: number;
   readonly sbMax: number;
   readonly brightness: number;
+  /** A famous row's calibration sizes its click area to its picture. */
+  readonly famousGalaxiesMeta: readonly FamousGalaxyMetaEntry[];
 };

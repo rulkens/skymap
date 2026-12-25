@@ -144,6 +144,7 @@ describe('galaxy-impostor visual baseline', () => {
           sbScale: 5,
           sbMax: 30,
           brightness: 1,
+          famousGalaxiesMeta: [],
           sourceOpacity: () => 1,
         };
         walk.runFrame(

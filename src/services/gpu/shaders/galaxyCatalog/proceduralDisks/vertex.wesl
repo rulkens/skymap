@@ -63,8 +63,7 @@ import package::lib::focusUniforms::focusAlphaMultiplier;
 // parks it at @group(3)). Single shared binding: one structure focused at a time.
 @group(1) @binding(0) var<uniform> focus: FocusUniforms;
 
-@vertex
-fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
+fn discVertex(vid: u32, instance: InstanceIn, forPick: bool) -> VsOut {
   // Unit-square corner offset in [-1, +1]² for this triangle-list
   // vertex. Pulled from 'lib/billboard::quadCorner' so the (BL, BR,
   // TR, BL, TR, TL) ordering is shared across all four billboard
@@ -127,7 +126,15 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   let worldPos = pos + worldOffset;
 
   var out: VsOut;
-  out.clipPos = worldToClip(uniforms.cam, worldPos);
+  // The pick surface sits one disc radius BEHIND the galaxy, so a companion that
+  // close (M32, M110 behind M31's disc) keeps its own click while anything farther
+  // loses to the disc. Moving along the view rays leaves the screen shape alone.
+  var depthPos = worldPos;
+  if (forPick) {
+    let eye = uniforms.camPosWorld;
+    depthPos = eye + normalize(worldPos - eye) * (distance(pos, eye) + halfWorld);
+  }
+  out.clipPos = worldToClip(uniforms.cam, depthPos);
   out.uv = corner;
   out.colourIndex = instance.extras.x;
   out.crossfadeAlpha = instance.extras.y;
@@ -148,4 +155,14 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // its brightness profile by it.
   out.sbAmp = instance.extras.w;
   return out;
+}
+
+@vertex
+fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
+  return discVertex(vid, instance, false);
+}
+
+@vertex
+fn vsPick(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
+  return discVertex(vid, instance, true);
 }

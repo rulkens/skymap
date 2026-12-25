@@ -1,3 +1,4 @@
+import type { DiskPlacement } from '../../textured/@types/DiskPlacement';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 
 /**
@@ -14,6 +15,8 @@ import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
  *     filling the ellipse).
  */
 export type ProceduralDiskInstance = {
+  /** A calibrated famous picture's frame: the pick draws this, not the padded glow. */
+  pickPlacement?: DiskPlacement;
   x: number;
   y: number;
   z: number;

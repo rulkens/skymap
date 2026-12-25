@@ -29,6 +29,7 @@ import { purgeStrideWindow } from '../../../lod/utils/purgeStrideWindow';
 import { byDistanceToCamera } from '../../../lod/utils/byDistanceToCamera';
 import { galaxyCacheKey } from '../../../lod/utils/galaxyCacheKey';
 import { maybeEmitProceduralDisk } from '../utils/maybeEmitProceduralDisk';
+import { resolveDiskPlacement } from '../../textured/utils/resolveDiskPlacement';
 import {
   APPARENT_SIZE_THRESHOLD_PX,
   FADE_BAND_PX,
@@ -184,6 +185,12 @@ export function createProceduralDiskSubsystem(
               );
               final = { ...emitted, procFadeOut: 1 - fadeIn };
             }
+          }
+          const calibration =
+            source === 'famousGalaxy' ? input.famousGalaxiesMeta[ordinal]?.calibration : undefined;
+          if (calibration) {
+            const pickPlacement = resolveDiskPlacement(dKpcRow, ar, pa, calibration);
+            final = { ...final, pickPlacement };
           }
           stickyProcDisks.set(ordinal, final);
         }
