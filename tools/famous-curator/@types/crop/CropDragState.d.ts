@@ -1,7 +1,8 @@
 import type { Crop } from '../../ui/cropMath';
+import type { CropHandle } from './CropHandle';
 
 export type CropDragState = {
-  handle: Handle;
+  handle: CropHandle;
   startX: number;
   startY: number;
   startCrop: Crop;

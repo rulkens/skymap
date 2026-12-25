@@ -1,3 +1,5 @@
+import type { WikipediaImage } from '../../ui/wikipediaArticleImages';
+
 export type PickerState =
   | { kind: 'idle' }
   | { kind: 'loading' }
