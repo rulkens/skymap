@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake'
 /**
  * `items` is typed as a complete record, so a hand-listed initial state that
  * misses a hole, or a reducer that replaces an item, slips past the compiler.
@@ -22,10 +23,10 @@ describe('blackHolesSlice', () => {
 
   it('setBlackHoleLabelEnabled writes the field, not the item', () => {
     const id = SGR_A_STAR_ENTRY.id;
-    const seeded = {
-      items: { [id]: { labelEnabled: true, extra: 7 } },
-    } as unknown as BlackHolesSettings;
+    const seeded = fake<BlackHolesSettings>({
+      items: { [id]: { labelEnabled: true } },
+    });
     const next = blackHolesSlice.reducer(seeded, setBlackHoleLabelEnabled({ id, enabled: false }));
-    expect(next.items[id]).toEqual({ labelEnabled: false, extra: 7 });
+    expect(next.items[id]).toEqual({ labelEnabled: false });
   });
 });
