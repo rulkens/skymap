@@ -232,11 +232,11 @@ function offsetPx(a: readonly number[], b: readonly number[]): number {
 }
 
 /**
- * Far enough out that the 1.5×-apparent ring fits the viewport, so the pass
- * draws at all. The near pin itself is `pinInsideNearPlane.test.ts`'s: NEAR0's
+ * Far enough out that the ring draws at full strength (`overflowFade`). The
+ * near pin itself is `pinInsideNearPlane.test.ts`'s: NEAR0's
  * ~0.5 m floor sits inside every distance a ring is visible from.
  */
-const RING_VISIBLE_RADII = 6;
+const RING_VISIBLE_RADII = 10;
 
 describe('near0SelectionRingPass over a mesh body', () => {
   for (const id of ['petunias', 'whale']) {

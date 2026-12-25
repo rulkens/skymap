@@ -229,6 +229,7 @@ export async function handleExport(opts: {
   //     buildThumbTile is shared with the bulk backfill so both stay identical.
   const thumbOut = await buildThumbTile({
     sourcePath,
+    erase: disk?.erase,
     extractionCrop,
     starnet: body.starnet,
     alpha: body.alpha,

@@ -38,6 +38,7 @@ import type { RecipeDisk } from '../../plugin/recipe';
 import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import {
   diskFromDrag,
+  dragMajorHandle,
   majorAxisHandle,
   minorAxisHandle,
   axisRatioFromMinorDrag,
@@ -194,11 +195,9 @@ export function DiskOverlay(props: DiskOverlayProps) {
         case 'center':
           onDiskChange({ ...disk, centerPx: pt });
           break;
-        case 'edge': {
-          const g = diskFromDrag(disk.centerPx, pt);
-          onDiskChange({ ...disk, radiusPx: g.radiusPx, paDeg: g.paDeg });
+        case 'edge':
+          onDiskChange(dragMajorHandle(disk, pt));
           break;
-        }
         case 'minor':
           onDiskChange({ ...disk, axisRatio: axisRatioFromMinorDrag(disk, pt) });
           break;

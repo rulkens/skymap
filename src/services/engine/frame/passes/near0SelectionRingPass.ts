@@ -9,6 +9,7 @@ import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneOccluderBodies } from '../sceneOccluderBodies';
 import { near0RingRadiusPx } from '../../helpers/near0RingRadiusPx';
 import { overflowFade } from '../../../../utils/scene/overflowFade';
+import { LABEL_STYLES } from '../../../../data/labels/labelStyles';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { near0OverlayClipScale } from '../near0OverlayClipScale';
 import { near0OverlayVpF32 } from '../near0OverlayVpF32';
@@ -139,10 +140,13 @@ export const near0SelectionRingPass: ContentPass = passDef({
       state.settings.galaxyCatalogs.sizePx,
     );
 
-    // A ring wider than the screen is a stray arc beside the body, not a "this
-    // one" affordance, so it dissolves as the subject outgrows the viewport —
-    // the same rule the lifted caption rides. At zero, skip the draw entirely.
-    const alpha = overflowFade(2 * apparentRadiusPx, Math.min(...view.viewportPx));
+    // The ring dissolves on its caption's band (`overflowFade`), so ring, name and
+    // leader line go together. At zero, skip the draw entirely.
+    const alpha = overflowFade(
+      2 * apparentRadiusPx,
+      Math.min(...view.viewportPx),
+      LABEL_STYLES.caption.lift.radii,
+    );
     if (alpha <= 0) return;
 
     // Fold the eye offset into the vp so it pairs with the camera-relative

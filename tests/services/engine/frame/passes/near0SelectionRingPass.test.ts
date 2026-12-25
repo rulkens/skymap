@@ -272,3 +272,33 @@ describe('near0SelectionRingPass.draw — live body position', () => {
     expect(Math.hypot(handed[0], handed[1], handed[2])).not.toBeCloseTo(1e-6, 9);
   });
 });
+
+describe('near0SelectionRingPass.draw — overflow fade', () => {
+  // Earth at the opening pose is 0.41 of the short side: its lifted name is already off screen.
+  it('draws no ring once the caption has left the screen', () => {
+    const bodyStates = deriveBodyStates(0);
+    const [x, y, z] = bodyStates.get(asSceneBodyId('earth'))!.positionMpc;
+    const row = bodyRowAt('earth', [x, y, z]);
+    const drawAtShortSideFraction = (fraction: number) => {
+      const renderer = makeRendererSpy();
+      const state = stateWith(row, renderer);
+      const camDist = (2 * row.radiusMpc * 1000) / (fraction * 1080);
+      near0SelectionRingPass.draw({
+        pass: {} as unknown as GPURenderPassEncoder,
+        view: { ...farClippingView(1), camPos: [x - camDist, y, z] },
+        ctx: {
+          snapshot: { bodyStates, simDays: 0, renderedTargets: new Set<string>() },
+          drawPxPerRad: 1000,
+        } as unknown as FrameView,
+        state,
+        renderers: { selectionRingRenderer: renderer as never },
+        sampled: {},
+        sampledDepth: null,
+      });
+      return renderer.draw;
+    };
+
+    expect(drawAtShortSideFraction(0.2)).toHaveBeenCalledTimes(1);
+    expect(drawAtShortSideFraction(0.41)).not.toHaveBeenCalled();
+  });
+});

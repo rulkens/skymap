@@ -60,10 +60,10 @@ vi.mock('../../../../../../../src/services/gpu/ready', () => ({
   ready: (_d: unknown, r: unknown) => r,
 }));
 const ism = { device } as never;
-const request = (key: string): IsmMapFluidRequest => ({
+const request = (key: string, steps = STEPS): IsmMapFluidRequest => ({
   key: [key],
   setup: {
-    fluid: { steps: STEPS },
+    fluid: { steps },
     grid: { rMin: 0, rMax: 1 },
     armForcing: {},
     events: [],
@@ -145,5 +145,16 @@ describe('runIsmMapFluid behind an asset slot', () => {
     await resolve(1);
     expect(s.committed()?.req).toEqual(request('a'));
     expect(s.state().kind).toBe('loading');
+  });
+
+  it('a batched completion (two chunks resolving in one tick) does not size the next chunk to every remaining step', async () => {
+    void slot().load(request('a', 100));
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    await resolve(10); // 10 ms per step on the phone
+    await resolve(0); // the poll resolves the second chunk in the same tick: a 0 ms gap
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    const later = calls.chunks.slice(2);
+    expect(later.length).toBeGreaterThan(0);
+    for (const { from, to } of later) expect(to - from).toBeLessThanOrEqual(2);
   });
 });

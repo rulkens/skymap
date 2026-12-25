@@ -38,7 +38,7 @@ import { aladinLiteUrl } from '../../../../utils/math/aladinLiteUrl';
 import { galaxyThumbnailFovArcmin } from '../../../../utils/math/galaxyThumbnailFovArcmin';
 import { nedByNameUrl } from '../../../../utils/math/nedByNameUrl';
 import { nedNearPositionUrl } from '../../../../utils/math/nedNearPositionUrl';
-import { PC_TO_LY } from '../../../../../packages/shared/src/utils/math/constants';
+import { C_KM_S, PC_TO_LY } from '../../../../../packages/shared/src/utils/math/constants';
 import { galaxyType } from '../utils/galaxyType';
 import type { GalaxyInfo } from '../@types/GalaxyInfo';
 import type { GalaxyRow } from '../@types/GalaxyRow';
@@ -61,7 +61,10 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   const objID = BigInt(row.objId);
 
   const [ra, dec, fallbackRedshift] = cartesianToRaDecZ(px, py, pz);
-  const redshift = Number.isFinite(row.redshift) ? row.redshift : fallbackRedshift;
+  // A famous row's z is its measured velocity over c. It holds the galaxy's own motion, so it
+  // gives no distance or light-travel time, and NaN means nobody measured it.
+  const isFamous = source === 'famousGalaxy';
+  const redshift = Number.isFinite(row.redshift) || isFamous ? row.redshift : fallbackRedshift;
   const distanceMpc = Math.sqrt(px * px + py * py + pz * pz);
 
   // NaN out the mag slots for tracers with no real photometry BEFORE any
@@ -148,7 +151,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   // exact equality — lossy through the cartesian→ra/dec→hash round-trip, so
   // ~10 % of true fallback rows read as "measured" here.
   const isFallback = row.orientationIsFallback;
-  let provenance: string;
+  let provenance: string | undefined;
   if (isFallback) {
     provenance = 'deterministic fallback';
   } else if (source === 'sdss') {
@@ -157,6 +160,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     provenance = '2MASS XSC sup_phi';
   } else if (source === 'glade') {
     provenance = 'HyperLEDA PGC';
+  } else if (source === 'famousGalaxy') {
+    provenance = undefined;
   } else {
     provenance = 'deterministic fallback';
   }
@@ -166,7 +171,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   // row), not `dKpc === DEFAULT_GALAXY_DIAMETER_KPC`: a genuinely measured
   // 30 kpc galaxy would compare equal to the fallback constant and get
   // mislabeled — same rationale as the orientation-provenance fix above.
-  let diameterProvenance: string;
+  let diameterProvenance: string | undefined;
   if (row.diameterIsFallback) {
     diameterProvenance = 'fallback (30 kpc)';
   } else if (source === 'sdss') {
@@ -175,6 +180,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     diameterProvenance = '2MRS Riso';
   } else if (source === 'glade') {
     diameterProvenance = 'GLADE Tully';
+  } else if (source === 'famousGalaxy') {
+    diameterProvenance = undefined;
   } else {
     diameterProvenance = 'fallback (30 kpc)';
   }
@@ -199,7 +206,8 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   // Hubble-flow term at these distances) would otherwise feed a negative
   // redshift into lookbackTimeGyr and yield negative lookback time; fall back
   // to distance, since light-travel time is ~equal to distance at this range.
-  const lookbackGyr = redshift > 0 ? lookbackTimeGyr(redshift) : (distanceMpc * PC_TO_LY) / 1000;
+  const lookbackGyr =
+    redshift > 0 && !isFamous ? lookbackTimeGyr(redshift) : (distanceMpc * PC_TO_LY) / 1000;
 
   return {
     type: 'galaxyCatalog',
@@ -214,7 +222,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
     decSexagesimal: formatDecSexagesimal(dec),
     redshift,
     distanceMpc,
-    hubbleVelocityKmS: hubbleVelocityKmS(redshift),
+    hubbleVelocityKmS: isFamous ? C_KM_S * redshift : hubbleVelocityKmS(redshift),
     lookbackGyr,
     earthEra: earthEraForLookback(lookbackGyr),
     magU,
