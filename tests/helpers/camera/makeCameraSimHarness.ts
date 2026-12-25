@@ -1,3 +1,4 @@
+import { fake } from '../fake';
 /**
  * makeCameraSimHarness — the shared runFrame-sim fixture: one Redux store,
  * one EngineState (gpu stubbed so `deriveFrameContext`'s ready gate bails
@@ -132,7 +133,7 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     });
   }
 
-  const deps = {
+  const deps = fake<RunFrameDeps>({
     canvas: {
       width: canvasSize,
       height: canvasSize,
@@ -145,7 +146,7 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     context: {},
     timingService: {},
     controlSchemes: composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)),
-  } as unknown as RunFrameDeps;
+  });
 
   /** Commit `framed` to the store and re-seed the runtime from it. */
   const seedPose = (framed: FramedCameraPose): void => {

@@ -1,3 +1,4 @@
+import { fake } from '../fake';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import { vi } from 'vitest';
 import type { Mat4 } from 'wgpu-matrix';
@@ -137,12 +138,12 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
 
   const galaxyPointRenderer = { draw: logged('galaxyPointRenderer.draw'), pipelines: {} };
   // Empty planner outputs: both disk passes report `enabled: false`.
-  const galaxyRuntime = {
+  const galaxyRuntime = fake<GalaxyCatalogRuntime>({
     ...galaxyRowRuntime({ catalogs: new Map() }),
     pointRenderer: galaxyPointRenderer,
     proceduralDisks: { lastOutput: { instances: [] } },
     texturedDisks: { lastOutput: { disks: [] } },
-  } as unknown as GalaxyCatalogRuntime;
+  });
   // No loaded field: both density passes stay off until a test calls `loadDensityVolume`.
   const densityRuntime = {
     renderer: { label: 'volumeField', pipelines: {}, resources: {} },
@@ -258,12 +259,12 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   // What `createLayers` gates each pass with; every fade resolves to 1.
   const fades = { opacityOf: () => 1, isAnyAnimating: () => false };
   const clipPlayer = { clipOpacityOf: () => 1 };
-  const gateState = {
+  const gateState = fake<EngineState>({
     subsystems: { fades, clipPlayer },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
-  } as unknown as EngineState;
+  });
 
-  const state = {
+  const state = fake<EngineState>({
     viewRig: 'mono',
     frameIndex: 0,
     tier: 'medium',
@@ -312,7 +313,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
             }
           : stub,
     ),
-  } as unknown as EngineState;
+  });
 
   const input: RenderFrameInput = {
     canvas,
