@@ -95,8 +95,8 @@ fn discVertex(vid: u32, instance: InstanceIn, forPick: bool) -> VsOut {
   // file for the full step-by-step derivation including the sign
   // conventions for sky-east vs world-X.
   let pos = instance.posSize.xyz;
-  // 'posSize.w' is the FULL quad extent in Mpc ('diskQuadExtentMpc'), the same
-  // padding the points pass uses, so the corners sit at ±halfWorld * basis.
+  // 'posSize.w' is the FULL quad extent in Mpc (true size for a famous galaxy,
+  // padded for a survey one), so the corners sit at ±halfWorld * basis.
   let halfWorld = instance.posSize.w * 0.5;
   // Floor at 0.05 to avoid degenerate-edge-on disks collapsing the quad to a
   // 1D line in the vertex stage; matches the texturedDisks/vertex.wesl convention.

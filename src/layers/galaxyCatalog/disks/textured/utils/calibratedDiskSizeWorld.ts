@@ -3,8 +3,8 @@
  * thumbnail's world-space size.
  *
  * A famous-galaxy WebP is a hand-curated, possibly cropped/deprojected
- * image of one galaxy. The catalog gives us the diameter the *disk of the
- * galaxy* should span, but a shipped WebP frames its
+ * image of one galaxy. The catalog gives us a size in world units that
+ * the *disk of the galaxy* should span, but a shipped WebP frames its
  * disk arbitrarily — the disk may fill only part of the frame
  * (`diskRadiusFrac < 1`). This helper is deliberately pure (no GPU, no
  * state) so it can be unit-tested exactly and reused from the
@@ -20,15 +20,15 @@
  * (`frac == 1`) the quad size already equals the catalog size.  If the
  * disk only half-fills the frame (`frac == 0.5`) we must render the quad
  * twice as large so the disk inside it still spans the catalog size.
- * Hence `discSizeWorld / diskRadiusFrac`.
+ * Hence `catalogSizeWorld / diskRadiusFrac`.
  *
  * Guard: `deriveFamousCalibration` never emits a non-positive frac, so a
  * zero or negative value is malformed input rather than a real case.  We
- * return `discSizeWorld` unchanged (the disk-fills-frame default)
+ * return `catalogSizeWorld` unchanged (the disk-fills-frame default)
  * rather than producing `Infinity`/`NaN` from a div-by-zero — that keeps
  * a bad record visible-but-sane instead of blowing up the whole frame.
  */
-export function calibratedDiskSizeWorld(discSizeWorld: number, diskRadiusFrac: number): number {
-  if (diskRadiusFrac <= 0) return discSizeWorld;
-  return discSizeWorld / diskRadiusFrac;
+export function calibratedDiskSizeWorld(catalogSizeWorld: number, diskRadiusFrac: number): number {
+  if (diskRadiusFrac <= 0) return catalogSizeWorld;
+  return catalogSizeWorld / diskRadiusFrac;
 }

@@ -10,30 +10,29 @@ import type { FamousCalibration } from '../../../../../../src/@types/loading/Fam
 import { resolveDiskPlacement } from '../../../../../../src/layers/galaxyCatalog/disks/textured/utils/resolveDiskPlacement';
 
 describe('resolveDiskPlacement', () => {
-  it('pads the quad and keeps the catalog tilt when there is no calibration', () => {
-    // A 40 kpc galaxy: the padded quad is four diameters across.
-    expect(resolveDiskPlacement(40, 0.72, 137, undefined, 'sdss')).toEqual({
-      sizeWorld: 0.16,
+  it('returns the catalog frame unchanged when there is no calibration', () => {
+    // The common case — every non-famous row, and famous rows without a
+    // curated WebP — passes the catalog size/axisRatio/PA straight through
+    // with a centred nucleus, so the instance is bit-identical to the
+    // uncalibrated path.
+    expect(resolveDiskPlacement(40, 0.72, 137, undefined)).toEqual({
+      sizeWorld: 40,
       axisRatio: 0.72,
       positionAngleDeg: 137,
       nucleusOffset: [0, 0],
     });
   });
 
-  it('never pads a famous galaxy: an unmarked picture frame spans the true diameter', () => {
-    expect(resolveDiskPlacement(40, 0.72, 137, undefined, 'famousGalaxy').sizeWorld).toBe(0.04);
-  });
-
-  it('sizes from the true diameter and keeps catalog tilt for a deprojected calibration', () => {
-    // diskRadiusFrac 0.5 → quad twice the 40 kpc diameter; deprojected keeps the
+  it('scales size and keeps catalog tilt for a deprojected calibration', () => {
+    // diskRadiusFrac 0.5 → quad twice as large (×2); deprojected keeps the
     // catalog axisRatio/PA; a centred nucleus stays [0, 0].
     const calibration: FamousCalibration = {
       center: [0.5, 0.5],
       diskRadiusFrac: 0.5,
       deprojected: true,
     };
-    expect(resolveDiskPlacement(40, 0.72, 137, calibration, 'famousGalaxy')).toEqual({
-      sizeWorld: 0.08,
+    expect(resolveDiskPlacement(40, 0.72, 137, calibration)).toEqual({
+      sizeWorld: 80,
       axisRatio: 0.72,
       positionAngleDeg: 137,
       nucleusOffset: [0, 0],
@@ -48,8 +47,8 @@ describe('resolveDiskPlacement', () => {
       diskRadiusFrac: 0.5,
       deprojected: false,
     };
-    expect(resolveDiskPlacement(40, 0.72, 137, calibration, 'famousGalaxy')).toEqual({
-      sizeWorld: 0.08,
+    expect(resolveDiskPlacement(40, 0.72, 137, calibration)).toEqual({
+      sizeWorld: 80,
       axisRatio: 1,
       positionAngleDeg: 137,
       nucleusOffset: [0, 0],

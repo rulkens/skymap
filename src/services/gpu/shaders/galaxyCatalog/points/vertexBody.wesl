@@ -66,8 +66,8 @@ fn galaxyPointVertex(
   // Resolved disks are picked by the procedural-disk pass, so the point pick
   // only claims the dot floor.
   let inPickPass = uniforms.pickPass == 1u;
-  // Far off, every galaxy is the same dot; close up a 'glowScale' < 1 source is its true size.
-  // Between, the radius holds at 'pxFadeStart', so the dot never shrinks on approach.
+  // Far off, every galaxy is the same dot. A 'glowScale' < 1 source stops growing at
+  // 'pxFadeStart', so the dot never outgrows the true-size disc that takes over from it.
   let glowPx = max(
     max(uniforms.pointSizePx, apparentPxRadius * source.glowScale),
     min(apparentPxRadius, uniforms.pxFadeStart),

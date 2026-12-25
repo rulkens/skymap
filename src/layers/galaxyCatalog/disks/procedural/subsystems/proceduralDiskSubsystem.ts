@@ -190,7 +190,7 @@ export function createProceduralDiskSubsystem(
           const calibration =
             source === 'famousGalaxy' ? input.famousGalaxiesMeta[ordinal]?.calibration : undefined;
           if (calibration) {
-            const pickPlacement = resolveDiskPlacement(dKpcRow, ar, pa, calibration, source);
+            const pickPlacement = resolveDiskPlacement(sizeWorldMpc, ar, pa, calibration);
             final = { ...final, pickPlacement };
           }
           stickyProcDisks.set(ordinal, final);

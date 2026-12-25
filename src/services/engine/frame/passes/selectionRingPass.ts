@@ -19,7 +19,7 @@ import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
  * pre-computed `ringRadiusPx`, not a galaxy diameter.  The per-target
  * characteristic radius (Mpc) and the world position to centre on both come
  * from `selectionHaloOf`, over the kind's `focus.ring` facts — a galaxy yields
- * twice its diameter, the Milky Way its disc radius, a structure `null` (it
+ * its drawn radius, the Milky Way its disc radius, a structure `null` (it
  * renders its ring through the cluster marker pass).
  * This layer then defers the apparent-px math to the shared
  * `selectionRingRadiusPx` helper, passing `state.settings.galaxyCatalogs.sizePx`

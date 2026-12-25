@@ -53,7 +53,6 @@ import {
   scene,
   show,
 } from '../../../services/engine/animation/effectHelpers';
-import { DEFAULT_PASS_BY_CONFIG } from '../../../services/engine/animation/pathDefaults';
 import { focusId } from '../../../utils/animation/focusId';
 import { setLabelsFocusedOnly } from '../../../state/settings/core/labelsSlice';
 import { dwellDrift } from '../../../state/tour/dwellDrift';
@@ -85,8 +84,6 @@ export const neighbourhoodFlythrough: ClipData = {
       // galaxy as it sweeps past.
       {
         over: 26,
-        // A famous galaxy's radius is its true one: pass half a diameter off its centre.
-        passBy: { ...DEFAULT_PASS_BY_CONFIG, offset: 1 },
         linger: 0.8,
         lingerSec: 2.5,
         spline: { kind: 'causalHermite', turnDelay: 1.7, lookAhead: 0.8 },

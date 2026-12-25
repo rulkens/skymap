@@ -30,6 +30,8 @@ import { fetchGalaxyBitmap } from '../../../thumbnailAtlas/utils/fetchGalaxyBitm
 import { createDeadHostSet } from '../../../../../utils/network/createDeadHostSet';
 import { cartesianToRaDec } from '../../../../../utils/math/cartesianToRaDec';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
+import { diskQuadExtentMpc } from '../../../lod/utils/diskQuadExtentMpc';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
 import { loadFadeAlpha } from '../utils/loadFadeAlpha';
 import { purgeStrideWindow } from '../../../lod/utils/purgeStrideWindow';
 import { DISK_WALK_DECIMATION } from '../../../lod/data/diskWalkDecimation';
@@ -162,6 +164,7 @@ export function createTexturedDiskSubsystem(
         if (source === 'famousGalaxy' && famousGalaxiesMeta[ordinal]?.id === undefined) return;
 
         const dKpcRow = block.diameterKpc[i]!;
+        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow) * footprintScale(source);
         const ar = block.axisRatio[i]!;
         const pa = block.positionAngleDeg[i]!;
 
@@ -174,7 +177,7 @@ export function createTexturedDiskSubsystem(
         // bit-identical to the catalog path.
         const cal =
           source === 'famousGalaxy' ? famousGalaxiesMeta[ordinal]?.calibration : undefined;
-        const placement = resolveDiskPlacement(dKpcRow, ar, pa, cal, source);
+        const placement = resolveDiskPlacement(sizeWorldMpc, ar, pa, cal);
 
         const [ra, dec] = cartesianToRaDec(x, y, z);
         const key = galaxyCacheKey(ra, dec);

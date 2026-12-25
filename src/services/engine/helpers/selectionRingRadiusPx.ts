@@ -9,10 +9,10 @@
  *   sizePx           = max(pointSizePx, apparentPxRadius * 0.5)
  *   ringRadiusPx     = sizePx * RING_SIZE_SCALE
  *
- * The `* 0.5` cancels half of the 4x padding baked into the points
- * billboard footprint; without it the halo balloons on zoomed-in galaxies.
+ * Net, the ring is 3 x the radius given; `pointSizePx * RING_SIZE_SCALE` is its floor.
  *
- * `radiusMpc` convention: a galaxy passes its drawn radius (`placedGalaxyRow`); the Milky Way passes `MILKY_WAY_DISC_RADIUS_KPC / 1000`.
+ * `radiusMpc` convention: a galaxy passes its drawn radius (`placedGalaxyRow`), the
+ * Milky Way `MILKY_WAY_DISC_RADIUS_KPC / 1000`.
  */
 
 const RING_SIZE_SCALE = 6;

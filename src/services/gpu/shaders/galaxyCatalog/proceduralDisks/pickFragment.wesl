@@ -11,7 +11,7 @@
 // The discard condition 'length(in.uv) > 1.0' is identical to the one in
 // 'fragment.wesl', so the pick surface is exactly the instance's unit disc. That
 // disc is the drawn glow, except for a calibrated famous picture, whose pick
-// instance takes the picture's smaller size ('drawProceduralDiskPick').
+// instance takes the picture's frame ('drawProceduralDiskPick').
 //
 // ## Why the +offset
 //

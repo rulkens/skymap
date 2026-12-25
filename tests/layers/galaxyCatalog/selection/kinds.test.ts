@@ -13,7 +13,7 @@ describe('galaxyCatalog selection kind', () => {
     expect(kind!.mayHaveLabel({ type: 'galaxyCatalog', source: 'sdss', index: 0 })).toBe(false);
   });
 
-  it('arrives and rings by the drawn radius: survey galaxies as before, famous four times closer', () => {
+  it('arrives and rings by the drawn radius: a famous galaxy four times closer than a survey one', () => {
     const focus = galaxyCatalogSelectionKinds[0]!.focus!;
     const framing = (source: 'sdss' | 'famousGalaxy', diameterKpc: number) => {
       const row = placedGalaxyRow(makeGalaxyRow({ source, diameterKpc }));
