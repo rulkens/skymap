@@ -228,7 +228,8 @@ export async function handleExport(opts: {
   //     disk extractionCrop == body.crop and the thumb matches the atlas.
   //     buildThumbTile is shared with the bulk backfill so both stay identical.
   const thumbOut = await buildThumbTile({
-    sourcePath,
+    // handleProcess left the painted-out copy behind when the recipe erases.
+    sourcePath: disk?.erase !== undefined ? resolve(sessDir, 'erased.png') : sourcePath,
     extractionCrop,
     starnet: body.starnet,
     alpha: body.alpha,
