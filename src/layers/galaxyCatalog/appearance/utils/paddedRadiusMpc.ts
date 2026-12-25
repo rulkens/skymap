@@ -1,22 +1,8 @@
 /**
- * Single source of truth for the padded billboard radius used by every
- * galaxy-disk renderer (points soft glow, procedural disk, textured
- * thumbnail).
- *
- * ## Why a shared helper
- *
- * The points bake, proceduralDiskSubsystem, and texturedDiskSubsystem
- * all need the same algebra — one constant 4× padding factor + one
- * 30-kpc missing-diameter floor. Computed inline at three sites, a
- * change to either (e.g. tightening the padding) must be replicated in
- * lockstep; a missed edit creates a visible size mismatch at the
- * load-fade crossfade boundary.
- *
- * Centralising the math also documents *what the 4× means*: each
- * renderer's quad expands to the same world-space footprint, so the
- * soft glow → procedural disk → textured thumbnail handoff happens at
- * fixed pixel boundaries without any pipeline being visibly larger or
- * smaller than the others at the crossfade.
+ * The padded billboard radius shared by the point soft glow, the procedural
+ * disc and the uncalibrated textured disc: one 4× padding and one 30-kpc
+ * missing-diameter floor, so those three hand off without a size step. A
+ * calibrated famous picture is not padded (`resolveDiskPlacement`).
  *
  * ## Return value convention
  *
@@ -31,7 +17,7 @@
 
 import { FALLBACK_DIAMETER_KPC } from '../data/fallbackDiameterKpc';
 
-/** Padding multiplier; matches the textured-thumbnail's world footprint. */
+/** Padding multiplier over the catalog diameter. */
 const THUMBNAIL_FOOTPRINT_PADDING = 4;
 
 export function paddedRadiusMpc(diameterKpc: number): number {

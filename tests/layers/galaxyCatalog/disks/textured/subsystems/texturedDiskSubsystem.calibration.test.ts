@@ -3,8 +3,8 @@
  *
  * The planner overrides catalog geometry with a row's hand-authored
  * `FamousCalibration` for the EMITTED DiskInstance only:
- *   - size scales by `1 / diskRadiusFrac` (a half-frame disk renders a
- *     double-size quad so the disk inside spans the catalog size),
+ *   - quad size is the true diameter over `diskRadiusFrac`, so the disc
+ *     inside spans the catalog diameter,
  *   - tilt follows `effectiveTilt` (deprojected → catalog PA + axisRatio,
  *     i.e. the real 3D plane; as-shot → flat),
  *   - the nucleus offset (`nucleusCorner`) slides the quad so the curated
@@ -182,9 +182,9 @@ describe('texturedDiskSubsystem famous calibration', () => {
 
   const uncalibratedSize = paddedRadiusMpc(DKPC) * 2;
 
-  it('calibrated diskRadiusFrac scales the emitted disk', async () => {
-    // frac 0.5 → the disk fills half the frame → the quad doubles so the
-    // disk inside still spans the catalog size.
+  it('a calibrated quad is sized so its disc spans the catalog diameter', async () => {
+    // frac 0.5 → the disc fills half the frame → the quad is twice the true
+    // diameter, without the padding an uncalibrated quad carries.
     const cal: FamousCalibration = {
       center: [0.5, 0.5],
       diskRadiusFrac: 0.5,
@@ -192,7 +192,7 @@ describe('texturedDiskSubsystem famous calibration', () => {
     };
     const disks = await emitOne('famousGalaxy', makeDenseCloud(1), metaWithCalibration(0, cal));
     expect(disks.length).toBe(1);
-    expect(disks[0]!.sizeWorld).toBeCloseTo(uncalibratedSize * 2, 10);
+    expect(disks[0]!.sizeWorld).toBeCloseTo(DKPC / 1000 / 0.5, 10);
   });
 
   it('uncalibrated rows use catalog size and orientation', async () => {
