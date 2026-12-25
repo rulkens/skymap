@@ -18,7 +18,7 @@ export function arrivalFraming(
   focus: SelectionFocus,
   fovYRad: number,
 ): FocusFraming {
-  const { positionMpc, radiusMpc, arrivalScale = 1 } = row;
+  const { positionMpc, radiusMpc } = row;
   const fill = radiusMpc / (focus.arrivalSize * Math.tan(fovYRad / 2));
   const clamped = Math.min(
     Math.max(fill, focus.minDistanceMpc ?? 0),
@@ -28,10 +28,7 @@ export function arrivalFraming(
   return {
     target: [positionMpc[0], positionMpc[1], positionMpc[2]],
     // +∞ passes when a cap turned it finite; NaN fails `> 0`.
-    distance:
-      radiusMpc > 0 && Number.isFinite(clamped)
-        ? clamped * arrivalScale
-        : DEGENERATE_RADIUS_DISTANCE_MPC,
-    radius: focus.flyInto || !realRadius ? 0 : radiusMpc * arrivalScale,
+    distance: radiusMpc > 0 && Number.isFinite(clamped) ? clamped : DEGENERATE_RADIUS_DISTANCE_MPC,
+    radius: focus.flyInto || !realRadius ? 0 : radiusMpc,
   };
 }

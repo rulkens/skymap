@@ -7,8 +7,6 @@ import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 export type PlacedRow = {
   readonly type: string;
   readonly positionMpc: Vec3;
-  /** The object's own radius: half a galaxy's diameter, a body's footprint, a structure's extent. */
+  /** The object's own radius: a galaxy's drawn radius, a body's footprint, a structure's extent. */
   readonly radiusMpc: number;
-  /** Multiplies this row's arrival distance and fly-past extent; absent = 1, the kind's own. */
-  readonly arrivalScale?: number;
 };

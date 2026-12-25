@@ -12,8 +12,7 @@
  * The `* 0.5` cancels half of the 4x padding baked into the points
  * billboard footprint; without it the halo balloons on zoomed-in galaxies.
  *
- * `radiusMpc` convention: a galaxy passes `diameterKpc * 2 / 1000` (the padded
- * footprint); the Milky Way passes `MILKY_WAY_DISC_RADIUS_KPC / 1000`.
+ * `radiusMpc` convention: a galaxy passes its drawn radius (`placedGalaxyRow`); the Milky Way passes `MILKY_WAY_DISC_RADIUS_KPC / 1000`.
  */
 
 const RING_SIZE_SCALE = 6;

@@ -40,6 +40,7 @@
 
 import type { Clip } from '../../@types/animation/Clip';
 import { atFocus, flyPath } from '../../services/engine/animation/effectHelpers';
+import { DEFAULT_PASS_BY_CONFIG } from '../../services/engine/animation/pathDefaults';
 import { focusId } from '../../utils/animation/focusId';
 
 export const famousFlythrough: Clip = {
@@ -63,7 +64,8 @@ export const famousFlythrough: Clip = {
           atFocus(focusId('m64')), // Black Eye
           atFocus(focusId('m87')), // Virgo A — settle on the cluster giant
         ],
-        { over: 100 },
+        // A famous galaxy's radius is its true one: pass half a diameter off its centre.
+        { over: 100, passBy: { ...DEFAULT_PASS_BY_CONFIG, offset: 1 } },
       ),
     ],
   },
