@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * applySceneEffect — every arm runs against a spy `dispatch`: the arms only dispatch, and
  * the show/hide writes read settings only for the section rule.
@@ -26,7 +27,7 @@ import { updateSelectionFocus } from '../../../src/state/selection/selectionSlic
  * A fake EngineState: the arms read only the live settings (and frameTo the camera).
  */
 function makeEngineState(settings: EngineSettingsState = INITIAL_SETTINGS): EngineState {
-  return { settings } as unknown as EngineState;
+  return fake<EngineState>({ settings });
 }
 
 /**

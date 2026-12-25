@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { layerUiContents } from '../../../src/utils/layer/layerUiContents';
 import type { Layer } from '../../../src/@types/engine/layer/Layer';
@@ -31,7 +32,7 @@ describe('layerUiContents', () => {
   });
 
   it('returns an empty list when no Layer declares ui', () => {
-    const layers = [{ name: 'a' } as unknown as Layer<string, unknown>];
+    const layers = [fake<Layer<string, unknown>>({ name: 'a' })];
     expect(layerUiContents(layers, 'main')).toEqual([]);
   });
 });

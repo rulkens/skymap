@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * tour.integration.test — opacity composition for the `cosmicFlows` clip: the clip
  * channel masks, crossfades and resets, and the DRAWN alpha follows it.
@@ -64,7 +65,7 @@ function makeStore() {
 
 // applySceneEffect's show/hide/scene arms only dispatch: the live settings are all they read.
 function makeEngineState(settings: EngineSettingsState): EngineState {
-  return { settings } as unknown as EngineState;
+  return fake<EngineState>({ settings });
 }
 
 describe('cosmicFlows clip — clipOpacity end-to-end', () => {
@@ -194,7 +195,7 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
     fades: ReturnType<typeof createFadeRegistry>,
     clipPlayer: ClipPlayer,
   ): EngineState {
-    return {
+    return fake<EngineState>({
       subsystems: { fades, clipPlayer },
       // The composed entries core resolves the handed value from.
       visibilityEntries: APP_VISIBILITY_REGISTRY,
@@ -205,7 +206,7 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
       },
       selection: { select: null, hover: null, focus: null },
       gpu: { focusUniform: { bindGroup: {} } },
-    } as unknown as EngineState;
+    });
   }
 
   // Captured off the `fadeOpacityOf` callback in the draw settings — the value the

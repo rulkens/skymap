@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * watchSelectionRowsSaga — integration tests over a real store + saga middleware.
  *
@@ -114,11 +115,11 @@ describe('watchSelectionRowsSaga', () => {
     });
     // The galaxyCatalog Layer's slice of the composed resolver, read LIVE so
     // the deferral cases can land the cloud mid-test.
-    const galaxies = {
+    const galaxies = fake<GalaxyRowFixture>({
       get catalogs() {
         return cloudPresent ? new Map([['sdss', makeCloud()]]) : new Map();
       },
-    } as unknown as GalaxyRowFixture;
+    });
     const structures: StructureRowFixture = { byId: () => structure, byCategory: () => [] };
     // The starCatalog Layer's slice of the composed resolver, read LIVE like
     // `galaxies` above so the deferral case can land the bin mid-test.
@@ -237,7 +238,7 @@ describe('watchSelectionRowsSaga', () => {
     // publish (URL, dome status) while the row was still unresolvable.
     expect(store.getState()[selectionRowsRoute].ids.focus).toBeNull();
 
-    structure = { id: 'cluster-virgo-m87', category: 'galaxy-cluster' } as unknown as StructureInfo;
+    structure = fake<StructureInfo>({ id: 'cluster-virgo-m87', category: 'galaxy-cluster' });
     store.dispatch(factsReported({ layer: 'structure', patch: { bulk: 'ready' } }));
     await flush();
     expect(store.getState()[selectionRowsRoute].focus).toMatchObject({ id: 'cluster-virgo-m87' });

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
@@ -34,10 +35,10 @@ const MANIFEST = {
 } as unknown as SceneManifest;
 
 /** A second mesh alongside `MANIFEST`'s, for the "already drawing" re-entry guard. */
-const TWO_MESH_MANIFEST = {
+const TWO_MESH_MANIFEST = fake<SceneManifest>({
   ...MANIFEST,
   assets: [...MANIFEST.assets, { ...MANIFEST.assets[0], id: 'mesh2', label: 'mesh2' }],
-} as unknown as SceneManifest;
+});
 
 const RETURN_POSE = {
   yaw: 0.4,

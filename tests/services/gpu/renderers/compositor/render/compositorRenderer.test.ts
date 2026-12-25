@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * compositorRenderer + drawComposite on the shared fake GPUDevice (whose passes also check
  * bind-group layout compatibility). Pinned:
@@ -58,7 +59,7 @@ async function make(
 /** The four compositor rows of the registry, built the way the engine builds them. */
 async function compositorHandles(device: GPUDevice): Promise<EngineGpuHandles> {
   const gpu: Record<string, unknown> = {};
-  const deps = { ctx: { device, format: SWAP } } as unknown as GpuHandleConstructDeps;
+  const deps = fake<GpuHandleConstructDeps>({ ctx: { device, format: SWAP } });
   for (const row of GPU_HANDLE_ROWS) {
     if (row.key.startsWith('compositor')) {
       gpu[row.key] = await row.construct({} as EngineState, deps);
