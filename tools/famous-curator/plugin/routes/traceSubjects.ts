@@ -1,3 +1,19 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseFamousSeed } from '../../../parsers/famousSeed.ts';
+import { RAW_DATA } from '../../../utils/io/rawDataRegistry.ts';
+import type { TraceSubject } from '../../@types/trace/TraceSubject';
+import { statusOfDoc } from '../../ui/trace/utils/statusOfDoc.ts';
+import { parseRecipe } from '../recipe.ts';
+import { recipePath } from '../paths.ts';
+import { annotationOf } from '../utils/annotationOf.ts';
+import { dustOf } from '../utils/dustOf.ts';
+import { dustRows } from '../utils/dustRows.ts';
+import { fullIds } from '../utils/fullIds.ts';
+import { traceOf } from '../utils/traceOf.ts';
+
+const PREVIEW_DISC = { centerPx: [499.5, 499.5], radiusPx: 500, paDeg: 0, axisRatio: 1 } as const;
+
 /**
  * The galaxies of the trace view: every curated galaxy, and every galaxy-dust
  * database row with an extracted column map.
@@ -8,77 +24,6 @@
  * `full-<id>` is the same galaxy over its full disc, from `<id>/full/` (origin: README.md):
  * its annotation's radius 1 is the full radius, a `dust-<id>` one's the sharp map's footprint.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { parseFamousSeed } from '../../../parsers/famousSeed.ts';
-import { RAW_DATA } from '../../../utils/io/rawDataRegistry.ts';
-import { parseGalaxyAnnotation } from '../../../utils/galaxyStructure/parseGalaxyAnnotation.ts';
-import type { GalaxyTrace } from '../../../@types/galaxyStructure/GalaxyTrace';
-import type { GalaxyDustSeedRow } from '../../@types/trace/GalaxyDustSeedRow';
-import type { TraceSubject } from '../../@types/trace/TraceSubject';
-import { annotationHash } from '../annotationHash.ts';
-import { statusOfDoc } from '../../ui/trace/utils/statusOfDoc.ts';
-import { parseRecipe } from '../recipe.ts';
-import { subjectTrace } from './subjectTrace.ts';
-import { recipePath } from '../paths.ts';
-
-const PREVIEW_DISC = { centerPx: [499.5, 499.5], radiusPx: 500, paDeg: 0, axisRatio: 1 } as const;
-
-const dustDir = (repoRoot: string): string => resolve(repoRoot, RAW_DATA['galaxy-dust.dir'].path);
-
-/** Where a dust id's column, coverage and trace lie. */
-function mapFolder(repoRoot: string, id: string): string {
-  const full = id.startsWith('full-');
-  return join(dustDir(repoRoot), full ? id.slice('full-'.length) : id, full ? 'full' : 'derived');
-}
-
-/** The galaxies with a full-disc backdrop. */
-function fullIds(repoRoot: string): string[] {
-  const dir = dustDir(repoRoot);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((id) => existsSync(join(dir, id, 'full/photo.png')));
-}
-
-function readJson<T>(path: string): T | null {
-  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : null;
-}
-
-function dustRows(repoRoot: string): GalaxyDustSeedRow[] {
-  const seed = resolve(repoRoot, RAW_DATA['galaxy-dust.seed'].path);
-  return (readJson<GalaxyDustSeedRow[]>(seed) ?? []).filter((r) =>
-    existsSync(join(dustDir(repoRoot), r.id, 'derived/column.f32')),
-  );
-}
-
-function traceOf(repoRoot: string, id: string): TraceSubject['trace'] {
-  const trace = readJson<GalaxyTrace>(join(mapFolder(repoRoot, id), 'trace.json'));
-  return trace && subjectTrace(trace);
-}
-
-function annotationOf(
-  repoRoot: string,
-  id: string,
-): Pick<TraceSubject, 'annotation' | 'annotationHash' | 'annotationError'> {
-  const path = resolve(repoRoot, RAW_DATA['galaxy-structures.dir'].path, `${id}.json`);
-  const text = existsSync(path) ? readFileSync(path, 'utf8') : null;
-  const hash = annotationHash(text);
-  try {
-    const annotation = text === null ? null : parseGalaxyAnnotation(text);
-    return { annotation, annotationHash: hash };
-  } catch (error) {
-    // One broken file costs its own galaxy, not the list.
-    const annotationError = (error as Error).message;
-    return { annotation: null, annotationHash: hash, annotationError };
-  }
-}
-
-function dustOf(repoRoot: string, id: string): TraceSubject['dust'] {
-  const meta = readJson<NonNullable<TraceSubject['dust']>>(
-    join(mapFolder(repoRoot, id), 'column.json'),
-  );
-  return meta && { id, az: meta.az, rings: meta.rings, rMin: meta.rMin, rMax: meta.rMax };
-}
-
 export function loadTraceSubjects(repoRoot: string): TraceSubject[] {
   const rows = dustRows(repoRoot);
   const nameKey = (name: string): string => name.replace(/\s+/g, '').toLowerCase();
@@ -148,18 +93,4 @@ export function loadTraceSubjects(repoRoot: string): TraceSubject[] {
   });
 
   return [...full, ...dust, ...famous];
-}
-
-/** The file behind `/api/trace/dust/:id/:what`, or null. */
-export function traceDustFile(repoRoot: string, id: string, what: string): string | null {
-  const full = id.startsWith('full-') && fullIds(repoRoot).includes(id.slice('full-'.length));
-  const row = dustRows(repoRoot).find((r) => r.id === id);
-  if (!row && !full) return null;
-  if (what === 'column') return join(mapFolder(repoRoot, id), 'column.f32');
-  if (what === 'coverage') return join(mapFolder(repoRoot, id), 'coverage.u8');
-  if (!row) return join(mapFolder(repoRoot, id), 'photo.png');
-  const folder = join(dustDir(repoRoot), id);
-  const drawing = row.centrePx && row.files.find((f) => f.role === 'image')?.name;
-  if (drawing && existsSync(join(folder, drawing))) return join(folder, drawing);
-  return join(folder, 'derived/preview.png');
 }

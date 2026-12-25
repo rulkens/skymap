@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode, memo } from 'react';
+import { useCallback, useMemo, type ReactNode, memo } from 'react';
 import type { TraceResources } from '../../../@types/trace/TraceResources';
 import CuratorShell from '../../components/CuratorShell/CuratorShell';
 import { useDiscProposal } from '../../discFinder/hooks/useDiscProposal';
 import { proposedShapes } from '../../discFinder/utils/proposedShapes';
 import { selectDisc } from '../../state/document/selectDisc';
 import { selectSettledDoc } from '../../state/document/selectSettledDoc';
-import { leaveRequested, viewClosed, viewOpened } from '../../state/list/listSlice';
-import { flushRequested } from '../../state/save/saveSlice';
 import { selectDrawing } from '../../state/view/selectDrawing';
 import { useTraceDispatch, useTraceSelector, useTraceStore } from '../../store/hooks';
 import { useTraceKeys } from '../../trace/hooks/useTraceKeys';
-import { createTraceDrag } from '../../trace/utils/createTraceDrag';
 import { runTraceKey } from '../../trace/utils/runTraceKey';
 import TraceArmListContainer from './TraceArmListContainer';
 import TraceDiscEditorContainer from './TraceDiscEditorContainer';
@@ -21,6 +18,9 @@ import TraceSelectedContainer from './TraceSelectedContainer';
 import TraceStatusBarContainer from './TraceStatusBarContainer';
 import TraceToolStripContainer from './TraceToolStripContainer';
 import TraceViewSectionContainer from './TraceViewSectionContainer';
+import { useTraceDrag } from './useTraceDrag';
+import { useTraceViewLifetime } from './useTraceViewLifetime';
+import { useUnsavedWarning } from './useUnsavedWarning';
 import styles from './TraceAppContainer.module.css';
 import { NO_SHAPES } from './data/noShapes.constant';
 
@@ -42,40 +42,9 @@ function TraceAppContainer({ resources }: TraceAppContainerProps): ReactNode {
   const alignment = useTraceSelector((s) => selectSettledDoc(s).alignment);
   const images = subject ? resources.images : null;
   const unsaved = useTraceSelector((s) => s.save.failed !== null);
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (e: BeforeUnloadEvent): void => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [unsaved]);
-
-  useEffect(() => {
-    dispatch(viewOpened());
-    const leave = (): void => void dispatch(flushRequested());
-    window.addEventListener('pagehide', leave);
-    // Back or a typed address would drop this view, and unwritten work with it. `popstate` comes
-    // before every `hashchange` listener, so the address is put back before `Root` reads it.
-    const hold = (): void => {
-      if (location.hash.startsWith('#trace')) return;
-      const { save, list } = store.getState();
-      if (!save.failed && !save.waiting && !save.outstanding) return;
-      const wanted = location.hash;
-      history.replaceState(null, '', `#trace/${list.activeId}`);
-      if (!save.failed) dispatch(leaveRequested(wanted));
-    };
-    window.addEventListener('popstate', hold);
-    return () => {
-      window.removeEventListener('popstate', hold);
-      window.removeEventListener('pagehide', leave);
-      dispatch(viewClosed());
-    };
-  }, [dispatch, store]);
-
-  const [drag] = useState(() => createTraceDrag(dispatch));
-  useEffect(() => {
-    window.addEventListener('pointerup', drag.release);
-    return () => window.removeEventListener('pointerup', drag.release);
-  }, [drag]);
+  useUnsavedWarning(unsaved);
+  useTraceViewLifetime();
+  const drag = useTraceDrag();
 
   const session = useMemo(
     () => ({

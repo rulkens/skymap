@@ -10,13 +10,11 @@ import { joinCurves } from '../../../../../src/utils/galaxy/structure/curves/joi
 import { removeCurve } from '../../../../../src/utils/galaxy/structure/curves/removeCurve';
 import { splitCurve } from '../../../../../src/utils/galaxy/structure/curves/splitCurve';
 import { normaliseOutline } from '../../../../../src/utils/galaxy/structure/normaliseOutline';
-import { pushHistory } from '../../../../../src/utils/history/pushHistory';
 import { redoHistory } from '../../../../../src/utils/history/redoHistory';
 import { startHistory } from '../../../../../src/utils/history/startHistory';
 import { undoHistory } from '../../../../../src/utils/history/undoHistory';
 import type { TraceMark } from '../../../../@types/galaxyStructure/TraceMark';
 import type { DiscAlignment } from '../../../@types/trace/DiscAlignment';
-import type { DiscGeometry } from '../../../@types/trace/DiscGeometry';
 import type { TraceDoc } from '../../../@types/trace/TraceDoc';
 import type { TraceDocBase } from '../../../@types/trace/TraceDocBase';
 import type { TraceDragTarget } from '../../../@types/trace/TraceDragTarget';
@@ -26,6 +24,10 @@ import { curveFromPoints } from '../../trace/utils/curveFromPoints';
 import { meanWidth } from '../../trace/utils/meanWidth';
 import { placeDisc } from '../../trace/utils/placeDisc';
 import { galaxyLoaded, subjectCleared } from '../subject/subjectSlice';
+import { centreOf } from './utils/centreOf';
+import { editing } from './utils/editing';
+import { stepHistory } from './utils/stepHistory';
+import { withDrawnDisc } from './utils/withDrawnDisc';
 
 const KINDS = ['arm', 'spur', 'filament'] as const;
 
@@ -35,29 +37,6 @@ export const EMPTY_TRACE_STATE: TraceState = {
   revision: 0,
   base: { traceCurves: [], tracedCentre: [], recipeDisc: null },
 };
-
-/**
- * One change to the open document. The curve helpers are pure and share what they keep, so they
- * get the plain state under Immer's draft. A change of nothing is no undo step and no save.
- */
-function editing<P>(
-  change: (doc: TraceDoc, payload: P, base: TraceDocBase) => TraceDoc,
-  stroke?: string,
-) {
-  return (draft: Draft<TraceState>, action: PayloadAction<P>): TraceState | void => {
-    const state = original(draft)!;
-    const { history, revision, base } = state;
-    const doc = change(history.now, action.payload, base);
-    if (doc === history.now) return;
-    return {
-      base,
-      // An edit outside a stroke is its own undo step: no other shares its name.
-      history: pushHistory(history, doc, stroke ?? `#${revision}`),
-      stroke: stroke ?? null,
-      revision: revision + 1,
-    };
-  };
-}
 
 /** A change to the curves, the traced ones serving while none is corrected. */
 function editingCurves<P>(
@@ -86,24 +65,10 @@ function withNodeAt(
   return withCurve(all, curve, (c) => ({ ...c, nodes: insertNode(c.nodes, at) }));
 }
 
-function withDrawnDisc(doc: TraceDoc, drawnDisc: DiscGeometry, base: TraceDocBase): TraceDoc {
-  return placeDisc(doc, base.traceCurves, base.recipeDisc, { drawnDisc });
-}
-
 const scaled = (curve: GalaxyArmCurve, factor: number): GalaxyArmCurve => ({
   ...curve,
   nodes: curve.nodes.map((n) => ({ ...n, width: n.width * factor })),
 });
-
-const centreOf = (doc: TraceDoc, base: TraceDocBase): readonly GalaxyOutline[] =>
-  doc.centre ?? base.tracedCentre;
-
-const step = (draft: Draft<TraceState>, move: typeof undoHistory<TraceDoc>): TraceState | void => {
-  const state = original(draft)!;
-  const history = move(state.history);
-  if (history === state.history) return;
-  return { ...state, history, stroke: null, revision: state.revision + 1 };
-};
 
 export const documentSlice = createSlice({
   name: 'document',
@@ -207,8 +172,8 @@ export const documentSlice = createSlice({
       if (state.stroke === null && state.history.step === null) return;
       return { ...state, history: { ...state.history, step: null }, stroke: null };
     },
-    undone: (draft) => step(draft, undoHistory),
-    redone: (draft) => step(draft, redoHistory),
+    undone: (draft) => stepHistory(draft, undoHistory),
+    redone: (draft) => stepHistory(draft, redoHistory),
   },
   extraReducers: (builder) => {
     builder

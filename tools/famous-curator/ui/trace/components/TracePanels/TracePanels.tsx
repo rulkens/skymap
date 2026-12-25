@@ -8,13 +8,12 @@ import type { ProposedShape } from '../../../../@types/discFinder/ProposedShape'
 import type { DiscGeometry } from '../../../../@types/trace/DiscGeometry';
 import type { PanelFrame } from '../../../../@types/trace/PanelFrame';
 import type { DiscAlignment } from '../../../../@types/trace/DiscAlignment';
-import type { TraceDragTarget } from '../../../../@types/trace/TraceDragTarget';
 import type { TraceImages } from '../../../../@types/trace/TraceImages';
 import type { TraceSelectionState } from '../../../../@types/trace/TraceSelectionState';
 import type { TraceViewSettings } from '../../../../@types/trace/TraceViewSettings';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { useTraceLayers } from '../../hooks/useTraceLayers';
-import type { createCursorStore } from '../../utils/createCursorStore';
+import type { createTraceDrag } from '../../utils/createTraceDrag';
 import { discBounds } from '../../utils/discBounds';
 import { faceOnFrame } from '../../utils/faceOnFrame';
 import { skyFrame } from '../../utils/skyFrame';
@@ -35,20 +34,15 @@ export type TracePanelsProps = {
   readonly ghosts: readonly GalaxyArmCurve[];
   readonly centre: readonly GalaxyOutline[];
   readonly proposed: readonly ProposedShape[];
-  readonly cursor: ReturnType<typeof createCursorStore>;
+  readonly drag: ReturnType<typeof createTraceDrag>;
   readonly selection: TraceSelectionState;
   readonly hidden: boolean;
   readonly onWidthScroll: (curve: number, node: number, factor: number) => void;
-  readonly onWidthScrollEnd: () => void;
   readonly resetKey: string;
   readonly onTogglePolar: () => void;
   readonly onHover: (curve: number | null) => void;
   readonly onPick: (curve: number) => void;
-  readonly onGrab: (target: TraceDragTarget, e: React.PointerEvent) => void;
-  readonly onPoint: (at: TraceMark) => void;
   readonly onClickAt: (at: TraceMark) => void;
-  readonly onRelease: () => void;
-  readonly onInsert: (curve: number, at: number) => void;
 };
 
 /** The photo (or its face-on view) and, unless switched off, the same galaxy's polar view. */
@@ -104,14 +98,12 @@ function TracePanels(props: TracePanelsProps): ReactNode {
       dustOpacity={view.coverage && !view.dust ? 1 : view.dustOpacity}
       wipe={view.wipe}
       resetKey={`${props.resetKey}-${frame.width}`}
-      onPoint={props.onPoint}
+      drag={props.drag}
       onClickAt={props.onClickAt}
-      onRelease={props.onRelease}
       line={line}
       hidden={props.hidden}
-      onInsert={(at) => props.onInsert(selection.curve!, at)}
+      onInsert={(at) => props.drag.insert(selection.curve!, at)}
       onWidthScroll={props.onWidthScroll}
-      onWidthScrollEnd={props.onWidthScrollEnd}
     >
       {(px) => (
         <TraceOverlay
@@ -122,11 +114,11 @@ function TracePanels(props: TracePanelsProps): ReactNode {
           ghosts={props.ghosts}
           centre={props.centre}
           proposed={props.proposed}
-          cursor={props.cursor}
+          cursor={props.drag.cursor}
           selection={selection}
           onHover={props.onHover}
           onPick={pickCurve}
-          onGrab={props.onGrab}
+          onGrab={props.drag.grab}
         />
       )}
     </TracePanel>

@@ -70,20 +70,15 @@ function TracePanelsContainer({ images, drag, proposed }: TracePanelsContainerPr
       ghosts={ghosts}
       centre={centre}
       proposed={proposed}
-      cursor={drag.cursor}
+      drag={drag}
       selection={selection}
       onWidthScroll={scrollWidth}
       hidden={hidden}
-      onWidthScrollEnd={drag.endScroll}
       resetKey={resetKey}
       onTogglePolar={togglePolar}
       onHover={hover}
       onPick={pick}
-      onGrab={drag.grab}
-      onPoint={drag.point}
       onClickAt={clickAt}
-      onRelease={drag.release}
-      onInsert={drag.insert}
     />
   );
 }
