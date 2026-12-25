@@ -58,8 +58,9 @@ export type FamousEntry = {
   distanceMpc: number;
   /**
    * Measured heliocentric radial velocity in km/s, negative when approaching.
-   * From HyperLEDA `v`, not the CMB-frame `v3k`.  It becomes the card's
-   * redshift only; position comes from `distanceMpc`.
+   * From 2MRS table 3 `cz`, or a cited source for a galaxy without a row
+   * there.  It becomes the card's redshift only; position comes from
+   * `distanceMpc`.
    */
   velocityKmS?: number;
   /** Physical isophotal diameter in kpc. */

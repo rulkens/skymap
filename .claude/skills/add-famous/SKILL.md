@@ -122,7 +122,7 @@ The field-by-field mapping the script applies (from
 |------------|-----------------|---------|
 | `ra` / `dec` | `al2000` (hours), `de2000` (deg) | `ra = al2000 × 15`; `dec = de2000` |
 | `distanceMpc` | `mod0` (if its error < 0.3), else `v3k` | `10^((mod0−25)/5)`, else `v3k/70` — **not** `modbest`/`modz` |
-| `velocityKmS` | `v` (heliocentric, not `v3k`) | as-is, km/s; omit if unmeasured |
+| `velocityKmS` | not from HyperLEDA | hand-added: `cz` of 2MRS table 3 at the galaxy's position, else a cited source; omit if unmeasured |
 | `diameterKpc` | `logd25` + `distanceMpc` | `0.1×10^logd25 × (π/180/60) × distanceMpc × 1000` |
 | `axisRatio` | `logr25` | `10^(−logr25)` (keep only if in (0.05, 1]) |
 | `positionAngleDeg` | `pa` | as-is (0–180) |

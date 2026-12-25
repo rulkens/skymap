@@ -493,10 +493,9 @@ export function mergeIntoFamousEntry(args: {
     type: row.type !== '' ? row.type : (existing?.type ?? ''),
     description: existing?.description ?? wikipediaDescription,
   };
-  // Unlike the fields below, an existing velocity survives a row without one:
-  // some were sourced by hand where HyperLEDA has none.
-  const velocityKmS = Number.isFinite(row.v) ? row.v : existing?.velocityKmS;
-  if (velocityKmS !== undefined) out.velocityKmS = velocityKmS;
+  // Unlike the fields below, the velocity is never taken from HyperLEDA, whose
+  // mean is far off for some well-measured galaxies (see `FamousEntry`).
+  if (existing?.velocityKmS !== undefined) out.velocityKmS = existing.velocityKmS;
   // Optional enrichment fields — only attach when we have a real value.
   // We intentionally do NOT carry forward the existing entry's
   // axisRatio/pa/mags here: the user wants HyperLEDA's measurements
