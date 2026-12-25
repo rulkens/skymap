@@ -232,7 +232,8 @@ describe('texturedDiskSubsystem famous calibration', () => {
 
   it('an as-shot entry renders flat', async () => {
     // deprojected false → the image already carries the inclination, so
-    // the disk renders flat (axisRatio 1, PA 0) — no double-squash.
+    // the disk renders flat (axisRatio 1) — no double-squash — at the
+    // catalog PA.
     const cal: FamousCalibration = {
       center: [0.5, 0.5],
       diskRadiusFrac: 1,
@@ -244,7 +245,7 @@ describe('texturedDiskSubsystem famous calibration', () => {
       metaWithCalibration(0, cal),
     );
     expect(disks[0]!.axisRatio).toBe(1);
-    expect(disks[0]!.positionAngleDeg).toBe(0);
+    expect(disks[0]!.positionAngleDeg).toBe(45);
   });
 
   it('a calibrated nucleus offsets the emitted instance', async () => {

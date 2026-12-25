@@ -31,7 +31,8 @@
     "diameterKpc": 22.29082371005908,
     "type": "SABc",
     "description": "NGC 6946, sometimes referred to as the Fireworks Galaxy, is a grand design, face-on intermediate spiral galaxy with a small bright nucleus, whose location in the sky straddles the boundary between the northern constellations of Cepheus and Cygnus. Its distance from Earth is about 25.2 million light-years or 7.72 megaparsecs, similar to the distance of M101 in the constellation Ursa Major. Both were once considered to be part of the Local Group, but are now known to be among the dozen bright spiral galaxies near the Milky Way but beyond the confines of the Local Group. NGC 6946 lies within the Virgo Supercluster.",
-    "axisRatio": 0.9506047936562815,
+    "axisRatio": 0.8457,
+    "positionAngleDeg": 62.7,
     "magB": 9.755,
     "magV": 9.048,
     "magK": 5.394
@@ -348,8 +349,8 @@
     "diameterKpc": 14.201235100723709,
     "type": "SABb",
     "description": "NGC 5248 is a compact intermediate spiral galaxy in the constellation Boötes. Its velocity with respect to the cosmic microwave background is 1437 ± 20 km/s, which corresponds to a Hubble distance of 69.1 ± 4.9 Mly (21.19 ± 1.51 Mpc). However, 17 non redshift measurements give a much closer distance of 42.52 ± 3.16 Mly (13.038 ± 0.969 Mpc). It was discovered on 15 April 1784 by German-British astronomer William Herschel.",
-    "axisRatio": 0.5847900841444807,
-    "positionAngleDeg": 119.55,
+    "axisRatio": 0.6927,
+    "positionAngleDeg": 109.2,
     "magB": 10.882,
     "magV": 9.975,
     "magK": 7.278
@@ -386,7 +387,8 @@
     "diameterKpc": 19.75723280112636,
     "type": "SABc",
     "description": "IC 342 is an intermediate spiral galaxy in the constellation Camelopardalis, located relatively close to the Milky Way. Despite its size and actual brightness, its location behind dusty areas near the galactic equator makes it difficult to observe, leading to the nickname \"The Hidden Galaxy\", though it can readily be detected even with binoculars. If the galaxy were not obscured, it would be visible by naked eye. The dust makes it difficult to determine its precise distance; modern estimates range from about 7 million light-years (Mly) to about 11 Mly. The galaxy was discovered by William Frederick Denning in 1892. It is one of the brightest in the IC 342/Maffei Group, one of the closest galaxy groups to the Local Group. Edwin Hubble first thought it to be in the Local Group, but it was later determined not to be a member.",
-    "axisRatio": 0.9506047936562815,
+    "axisRatio": 0.8633,
+    "positionAngleDeg": 37,
     "magK": 4.608
   },
   {
@@ -403,6 +405,7 @@
     "type": "I",
     "description": "IC 1613 is an irregular dwarf galaxy located on the outskirts of the Local group around 730 kiloparsecs from Earth in the constellation of Cetus near the star 26 Ceti. It has a low mass with its mass only being around 10^8 solar masses. It has played an important role in the calibration of the Cepheid variable period-luminosity relation for estimating distances. Other than the Magellanic Clouds, it is one of the few Local Group dwarf irregular galaxy where RR Lyrae-type variables have been observed; this factor, along with an unusually low abundance of interstellar dust both within IC 1613 and along the line of sight enable especially accurate distance estimates. IC 1613 was discovered in 1906 by Max Wolf, and is approaching Earth at 234 km/s.",
     "axisRatio": 0.9354056741475519,
+    "positionAngleDeg": 73.7,
     "magB": 10.009,
     "magV": 9.544
   },
@@ -458,6 +461,7 @@
     "type": "IB",
     "description": "NGC 6822 is a barred irregular galaxy approximately 1.6 million light-years away in the constellation Sagittarius. Part of the Local Group of galaxies, it was discovered by E. E. Barnard in 1884, with a six-inch refractor telescope. It is the closest non-satellite galaxy to the Milky Way, but lies just outside its virial radius. It is similar in structure and composition to the Small Magellanic Cloud. It is about 7,000 light-years in diameter.",
     "axisRatio": 0.9638290236239705,
+    "positionAngleDeg": 110,
     "magB": 9.359,
     "magV": 10.05,
     "magK": 6.86
@@ -476,6 +480,7 @@
     "type": "SBm",
     "description": "The Antennae Galaxies are a pair of interacting galaxies in the constellation Corvus. They are currently going through a starburst phase, in which the collision of clouds of gas and dust, with entangled magnetic fields, causes rapid star formation. They were discovered by William Herschel in 1785.",
     "axisRatio": 0.6982324040771714,
+    "positionAngleDeg": 0,
     "magB": 10.85,
     "magV": 10.2,
     "magK": 7.705
@@ -692,8 +697,8 @@
     "diameterKpc": 28.2830419192254,
     "type": "SABb",
     "description": "A face-on grand-design spiral in Virgo and one of the brightest galaxies in its cluster, M100 was used by Hubble's Cepheid distance ladder to anchor the local distance scale.",
-    "axisRatio": 0.9183325964835809,
-    "positionAngleDeg": 79,
+    "axisRatio": 0.7925,
+    "positionAngleDeg": 156.2,
     "magB": 10.011,
     "magV": 9.473,
     "magK": 6.713
@@ -713,6 +718,7 @@
     "type": "SABc",
     "description": "M101 is one of the largest and most luminous spirals in the local universe — a grand-design spiral nearly 70% larger than the Milky Way, with a famously asymmetric arm pattern from a past encounter with NGC 5474.",
     "axisRatio": 0.9616122783836647,
+    "positionAngleDeg": 39,
     "magB": 8.361,
     "magV": 7.902,
     "magK": 5.63
@@ -820,8 +826,8 @@
     "diameterKpc": 51.918975872980695,
     "type": "Sbc",
     "description": "Messier 109 is a barred spiral galaxy with a weak inner ring about 67 million light-years away in Ursa Major, lying just southeast of the Big Dipper star Phecda. Discovered by Pierre Méchain in 1781, it is the brightest galaxy in the M109 Group, which may contain over 50 members.",
-    "axisRatio": 0.6982324040771714,
-    "positionAngleDeg": 74.57,
+    "axisRatio": 0.5699,
+    "positionAngleDeg": 68,
     "magB": 10.479,
     "magV": 9.883,
     "magK": 7.01
@@ -1003,7 +1009,7 @@
     "diameterKpc": 24.656198468101724,
     "type": "Sbc",
     "description": "A starburst spiral and one of the largest galaxies in the Virgo cluster, M61 has hosted six observed supernovae since 1926 — an unusually high rate.",
-    "axisRatio": 0.9527961640236519,
+    "axisRatio": 0.9205,
     "positionAngleDeg": 174,
     "magB": 10.159,
     "magK": 6.873
@@ -1094,7 +1100,8 @@
     "diameterKpc": 29.155877524075006,
     "type": "Sc",
     "description": "Messier 74 is a large spiral galaxy in the equatorial constellation Pisces. It is about 32 million light-years away from Earth. The galaxy contains two clearly defined spiral arms and is therefore used as an archetypal example of a grand design spiral galaxy. The galaxy's low surface brightness makes it the most difficult Messier object for amateur astronomers to observe. Its relatively large angular size and the galaxy's face-on orientation make it an ideal object for professional astronomers who want to study spiral arm structure and spiral density waves. It is estimated that M74 hosts about 100 billion stars.",
-    "axisRatio": 0.9440608762859234,
+    "axisRatio": 0.9884,
+    "positionAngleDeg": 20.7,
     "magB": 9.705,
     "magV": 9.306,
     "magK": 6.946
@@ -1172,7 +1179,8 @@
     "diameterKpc": 19.39662266227276,
     "type": "Sc",
     "description": "A face-on barred spiral with a prominent star-forming bar, M83 has hosted six supernovae and is one of the closest barred spirals to us.",
-    "axisRatio": 0.9660508789898133,
+    "axisRatio": 0.9172,
+    "positionAngleDeg": 46,
     "magB": 7.817,
     "magV": 7.214,
     "magK": 4.637
@@ -1245,6 +1253,7 @@
     "type": "E",
     "description": "The supergiant elliptical at the heart of the Virgo cluster, M87 hosts the first black hole ever directly imaged (Event Horizon Telescope, 2019).  Its relativistic jet is visible from optical to radio wavelengths.",
     "axisRatio": 0.9375620069258802,
+    "positionAngleDeg": 151.3,
     "magB": 9.652,
     "magV": 8.998,
     "magK": 5.821
@@ -1279,6 +1288,7 @@
     "type": "E",
     "description": "Messier 89 is an elliptical galaxy in the constellation Virgo. It was discovered by Charles Messier on March 18, 1781. M89 is a member of the Virgo Cluster of galaxies.",
     "axisRatio": 0.9840111057611337,
+    "positionAngleDeg": 132,
     "magB": 10.678,
     "magK": 6.748
   },
@@ -1312,7 +1322,7 @@
     "type": "Sb",
     "description": "Messier 91 is a barred spiral galaxy that is found in the south of Coma Berenices. It is in the local supercluster and is part of the Virgo Cluster of galaxies. It is about 63 million light-years away from our galaxy. It was the last of a group of eight \"nebulae\" – the term 'galaxy' only coming into use for these objects once it was realized in the 20th century that they were extragalactic – discovered by Charles Messier in 1781. It is the faintest object in the Messier catalog, with an apparent magnitude of 10.2.",
     "axisRatio": 0.8147042840208396,
-    "positionAngleDeg": 150,
+    "positionAngleDeg": 136.6,
     "magB": 10.935,
     "magK": 7.177
   },
@@ -1329,7 +1339,7 @@
     "diameterKpc": 9.879298716143134,
     "type": "SABa",
     "description": "Messier 94 is a spiral galaxy in the mid-northern constellation Canes Venatici. It was discovered by Pierre Méchain in 1781, and catalogued by Charles Messier two days later. Although some references describe M94 as a barred spiral galaxy, the \"bar\" structure appears to be more oval-shaped. The galaxy has two ring structures.",
-    "axisRatio": 0.8629785477669702,
+    "axisRatio": 0.766,
     "positionAngleDeg": 105,
     "magB": 8.707,
     "magK": 5.112
@@ -1346,8 +1356,8 @@
     "diameterKpc": 20.879789557840756,
     "type": "Sb",
     "description": "Messier 95, also known as M95 or NGC 3351, is a barred spiral galaxy about 33 million light-years away in the zodiac constellation Leo. It was discovered by Pierre Méchain in 1781, and catalogued by compatriot Charles Messier four days later. In 2012 its most recent supernova was discovered.",
-    "axisRatio": 0.6151768727098681,
-    "positionAngleDeg": 10.68,
+    "axisRatio": 0.7204,
+    "positionAngleDeg": 12.7,
     "magB": 10.58,
     "magV": 9.768,
     "magK": 6.699
@@ -1365,7 +1375,7 @@
     "type": "Sab",
     "description": "Messier 96 is an intermediate spiral galaxy about 31 million light-years away in the constellation Leo.",
     "axisRatio": 0.6668067692136221,
-    "positionAngleDeg": 4.57,
+    "positionAngleDeg": 168.5,
     "magB": 10.081,
     "magV": 9.211,
     "magK": 6.332
@@ -1401,7 +1411,7 @@
     "diameterKpc": 18.86801084537521,
     "type": "Sc",
     "description": "An asymmetric grand-design spiral on the outskirts of the Virgo cluster.  Its lopsided structure is thought to result from a recent high-speed encounter with the cluster's hot gas.",
-    "axisRatio": 0.9418895965228413,
+    "axisRatio": 0.8328,
     "positionAngleDeg": 63,
     "magB": 10.396,
     "magV": 9.841,
@@ -1461,6 +1471,7 @@
     "type": "SBb",
     "description": "NGC 5394 is a barred spiral galaxy in the constellation Canes Venatici, the smaller and more distorted member of the interacting pair Arp 84 (with NGC 5395). The gravitational encounter has swept its arms into a tight, bird-like shape — Halton Arp catalogued it as a spiral with a bright companion at the end of one arm. It was discovered by William Herschel in 1787.",
     "axisRatio": 0.4083193863326921,
+    "positionAngleDeg": 29.5,
     "magB": 13.567,
     "magV": 12.942,
     "magK": 10.143

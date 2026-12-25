@@ -2,11 +2,11 @@
   "version": 1,
   "id": "c24",
   "crop": {
-    "x": 167.03649004611725,
-    "y": 267.1040012978524,
-    "width": 3533.0559261577655,
-    "height": 2377.6641636511467,
-    "rotationDeg": 135.02283252886195
+    "x": 177.4,
+    "y": 290.4,
+    "width": 3533.1,
+    "height": 2377.7,
+    "rotationDeg": 151.5
   },
   "starnet": {
     "stride": 256,
@@ -22,18 +22,18 @@
     "license": "Public domain",
     "author": "NASA, ESA, and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration"
   },
-  "processedAt": "2026-06-03T08:31:15.585Z",
+  "processedAt": "2026-12-25T12:25:40.111Z",
   "source": {
     "width": 3840,
     "height": 2976
   },
   "disk": {
     "centerPx": [
-      1933.564453125,
-      1455.9360831234258
+      1943.9,
+      1479.2
     ],
-    "radiusPx": 1413.2223704631062,
-    "paDeg": 135.02283252886195,
+    "radiusPx": 1073.2,
+    "paDeg": 151.5,
     "axisRatio": 0.6729766562843178,
     "deproject": true
   }

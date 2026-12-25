@@ -36,9 +36,9 @@ describe('resolveDiskPlacement', () => {
     });
   });
 
-  it('flattens an as-shot calibration to axisRatio 1 / PA 0', () => {
+  it('flattens an as-shot calibration and turns it to the catalog PA', () => {
     // deprojected:false → the image already carries the inclination, so the
-    // disk faces the sky plane and ignores the catalog tilt.
+    // disk faces the sky plane and takes only the catalog PA.
     const calibration: FamousCalibration = {
       center: [0.5, 0.5],
       diskRadiusFrac: 0.5,
@@ -47,7 +47,7 @@ describe('resolveDiskPlacement', () => {
     expect(resolveDiskPlacement(40, 0.72, 137, calibration)).toEqual({
       sizeWorld: 0.08,
       axisRatio: 1,
-      positionAngleDeg: 0,
+      positionAngleDeg: 137,
       nucleusOffset: [0, 0],
     });
   });

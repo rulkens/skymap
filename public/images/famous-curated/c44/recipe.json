@@ -21,5 +21,14 @@
     "license": "CC BY 2.0",
     "author": "NASA Hubble"
   },
-  "processedAt": "2026-05-18T10:15:30.854Z"
+  "processedAt": "2026-05-18T10:15:30.854Z",
+  "disk": {
+    "centerPx": [
+      1439.2,
+      1452.5
+    ],
+    "radiusPx": 2190,
+    "paDeg": 327.14,
+    "deproject": false
+  }
 }

@@ -2,11 +2,11 @@
   "version": 1,
   "id": "smc",
   "crop": {
-    "x": -266.3465112330225,
-    "y": 205.79603053508936,
-    "width": 3306.50640988998,
-    "height": 2807.2990522110717,
-    "rotationDeg": 50.76941460242202
+    "x": 0,
+    "y": 76,
+    "width": 3840,
+    "height": 3840,
+    "rotationDeg": 0
   },
   "starnet": {
     "stride": 256,
@@ -22,19 +22,156 @@
     "license": "CC BY 4.0",
     "author": "ESA/Hubble and Digitized Sky Survey 2"
   },
-  "processedAt": "2026-06-09T21:37:37.137Z",
+  "processedAt": "2026-12-25T13:31:30.848Z",
   "source": {
     "width": 3840,
     "height": 3992
   },
   "disk": {
     "centerPx": [
-      1386.9066937119676,
-      1609.4455566406252
+      1388.6,
+      1744.1
     ],
-    "radiusPx": 1322.602563955992,
-    "paDeg": 50.76941460242202,
-    "axisRatio": 0.8490227158835241,
-    "deproject": true
+    "radiusPx": 2585.5,
+    "paDeg": 48.47,
+    "axisRatio": 0.5997910762555094,
+    "deproject": false,
+    "erase": [
+      {
+        "centerPx": [
+          1648,
+          202
+        ],
+        "radiusPx": 95,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2859,
+          629
+        ],
+        "radiusPx": 85,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2017,
+          1879
+        ],
+        "radiusPx": 90,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2649,
+          1942
+        ],
+        "radiusPx": 85,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2335,
+          2882
+        ],
+        "radiusPx": 90,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          1139,
+          3439
+        ],
+        "radiusPx": 90,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          3503,
+          1804
+        ],
+        "radiusPx": 75,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2717,
+          1615
+        ],
+        "radiusPx": 75,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          367,
+          1302
+        ],
+        "radiusPx": 75,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          163,
+          1189
+        ],
+        "radiusPx": 70,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2041,
+          3068
+        ],
+        "radiusPx": 75,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          250,
+          515
+        ],
+        "radiusPx": 70,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          885,
+          185
+        ],
+        "radiusPx": 70,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          3026,
+          3760
+        ],
+        "radiusPx": 70,
+        "axisRatio": 1,
+        "paDeg": 0
+      },
+      {
+        "centerPx": [
+          2356,
+          3710
+        ],
+        "radiusPx": 70,
+        "axisRatio": 1,
+        "paDeg": 0
+      }
+    ]
   }
 }

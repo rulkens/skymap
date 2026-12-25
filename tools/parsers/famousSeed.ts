@@ -77,7 +77,9 @@ export type FamousEntry = {
   /**
    * Optional position angle in degrees, [0, 180), measured east of
    * north — the standard astronomical convention.  Populated by the
-   * HyperLEDA enrichment script from the `pa` column.
+   * HyperLEDA enrichment script from the `pa` column.  C60 (the interacting
+   * Antennae) has none published: its 0 is the north of its picture, a
+   * reference for turning the picture and not a measurement.
    */
   positionAngleDeg?: number;
   /**
