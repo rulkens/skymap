@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   diskFromDrag,
   majorAxisHandle,
+  dragMajorHandle,
   minorAxisHandle,
   axisRatioFromMinorDrag,
   deprojectPreviewRect,
@@ -60,6 +61,18 @@ describe('majorAxisHandle', () => {
       expect(recovered.radiusPx).toBeCloseTo(radiusPx, 9);
       expect(recovered.paDeg).toBeCloseTo(paDeg, 9);
     }
+  });
+});
+
+describe('dragMajorHandle', () => {
+  it('keeps the half turn of a disk whose handle sits past 180 degrees', () => {
+    // paDeg 216 names which END of the axis the handle is on; wrapping it to 36
+    // would turn the committed picture end for end.
+    const disk: RecipeDisk = { centerPx: [100, 100], radiusPx: 40, paDeg: 216, deproject: true };
+    const dragged = dragMajorHandle(disk, majorAxisHandle(disk));
+    expect(dragged.paDeg).toBeCloseTo(216, 9);
+    expect(dragged.radiusPx).toBeCloseTo(40, 9);
+    expect(dragged.deproject).toBe(true);
   });
 });
 

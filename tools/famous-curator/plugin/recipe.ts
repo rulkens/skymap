@@ -32,8 +32,8 @@ export type RecipeDisk = {
   /** Disk radius in SOURCE pixels (major-axis edge drag length). */
   radiusPx: number;
   /**
-   * Major-axis angle in the SOURCE image, degrees clockwise from +x. On an
-   * as-shot disk it points at the end lying at the catalog PA, so may exceed 180.
+   * Major-axis angle in the SOURCE image, degrees clockwise from +x. It points
+   * at the end lying at the catalog PA, so may exceed 180.
    */
   paDeg: number;
   /** Minor-axis handle b/a; falls back to catalog axisRatio when absent. */
