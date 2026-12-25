@@ -56,6 +56,13 @@ export type FamousEntry = {
    * `redshiftToDistanceMpc(z)` would be wildly wrong.
    */
   distanceMpc: number;
+  /**
+   * Measured heliocentric radial velocity in km/s, negative when approaching.
+   * From 2MRS table 3 `cz`, or a cited source for a galaxy without a row
+   * there.  It becomes the card's redshift only; position comes from
+   * `distanceMpc`.
+   */
+  velocityKmS?: number;
   /** Physical isophotal diameter in kpc. */
   diameterKpc: number;
   /** Hubble morphological type as a free-form string (e.g. `'SA(s)b'`). */
@@ -138,6 +145,12 @@ export function validateFamousEntry(e: FamousEntry): FamousEntry {
   // present + finite + in-range, OR absent.  We deliberately do NOT
   // require all four to travel together — HyperLEDA may have orientation
   // but not photometry for a given galaxy, or vice versa.
+  if (e.velocityKmS !== undefined) {
+    // Wide enough for any galaxy inside the famous layer; catches a unit or typing slip.
+    if (!Number.isFinite(e.velocityKmS) || e.velocityKmS < -3000 || e.velocityKmS > 30000) {
+      throw new Error(`famous seed: ${e.id} has out-of-range velocityKmS ${e.velocityKmS}`);
+    }
+  }
   if (e.axisRatio !== undefined) {
     if (!Number.isFinite(e.axisRatio) || e.axisRatio <= 0.05 || e.axisRatio > 1) {
       throw new Error(

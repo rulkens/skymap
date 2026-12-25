@@ -34,4 +34,11 @@ describe('famousSeed', () => {
     expect(out[0]!.commonName).toBe('Andromeda Galaxy');
     expect(out[1]!.commonName).toBeUndefined();
   });
+
+  it('accepts an approaching galaxy and rejects a velocity that is not a plausible number', () => {
+    expect(() => validateFamousEntry(baseEntry({ velocityKmS: -290 }))).not.toThrow();
+    for (const velocityKmS of [NaN, 1e6, '290' as unknown as number]) {
+      expect(() => validateFamousEntry(baseEntry({ velocityKmS }))).toThrow(/velocityKmS/);
+    }
+  });
 });
