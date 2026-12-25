@@ -18,7 +18,7 @@ export const galaxyCatalogSelectionKinds: readonly SelectionKindFacts<
       minDistanceMpc: 0.15 / 4,
       flyInto: false,
       // On screen the ring's radius is 3 drawn radii: 6 diameters (survey), 1.5 (famous).
-      ring: { radii: 1, slab: 'cosmo' },
+      ring: 'cosmo',
     },
     // Only famous galaxies carry captions; a survey galaxy is InfoCard text only.
     mayHaveLabel: (ref) => ref.source === 'famousGalaxy',
