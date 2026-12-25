@@ -51,7 +51,8 @@ import { bodyPickCodes } from '../../../../support/layerPickCodes';
 import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 const { planetSpy, texturedSpy, pickSphereSpy } = vi.hoisted(() => ({
-  planetSpy: vi.fn<(pass: GPURenderPassEncoder, bodyId: string, instance: PlanetInstance) => void>(),
+  planetSpy:
+    vi.fn<(pass: GPURenderPassEncoder, bodyId: string, instance: PlanetInstance) => void>(),
   texturedSpy: vi.fn<(...args: unknown[]) => void>(),
   pickSphereSpy: vi.fn<(pass: GPURenderPassEncoder, args: unknown) => void>(),
 }));
@@ -388,11 +389,13 @@ describe('planetsPass.drawPick', () => {
     const glint = glintBodyAt('moon', 1737000);
     const state = fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
     const bodies = [flat, textured, glint];
-    const planets = planetsPass(fake<BodyRuntime>({
-      pickCodes: bodyPickCodes(),
-      planetRenderer: PLANET_RENDERER,
-      ...residentMapsRuntime(['mars:surface']),
-    }));
+    const planets = planetsPass(
+      fake<BodyRuntime>({
+        pickCodes: bodyPickCodes(),
+        planetRenderer: PLANET_RENDERER,
+        ...residentMapsRuntime(['mars:surface']),
+      }),
+    );
     const ctx = makeCtx(bodies);
 
     planets.drawPick!({
@@ -435,11 +438,13 @@ describe('planetsPass.drawPick', () => {
     const dM = 1e12; // far enough that the true radius floors well under BODY_PICK_MIN_RADIUS_PX
     const pxPerRad = 720 / (2 * Math.tan(Math.PI / 6));
     const pose: BodyRelativePose = { eyeRelBodyM: [dM, 0, 0], basisM: IDENTITY_MAT3 };
-    const planets = planetsPass(fake<BodyRuntime>({
-      pickCodes: bodyPickCodes(),
-      planetRenderer: PLANET_RENDERER,
-      ...residentMapsRuntime(),
-    }));
+    const planets = planetsPass(
+      fake<BodyRuntime>({
+        pickCodes: bodyPickCodes(),
+        planetRenderer: PLANET_RENDERER,
+        ...residentMapsRuntime(),
+      }),
+    );
     const state = fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
     const bodies: SeededPlanet[] = [{ ...bodyAt('mercury', radiusM), positionMpc: [0, 0, 0] }];
     const ctx = {

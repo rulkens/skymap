@@ -1,4 +1,4 @@
-import { fake } from '../fake'
+import { fake } from '../fake';
 import { bodyLayer } from '../../../src/layers/body/layer';
 import { bodyPickCodes } from '../../support/layerPickCodes';
 import type { Layer } from '../../../src/@types/engine/layer/Layer';

@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * diskPlannerWalk — unit tests for the shared disk-planner catalog walk.
  *

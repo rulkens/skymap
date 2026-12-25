@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — focused tests for the D7 phase: the four core objects a
  * Layer's `create` receives, tuple-order construction, the facts-seeded-
@@ -125,7 +125,10 @@ describe('createLayers', () => {
     const { store } = createAppStore();
     const state = makeState();
     const body = stubLayer('body', {
-      selection: { kinds: [], rows: () => [fake<SelectionKindRow>({ type: 'body', pickSources: [1] })] },
+      selection: {
+        kinds: [],
+        rows: () => [fake<SelectionKindRow>({ type: 'body', pickSources: [1] })],
+      },
     });
     const galaxy = stubLayer('galaxy', {
       selection: {

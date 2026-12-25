@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import type { MeshGpuAsset } from '../../../../../tools/scene-workbench/src/render/renderResources';

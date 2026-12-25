@@ -1,4 +1,4 @@
-import { fake } from '../../../../../helpers/fake'
+import { fake } from '../../../../../helpers/fake';
 /**
  * texturedDiskSubsystem — unit tests for the LOD-2 per-frame planner.
  *

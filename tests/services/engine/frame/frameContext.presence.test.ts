@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * A planet on a sampled position is absent outside its track, and its snapshot position (held at
  * the first sample) would otherwise draw and occlude a body that is not there yet.
@@ -35,7 +35,7 @@ const STATE = fake<EngineState>({
   booted: true,
   gpu: { renderTargets: {}, ...STUB_COMPOSITORS },
   terrainHeightAt: datumOnlyTerrainHeight,
-    // The planet's own slab row, unbanded, as the body Layer authors one per planet.
+  // The planet's own slab row, unbanded, as the body Layer authors one per planet.
   slabRows: [{ anchorId: 'fixture-planet', drawRadiusM: () => 1e6, footprintRadiusM: 1e6 }],
   visibilityEntries: [],
 });

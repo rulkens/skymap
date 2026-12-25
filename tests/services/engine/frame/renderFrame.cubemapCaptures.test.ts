@@ -443,9 +443,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a second in-band frame with the same state and a moved camera captures nothing', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -472,15 +471,14 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('roster settling (fades animating) forces a sweep every frame, one more on the settle edge, then none once settled', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     let fadesAnimating = true;
     const state = makeState({
-        subsystems: { fades: { isAnyAnimating: () => fadesAnimating } },
-      });
+      subsystems: { fades: { isAnyAnimating: () => fadesAnimating } },
+    });
 
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc), state)); // band entry ⇒ bakes (settling).
     deriveViewMock.mockClear();
@@ -502,16 +500,15 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a Layer alone still settling (fades settled) forces a sweep on an otherwise unchanged frame', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     // A Layer still settling — seeded straight into `ctx.snapshot.plans` the
     // way a real planner's vote would OR-fold in.
     const state = makeState({
-        subsystems: { fades: { isAnyAnimating: () => false } },
-      });
+      subsystems: { fades: { isAnyAnimating: () => false } },
+    });
     const settling = { settling: true, loading: false };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, settling), state)); // band entry ⇒ bakes.
     deriveViewMock.mockClear();
@@ -525,14 +522,13 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     // Flow advects for as long as it is enabled and sits in no capture roster.
     // Reading its keep-alive vote as "still settling" re-baked all six faces
     // EVERY frame for the whole session — the defect this pins.
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState({
-        subsystems: { fades: { isAnyAnimating: () => false } },
-      });
+      subsystems: { fades: { isAnyAnimating: () => false } },
+    });
     const awake = { awake: true };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, awake), state)); // band entry ⇒ bakes.
     expect(state.cubemapCaptures.sgrAStar.bakedSettings).not.toBeNull();
@@ -544,9 +540,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('replacing settings with a new (same-content) object triggers a full six-face sweep', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -562,9 +557,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a content-version bump alone triggers a full six-face sweep', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -578,9 +572,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a row with rebakeOnSettings false bakes on band entry and ignores a settings replacement until the band re-enters', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     // At the Sun: inside `solarSystem`'s band and far outside the lens's, so
@@ -604,9 +597,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('a row with a settling re-bake cap re-bakes a still-settling roster at most once per cap', () => {
     // A thumbnail's 400 ms fade lands every few frames while the view turns; uncapped,
     // each one re-drew the whole galaxy cloud six times for a sky only probes sample.
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
     const atTheSun: readonly [number, number, number] = [0, 0, 0];
     const settling = { settling: true };
@@ -625,9 +617,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a sky row unticked in the DebugPanel bakes nothing, and bakes on the first ticked frame', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
     const atTheSun: readonly [number, number, number] = [0, 0, 0];
     const state = makeState();
@@ -643,9 +634,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('band close then re-entry triggers a full six-face sweep', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({}),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();

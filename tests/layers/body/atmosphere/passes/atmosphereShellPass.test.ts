@@ -146,7 +146,9 @@ vi.mock('../../../../../src/layers/body/atmosphere/render/draw/drawAtmosphereShe
 }));
 
 function makeFixture() {
-  const pass = atmosphereShellPass(fake<BodyRuntime>({ atmosphereRenderer: fake<AtmosphereRenderer>({}) }));
+  const pass = atmosphereShellPass(
+    fake<BodyRuntime>({ atmosphereRenderer: fake<AtmosphereRenderer>({}) }),
+  );
   return { state: STATE, pass };
 }
 

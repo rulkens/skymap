@@ -37,9 +37,10 @@ import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/
 
 // drawCloudShell is its own function (tested with the renderer); here a spy stands in for it.
 const { drawSpy } = vi.hoisted(() => ({
-  drawSpy: vi.fn<
-    (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
-  >(),
+  drawSpy:
+    vi.fn<
+      (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
+    >(),
 }));
 beforeEach(() => drawSpy.mockClear());
 vi.mock('../../../../../src/layers/body/clouds/render/draw/drawCloudShell', () => ({
@@ -115,10 +116,12 @@ function makeFixture(resident: boolean) {
   const state = fake<EngineState>({
     settings: { earth: { ambientLight: 0.08 } },
   });
-  const pass = cloudShellPass(fake<BodyRuntime>({
-    cloudShellRenderer: RENDERER,
-    textureSlots,
-  }));
+  const pass = cloudShellPass(
+    fake<BodyRuntime>({
+      cloudShellRenderer: RENDERER,
+      textureSlots,
+    }),
+  );
   return { state, pass };
 }
 

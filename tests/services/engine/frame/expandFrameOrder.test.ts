@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * expandFrameOrder — the authored `FRAME_ORDER` plus this frame's inputs into
  * the step list the executor walks.

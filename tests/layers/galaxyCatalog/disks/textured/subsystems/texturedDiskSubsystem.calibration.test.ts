@@ -1,4 +1,4 @@
-import { fake } from '../../../../../helpers/fake'
+import { fake } from '../../../../../helpers/fake';
 /**
  * texturedDiskSubsystem — famous-galaxy calibration wiring.
  *

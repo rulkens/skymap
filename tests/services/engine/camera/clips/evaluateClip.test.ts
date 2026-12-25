@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * evaluateClip — unit tests for the pure three-layer camera evaluator.
  *

@@ -1,4 +1,4 @@
-import { fake } from '../../../../../helpers/fake'
+import { fake } from '../../../../../helpers/fake';
 /**
  * proceduralDiskSubsystem — unit tests for the LOD-1 per-frame planner body.
  *

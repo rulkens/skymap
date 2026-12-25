@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * A mesh body owns no slab row — it rides its host's (`drawMeshBodiesOnRow`). So the
  * host's roster gate decides whether the mesh body is drawn at all, and from a
@@ -45,7 +45,7 @@ const STATE = fake<EngineState>({
     ...STUB_COMPOSITORS,
   },
   terrainHeightAt: datumOnlyTerrainHeight,
-    selectionRows: { hover: null, select: null, focus: null },
+  selectionRows: { hover: null, select: null, focus: null },
   slabRows: BODY_SLAB_ROWS,
   visibilityEntries: [],
   settings: {

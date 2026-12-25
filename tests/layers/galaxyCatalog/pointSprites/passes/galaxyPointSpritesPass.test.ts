@@ -95,7 +95,6 @@ function makeCtx(overrides: { drawCamPos?: Readonly<[number, number, number]> } 
 
 const FULL = makeGalaxyCatalogFade();
 
-
 const PASS_STUB = {
   setPipeline: vi.fn(),
   setVertexBuffer: vi.fn(),

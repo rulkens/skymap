@@ -1,4 +1,4 @@
-import { fake } from '../../../../../helpers/fake'
+import { fake } from '../../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import type { FieldStage } from '../../../../../../src/layers/milkyWay/field/stages/@types/FieldStage';

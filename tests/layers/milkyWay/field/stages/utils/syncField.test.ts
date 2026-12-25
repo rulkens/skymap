@@ -62,10 +62,10 @@ const tuning = fake<FieldHostTuning>({ field: { hii: { shells: {} } } });
 const COMMITTED = fake<FieldModelAsset>({ input: { geometry: null }, model: {}, seq: 1 });
 
 const modelSlot = (committed: FieldModelAsset | null, kind: 'idle' | 'loading' | 'ready') =>
-  fake<AssetSlot<
-    FieldModelAsset | null,
-    unknown
-  >>(({ current: () => committed, state: () => ({ kind }) }));
+  fake<AssetSlot<FieldModelAsset | null, unknown>>({
+    current: () => committed,
+    state: () => ({ kind }),
+  });
 const COMMITTED_SLOT = modelSlot(COMMITTED, 'ready');
 
 describe('syncField', () => {

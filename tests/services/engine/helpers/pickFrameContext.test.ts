@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * pickFrameContext — unit tests for the pick-time camera as a value.
  *

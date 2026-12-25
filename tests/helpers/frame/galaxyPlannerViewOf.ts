@@ -1,4 +1,4 @@
-import { fake } from '../fake'
+import { fake } from '../fake';
 /**
  * galaxyPlannerViewOf — the one rig view the galaxy planner's frame tests hand it: identity
  * COSMO vp at the origin, and a snapshot with no scene bodies and Earth at `earthMpc`

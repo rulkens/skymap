@@ -424,7 +424,7 @@ describe('starSpheresPass.drawPick', () => {
     // `draw` suite above pins to one composed sphere). Sirius therefore draws
     // at slot 0 of the resolved sphere list, but its pick id must decode to its
     // SCENE_STARS seed index.
-        const camPos = halfAuFrom(SIRIUS.positionMpc);
+    const camPos = halfAuFrom(SIRIUS.positionMpc);
     const view = makeNear0View(camPos);
     const state = fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
     const pass = starSpheresPass(makeRuntime());

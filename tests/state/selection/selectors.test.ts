@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 /**
  * Selection selectors — unit tests for the RootState-scoped selection-family
  * read seam.
@@ -225,10 +225,12 @@ const KIND_CASES = [
   kindCase(milkyWaySelectionRow(milkyWayPickCode()), { type: 'milkyWay' }),
   kindCase(blackHoleSelectionRow(blackHolePickCode()), { type: 'blackHole', id: 'sgr-a-star' }),
   kindCase(
-    satellitesSelectionRow(fake<SatellitesRuntime>({
-      propagator: { catalog: () => satellites },
-      pickCode: satellitesPickCode(),
-    })),
+    satellitesSelectionRow(
+      fake<SatellitesRuntime>({
+        propagator: { catalog: () => satellites },
+        pickCode: satellitesPickCode(),
+      }),
+    ),
     { type: 'satellite', noradId: 25544 },
   ),
   kindCase(zoneOfAvoidanceSelectionRow(zoneOfAvoidancePickCode()), { type: 'zoneOfAvoidance' }),

@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * atmosphereEntry — one body's atmosphere geometry from one view. Pinned: the params row it
  * resolves, the `inside` flag tracking the eye, and null wherever the fields could not be
@@ -37,7 +37,10 @@ const STATE = fake<EngineState>({});
 
 /** A view whose eye sits `radii` Earth-radii from every body's centre. */
 function ctxAt(radii: number, bodyPose?: BodyPoseProvider): FrameView {
-  const pose: BodyRelativePose = { eyeRelBodyM: [radii * EARTH_RADIUS_M, 0, 0], basisM: [...IDENTITY_MAT3] as Mat3 };
+  const pose: BodyRelativePose = {
+    eyeRelBodyM: [radii * EARTH_RADIUS_M, 0, 0],
+    basisM: [...IDENTITY_MAT3] as Mat3,
+  };
   return fake<FrameView>({ bodyPose: bodyPose ?? (() => pose) });
 }
 

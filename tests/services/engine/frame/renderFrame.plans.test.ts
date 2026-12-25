@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * renderFrame — plan-row wiring. A `once`-scope section's plan rows run
  * before `scheduleCubemapCaptures` (it reads the settling vote) and before

@@ -1,4 +1,4 @@
-import { fake } from './fake'
+import { fake } from './fake';
 import type { BodyRuntime } from '../../src/layers/body/@types/BodyRuntime';
 
 /**

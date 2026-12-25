@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * shouldKeepTicking — the render-on-demand keep-alive predicate. An animated
  * Layer (e.g. flow, mid-advection) must keep the loop ticking INDEPENDENTLY

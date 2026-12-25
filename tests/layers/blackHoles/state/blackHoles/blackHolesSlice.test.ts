@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * `items` is typed as a complete record, so a hand-listed initial state that
  * misses a hole, or a reducer that replaces an item, slips past the compiler.

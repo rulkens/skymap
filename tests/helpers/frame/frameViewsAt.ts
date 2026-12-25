@@ -1,4 +1,4 @@
-import { fake } from '../fake'
+import { fake } from '../fake';
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -69,10 +69,10 @@ export function frameViewsAt(input: {
     booted: true,
     gpu: {
       renderTargets: {},
-        ...STUB_COMPOSITORS,
+      ...STUB_COMPOSITORS,
     },
     terrainHeightAt: datumOnlyTerrainHeight,
-        selectionRows: { hover: null, select: null, focus: null },
+    selectionRows: { hover: null, select: null, focus: null },
     slabRows: BODY_SLAB_ROWS,
     visibilityEntries: [],
     settings: { bodies: { items: {} } },

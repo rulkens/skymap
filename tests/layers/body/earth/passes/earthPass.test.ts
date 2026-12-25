@@ -58,12 +58,13 @@ const MOCK_CAM_LOCAL: Vec3 = [0.1, 0.2, 0.3];
 const { earthSpy, tileSpy, pickSphereSpy } = vi.hoisted(() => ({
   earthSpy: vi.fn<(pass: GPURenderPassEncoder, uniforms: Values) => void>(),
   tileSpy: vi.fn<(pass: GPURenderPassEncoder, args: SurfaceTileDrawArgs) => void>(),
-  pickSphereSpy: vi.fn<
-    (
-      pass: GPURenderPassEncoder,
-      args: { mvp: Float32Array; camPosLocal: Vec3; packedId: number },
-    ) => void
-  >(),
+  pickSphereSpy:
+    vi.fn<
+      (
+        pass: GPURenderPassEncoder,
+        args: { mvp: Float32Array; camPosLocal: Vec3; packedId: number },
+      ) => void
+    >(),
 }));
 beforeEach(() => {
   earthSpy.mockClear();
@@ -487,7 +488,6 @@ describe('earthPass.draw', () => {
 });
 
 describe('surfaceTilesPass', () => {
-
   it('is ordered immediately before the base globe in every roster that draws it', () => {
     // The globe lies under every patch; drawn second, the depth test skips its covered pixels.
     const rosters = FRAME_ORDER.flatMap((step) =>
@@ -508,7 +508,7 @@ describe('surfaceTilesPass', () => {
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-            surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
+      surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
     earthPass(runtime).draw({
@@ -551,7 +551,7 @@ describe('surfaceTilesPass', () => {
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-            surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
+      surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
     surfaceTilesPass(runtime).draw({
@@ -589,7 +589,7 @@ describe('surfaceTilesPass', () => {
     const state = makeState();
     const runtime = makeRuntime({
       horizonResident: true,
-            surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
+      surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
     const { overlays } = (
       state.settings as unknown as { surfaceTileDebug: { overlays: Record<string, boolean> } }
@@ -653,7 +653,7 @@ describe('surfaceTilesPass', () => {
     const faceCtx = makeCtx();
     faceCtx.snapshot.plans = createFramePlannerResultStore();
     const runtime = makeRuntime({
-            surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
+      surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
     const pass = surfaceTilesPass(runtime);
 
@@ -674,7 +674,6 @@ describe('surfaceTilesPass', () => {
 });
 
 describe('earthPass.draw — the base globe is always drawn', () => {
-
   /** ctx whose `drawCamPos` sits `altitudeKm` above Earth's surface along +x. */
   function makeAltitudeCtx(altitudeKm: number): FrameView {
     const radiusMpc = SEEDED_EARTH.surface.datumRadiusM * SCALE_UNITS.M_TO_MPC;
@@ -701,7 +700,7 @@ describe('earthPass.draw — the base globe is always drawn', () => {
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-            surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
+      surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
     const ctx = makeAltitudeCtx(1);

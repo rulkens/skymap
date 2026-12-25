@@ -26,7 +26,9 @@ const aggregateView = {} as GPUTextureView;
 const ctx = fake<FrameView>({
   id: 'main',
   snapshot: {
-    renderTargets: { viewOf: (id: string) => (id === 'mw-aggregate' ? aggregateView : fake<GPUTextureView>({})) },
+    renderTargets: {
+      viewOf: (id: string) => (id === 'mw-aggregate' ? aggregateView : fake<GPUTextureView>({})),
+    },
   },
 });
 const extinction: ExtinctionSettings = { rv: 3.6, redness: 1.5 };

@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * buildSwapRenderers — the re-runnable seam for the
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory

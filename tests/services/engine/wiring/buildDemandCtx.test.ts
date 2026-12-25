@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * buildDemandCtx — the demand-context builder's derived surfaces: `slotState`, the camera eye,
  * the sim instant and `selectedKinds`. `settings` is a passthrough; the `state` is minimal.
@@ -21,7 +21,9 @@ import { galaxyRowRuntime } from '../../../support/layerPickCodes';
 
 // No catalog loaded: a `pgc-` id is claimed by prefix but resolves to nothing yet.
 // Widened to the registry's row type: only a method-declared row converts, not a DeepPartial'd one.
-const UNLOADED_GALAXY_ROW: SelectionKindRow = galaxyCatalogSelectionRow(galaxyRowRuntime({ catalogs: new Map() }));
+const UNLOADED_GALAXY_ROW: SelectionKindRow = galaxyCatalogSelectionRow(
+  galaxyRowRuntime({ catalogs: new Map() }),
+);
 
 function makeState(
   opts: {
@@ -38,10 +40,9 @@ function makeState(
       : [
           [
             'famousGalaxiesMeta',
-            fake<AssetSlot<
-              unknown,
-              unknown
-            >>({ state: () => ({ kind: opts.famousGalaxiesMetaState }) }),
+            fake<AssetSlot<unknown, unknown>>({
+              state: () => ({ kind: opts.famousGalaxiesMetaState }),
+            }),
           ],
         ],
   );

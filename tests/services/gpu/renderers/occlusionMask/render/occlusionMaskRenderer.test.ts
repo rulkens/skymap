@@ -1,4 +1,4 @@
-import { fake } from '../../../../../helpers/fake'
+import { fake } from '../../../../../helpers/fake';
 /**
  * occlusionMaskRenderer against the fake GPUDevice; importing it links
  * `occlusionMask/vertex.wesl` and `fragment.wesl` (and through it `lib/sceneDepth.wesl`).

@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * reevaluateDemand — the guarded demand-evaluation loop, via `evaluateRows(state, rows)` with stub
  * rows and slots. A demanded row with an idle slot triggers `slot.load(row.req(ctx))`; an undemanded

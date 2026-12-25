@@ -32,7 +32,9 @@ describe('flow frame planner', () => {
     const runtime = makeRuntime(true);
     flowPlanner(runtime).plan(snapshotStub, viewsStub, stateStub(true), 1);
     expect(runtime.sim.reseed.consume()).toBe(false);
-    const next = fake<PassState>({ settings: { flow: { enabled: true, mode: 'streamline', count: 4 } } });
+    const next = fake<PassState>({
+      settings: { flow: { enabled: true, mode: 'streamline', count: 4 } },
+    });
     flowPlanner(runtime).plan(snapshotStub, viewsStub, next, 1);
     expect(runtime.sim.reseed.consume()).toBe(true);
   });

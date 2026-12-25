@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * composeSelectionRows, driven through the real selection rows via
  * `selectionResolverOver` — the composed resolver's dispatch and its
@@ -582,10 +582,12 @@ describe('focusIdOf over the Layers the shared resolver omits', () => {
       earthSceneSelectionRow(),
       zoneOfAvoidanceSelectionRow(zoneOfAvoidancePickCode()),
       blackHoleSelectionRow(blackHolePickCode()),
-      satellitesSelectionRow(fake<SatellitesRuntime>({
-        propagator: { catalog: () => catalog },
-        pickCode: satellitesPickCode(),
-      })),
+      satellitesSelectionRow(
+        fake<SatellitesRuntime>({
+          propagator: { catalog: () => catalog },
+          pickCode: satellitesPickCode(),
+        }),
+      ),
     ],
     () => NO_KINDS_OFF,
   );

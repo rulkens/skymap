@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 // @vitest-environment jsdom
 
 /**
@@ -27,8 +27,7 @@ type Pending = {
   reject: () => void;
 };
 
-const hitAt = (localIdx: number): PickResult =>
-  fake<PickResult>({ sourceCode: 0, localIdx });
+const hitAt = (localIdx: number): PickResult => fake<PickResult>({ sourceCode: 0, localIdx });
 const refOf = (localIdx: number): SelectionRefBase => ({ type: 'structure', id: String(localIdx) });
 
 let store: ReturnType<typeof createTestStore>['store'];

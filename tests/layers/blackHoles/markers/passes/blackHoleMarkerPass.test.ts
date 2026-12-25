@@ -92,7 +92,9 @@ function makeState() {
 
 function makePass() {
   const markerRenderer = fake<BodyGlintRenderer>({});
-  const pass = blackHoleMarkerPass(fake<BlackHolesRuntime>({ markerRenderer, pickCode: PICK_CODE }));
+  const pass = blackHoleMarkerPass(
+    fake<BlackHolesRuntime>({ markerRenderer, pickCode: PICK_CODE }),
+  );
   return { pass, markerRenderer };
 }
 

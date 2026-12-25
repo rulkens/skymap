@@ -301,7 +301,7 @@ type StateInit = {
   /** `draw` receives `drawComposite`'s arguments without the renderer: (pass, src, blend, tone). */
   compositor?: { draw: ReturnType<typeof vi.fn>; spec?: RenderPipelineSpec };
   /** The probe row's subject this frame, and the renderer holding its probe. */
-  probe?: { subject: string; probeOf: (id: string) => unknown };
+  probe?: { subject: string; probeOf: Parameters<typeof fakeMeshBodyRenderer>[1] };
 };
 
 function makeState(init: StateInit = {}): EngineState {

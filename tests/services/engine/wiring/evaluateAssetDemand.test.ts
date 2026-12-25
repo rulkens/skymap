@@ -84,7 +84,9 @@ describe('evaluateAssetDemand', () => {
 
   it("'whenSearching' follows the palette and never releases", () => {
     expect(run(row('whenSearching'), ctx())).toEqual(HOLD);
-    expect(run(row('whenSearching'), ctx({ ui: fake<UiState>({ paletteOpen: true }) }))).toEqual(LOAD);
+    expect(run(row('whenSearching'), ctx({ ui: fake<UiState>({ paletteOpen: true }) }))).toEqual(
+      LOAD,
+    );
   });
 
   it('companionOf demands once the parent leaves idle and never releases', () => {

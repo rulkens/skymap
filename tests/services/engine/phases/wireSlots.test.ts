@@ -226,7 +226,7 @@ function makeState(
       galaxyCatalogs: { ...INITIAL_SETTINGS.galaxyCatalogs, items: makeGalaxyCatalogItems() },
       // Overridable so a case can hide the categories and pin the bug-fix
       // (structureCatalog must NOT load when nothing structural is visible).
-      structures: {  items: structureItems },
+      structures: { items: structureItems },
     },
     // Read at commit time by the mesh rows' slots; no mesh loads from this pose.
     gpu: {},

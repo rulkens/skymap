@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 // @vitest-environment jsdom
 //
 // PhoneHudContainer — which of Layers / the selection card / the time row shows.

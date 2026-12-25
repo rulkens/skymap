@@ -18,16 +18,21 @@ vi.mock('../../../src/layers/satellites/points/utils/writeSatelliteProfiles', ()
 }));
 
 function planThrough() {
-  const planner = satellitesPlanner(fake<SatellitesRuntime>({
-    renderer: {},
-    propagator: {
-      catalog: () => ({ fetchedAtMs: julianDaysToUnixMs(SIM_DAYS), classCode: new Uint8Array(0) }),
-      latest: () => null,
-      request: vi.fn(),
-    },
-    simRate: { observe: vi.fn() },
-    scheduleWake: vi.fn(),
-  }));
+  const planner = satellitesPlanner(
+    fake<SatellitesRuntime>({
+      renderer: {},
+      propagator: {
+        catalog: () => ({
+          fetchedAtMs: julianDaysToUnixMs(SIM_DAYS),
+          classCode: new Uint8Array(0),
+        }),
+        latest: () => null,
+        request: vi.fn(),
+      },
+      simRate: { observe: vi.fn() },
+      scheduleWake: vi.fn(),
+    }),
+  );
   return (colors: SatelliteColors) =>
     planner.plan(
       SNAPSHOT,

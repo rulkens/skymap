@@ -43,9 +43,7 @@ function makeCtx(): FrameView {
   });
 }
 
-function makeTiming(
-  descriptorFor: GpuTimingService['descriptorFor'] = vi.fn(() => undefined),
-) {
+function makeTiming(descriptorFor: GpuTimingService['descriptorFor'] = vi.fn(() => undefined)) {
   return fake<GpuTimingService>({
     enabled: false,
     beginFrame: vi.fn(),

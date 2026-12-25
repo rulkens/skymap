@@ -1,6 +1,8 @@
 import { fake } from '../fake';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import { vi } from 'vitest';
+import { drawUpsample } from '../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
+import type { RenderTargetSpec } from '../../../src/@types/engine/frame/RenderTargetSpec';
 import type { Mat4 } from 'wgpu-matrix';
 import { CONTENT_PASSES } from '../../../src/services/engine/frame/passes';
 import { createFramePlannerResultStore } from '../../../src/services/engine/frame/createFramePlannerResultStore';
@@ -108,7 +110,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     },
     { id: 'mw-aggregate', format: 'rgba16float', depth: null, scale: 2, clearValue: clear },
     { id: 'swap', format: 'bgra8unorm', depth: null, scale: 1, clearValue: opaque },
-  ];
+  ] satisfies RenderTargetSpec[];
   const specOf = (id: string) => {
     const spec = specs.find((row) => row.id === id);
     if (!spec) throw new Error(`fixture renderTargets: no spec row for '${id}'`);
@@ -145,7 +147,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     texturedDisks: { lastOutput: { disks: [] } },
   });
   // No loaded field: both density passes stay off until a test calls `loadDensityVolume`.
-  const densityRuntime = {
+  const densityRuntime = fake<CosmicWebDensityRuntime>({
     renderer: { label: 'volumeField', pipelines: {}, resources: {} },
     levels: { label: 'volumeLevels', pipelines: {}, resources: {} },
     upsample: { label: 'upsample', pipelines: {}, resources: {} },
@@ -157,7 +159,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
       ]),
     ),
     regionTextures: new Map(),
-  } as unknown as CosmicWebDensityRuntime;
+  });
   const densityPlanner = cosmicWebDensityAccumulationPlanner(densityRuntime);
   const milkyWayCloudRenderer = {
     drawStars: logged('milkyWayCloudRenderer.drawStars'),
@@ -167,11 +169,8 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     pipelines: {},
     resources: {},
   };
-  const milkyWayRuntime = {
-    cloud: {
-      buffers: () => ({ starBuf: {}, starCount: 0, dustBuf: null, dustCount: 0 }),
-      pending: () => false,
-    },
+  const milkyWayRuntime = fake<MilkyWayRuntime>({
+    cloud: { buffers: { starBuf: fake<GPUBuffer>({}), starCount: 0, dustBuf: null, dustCount: 0 } },
     cloudRenderer: milkyWayCloudRenderer,
     // A renderer value with no specs is ready at once; the tests mock `drawUpsample`. The fixture
     // samples no extinction row, so the glow composites through the plain upsample.
@@ -179,16 +178,21 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
       label: 'milkyWayUpsample',
       pipelines: {},
       resources: {},
-      draw: logged('milkyWayUpsample.draw'),
     },
     extinctedUpsampleRenderer: { label: 'extinctedUpsample', pipelines: {}, resources: {} },
-  } as unknown as MilkyWayRuntime;
+  });
   // A renderer with no specs is ready at once; the tests mock `drawComposite` to record its calls.
   const compositorStub = { label: 'compositor', pipelines: {}, resources: {} };
   const compositor = { draw: vi.mocked(drawComposite) };
   if (vi.isMockFunction(drawComposite)) {
     compositor.draw.mockReset();
     compositor.draw.mockImplementation(() => void log.push('compositor.draw'));
+  }
+  // `milkyWayUpsamplePass` hands its renderer to `drawUpsample`, so that call is the draw to log.
+  if (vi.isMockFunction(drawUpsample)) {
+    vi.mocked(drawUpsample).mockImplementation((_pass, upsample) => {
+      if (upsample.label === 'milkyWayUpsample') log.push('milkyWayUpsample.draw');
+    });
   }
 
   const settings = {
@@ -205,7 +209,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     ...options.settings,
   };
 
-  const cam = {
+  const cam = fake<OrbitCamera>({
     target: [0, 0, 0],
     distance: MW_ALIVE_DIST_MPC,
     yaw: 0,
@@ -214,8 +218,8 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     aspect: CANVAS.width / CANVAS.height,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, MW_ALIVE_DIST_MPC]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, MW_ALIVE_DIST_MPC],
+  });
   const vp = new Float32Array(16) as unknown as Mat4;
   // `slabViewOf` indexes `slabs[COSMO]` directly, so a real row sits there.
   const cosmoSlab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
@@ -223,7 +227,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
   // The SAME set as `input.renderedTargets`: `executeFrame` unions into it and the
   // overlay passes read it back off the snapshot.
   const renderedTargets = new Set<string>();
-  const canvas = {
+  const canvas = fake<FrameView>({
     id: 'canvas',
     snapshot: {
       isReady: true,
@@ -254,7 +258,7 @@ export function makeRenderFrameFixture(options: RenderFrameFixtureOptions = {}) 
     drawCamPos: [...cam.position],
     frustum,
     drawPxPerRad: CANVAS.height / (frustum.tanUp - frustum.tanDown),
-  } as unknown as FrameView;
+  });
 
   // What `createLayers` gates each pass with; every fade resolves to 1.
   const fades = { opacityOf: () => 1, isAnyAnimating: () => false };

@@ -60,9 +60,8 @@ vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
 
 // drawTexturedBody is its own function (tested with the renderer); here a spy stands in for it.
 const { drawSpy } = vi.hoisted(() => ({
-  drawSpy: vi.fn<
-    (pass: GPURenderPassEncoder, id: string, uniforms: TexturedBodyUniformValues) => void
-  >(),
+  drawSpy:
+    vi.fn<(pass: GPURenderPassEncoder, id: string, uniforms: TexturedBodyUniformValues) => void>(),
 }));
 beforeEach(() => drawSpy.mockClear());
 vi.mock('../../../../../src/layers/body/spheres/render/draw/drawTexturedBody', () => ({
@@ -142,13 +141,15 @@ function makeFixture(
   horizonIds: readonly string[] = [],
 ) {
   const state = fake<EngineState>({ gpu: {} });
-  const textured = texturedBodiesPass(fake<BodyRuntime>({
-    texturedBodyRenderer: TEXTURED_RENDERER,
-    ...residentMapsRuntime([
-      ...surfaceIds.map((id) => `${id}:surface`),
-      ...horizonIds.map((id) => `${id}:horizon`),
-    ]),
-  }));
+  const textured = texturedBodiesPass(
+    fake<BodyRuntime>({
+      texturedBodyRenderer: TEXTURED_RENDERER,
+      ...residentMapsRuntime([
+        ...surfaceIds.map((id) => `${id}:surface`),
+        ...horizonIds.map((id) => `${id}:horizon`),
+      ]),
+    }),
+  );
   return { state, bodies, textured };
 }
 
@@ -316,11 +317,7 @@ describe('texturedBodiesPass.draw', () => {
   });
 
   it("'terrain-no-shadows' zeroes the horizon rect of a globe that has a horizon map", () => {
-    const { bodies, textured } = makeFixture(
-      [bodyAt('mars', 3390000)],
-      ['mars'],
-      ['mars'],
-    );
+    const { bodies, textured } = makeFixture([bodyAt('mars', 3390000)], ['mars'], ['mars']);
     const ctx = makeCtx(bodies);
     const overlays: Record<string, boolean> = { 'terrain-no-shadows': false };
     const state = fake<EngineState>({

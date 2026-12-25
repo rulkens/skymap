@@ -235,15 +235,14 @@ describe('scheduleProbeCapture', () => {
   it("a hostless body's faces carry no body slab", () => {
     // Even a face whose table carries a row for the body itself: the subject
     // must not draw into its own probe.
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        fake<FrameView>({
-          slabs: [
-            makeSlab(),
-            makeSlab({ index: 1 }),
-            makeSlab({ index: 2, frame: { kind: 'body-m', hostId: asSceneBodyId('voyager1') } }),
-          ],
-        }),
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({
+        slabs: [
+          makeSlab(),
+          makeSlab({ index: 1 }),
+          makeSlab({ index: 2, frame: { kind: 'body-m', hostId: asSceneBodyId('voyager1') } }),
+        ],
+      }),
     );
     const state = makeState(['voyager1']);
     const faces = scheduleProbeCapture({ state, captureOn: ALL_ON, ctx: ctxAt('voyager1') });

@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import tourReducer, {

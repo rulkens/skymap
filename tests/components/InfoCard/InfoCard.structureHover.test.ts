@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 // @vitest-environment jsdom
 //
 // InfoCard unified hovered/selected props — routing tests covering the

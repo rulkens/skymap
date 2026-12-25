@@ -1,4 +1,4 @@
-import { fake } from '../helpers/fake'
+import { fake } from '../helpers/fake';
 /**
  * Visual baseline — galaxy-impostor draw-call sequence.
  *

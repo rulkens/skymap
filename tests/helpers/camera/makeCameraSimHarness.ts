@@ -1,4 +1,4 @@
-import { fake } from '../fake'
+import { fake } from '../fake';
 /**
  * makeCameraSimHarness — the shared runFrame-sim fixture: one Redux store,
  * one EngineState (gpu stubbed so `deriveFrameContext`'s ready gate bails

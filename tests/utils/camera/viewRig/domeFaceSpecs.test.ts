@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * domeFaceSpecs — the dome rig's five `ViewSpec`s. The second describe below
  * is the twin ↔ render contract: a direction picked in dome coordinates,

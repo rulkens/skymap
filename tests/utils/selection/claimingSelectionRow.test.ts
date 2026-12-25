@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { claimingSelectionRow } from '../../../src/utils/selection/claimingSelectionRow';

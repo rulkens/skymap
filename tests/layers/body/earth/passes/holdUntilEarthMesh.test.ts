@@ -7,7 +7,7 @@ import type { ContentPass } from '../../../../../src/@types/engine/frame/Content
 
 const viewOf = (hostId: string) => ({ slab: { frame: { kind: 'body-m', hostId } } }) as never;
 const runtimeWith = (committed: boolean) =>
-  fake<BodyRuntime>(({ earthMeshSlot: { committed: () => (committed ? {} : null) } }));
+  fake<BodyRuntime>({ earthMeshSlot: { committed: () => (committed ? {} : null) } });
 const pass = fake<ContentPass>({ name: 'p', enabled: vi.fn(() => true) });
 
 // Camera this far from Earth's centre, at 1000 px per radian: 1e7 m is ~1300 px, 1e11 m ~0.13 px.

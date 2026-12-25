@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * starCatalogSourceCounts — the boot-order rule the seeded catalogs live under:
  * core echoes a `ready` status per report, so a seeded count reported before
@@ -83,7 +83,9 @@ describe('starCatalogSourceCounts', () => {
     });
 
     const iterator = starCatalogSourceCounts(runtime)[Symbol.asyncIterator]();
-    gaia.emit(fake<LoadState<Octree<StarColumns>>>({ kind: 'ready', value: { recordCount: 1234 } }));
+    gaia.emit(
+      fake<LoadState<Octree<StarColumns>>>({ kind: 'ready', value: { recordCount: 1234 } }),
+    );
 
     const reports = await drain(iterator, SEEDED_SOURCES.length + 1);
 

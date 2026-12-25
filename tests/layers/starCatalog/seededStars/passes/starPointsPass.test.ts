@@ -60,9 +60,15 @@ import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extincti
 // The draw functions are the seam under test: route them to spies.
 const { starsSpy, pointsDrawSpy, pickSpy } = vi.hoisted(() => ({
   starsSpy: vi.fn<(stars: readonly PositionedStar[]) => void>(),
-  pointsDrawSpy: vi.fn<
-    (pass: GPURenderPassEncoder, viewProj: Float32Array, viewportPx: Vec2, frame: StarPointFrame) => void
-  >(),
+  pointsDrawSpy:
+    vi.fn<
+      (
+        pass: GPURenderPassEncoder,
+        viewProj: Float32Array,
+        viewportPx: Vec2,
+        frame: StarPointFrame,
+      ) => void
+    >(),
   pickSpy: vi.fn<(pass: GPURenderPassEncoder, args: { points: { packedId: number }[] }) => void>(),
 }));
 beforeEach(() => {

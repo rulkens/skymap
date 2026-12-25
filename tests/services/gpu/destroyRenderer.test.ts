@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import type { Renderer } from '../../../src/@types/rendering/Renderer';

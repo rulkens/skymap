@@ -38,10 +38,7 @@ function makeState(entries: readonly VisibilityEntry[] = [BANDED]) {
 
 function onceValue(planner: object, state: ReturnType<typeof makeState>, view: FrameView) {
   const plan = vi.fn((..._args: unknown[]) => RESULT);
-  const gated = gatePlannerByFade(
-    fake<FrameContentPlanner<null>>({ ...planner, plan }),
-    state,
-  );
+  const gated = gatePlannerByFade(fake<FrameContentPlanner<null>>({ ...planner, plan }), state);
   if (gated.scope !== 'once') throw new Error('scope lost');
   gated.plan(SNAPSHOT, [view], S);
   return plan.mock.calls[0]![3];

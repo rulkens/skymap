@@ -43,18 +43,18 @@ function makeState(): EngineState {
   // Spread, not nested: a whole `gpu` is not assignable into the state's DeepPartial.
   return {
     ...fake<EngineState>({
-    assets: {
-      fontAtlases: fontAtlasesAssetRow(),
-      envBrdf: envBrdfAssetRow(gpu),
-      sampledTracks: sampledTracksAssetRow(gpu),
-    },
-    subsystems: {
-      fades: {},
-      scheduler: { requestRender: vi.fn() },
-      labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
-    },
-    layers: [],
-    selectionKindRows: [],
+      assets: {
+        fontAtlases: fontAtlasesAssetRow(),
+        envBrdf: envBrdfAssetRow(gpu),
+        sampledTracks: sampledTracksAssetRow(gpu),
+      },
+      subsystems: {
+        fades: {},
+        scheduler: { requestRender: vi.fn() },
+        labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
+      },
+      layers: [],
+      selectionKindRows: [],
     }),
     gpu,
   };
@@ -343,13 +343,13 @@ describe('createLayers composition', () => {
     const { store } = createAppStore();
     const state = makeState();
     const terrainLayer = (tag: string) =>
-      fake<Layer<string, unknown>>(({
+      fake<Layer<string, unknown>>({
         name: tag,
         create: async () => ({}),
         destroy: () => {},
         passes: () => [],
         terrain: () => ({ heightAt: datumOnlyTerrainHeight }),
-      }));
+      });
 
     await expect(
       createLayers(state, makeDeps([terrainLayer('a'), terrainLayer('b')], store)),

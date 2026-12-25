@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * hiResFamousSubsystem — unit tests for the LOD-3 per-frame planner.
  *

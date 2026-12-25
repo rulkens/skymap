@@ -1,4 +1,4 @@
-import { fake } from '../../../helpers/fake'
+import { fake } from '../../../helpers/fake';
 /**
  * makeReconcileEffects — unit tests for the ReconcileEffects factory.
  *

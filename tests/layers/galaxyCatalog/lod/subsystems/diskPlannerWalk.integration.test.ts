@@ -1,4 +1,4 @@
-import { fake } from '../../../../helpers/fake'
+import { fake } from '../../../../helpers/fake';
 /**
  * diskPlannerWalk.integration — the two disk-planner bodies driven by ONE walk.
  *

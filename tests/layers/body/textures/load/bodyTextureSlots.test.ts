@@ -169,9 +169,7 @@ describe('createBodyTextureSlots', () => {
 
   it('the ring strip lands in the ring, textured-body and atmosphere renderers', async () => {
     const sinks = makeSinks();
-    const slot = createBodyTextureSlots(sinks).get(
-      'saturn-ring:surface',
-    )!;
+    const slot = createBodyTextureSlots(sinks).get('saturn-ring:surface')!;
     slot.load({ bodyId: 'saturn-ring', kind: 'surface', tier: 'small' });
     await vi.waitFor(() => expect(slot.state().kind).toBe('ready'));
 

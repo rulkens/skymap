@@ -20,10 +20,10 @@ vi.mock('../../../../../../src/layers/milkyWay/field/ismMap/resident/utils/ismMa
 const MODEL = fake<FieldModelAsset>({});
 const rig = fake<FieldRig>({ volumes: {}, ism: {} });
 const state = (committed: FieldModelAsset | null, mapLanded: boolean) =>
-  fake<FieldState>(({
+  fake<FieldState>({
     committed,
     ismMap: { committed: () => (mapLanded ? { req: {} } : null) },
-  }));
+  });
 
 it('the field is not drawable before its model commits, even with the GPU half ready', () => {
   expect(fieldDrawable(rig, state(null, true))).toBe(false);

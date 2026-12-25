@@ -43,7 +43,7 @@ const PLANNER = cosmicWebDensityAccumulationPlanner(RUNTIME);
 
 const INPUTS = { jitterIndex: 77, steps: 128, weight: 0.25 };
 const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
-  fake<FrameView>(({
+  fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -62,7 +62,7 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
     canvasSize: { width: 300, height: 150 },
     drawPxPerRad: 1,
     drawCamPos: [0, 0, 1],
-  }));
+  });
 
 const STATE = fake<PassState>({ settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' });
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };

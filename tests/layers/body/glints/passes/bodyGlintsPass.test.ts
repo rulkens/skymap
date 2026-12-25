@@ -48,14 +48,15 @@ type PickArgs = {
   variant?: 'sceneStar' | 'glint';
 };
 const { glintSpy, pickSpy } = vi.hoisted(() => ({
-  glintSpy: vi.fn<
-    (
-      pass: GPURenderPassEncoder,
-      instances: readonly BodyGlint[],
-      viewProj: Float32Array,
-      viewportPx: readonly [number, number],
-    ) => void
-  >(),
+  glintSpy:
+    vi.fn<
+      (
+        pass: GPURenderPassEncoder,
+        instances: readonly BodyGlint[],
+        viewProj: Float32Array,
+        viewportPx: readonly [number, number],
+      ) => void
+    >(),
   pickSpy: vi.fn<(pass: GPURenderPassEncoder, args: PickArgs) => void>(),
 }));
 beforeEach(() => {
@@ -180,11 +181,13 @@ const STATE = fake<EngineState>({ gpu: {}, settings: SETTINGS });
 /** The pass over a runtime holding `renderer`; no surface map is resident (the
  *  glints branch is decided by apparent size before residency anyway). */
 function glintsWith(renderer: BodyGlintRenderer) {
-  return bodyGlintsPass(fake<BodyRuntime>({
-    pickCodes: PICK_CODES,
-    bodyGlintRenderer: renderer,
-    ...residentMapsRuntime(),
-  }));
+  return bodyGlintsPass(
+    fake<BodyRuntime>({
+      pickCodes: PICK_CODES,
+      bodyGlintRenderer: renderer,
+      ...residentMapsRuntime(),
+    }),
+  );
 }
 
 const GLINTS = glintsWith(makeRenderer());

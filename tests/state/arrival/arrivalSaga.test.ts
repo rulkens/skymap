@@ -1,4 +1,4 @@
-import { fake } from '../../helpers/fake'
+import { fake } from '../../helpers/fake';
 /**
  * arrivalSaga — over a real store with the selection, reveal and focus-tween
  * watchers running. The camera runtime starts absent and appears the way `wireInput`
