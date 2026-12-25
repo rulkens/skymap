@@ -1,0 +1,78 @@
+.root {
+  display: grid;
+  flex: none;
+}
+
+/* A grid so the tip's wrapper hands its whole cell to the button. */
+.root > * {
+  display: grid;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-inline-size: var(--control-height, var(--space-12));
+  block-size: var(--control-height, var(--space-12));
+  padding-block: 0;
+}
+
+.bare {
+  composes: button;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-fg-muted);
+}
+
+.worded {
+  composes: button;
+  padding-inline: var(--space-4);
+}
+
+/* One button on a panel is filled: the primary. */
+.quiet {
+  background: transparent;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keys {
+  font: inherit;
+  color: var(--color-fg-dim);
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The key sits in the corner, so every button of a strip is one size. */
+.strip {
+  position: relative;
+}
+
+.strip kbd {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: var(--space-1);
+  font-size: var(--font-size-xs);
+  line-height: 1.2;
+}
+
+/* After the plain rules: both must win over the bare button's transparent ground. */
+.button.pressed {
+  border-color: var(--border-hover);
+  background: var(--surface-control-active);
+  color: var(--color-fg);
+}
+
+/* A clicked button keeps focus, which would hold its tooltip open; only the keyboard does that. */
+.root:has(button:focus:not(:focus-visible)):not(:hover) [role='tooltip'] {
+  opacity: 0;
+}

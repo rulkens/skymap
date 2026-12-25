@@ -1490,6 +1490,23 @@ paying a fee."
   <https://raw.githubusercontent.com/nekitmm/starnet/master/README.md>
 - **Not verified:** the terms that come with the StarNet2 command-line download.
 
+### Galaxy dust maps (tool input, not shipped)
+
+<!-- attribution: id=galaxy-dust; keys=galaxy-dust.* -->
+
+- **What:** Images and dust maps of galaxies that the curator's trace view shows
+  where a maintainer has put them on their own machine. None is committed.
+- **By:** Per file; the pipeline that fetches them lists each with its credit and
+  is not in the repository yet.
+- **Licence:** Per file, to be listed with the pipeline; nothing is redistributed.
+- **Use:** Per item
+- **Attribution:** None until a file is committed or shipped.
+- **Upstream:** None fetched from the repository.
+- **Enters skymap:** `data/raw/galaxy-dust/`, read by the curator's trace view;
+  nothing from it is built into the app.
+- **Modified:** No.
+- **Checked:** 2026-12-23
+
 ## Solar-system textures
 
 Raw sources are gitignored; `tools/utils/io/textureSources.ts` and
@@ -3091,6 +3108,22 @@ and where they come from".
 - **Modified:** Yes. Units converted; descriptions shortened.
 - **Checked:** 2026-10-07: <http://atlas.obs-hp.fr/hyperleda/>,
   <https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use>
+
+### Galaxy structure judgements
+
+<!-- attribution: id=seed-galaxy-structures; keys=galaxy-structures.* -->
+
+- **What:** Hand judgements and corrections of the arms, spurs, bars and
+  bulges traced from galaxy images, one file per galaxy.
+- **By:** The project, in the galaxy curator's trace view.
+- **Licence:** Ours (MIT). The images they are drawn over have their own entries.
+- **Use:** Ours (MIT)
+- **Attribution:** None needed.
+- **Upstream:** None; made here.
+- **Enters skymap:** `npm run curate-famous` → `data/seeds/galaxy_structures/`;
+  nothing from it is built into the app.
+- **Modified:** No.
+- **Checked:** 2026-12-22
 
 ### Famous stars, the Sun and constellation overrides
 

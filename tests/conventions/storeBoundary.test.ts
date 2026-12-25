@@ -31,6 +31,17 @@ const SCOPES: readonly Scope[] = [
     compositionRoots: ['packages/mcpm-workbench/src/ui/App/App.tsx'],
     allowed: [],
   },
+  {
+    name: 'famous-curator',
+    roots: ['tools/famous-curator/ui'],
+    containers: ['tools/famous-curator/ui/containers'],
+    storeModules: ['tools/famous-curator/ui/store/hooks', 'react-redux'],
+    compositionRoots: [
+      'tools/famous-curator/ui/store/hooks.ts',
+      'tools/famous-curator/ui/trace/components/TraceApp/TraceApp.tsx',
+    ],
+    allowed: [],
+  },
 ];
 
 /** The store modules `file` imports or re-exports; a relative specifier is resolved first. */
