@@ -25,6 +25,7 @@ import { cartesianToRaDec } from '../../../../../utils/math/cartesianToRaDec';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
 import { galaxySbAmp } from '../../../appearance/utils/galaxySbAmp';
 import { diskQuadExtentMpc } from '../../../lod/utils/diskQuadExtentMpc';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
 import { purgeStrideWindow } from '../../../lod/utils/purgeStrideWindow';
 import { byDistanceToCamera } from '../../../lod/utils/byDistanceToCamera';
 import { galaxyCacheKey } from '../../../lod/utils/galaxyCacheKey';
@@ -117,7 +118,7 @@ export function createProceduralDiskSubsystem(
 
         const ordinal = ordinalBase + i;
         const dKpcRow = block.diameterKpc[i]!;
-        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow);
+        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow) * footprintScale(source);
         const ar = block.axisRatio[i]!;
         const pa = block.positionAngleDeg[i]!;
 

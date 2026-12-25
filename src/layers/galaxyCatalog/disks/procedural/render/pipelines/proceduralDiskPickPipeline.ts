@@ -7,14 +7,14 @@ import { FOCUS_UNIFORMS_LAYOUT } from '../../../../../../services/gpu/bindGroupL
 import { PROCEDURAL_DISK_VERTEX_LAYOUT } from '../layouts/proceduralDiskVertexLayout';
 import { PROCEDURAL_DISK_LAYOUT } from '../layouts/proceduralDiskLayout';
 
-/** Front-most wins, as the galaxy and ring picks do; the depth attachment is shared across the pick pass's draws. */
+/** Front-most wins (`vsPick` sets each disc's depth), as the galaxy and ring picks do; the depth attachment is shared across the pick pass's draws. */
 export function proceduralDiskPickPipeline(
   opts: ProceduralDiskPickPipelineOptions,
 ): RenderPipelineSpec {
   return {
     label: 'proceduralDisks-pick-pipeline',
     layout: [PROCEDURAL_DISK_LAYOUT, FOCUS_UNIFORMS_LAYOUT],
-    vertex: { module: VERTEX, entryPoint: 'vs', buffers: [PROCEDURAL_DISK_VERTEX_LAYOUT] },
+    vertex: { module: VERTEX, entryPoint: 'vsPick', buffers: [PROCEDURAL_DISK_VERTEX_LAYOUT] },
     // r32uint takes no blend.
     fragment: { module: PICK_FRAGMENT, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
     primitive: { topology: 'triangle-list' },

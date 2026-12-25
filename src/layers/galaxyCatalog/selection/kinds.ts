@@ -12,13 +12,13 @@ export const galaxyCatalogSelectionKinds: readonly SelectionKindFacts<
   {
     type: 'galaxyCatalog',
     focus: {
-      // 8 × the diameter away at 60°: the whole disc with a comfortable margin.
-      arrivalSize: 1 / (16 * Math.tan(Math.PI / 6)),
+      // In drawn radii: 8 diameters away at 60° for a survey galaxy, 2 for a famous one.
+      arrivalSize: 1 / (4 * Math.tan(Math.PI / 6)),
       // A dwarf never fills the view so far that its surroundings vanish.
-      minDistanceMpc: 0.15,
+      minDistanceMpc: 0.15 / 4,
       flyInto: false,
-      // Twice the diameter, so the ring clears the disc.
-      ring: { radii: 4, slab: 'cosmo' },
+      // On screen the ring's radius is 3 drawn radii: 6 diameters (survey), 1.5 (famous).
+      ring: 'cosmo',
     },
     // Only famous galaxies carry captions; a survey galaxy is InfoCard text only.
     mayHaveLabel: (ref) => ref.source === 'famousGalaxy',

@@ -78,19 +78,18 @@ export const DEFAULT_SPLINE_CONFIG: SplineConfig = {
 };
 
 /**
- * Fly-past offset, in units of the subject's RADIUS. The default (4) flies the
- * eye BESIDE each interior GALAXY subject — a swoop-past that fills the frame
- * roughly a third (framing distance is ~16 radii). Structures are immune: their
+ * Fly-past offset, in units of the subject's drawn RADIUS. The default (1) flies the
+ * eye BESIDE each interior GALAXY subject (framing distance is 4 radii). Structures are immune: their
  * `arrivalFraming` radius is 0 (`flyInto`), so `buildPathTrack`'s offset loop skips them and
  * the eye flies straight INTO a cluster / group. 0 flies through every centre.
  */
-export const DEFAULT_PASS_BY_OFFSET = 4;
+export const DEFAULT_PASS_BY_OFFSET = 1;
 
 /** Which perpendicular the fly-past offset points along. See `PassByDir`. */
 export const DEFAULT_PASS_BY_DIR: PassByDir = 'outsideBend';
 
 /**
- * The pass-by config a `flyPath` gets when it authors none — swoop 4 radii off
+ * The pass-by config a `flyPath` gets when it authors none — swoop 1 radius off
  * the outside of each bend. Stamped on every flyPath, but only interior
  * waypoints with a non-zero subject radius (galaxies) are displaced; structures
  * resolve to radius 0 and fly through-centre. `buildPathTrack`'s own direct-call
