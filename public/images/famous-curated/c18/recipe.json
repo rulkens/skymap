@@ -22,5 +22,14 @@
     "license": "unknown",
     "author": "Digitized Sky Survey 2"
   },
-  "processedAt": "2026-05-18T23:19:56.134Z"
+  "processedAt": "2026-05-18T23:19:56.134Z",
+  "disk": {
+    "centerPx": [
+      400.3,
+      400.4
+    ],
+    "radiusPx": 200.2,
+    "paDeg": 232.37,
+    "deproject": false
+  }
 }
