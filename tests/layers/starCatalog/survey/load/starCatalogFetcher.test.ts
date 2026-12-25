@@ -1,8 +1,6 @@
 /**
- * Unit test for starCatalogFetcher: the Gaia row's `format` picks the file —
- * `<binBaseName>-<tier>.bin` for SKST (inflated through the async codec), the
- * tier-less octree index for `octree`. fetchWithProgress is stubbed with
- * synthetic in-memory objects.
+ * Unit test for starCatalogFetcher: the Gaia row names the tier-less octree index by its
+ * `binBaseName`. fetchWithProgress is stubbed with a synthetic in-memory index.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -11,64 +9,14 @@ vi.mock('../../../../../packages/shared/src/services/loading/fetchWithProgress',
   fetchWithProgress: vi.fn(),
 }));
 
-const row = vi.hoisted(() => ({ format: 'skst' as 'skst' | 'octree' }));
-vi.mock('../../../../../src/layers/starCatalog/sources/gaia-stars', async (importOriginal) => {
-  const mod =
-    await importOriginal<
-      typeof import('../../../../../src/layers/starCatalog/sources/gaia-stars')
-    >();
-  return {
-    GAIA_STARS_ENTRY: {
-      ...mod.GAIA_STARS_ENTRY,
-      get format() {
-        return row.format;
-      },
-    },
-  };
-});
-
 import { starCatalogFetcher } from '../../../../../src/layers/starCatalog/survey/load/starCatalogFetcher';
-import {
-  encodeSkstCatalog,
-  packStarRecord,
-} from '../../../../../src/data/starCatalog/starCatalogFormat';
 import { fetchWithProgress } from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
 import { encodeOctreeObject } from '../../../../../tools/octree/encodeOctreeObject';
 import { NO_CHUNK_REF } from '../../../../../src/data/octree/octreeFormat';
-import type { SkstCatalog } from '../../../../../src/@types/data/starCatalog/SkstCatalog';
 import type { OctreeChunkRef } from '../../../../../src/@types/octree/OctreeChunkRef';
 import type { ColumnId } from '../../../../../src/@types/octree/ColumnId';
 import type { OctreeRawColumn } from '../../../../../tools/@types/octree/OctreeRawColumn';
 import { STAR_COLUMN_SCHEMA } from '../../../../../src/data/octree/starOctreeFamily';
-
-/**
- * A tiny hand-authored catalog — one aggregate over two leaves — kept
- * deliberately small: the fetcher's contract is "await the decode", not
- * "parse a large tree", so a couple of records is enough to prove the
- * round-trip survives the fetch → decode hop.
- */
-function synthCatalog(): SkstCatalog {
-  const records = new Uint8Array([
-    ...packStarRecord([12, 340, 7], 63, 31),
-    ...packStarRecord([1023, 0, 512], 100, 5),
-    ...packStarRecord([500, 500, 500], 70, 33),
-  ]);
-
-  return {
-    starCount: 2,
-    nodeCount: 3,
-    mortonBitsPerAxis: 9,
-    cellEdgePc: 3.75,
-    gridOrigin: [-123.456789012345, 987.654321098765, -0.000012345678901],
-    nodes: [
-      { mortonIndex: 0, level: 1, childMask: 0x123456, firstRecord: 2, recordCount: 1 },
-      { mortonIndex: 17, level: 0, childMask: 0, firstRecord: 0, recordCount: 1 },
-      { mortonIndex: 4096, level: 0, childMask: 0, firstRecord: 1, recordCount: 1 },
-    ],
-    records,
-  };
-}
 
 /** A one-row index (the root, one own record) naming two chunks it does not carry. */
 function synthIndex(chunks: readonly OctreeChunkRef[]): Uint8Array {
@@ -109,11 +57,9 @@ function synthIndex(chunks: readonly OctreeChunkRef[]): Uint8Array {
 describe('starCatalogFetcher', () => {
   beforeEach(() => {
     vi.mocked(fetchWithProgress).mockReset();
-    row.format = 'skst';
   });
 
-  it("fetches the v2 index by base name, with no tier, when the row's format is octree", async () => {
-    row.format = 'octree';
+  it('fetches the v2 index by base name, with no tier', async () => {
     const chunk = {
       id: 0,
       recordBase: 0,
@@ -136,25 +82,5 @@ describe('starCatalogFetcher', () => {
 
     expect(vi.mocked(fetchWithProgress).mock.calls[0]![0]).toMatch(/star-catalog\/v2\/stars\.bin$/);
     expect(decoded.chunks.length).toBe(2);
-  });
-
-  it('fetches <binBaseName>-<tier>.bin and decodes it', async () => {
-    const cat = synthCatalog();
-    vi.mocked(fetchWithProgress).mockResolvedValueOnce(await encodeSkstCatalog(cat));
-
-    const decoded = await starCatalogFetcher(
-      { source: 'gaiaStars', tier: 'medium' },
-      new AbortController().signal,
-      () => {},
-    );
-
-    // Requested URL names the medium-tier Gaia star bin (binBaseName 'stars').
-    expect(fetchWithProgress).toHaveBeenCalledOnce();
-    const url = vi.mocked(fetchWithProgress).mock.calls[0]![0];
-    expect(url).toContain('stars-medium.bin');
-
-    // The catalog round-trips through the fetch → async-decode → adapter hop.
-    expect(decoded).toEqual(starOctreeFromSkst(cat));
-    expect(decoded.chunks).toEqual([]);
   });
 });

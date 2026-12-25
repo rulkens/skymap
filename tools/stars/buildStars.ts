@@ -51,7 +51,7 @@ import {
   STAR_COLORIDX_MIN,
   STAR_COLORIDX_STEP,
   STAR_COLORIDX_LEVELS,
-} from '../../src/data/starCatalog/starCatalogFormat';
+} from '../../src/data/starCatalog/starPhotometryLut';
 import { OCTREE_CATALOGS } from '../deploy/r2/octreeCatalogs';
 import { OCTREE_FAMILIES } from '../../src/data/octree/octreeFamilies';
 import { initialState } from '../../src/layers/starCatalog/state/starCatalogs/initialState';

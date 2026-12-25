@@ -227,8 +227,8 @@ export const DOCS_SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'depart-star-steps',
     text: 'A star’s absolute magnitude is stored in 128 steps of 0.19 magnitudes from −6.0 and its colour in 64 steps of 0.08 from −0.6. Anything outside those ranges is stored at the end of the range.',
-    source: `${REPO_BLOB}/src/data/starCatalog/starCatalogFormat.ts`,
-    sourceLabel: `the star file format, ${IN_REPO}`,
+    source: `${REPO_BLOB}/src/data/starCatalog/starPhotometryLut.ts`,
+    sourceLabel: `the star magnitude and colour steps, ${IN_REPO}`,
     checked: CHECKED,
   },
   {

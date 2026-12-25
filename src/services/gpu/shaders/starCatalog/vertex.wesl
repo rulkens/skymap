@@ -136,7 +136,7 @@ import package::lib::extinction::EXTINCTION_PC_PER_MPC;
 @group(3) @binding(1) var<uniform> extinctionKRgb: vec3<f32>;
 
 // Dequant constants, mirroring the frozen windows in
-// src/data/starCatalog/starCatalogFormat.ts (never diverge):
+// src/data/starCatalog/starPhotometryLut.ts (never diverge):
 //   lutIndexToAbsMag(i) = STAR_ABSMAG_MIN + (i + 0.5) * STAR_ABSMAG_STEP
 //   colorIdxToBpRp(i)   = STAR_COLORIDX_MIN + (i + 0.5) * STAR_COLORIDX_STEP
 const STAR_ABSMAG_MIN: f32 = -6.0;

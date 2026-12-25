@@ -20,7 +20,6 @@ export const GAIA_STARS_ENTRY = {
   // or rings — so neither capability flag is set.
   bearsLabel: false,
   bearsMarker: false,
-  format: 'octree',
   binBaseName: 'stars',
   // Each tier's draw budget bounds Σ recordCount the GPU cut
   // (`cut.wesl`) emits. Sized so the small/medium tiers can refine to

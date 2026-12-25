@@ -20,12 +20,11 @@ Most sources also have a per-directory README under `data/raw/<source>/` with th
 
 ## Binary formats
 
-Eleven formats, each a magic + version header (the volume pyramid has no magic: a JSON sidecar plus headerless level files, versioned by its folder) followed by fixed- or variable-size records. A version bump makes the decoder reject old files loudly with a "regenerate" error rather than misread stale bytes; the fix is always to re-run the matching build command.
+Ten formats, each a magic + version header (the volume pyramid has no magic: a JSON sidecar plus headerless level files, versioned by its folder) followed by fixed- or variable-size records. A version bump makes the decoder reject old files loudly with a "regenerate" error rather than misread stale bytes; the fix is always to re-run the matching build command.
 
 | Format | Magic        | Version | Contents                                                                                                                                                          | Authority                                                                      |
 | ------ | ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | SKMP   | `0x504D4B53` | 10      | Galaxy point cloud: position, photometry, shape, stellar mass, baked angular bias weight (u8 at byte 55). 16-byte header + 64 bytes/galaxy.                       | [`galaxyCatalogFormat.ts`](../src/layers/galaxyCatalog/records/data/galaxyCatalogFormat.ts)   |
-| SKST   | `0x54534B53` | 1       | Stars in a spatial octree, cell-quantized to 6-byte records; interior nodes carry flux-weighted aggregates as a built-in LOD mip. 64-byte header + 16 bytes/node. | [`starCatalogFormat.ts`](../src/data/starCatalog/starCatalogFormat.ts)         |
 | SKOI / SKOC | ASCII   | 1       | Chunked octree container: 10-byte framing + JSON header + 24 B node rows + columnar records; one index per catalog, one object per chunk; chunks nest, and each object lists only the chunks rooted in its rows. A family is one row of data prefix, render schema, count stat and grid unit (`octreeFamilies.ts`). | [`octreeFormat.ts`](../src/data/octree/octreeFormat.ts) |
 | CCAT   | `0x54414343` | 1       | Featured structures (clusters, superclusters). 16-byte header + 28 bytes/record.                                                                                  | [`structureCatalogFormat.ts`](../src/layers/structure/catalog/data/structureCatalogFormat.ts) |
 | SCFD   | `0x44464353` | 4       | Self-describing scalar or vector field cube (density volumes, the CF4++ flow field). 96-byte header + f16 voxel array; origin and voxel size in the header's unit byte. | [`scalarFieldFormat.ts`](../packages/shared/src/data/volume/scalarFieldFormat.ts)              |
@@ -41,7 +40,6 @@ Eleven formats, each a magic + version header (the volume pyramid has no magic: 
 Each format has its own `<family>/v<N>/` folder, where `N` is that format's current version. Hashed data files are `immutable` ([DEPLOY.md](DEPLOY.md), "Cache-Control + CORS"), so no CDN pairs stale bytes with new code; the folder carries the version so a bump writes new logical names, and the old files stay on R2 for tabs still on the old manifest:
 
 - `galaxy-catalog/v10/`: `sdss-*`, `2mrs`, `glade-*`, `milliquas-*`, `desi-{deep,wedge,sgw}`, `famous` `.bin`
-- `star-catalog/v1/`: `stars-{small,medium,large}.bin` (SKST, the `format: 'skst'` side of the A/B)
 - `star-catalog/v2/`: `stars.bin` (the index) + `stars/<level>-<morton>.<hash>.bin` (one per chunk, named by its first root; a chunk packs several chunk roots' subtrees). Chunk names carry the bake's own content hash, so `build-data-manifest` neither hashes nor lists them. Chunks nest: the index names the chunks rooted in its own rows, each chunk names the next depth's, and the runtime resolves a chunk path straight through once its parent has decoded.
 - `structure-catalog/v1/`: `structures.ccat` + `structures_meta.json`
 - `scalar-field/v4/`: `flowfield`, `mcpm-workbench` `.scfd`

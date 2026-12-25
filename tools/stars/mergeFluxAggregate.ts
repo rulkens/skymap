@@ -13,7 +13,7 @@
  * The physically meaningful thing an aggregate represents is the *sum of the
  * light* its children emit — but that sum is exactly what we must NOT quantize
  * into the record, and the reason is the record's 7-bit magnitude LUT. That LUT
- * (`starCatalogFormat.ts`) is sized for a *single star*: its window is
+ * (`starPhotometryLut.ts`) is sized for a *single star*: its window is
  * `[-6.0, +18.32]` mag, bracketing hot O stars at the bright end and late-M
  * dwarfs at the faint end. A subtree of thousands of stars is `2.5·log10(N)`
  * magnitudes brighter than any one of them — for `N ≈ 10⁴` that is ~10 mag past
@@ -33,7 +33,7 @@
  *
  * So this merge carries `(totalFlux, starCount)` up the tree as a running f64
  * sum — the mean is never re-quantized between aggregate levels, and only the
- * final record encode (in `buildStarOctree`) quantizes it. Merging from an
+ * final record encode quantizes it. Merging from an
  * already-quantized child *aggregate* (re-expanding its LUT-rounded mean at each
  * level) would compound the very rounding this design avoids.
  *
@@ -45,7 +45,7 @@
  * flux. Seeding from the raw magnitude instead would let a star below the LUT's
  * bright floor (a bad parallax → an absurd luminosity) inject a flux orders of
  * magnitude larger than its clamped record ever draws, dragging every ancestor
- * mean to the floor. See `buildStarOctree`'s leaf construction.
+ * mean to the floor.
  *
  * ── Why flux-weighting for position and colour ────────────────────────────
  *
