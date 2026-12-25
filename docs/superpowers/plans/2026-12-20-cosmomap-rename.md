@@ -40,7 +40,8 @@ setting in `wrangler.toml` and the desktop's `resolveAppPath` will need an `/app
 
 ## Owner steps for staging (dashboard)
 
-The implementer lists these in the staging PR body and runs none of them.
+The implementer lists these in the staging PR body and runs none of them. Steps 1–5 were done on
+2026-12-26 (the Worker's first deploys were `wrangler deploy` by hand); 6 and 7 are open.
 
 1. Register `cosmomap.app`; add `cosmomap.org` and `cosmomap.app` as zones on Cloudflare.
 2. Attach `data.cosmomap.org` as a second custom domain on the existing `skymap-data` bucket.
@@ -48,11 +49,16 @@ The implementer lists these in the staging PR body and runs none of them.
 4. Create the Worker `cosmomap` connected to this repo with production branch `cosmomap-staging`
    (Workers → Create → Import a repository); attach `cosmomap.org` to it. Leave `skymap` connected to `main`.
 5. Response-header rule on the `cosmomap.org` zone: `X-Robots-Tag: noindex` on every response.
-6. Turnstile widget hostnames: add `cosmomap.org`. Contact email: Email Routing on the new
-   `cosmomap.org` zone is safe (no Proton MX there, unlike `rulkens.com`).
+6. The contact form, whenever it is wanted: it was never opened on `skymap.rulkens.com` either (the
+   domes page shows a mail link), so nothing is copied over; DEPLOY.md's contact form steps apply in
+   full. Email Routing on the new `cosmomap.org` zone is safe (no Proton MX there, unlike `rulkens.com`).
 7. Redirect rule on the `cosmomap.app` zone: `https://cosmomap.app/*` → `https://cosmomap.org/app/${1}`, 301, query kept.
 
 ## The cut (owner, when staging is bug-free)
+
+Before the cut: `http://cosmomap.org` answers 200 instead of redirecting to https (so does
+`skymap.rulkens.com`), and WebGPU needs https. Turn on Always Use HTTPS, or add a redirect rule
+`http://*` → `https://${1}`.
 
 1. Merge `main` into `cosmomap-staging` one last time; CI green; merge #1231 into `main`.
 2. Workers: disconnect `skymap`'s Git build; point `cosmomap`'s production branch at `main`.
