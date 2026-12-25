@@ -1,5 +1,4 @@
 /**
- * A famous galaxy's arrival, against the survey rule: 2 diameters away, never under 37.5 kpc.
- * Its calibrated picture is true size, so this is what fills the screen with it.
+ * A famous galaxy's picture is true size, so it arrives this much closer than the kind's rule.
  */
 export const FAMOUS_ARRIVAL_SCALE = 1 / 4;

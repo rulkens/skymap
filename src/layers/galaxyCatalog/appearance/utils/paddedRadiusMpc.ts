@@ -1,9 +1,9 @@
 /**
  * The padded billboard radius shared by the point soft glow, the procedural
  * disc and the uncalibrated textured disc: one 4× padding and one 30-kpc
- * missing-diameter floor, so those three hand off without a size step. A
- * calibrated famous picture is not padded (`resolveDiskPlacement`), so a famous
- * galaxy's glows are drawn scaled down to match it (`glowSizeScale`).
+ * missing-diameter floor, so those three hand off without a size step for survey
+ * galaxies. A famous galaxy's calibrated picture and glows are not padded
+ * (`resolveDiskPlacement`, `glowSizeScale`).
  *
  * ## Return value convention
  *

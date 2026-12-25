@@ -66,9 +66,11 @@ fn galaxyPointVertex(
   // Resolved disks are picked by the procedural-disk pass, so the point pick
   // only claims the dot floor.
   let inPickPass = uniforms.pickPass == 1u;
-  let footprintPx = max(uniforms.pointSizePx, apparentPxRadius);
-  let glowPx = max(uniforms.pointSizePx, apparentPxRadius * source.glowScale);
-  let sizePx = select(glowPx, uniforms.pointSizePx, inPickPass);
+  let sizePx = select(
+    max(uniforms.pointSizePx, apparentPxRadius * source.glowScale),
+    uniforms.pointSizePx,
+    inPickPass,
+  );
 
   let offset = expandBillboardScreen(uniforms.cam, center, sizePx, corner);
 
@@ -82,7 +84,7 @@ fn galaxyPointVertex(
 
   // Complement of the procedural-disk pass's fade-in over [pxFadeStart,
   // pxFadeEnd], so the additive contribution stays constant through the band.
-  let apparentDiameterPx = footprintPx * 0.5;
+  let apparentDiameterPx = max(uniforms.pointSizePx, apparentPxRadius) * 0.5;
   let crossfadeOut = select(
     1.0 - smoothstep(uniforms.pxFadeStart, uniforms.pxFadeEnd, apparentDiameterPx),
     1.0,

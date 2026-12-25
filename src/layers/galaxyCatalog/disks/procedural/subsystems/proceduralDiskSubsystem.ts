@@ -187,7 +187,6 @@ export function createProceduralDiskSubsystem(
               final = { ...emitted, procFadeOut: 1 - fadeIn };
             }
           }
-          // A famous galaxy is clicked where its picture is, not where its glow is.
           if (source === 'famousGalaxy') {
             const calibration = input.famousGalaxiesMeta[ordinal]?.calibration;
             const pickPlacement = resolveDiskPlacement(dKpcRow, ar, pa, calibration);
