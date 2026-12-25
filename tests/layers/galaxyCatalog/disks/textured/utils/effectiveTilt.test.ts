@@ -25,17 +25,18 @@ describe('effectiveTilt', () => {
     });
   });
 
-  it('renders an as-shot texture flat regardless of catalog tilt', () => {
-    // As-shot images already carry Earth's projection — re-tilting would
-    // double the foreshortening, so the disk faces the sky plane (PA 0,
-    // axisRatio 1) and ignores the catalog tilt.
+  it('turns an as-shot texture until its major axis lies at the catalog PA', () => {
+    // As-shot images already carry Earth's projection, so the quad stays flat
+    // to the sky (axisRatio 1). The quad's PA puts image +x on the sky, so an
+    // image whose major axis is drawn 30° clockwise of +x needs PA 137 + 30.
     const calibration: FamousCalibration = {
       center: [0.5, 0.5],
       diskRadiusFrac: 1,
       deprojected: false,
+      majorAxisDeg: 30,
     };
     expect(effectiveTilt(calibration, 0.72, 137)).toEqual({
-      positionAngleDeg: 0,
+      positionAngleDeg: 167,
       axisRatio: 1,
     });
   });

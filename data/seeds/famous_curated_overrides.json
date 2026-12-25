@@ -349,7 +349,7 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/NGC_5128#/media/File:ESO_Centaurus_A_LABOCA.jpg",
       "license": "CC BY 4.0",
       "author": "ESO/WFI (Optical); MPIfR/ESO/APEX/A.Weiss et al. (Submillimetre); NASA/CXC/CfA/R.Kraft et al. (X-ray)",
-      "processedAt": "2026-06-03T23:51:04.030Z"
+      "processedAt": "2026-12-25T11:56:50.958Z"
     },
     "c83": {
       "dir": "famous-curated/c83",
@@ -360,9 +360,9 @@
     },
     "m104": {
       "dir": "famous-curated/m104",
-      "sourceUrl": "https://en.wikipedia.org/wiki/NGC_4594#/media/File:Sombrero_Galaxy_(heic2506a).jpg",
+      "sourceUrl": "https://esawebb.org/images/sombrerogalaxy1/",
       "license": "CC BY 4.0",
-      "author": "ESA/Hubble &amp; NASA, K. Noll",
+      "author": "NASA, ESA, CSA, STScI",
       "processedAt": "2026-06-03T23:09:30.727Z"
     },
     "c21": {
@@ -510,14 +510,14 @@
       "sourceUrl": "https://noirlab.edu/public/images/noao-ngc3166/",
       "license": "CC BY 4.0",
       "author": "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)",
-      "processedAt": "2026-06-04T00:36:34.693Z"
+      "processedAt": "2026-06-04T00:37:10.436Z"
     },
     "ngc3169": {
       "dir": "famous-curated/ngc3169",
       "sourceUrl": "https://noirlab.edu/public/images/noao-ngc3166/",
       "license": "CC BY 4.0",
       "author": "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)",
-      "processedAt": "2026-06-04T00:37:10.436Z"
+      "processedAt": "2026-06-04T00:36:34.693Z"
     },
     "ngc5394": {
       "dir": "famous-curated/ngc5394",
