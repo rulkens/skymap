@@ -97,6 +97,21 @@ describe('apiPlugin routing', () => {
     expect(res.statusCode).not.toBe(404);
   });
 
+  it('refuses /api/export without StarNet weights rather than mocking', async () => {
+    vi.stubEnv('STARNET_WEIGHTS', '');
+    vi.stubEnv('MOCK_STARNET', '');
+    const res = await dispatch({
+      url: '/api/export',
+      method: 'POST',
+      on(ev, cb) {
+        if (ev === 'data') cb(Buffer.from('{}'));
+        if (ev === 'end') cb();
+      },
+    });
+    vi.unstubAllEnvs();
+    expect((JSON.parse(res.body) as { error: string }).error).toContain('STARNET_WEIGHTS');
+  });
+
   describe('POST /api/resolve', () => {
     // Stub `global.fetch` so the resolver gets the committed M94 page
     // bytes without touching the network.  The route's htmlFetcher

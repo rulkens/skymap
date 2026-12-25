@@ -52,7 +52,7 @@ import {
 import { parseNoirLabPage } from './noirlabResolver.ts';
 import { sessionPath, createSession } from './tmpSession.ts';
 import { curatedGalaxyDir } from './paths.ts';
-import { resolveStarnetConfig, type StarnetConfig } from './starnet.ts';
+import { resolveStarnetConfig } from './starnet.ts';
 import { fetchWithCache } from '../../famous/sourceImageCache.ts';
 import { rawDataPath } from '../../utils/io/rawDataRegistry.ts';
 
@@ -96,15 +96,13 @@ const MESSAGE_STATUS_RULES: readonly ErrorStatusRule[] = [
 ];
 
 export function apiPlugin(): Plugin {
-  // Resolve StarNet config at server boot — surfaces the install hint
-  // before the first /api/process call.  Falls back to mock if the env
-  // can't satisfy real mode (so e.g. `npm test` doesn't need StarNet).
-  let starnetConfig: StarnetConfig;
+  // Print the StarNet install hint at boot but keep serving: tracing and
+  // viewing need no StarNet.  The routes that do resolve the config again
+  // and fail the request.
   try {
-    starnetConfig = resolveStarnetConfig(process.env);
+    resolveStarnetConfig(process.env);
   } catch (err) {
     process.stderr.write(`curator: ${(err as Error).message}\n`);
-    starnetConfig = { mock: true };
   }
   const repoRoot = resolveRepoRoot();
 
@@ -295,6 +293,7 @@ export function apiPlugin(): Plugin {
 
           if (method === 'POST' && path === '/api/process') {
             const body = (await readJsonBody(req)) as Parameters<typeof handleProcess>[0]['body'];
+            const starnetConfig = resolveStarnetConfig(process.env);
             const out = await handleProcess({ body, starnetConfig });
             sendJson(res, 200, out);
             return;
@@ -311,6 +310,7 @@ export function apiPlugin(): Plugin {
 
           if (method === 'POST' && path === '/api/export') {
             const body = (await readJsonBody(req)) as Parameters<typeof handleExport>[0]['body'];
+            const starnetConfig = resolveStarnetConfig(process.env);
             const out = await handleExport({ body, repoRoot, starnetConfig });
             sendJson(res, 200, out);
             return;
