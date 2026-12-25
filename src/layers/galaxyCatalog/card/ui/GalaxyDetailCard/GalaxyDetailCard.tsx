@@ -109,8 +109,10 @@ function GalaxyDetailCard({
                 {' '}
                 &middot;{' '}
                 <InfoTip {...GALAXY_TIPS.hubbleVelocity}>
-                  {Math.round(Math.abs(velocity)).toLocaleString()} km/s{' '}
-                  {velocity < 0 ? 'towards us' : 'away'}
+                  <span className={local.velocity}>
+                    {Math.round(Math.abs(velocity)).toLocaleString()} km/s{' '}
+                    {velocity < 0 ? 'towards us' : 'away'}
+                  </span>
                 </InfoTip>
               </>
             )}
