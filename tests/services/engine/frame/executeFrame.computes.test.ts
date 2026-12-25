@@ -43,15 +43,17 @@ function makeCtx(): FrameView {
   });
 }
 
-function makeTiming(descriptorFor: ReturnType<typeof vi.fn> = vi.fn(() => undefined)) {
-  return {
+function makeTiming(
+  descriptorFor: GpuTimingService['descriptorFor'] = vi.fn(() => undefined),
+) {
+  return fake<GpuTimingService>({
     enabled: false,
     beginFrame: vi.fn(),
     descriptorFor,
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
 }
 
 const DEVICE = fakeGpuDevice();

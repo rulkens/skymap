@@ -8,6 +8,8 @@ import type { SelectionKindRow } from '../../../../src/@types/engine/layer/Selec
 import type { TransientBodyId } from '../../../../src/@types/scene/TransientBodyId';
 import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { SelectionRefBase } from '../../../../src/@types/engine/selection/SelectionRefBase';
+import type { DrivenSelectionRow } from '../../../../src/@types/engine/DrivenSelectionRow';
+import type { PlacedRow } from '../../../../src/@types/engine/selection/PlacedRow';
 import type { SelectionRowBase } from '../../../../src/@types/engine/selection/SelectionRowBase';
 
 const POSE_ID: TransientBodyId = 'transient:satellite-25544';
@@ -17,7 +19,7 @@ const PLACED: Vec3 = [1e-5, 2e-5, 3e-5];
 const base = deriveBodyStates(AT);
 
 const movingRow = (positionMpc: Vec3, poseId: TransientBodyId = POSE_ID): SelectionRowBase =>
-  ({
+  fake<DrivenSelectionRow & PlacedRow>({
     type: 'satellite',
     positionMpc,
     driver: {
@@ -28,7 +30,7 @@ const movingRow = (positionMpc: Vec3, poseId: TransientBodyId = POSE_ID): Select
       standoffRadii: 2,
       placedEachFrame: true,
     },
-  }) as unknown as SelectionRowBase;
+  });
 
 const kindRow = (extracted: SelectionRowBase | null) => {
   const extractRow = vi.fn((_ref: SelectionRefBase, _simDays: number) => extracted);
@@ -38,10 +40,10 @@ const kindRow = (extracted: SelectionRowBase | null) => {
 describe('placeLiveSelection', () => {
   it('returns the same Map when no slot is placed each frame', () => {
     const earth = asSceneBodyId('earth');
-    const bodyRow = {
+    const bodyRow = fake<DrivenSelectionRow>({
       type: 'body',
       driver: { poseId: earth, boundingRadiusM: 1, footprintRadiusM: 1, groundRadiusM: 1 },
-    } as unknown as SelectionRowBase;
+    });
     const { row } = kindRow(movingRow(PLACED));
     const out = placeLiveSelection(
       base,
@@ -53,10 +55,10 @@ describe('placeLiveSelection', () => {
   });
 
   it('does not place a row that only followsSimClock', () => {
-    const clockOnly = {
+    const clockOnly = fake<DrivenSelectionRow>({
       type: 'satellite',
       driver: { poseId: POSE_ID, followsSimClock: true },
-    } as unknown as SelectionRowBase;
+    });
     const { row } = kindRow(movingRow(PLACED));
     expect(placeLiveSelection(base, [{ ref: REF, row: clockOnly }], [row], AT)).toBe(base);
   });

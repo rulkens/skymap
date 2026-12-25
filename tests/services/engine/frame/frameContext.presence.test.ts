@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake'
 /**
  * A planet on a sampled position is absent outside its track, and its snapshot position (held at
  * the first sample) would otherwise draw and occlude a body that is not there yet.
@@ -30,15 +31,14 @@ import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const POSE: CameraPose = { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 };
-const STATE = {
+const STATE = fake<EngineState>({
   booted: true,
-  gpu: { galaxyPointRenderer: {}, galaxyPickRenderer: {}, renderTargets: {}, ...STUB_COMPOSITORS },
+  gpu: { renderTargets: {}, ...STUB_COMPOSITORS },
   terrainHeightAt: datumOnlyTerrainHeight,
-  subsystems: { texturedDisks: {} },
-  // The planet's own slab row, unbanded, as the body Layer authors one per planet.
+    // The planet's own slab row, unbanded, as the body Layer authors one per planet.
   slabRows: [{ anchorId: 'fixture-planet', drawRadiusM: () => 1e6, footprintRadiusM: 1e6 }],
   visibilityEntries: [],
-} as unknown as EngineState;
+});
 
 const FIRST = CONST_J2000 + 100;
 trajectoryRegistry.set({

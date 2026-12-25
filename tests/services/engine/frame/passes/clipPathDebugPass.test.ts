@@ -104,7 +104,7 @@ function makeRendererSpy() {
 const EYE_A: Vec3 = [1e-7, 0, 0];
 const EYE_B: Vec3 = [4e-7, 1e-7, -2e-7];
 const SNAPSHOT: ClipPathSnapshot = {
-  clipId: 'demo' as ClipPathSnapshot['clipId'],
+  clipId: 'flowOrbit' as ClipPathSnapshot['clipId'],
   durationSec: 10,
   samples: [
     { t: 0, eye: EYE_A, target: [1.1e-7, 0, 0], distance: 2e-7, speed01: 0 },
@@ -117,11 +117,11 @@ function makeState(opts: {
   snapshot: ClipPathSnapshot | null;
   scrub01?: number;
 }): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { debugLineRenderer: opts.renderer },
     subsystems: { clipPathInspector: { current: () => opts.snapshot } },
-    settings: { debug: { clipPathInspect: { clipId: 'demo', scrub01: opts.scrub01 ?? 0 } } },
-  } as unknown as EngineState;
+    settings: { debug: { clipPathInspect: { clipId: 'flowOrbit', scrub01: opts.scrub01 ?? 0 } } },
+  });
 }
 
 const PASS_STUB = { draw: vi.fn() } as unknown as GPURenderPassEncoder;

@@ -1,4 +1,8 @@
 import { fake } from '../../../helpers/fake';
+import type { DeepPartial } from '../../../helpers/@types/DeepPartial';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
+import type { CaptureFrame } from '../../../../src/@types/engine/frame/CaptureFrame';
+import type { NotReadyFrameContext } from '../../../../src/@types/engine/frame/NotReadyFrameContext';
 /**
  * renderFrame — the cubemap-capture hand-off, end to end.
  *
@@ -136,8 +140,8 @@ function programFaces(): readonly CubeFace[] {
   return [...new Set(faces)].sort();
 }
 
-function makeState(overrides: Partial<EngineState> = {}): EngineState {
-  return {
+function makeState(overrides: DeepPartial<EngineState> = {}): EngineState {
+  return fake<EngineState>({
     // renderFrame looks up VIEW_RIGS[viewRig] for the program to walk.
     viewRig: 'mono',
     frameIndex: 0,
@@ -160,7 +164,7 @@ function makeState(overrides: Partial<EngineState> = {}): EngineState {
     passes: PASSES,
     planners: STUB_PLANNERS,
     ...overrides,
-  } as unknown as EngineState;
+  });
 }
 
 /** `drawCamPos` at the anchor itself ⇒ distance 0 ⇒ deep inside the lensing band (fullAt = 100 AU). */
@@ -172,11 +176,11 @@ function makeCtx(
 ): FrameView {
   // Frame-owned (`ReadyFrameContext`): `scheduleSkyCaptures` reads these off
   // `ctx.snapshot.x`, so they nest under `snapshot`, not the view's own `ctx.x`.
-  const renderTargets = {
+  const renderTargets = fake<RenderTargets>({
     reconcile: vi.fn(),
     specOf: (id: string) => {
       if (CAPTURE_TARGET_IDS.includes(id)) return { fixedSizePx: { size: faceSizePx, layers: 6 } };
-      if (id === 'swap') return { format: 'bgra8unorm' };
+      if (id === 'swap') return { format: 'bgra8unorm' as const };
       throw new Error(`mock renderTargets: no spec row for '${id}'`);
     },
     // The sweep reads the ALLOCATED size, not the spec's `fixedSizePx.size`
@@ -185,7 +189,7 @@ function makeCtx(
       if (CAPTURE_TARGET_IDS.includes(id)) return { width: faceSizePx, height: faceSizePx };
       throw new Error(`mock renderTargets: no allocated size for '${id}'`);
     },
-  };
+  });
   // A Layer's vote, seeded straight into the store the way `runPlanSteps`
   // would fold a real planner's `PlannerResult` in — `scheduleSkyCaptures` reads
   // the OR-fold (`plans.settling`), not any one planner's own row.
@@ -202,7 +206,7 @@ function makeCtx(
     loading: false,
   });
   const bodyStates = deriveBodyStates(0);
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates,
       isReady: true,
@@ -223,7 +227,7 @@ function makeCtx(
     cam: { distance: 1 },
     slabs: [],
     canvasSize: { width: 800, height: 600 },
-  } as unknown as FrameView;
+  });
 }
 
 function makeInput(ctx: FrameView, state: EngineState) {
@@ -252,7 +256,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   beforeEach(() => {
     executeFrameMock.mockClear();
     cubemapCaptureFrameMock.mockReset();
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: true } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<CaptureFrame>({ isReady: true }));
     deriveViewMock.mockClear();
     scheduleMock.mockClear();
     finishMock.mockClear();
@@ -262,7 +266,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     const faceCtxByFace = new Map<CubeFace, FrameView>();
     deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) => {
       const face = (spec.slot - APP_CUBEMAP_CAPTURE_REGISTRY.sgrAStar.viewSlotBase) as CubeFace;
-      const ctx = { __face: face } as unknown as FrameView;
+      const ctx = fake<FrameView>({});
       faceCtxByFace.set(face, ctx);
       return ctx;
     });
@@ -388,7 +392,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('omits every face from the hand-off map when cubemapCaptureFrame is not ready, and leaves bakedSettings unset so the next frame retries', () => {
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: false } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<NotReadyFrameContext>({ isReady: false }));
     const state = makeState();
     const ctx = makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc);
     renderFrame(makeInput(ctx, state));
@@ -401,7 +405,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
 
     // Next frame retries the full sweep, since nothing was ever baked.
     cubemapCaptureFrameMock.mockClear();
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: false } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<NotReadyFrameContext>({ isReady: false }));
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc), state));
     expect(cubemapCaptureFrameMock).toHaveBeenCalledTimes(1);
   });
@@ -441,7 +445,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('a second in-band frame with the same state and a moved camera captures nothing', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -470,15 +474,13 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('roster settling (fades animating) forces a sweep every frame, one more on the settle edge, then none once settled', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     let fadesAnimating = true;
-    const state = makeState(
-      fake<Partial<EngineState>>({
+    const state = makeState({
         subsystems: { fades: { isAnyAnimating: () => fadesAnimating } },
-      }),
-    );
+      });
 
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc), state)); // band entry ⇒ bakes (settling).
     deriveViewMock.mockClear();
@@ -502,16 +504,14 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('a Layer alone still settling (fades settled) forces a sweep on an otherwise unchanged frame', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     // A Layer still settling — seeded straight into `ctx.snapshot.plans` the
     // way a real planner's vote would OR-fold in.
-    const state = makeState(
-      fake<Partial<EngineState>>({
+    const state = makeState({
         subsystems: { fades: { isAnyAnimating: () => false } },
-      }),
-    );
+      });
     const settling = { settling: true, loading: false };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, settling), state)); // band entry ⇒ bakes.
     deriveViewMock.mockClear();
@@ -527,14 +527,12 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     // EVERY frame for the whole session — the defect this pins.
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
-    const state = makeState(
-      fake<Partial<EngineState>>({
+    const state = makeState({
         subsystems: { fades: { isAnyAnimating: () => false } },
-      }),
-    );
+      });
     const awake = { awake: true };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, awake), state)); // band entry ⇒ bakes.
     expect(state.cubemapCaptures.sgrAStar.bakedSettings).not.toBeNull();
@@ -548,7 +546,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('replacing settings with a new (same-content) object triggers a full six-face sweep', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -566,7 +564,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('a content-version bump alone triggers a full six-face sweep', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -582,7 +580,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('a row with rebakeOnSettings false bakes on band entry and ignores a settings replacement until the band re-enters', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     // At the Sun: inside `solarSystem`'s band and far outside the lens's, so
@@ -608,7 +606,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     // each one re-drew the whole galaxy cloud six times for a sky only probes sample.
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
     const atTheSun: readonly [number, number, number] = [0, 0, 0];
     const settling = { settling: true };
@@ -629,7 +627,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('a sky row unticked in the DebugPanel bakes nothing, and bakes on the first ticked frame', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
     const atTheSun: readonly [number, number, number] = [0, 0, 0];
     const state = makeState();
@@ -647,7 +645,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('band close then re-entry triggers a full six-face sweep', () => {
     deriveViewMock.mockImplementation(
       (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+        fake<FrameView>({}),
     );
 
     const state = makeState();

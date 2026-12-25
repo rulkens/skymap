@@ -44,6 +44,7 @@ import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
 import type { CaptureFaceContexts } from '../../../../src/@types/engine/frame/CaptureFaceContexts';
+import type { FramePlannerResultStore } from '../../../../src/@types/engine/frame/FramePlannerResultStore';
 import type { FrameContentPlanner } from '../../../../src/@types/engine/frame/FrameContentPlanner';
 import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RenderTargetSpec } from '../../../../src/@types/engine/frame/RenderTargetSpec';
@@ -269,7 +270,7 @@ function makeCtx(): FrameView {
       // Set per frame, mirroring `frameContext.ts`. Distinct from the
       // executor's own per-call `touched`, which this fixture never sees.
       renderedTargets: new Set<string>(),
-    } as unknown as FrameView['snapshot'],
+    },
     slabs: [slab, slab],
     canvasSize: { width: 100, height: 50 },
     drawCamPos: [0, 0, 0] as Readonly<[number, number, number]>,
@@ -407,7 +408,7 @@ describe('executeFrame — declared pipelines', () => {
   const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
     ...makeContentPass({ name: 'row' }),
     drawRenderers: () => ({
-      row: { label: 'row', pipelines: { ...specs } } as unknown as Renderer,
+      row: fake<Renderer>({ label: 'row', pipelines: Object.fromEntries(specs.entries()) }),
     }),
   });
   const programOf = (row: SpyPass): FrameStep[] => [
@@ -1313,13 +1314,13 @@ describe('executeFrame: a retained target', () => {
           viewOf: (id: string, viewId?: string) =>
             id === ACCUM.id && viewId === 'canvas' ? ACCUM_CANVAS_VIEW : targets.viewOf(id),
         },
-        plans: {
-          get: (planner: FrameContentPlanner<unknown>, view?: FrameView) => {
+        plans: fake<FramePlannerResultStore>({
+          get: <T>(planner: FrameContentPlanner<T>, view?: FrameView): T => {
             if (planner !== PLANNER || view !== ctx) throw new Error('never planned');
-            return planned;
+            return planned as T;
           },
-        },
-      } as unknown as FrameView['snapshot'],
+        }),
+      },
     };
     const pass = makeContentPass({ name: 'accumulate' });
     const program: FrameStep[] = [

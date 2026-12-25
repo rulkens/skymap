@@ -64,12 +64,11 @@ function makeCtx(): FrameView {
     precision: 'f32',
     reversedZ: false,
   });
-  return {
-    isReady: true,
+  return fake<FrameView>({
     slabs: [slab(NEAR0), slab(COSMO)],
     canvasSize: { width: 100, height: 80 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 /**

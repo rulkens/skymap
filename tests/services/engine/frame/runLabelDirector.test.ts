@@ -50,7 +50,7 @@ function harness(descriptions: readonly LabelDescription[]) {
       describe: (d: LabelDescription) => d,
     }) as never,
   );
-  const state = {
+  const state = fake<EngineState>({
     subsystems: {
       labelDirectors: [director],
     },
@@ -61,7 +61,7 @@ function harness(descriptions: readonly LabelDescription[]) {
     selection: { focus: null, hover: null, select: null },
     settings: { labels: { focusedOnly: false } },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
-  } as unknown as EngineState;
+  });
   let nowMs = 0;
   const run = (): boolean => {
     nowMs += 1000;

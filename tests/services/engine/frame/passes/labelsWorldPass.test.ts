@@ -13,6 +13,7 @@ vi.mock('../../../../../src/services/gpu/renderers/labels3d/render/draw/drawLabe
 
 import { drawLabels3D } from '../../../../../src/services/gpu/renderers/labels3d/render/draw/drawLabels3D';
 import { labelsWorldPass } from '../../../../../src/services/engine/frame/passes/labelsWorldPass';
+import type { Label3DRenderer } from '../../../../../src/services/gpu/renderers/labels3d/@types/Label3DRenderer';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
@@ -21,11 +22,11 @@ const PASS_STUB = {} as GPURenderPassEncoder;
 const VIEW_STUB = fake<SlabView>({ vp: new Float32Array(16), viewportPx: [1280, 720] });
 const CTX_STUB = fake<FrameView>({ drawPxPerRad: 42 });
 
-function makeState(renderer: unknown, glyphs = 0): EngineState {
-  return {
+function makeState(renderer: Label3DRenderer | null, glyphs = 0): EngineState {
+  return fake<EngineState>({
     gpu: { label3DRenderer: renderer },
     subsystems: { label3DGlyphs: { count: glyphs } },
-  } as unknown as EngineState;
+  });
 }
 
 describe('labelsWorldPass', () => {
@@ -41,14 +42,14 @@ describe('labelsWorldPass', () => {
   });
 
   it('is off when no glyphs were fed this frame', () => {
-    const state = makeState({}, 0);
+    const state = makeState(fake<Label3DRenderer>({}), 0);
     expect(
       labelsWorldPass.enabled({ state, ctx: CTX_STUB, view: VIEW_STUB, sampledDepth: null }),
     ).toBe(false);
   });
 
   it('is on with glyphs, and draws with the slab vp, viewport and pixel scale', () => {
-    const renderer = {};
+    const renderer = fake<Label3DRenderer>({});
     const state = makeState(renderer, 3);
     expect(
       labelsWorldPass.enabled({ state, ctx: CTX_STUB, view: VIEW_STUB, sampledDepth: null }),

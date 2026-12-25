@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake'
 /**
  * A mesh body owns no slab row — it rides its host's (`drawMeshBodiesOnRow`). So the
  * host's roster gate decides whether the mesh body is drawn at all, and from a
@@ -37,24 +38,21 @@ const PROJECTION: CameraProjection = { fovYRad: 1, aspect: 16 / 9, near: 0.1, fa
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const EYE_STANDOFF_M = 2;
 
-const STATE = {
+const STATE = fake<EngineState>({
   booted: true,
   gpu: {
-    galaxyPointRenderer: {},
-    galaxyPickRenderer: {},
     renderTargets: {},
     ...STUB_COMPOSITORS,
   },
   terrainHeightAt: datumOnlyTerrainHeight,
-  subsystems: { texturedDisks: {} },
-  selectionRows: { hover: null, select: null, focus: null },
+    selectionRows: { hover: null, select: null, focus: null },
   slabRows: BODY_SLAB_ROWS,
   visibilityEntries: [],
   settings: {
     bodies: { items: {} },
   },
   picking: { pickInFlight: false },
-} as unknown as EngineState;
+});
 
 describe('deriveFrameContext — a host carrying an on-screen mesh body', () => {
   it('keeps Earth in the slab table with the petunias filling the view and Earth behind the eye', () => {
