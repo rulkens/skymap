@@ -27,6 +27,8 @@ import { eraseEllipses } from '../../../famous/eraseEllipses.ts';
 import { validateRecipeDisk, type RecipeDisk } from '../recipe.ts';
 
 const PREVIEW_PX = 512;
+// StarNet2 exits 255 on an input smaller than its window on either side.
+const STARNET_MIN_PX = 512;
 
 export type ProcessBody = {
   tmpId: string;
@@ -112,13 +114,23 @@ export async function handleProcess(opts: {
   // 2. StarNet (or mock copy), BEFORE the deproject stretch: the stretch turns
   //    round stars into streaks, which StarNet leaves behind.  The mock copies
   //    input → output verbatim so the rest of the pipeline still runs.
+  const { width, height } = await sharp(tiltedPath).metadata();
+  const right = Math.max(0, STARNET_MIN_PX - width!);
+  const bottom = Math.max(0, STARNET_MIN_PX - height!);
+  const inputPath = resolve(dir, 'starnet-in.png');
+  const outputPath = resolve(dir, 'starnet-out.png');
+  await sharp(tiltedPath).extend({ right, bottom, extendWith: 'mirror' }).png().toFile(inputPath);
   await runStarnet({
-    input: tiltedPath,
-    output: tiltedStarlessPath,
+    input: inputPath,
+    output: outputPath,
     stride: body.starnet.stride,
     upsample: body.starnet.upsample,
     config: opts.starnetConfig,
   });
+  await sharp(outputPath)
+    .extract({ left: 0, top: 0, width: width!, height: height! })
+    .png()
+    .toFile(tiltedStarlessPath);
 
   // willDeproject gates the stretch to a tilted, valid disk (0 < b/a < 1), so a
   // forced toggle on a very edge-on disk is honored here too — preview matches

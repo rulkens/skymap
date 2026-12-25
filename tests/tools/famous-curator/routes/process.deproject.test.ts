@@ -101,7 +101,8 @@ describe('handleProcess — deprojection', () => {
     });
 
     const saw = await sharp(readFileSync(join(sess.dir, 'starnet-saw.png'))).metadata();
-    expect([saw.width, saw.height]).toEqual([64, 32]);
+    // the 64×32 crop, padded (never scaled) to StarNet's window
+    expect([saw.width, saw.height]).toEqual([512, 512]);
     const starless = await sharp(readFileSync(join(sess.dir, 'starless.png'))).metadata();
     expect([starless.width, starless.height]).toEqual([64, 64]);
   });
