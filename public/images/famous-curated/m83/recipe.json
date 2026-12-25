@@ -6,7 +6,7 @@
     "y": 85.37585210922066,
     "width": 2980.22597207517,
     "height": 2879.049919911489,
-    "rotationDeg": 38.820840971011535
+    "rotationDeg": 224.3
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "CC BY 4.0",
     "author": "CTIO/NOIRLab/DOE/NSF/AURA Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin (NSF NOIRLab) &amp; M. Zamani (NSF NOIRLab)"
   },
-  "processedAt": "2026-06-02T23:56:28.035Z",
+  "processedAt": "2026-12-25T11:58:18.554Z",
   "source": {
     "width": 3840,
     "height": 3232
@@ -33,8 +33,8 @@
       1524.900812064965
     ],
     "radiusPx": 1192.090388830068,
-    "paDeg": 38.820840971011535,
-    "axisRatio": 0.9660508789898133,
+    "paDeg": 224.3,
+    "axisRatio": 0.9172,
     "deproject": true
   }
 }

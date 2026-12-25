@@ -6,7 +6,7 @@
     "y": 849.163466105152,
     "width": 1369.0342667803043,
     "height": 1257.2287928873523,
-    "rotationDeg": 58.979321029748064
+    "rotationDeg": 114.8
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "CC BY 4.0",
     "author": "N.A.Sharp/NOIRLab/NSF/AURA/"
   },
-  "processedAt": "2026-06-03T23:08:51.158Z",
+  "processedAt": "2026-12-25T11:57:07.654Z",
   "source": {
     "width": 2700,
     "height": 2700
@@ -33,8 +33,8 @@
       1477.7778625488281
     ],
     "radiusPx": 547.6137067121217,
-    "paDeg": 58.979321029748064,
-    "axisRatio": 0.9183325964835809,
+    "paDeg": 114.8,
+    "axisRatio": 0.7925,
     "deproject": true
   }
 }

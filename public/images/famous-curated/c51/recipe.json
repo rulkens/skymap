@@ -6,7 +6,7 @@
     "y": 221.85806932946866,
     "width": 2496.737742136209,
     "height": 2335.462650852557,
-    "rotationDeg": 161.15243863624218
+    "rotationDeg": 196
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "CC BY 4.0",
     "author": "ESO"
   },
-  "processedAt": "2026-06-03T23:48:54.775Z",
+  "processedAt": "2026-12-25T11:57:47.498Z",
   "source": {
     "width": 3840,
     "height": 2612
@@ -33,7 +33,7 @@
       1389.5893947557472
     ],
     "radiusPx": 998.6950968544835,
-    "paDeg": 161.15243863624218,
+    "paDeg": 196,
     "axisRatio": 0.9354056741475519,
     "deproject": true
   }

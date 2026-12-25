@@ -6,7 +6,7 @@
     "y": 948.9116517560868,
     "width": 2121.6938729432222,
     "height": 2044.9501339878263,
-    "rotationDeg": 178.81516194924964
+    "rotationDeg": 145.4
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "CC BY-SA 3.0 igo",
     "author": "ESA/Euclid/Euclid Consortium/NASA image processing by J.-C. Cuillandre (CEA Paris-Saclay) G. Anselmi"
   },
-  "processedAt": "2026-06-03T23:52:27.439Z",
+  "processedAt": "2026-12-25T11:57:59.707Z",
   "source": {
     "width": 3840,
     "height": 3840
@@ -33,7 +33,7 @@
       1971.38671875
     ],
     "radiusPx": 848.6775491772889,
-    "paDeg": 178.81516194924964,
+    "paDeg": 145.4,
     "axisRatio": 0.9638290236239705,
     "deproject": true
   }

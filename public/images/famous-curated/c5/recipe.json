@@ -6,7 +6,7 @@
     "y": 50.28726954749618,
     "width": 3676.7933048102805,
     "height": 3495.177340835974,
-    "rotationDeg": 1.07392301895473
+    "rotationDeg": 142.7
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "CC BY 4.0",
     "author": "NOIRLab/NSF/AURA/T.A. Rector (NSF NOIRLab/University of Alaska Anchorage) &amp; H. Schweiker (WIYN/NSF NOIRLab)"
   },
-  "processedAt": "2026-06-03T22:46:46.655Z",
+  "processedAt": "2026-12-25T11:57:29.854Z",
   "source": {
     "width": 4000,
     "height": 3962
@@ -33,8 +33,8 @@
       1797.8759399654832
     ],
     "radiusPx": 1470.7173219241122,
-    "paDeg": 1.07392301895473,
-    "axisRatio": 0.9506047936562815,
+    "paDeg": 142.7,
+    "axisRatio": 0.8633,
     "deproject": true
   }
 }
