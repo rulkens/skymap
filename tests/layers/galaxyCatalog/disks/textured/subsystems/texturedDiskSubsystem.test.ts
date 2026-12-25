@@ -316,6 +316,33 @@ describe('createTexturedDiskSubsystem', () => {
     expect(byIdx.get(1)?.hiResCrossfadeAlpha).toBe(0);
   });
 
+  // Bug: the large picture's arrival wakes one frame, and rows took the hi-res state only
+  // when the walk visited them, so 7 in 8 kept the small picture until the camera moved.
+  it('shows every large picture on the one frame its arrival wakes', async () => {
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({});
+    const byFamousIdx = new Map<number, HiResFamousPerGalaxyState>();
+    const sys = createTexturedDiskSubsystem({
+      device,
+      atlas,
+      fetcher: async () => makeFakeBitmap(),
+      hiResFamous: makeStubHiResFamous(byFamousIdx),
+    });
+    const clouds = new Map([['famousGalaxy' as const, makeDenseCloud(8)]]);
+    const meta = makeFamousMeta(8);
+    const draw = () => runTexturedSolo(walk, sys, makeInput(clouds, undefined, meta));
+    for (let f = 0; f < 8; f++) draw();
+    await new Promise((r) => setTimeout(r, 0));
+    for (let f = 0; f < 8; f++) draw();
+
+    for (let i = 0; i < 8; i++) {
+      byFamousIdx.set(i, { hiResLayerIdx: i, hiResCrossfadeAlpha: 1 });
+    }
+    const layers = draw().disks.map((d) => d.hiResLayerIdx);
+
+    expect(layers.sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
   it('setHiResFamous swaps the planner reference used by the next frame', async () => {
     // Tier-change contract: on tier flip the engine destroys the old
     // hi-res texture + planner pair and recreates them at the new
