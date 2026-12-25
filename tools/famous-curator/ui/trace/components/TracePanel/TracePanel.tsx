@@ -188,7 +188,7 @@ function TracePanel(props: TracePanelProps): ReactNode {
             x2={frame.width * props.wipe}
             y1={0}
             y2={frame.height}
-            stroke="var(--trace-line)"
+            stroke="var(--structure-line)"
             vectorEffect="non-scaling-stroke"
           />
         )}

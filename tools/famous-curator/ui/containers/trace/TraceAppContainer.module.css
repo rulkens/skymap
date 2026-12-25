@@ -10,6 +10,6 @@
 }
 
 .loading {
-  padding: var(--space-4);
-  color: var(--c-muted);
+  padding: var(--space-8);
+  color: var(--color-fg-tertiary);
 }

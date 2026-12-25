@@ -62,7 +62,7 @@ describe('ParamSliders', () => {
   it('changing the gamma slider calls onAlpha with the new value', () => {
     const onAlpha = vi.fn();
     render(<ParamSliders {...defaults} onStarnet={vi.fn()} onAlpha={onAlpha} onCommit={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText(/gamma/i), { target: { value: '1.2' } });
-    expect(onAlpha).toHaveBeenCalledWith({ blackPoint: 8, whitePoint: 255, gamma: 1.2 });
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'gamma' }), { key: 'ArrowRight' });
+    expect(onAlpha).toHaveBeenCalledWith({ blackPoint: 8, whitePoint: 255, gamma: 0.75 });
   });
 });

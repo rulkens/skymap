@@ -1,10 +1,10 @@
 .root {
   margin: auto;
-  padding: var(--space-4);
-  color: var(--c-text);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
+  padding: var(--space-8);
+  color: var(--color-fg-base);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
 }
 
 .root li {
@@ -13,7 +13,8 @@
   list-style: none;
 }
 
-.root kbd {
-  color: var(--c-text);
-  font-size: 12px;
+.key {
+  composes: key from '../../../../../../src/components/common/keyHint.module.css';
+  justify-self: start;
+  color: var(--color-fg-base);
 }

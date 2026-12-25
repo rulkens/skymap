@@ -1,16 +1,16 @@
 .root {
   composes: titled from '../fieldset.module.css';
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--c-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-6);
+  background: var(--surface-panel);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
   min-height: 0;
 }
 .articleLink {
-  color: var(--c-accent);
+  color: var(--color-accent);
   text-decoration: none;
   font-weight: 500;
   letter-spacing: 0;
@@ -20,11 +20,11 @@
   text-decoration: underline;
 }
 .hint {
-  font-size: 12px;
-  color: var(--c-muted);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
   font-style: italic;
   margin: 0;
-  padding: var(--space-2) 0;
+  padding: var(--space-4) 0;
 }
 .grid {
   display: grid;
@@ -32,14 +32,16 @@
      max-height prevents the grid from pushing the rest of the layout
      off-screen on Wikipedia pages with many images. */
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-4);
   max-height: 240px;
   overflow-y: auto;
 }
 .card {
-  background: var(--c-surface2);
-  border: 1px solid var(--c-border);
-  border-radius: 4px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-control);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
   padding: 0;
   cursor: pointer;
   overflow: hidden;
@@ -48,7 +50,7 @@
     transform 100ms ease;
 }
 .card:hover {
-  border-color: var(--c-accent);
+  border-color: var(--color-accent);
   transform: translateY(-1px);
 }
 .card img {
@@ -56,5 +58,5 @@
   width: 100%;
   height: 90px;
   object-fit: cover;
-  background: #070910;
+  background: var(--color-bg);
 }

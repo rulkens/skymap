@@ -3,6 +3,7 @@ import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyA
 import { KIND_COLOURS } from '../../data/kindColours';
 import { armThumbPath } from '../../utils/armThumbPath';
 import styles from './TraceArmTile.module.css';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type TraceArmTileProps = {
   readonly curve: GalaxyArmCurve;
@@ -21,7 +22,7 @@ function TraceArmTile(props: TraceArmTileProps): ReactNode {
   const path = useMemo(() => armThumbPath(curve.nodes, 52, 36), [curve]);
   return (
     <li className={styles.root}>
-      <button
+      <Button
         data-hover={props.hover}
         aria-pressed={props.selected}
         aria-label={`${curve.kind} ${index + 1}`}
@@ -34,7 +35,7 @@ function TraceArmTile(props: TraceArmTileProps): ReactNode {
           <path d={path} fill="none" stroke={KIND_COLOURS[curve.kind]} strokeWidth="1.5" />
         </svg>
         <span>{index + 1}</span>
-      </button>
+      </Button>
     </li>
   );
 }

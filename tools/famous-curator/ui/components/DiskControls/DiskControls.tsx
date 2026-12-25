@@ -4,7 +4,7 @@ import {
   DEPROJECT_MIN_AXIS_RATIO,
   DEFAULT_DISK_MARGIN,
 } from '../../../../../src/data/galaxyCatalog/famousCalibration';
-import SliderRow from '../SliderRow/SliderRow';
+import Slider from '../../../../../packages/shared/src/components/common/Slider/Slider';
 import styles from './DiskControls.module.css';
 
 export type DiskControlsProps = {
@@ -46,14 +46,13 @@ function DiskControls(props: DiskControlsProps): ReactNode {
           hidden until deproject is on.  Falls back to the shared default when
           the disk has no stored margin yet. */}
       {disk.deproject === true && (
-        <SliderRow
+        <Slider
           label="Margin"
-          data-testid="margin-slider"
           min={0}
           max={1}
           step={0.05}
           value={disk.margin ?? DEFAULT_DISK_MARGIN}
-          onChange={(e) => onDiskChange({ ...disk, margin: Number(e.target.value) })}
+          onChange={(margin) => onDiskChange({ ...disk, margin })}
         />
       )}
       {veryEdgeOn && (

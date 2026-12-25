@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { RecipeDisk } from '../../../../plugin/recipe';
 import type { useDiscProposal } from '../../hooks/useDiscProposal';
 import DiscProposalBar from '../DiscProposalBar/DiscProposalBar';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type CropFindDiscProps = {
   readonly proposal: ReturnType<typeof useDiscProposal>;
@@ -28,7 +29,7 @@ function CropFindDisc({ proposal, disk, onDiskChange, onClearDisk }: CropFindDis
       onDismiss={proposal.dismiss}
     >
       {finding && (
-        <button
+        <Button
           type="button"
           onClick={() => {
             const { centerPx, radiusPx, paDeg, axisRatio } = finding.disc;
@@ -45,10 +46,10 @@ function CropFindDisc({ proposal, disk, onDiskChange, onClearDisk }: CropFindDis
           }}
         >
           Use disc
-        </button>
+        </Button>
       )}
       {replaced && (
-        <button
+        <Button
           type="button"
           onClick={() => {
             if (replaced.disk) onDiskChange(replaced.disk);
@@ -57,7 +58,7 @@ function CropFindDisc({ proposal, disk, onDiskChange, onClearDisk }: CropFindDis
           }}
         >
           Restore previous disk
-        </button>
+        </Button>
       )}
     </DiscProposalBar>
   );

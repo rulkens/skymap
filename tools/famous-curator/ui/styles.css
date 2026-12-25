@@ -1,44 +1,13 @@
-/* Page-wide rules only: tokens, reset and element defaults. Each component's look is in its module. */
+/*
+ * Page rules the shared global.css leaves to the tool. Each component's look is in its module.
+ */
 
+/* Colours with no app equivalent stay the tool's own, as in the galaxy renderer. */
 :root {
-  /* Palette */
-  --c-bg: #0c0e14; /* page background */
-  --c-surface: #11141d; /* panel / card surface */
-  --c-surface2: #161a26; /* slightly lifted surface (fieldsets, inputs) */
-  --c-border: #252c3d; /* subtle border */
-  --c-text: #d8dde8; /* body text */
-  --c-muted: #7c8597; /* secondary / placeholder text */
-  --c-accent: #5eb1ff; /* interactive accent (blue) */
-  --c-accent-bg: #0f2240; /* accent at very low opacity for fills */
-  --c-success: #4ade80; /* curated / done state (green) */
-  --c-success-bg: #0d2a1a; /* success fill */
-  --c-warning: #fb923c; /* dirty / needs-action state (orange) */
-  /* what a finder proposes and nobody has accepted */
-  --c-proposed: #c79bff;
-
-  /* What the trace view draws over a picture, apart from the panel chrome. */
-  --trace-bg: #05060a;
-  --trace-line: #fff;
-  --trace-shade: #000;
-  --trace-point: #222;
-  --trace-axis: #9aa7c0;
-  --trace-arm: #3fd0ff;
-  --trace-spur: #ffd23f;
-  --trace-filament: #c79bff;
-  --trace-bar-lane: #ff8a5c;
-  --trace-bulge: #ff7ab6;
-  --trace-bar: #7dff9b;
-  --trace-width: #ff9d3f;
-
-  /* Spacing scale */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-
-  /* Typography */
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  --tool-status-good: #5fe0a8;
+  --tool-status-warn: #e6c766;
+  --tool-proposed: #c79bff; /* what a finder proposes and nobody has accepted */
+  --tool-disk: #f5a623; /* the drawn disk, apart from the crop's accent */
 }
 
 *,
@@ -53,69 +22,40 @@ html,
 body,
 #root {
   height: 100%;
-  background: var(--c-bg);
-  color: var(--c-text);
-  font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  color: var(--color-fg-base);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
   -webkit-font-smoothing: antialiased;
-}
-
-button {
-  font-family: var(--font-body);
-  font-size: 13px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 4px;
-  border: 1px solid var(--c-border);
-  background: var(--c-surface2);
-  color: var(--c-text);
-  cursor: pointer;
-  transition: background 100ms ease;
-}
-
-button:hover:not(:disabled) {
-  background: #1f2840;
-}
-
-button:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-button[aria-pressed='true'],
-button[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--c-accent-bg);
-  border-color: var(--c-accent);
-  color: var(--c-accent);
 }
 
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--c-accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 
 kbd {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--c-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-fg-tertiary);
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: var(--space-3);
+  height: var(--space-3);
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--c-surface);
+  background: var(--color-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--c-border);
-  border-radius: 3px;
+  background: var(--border-control);
+  border-radius: var(--radius-sm);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--c-muted);
+  background: var(--border-hover);
 }

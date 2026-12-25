@@ -1,6 +1,6 @@
 export const KIND_COLOURS = {
-  arm: 'var(--trace-arm)',
-  spur: 'var(--trace-spur)',
-  filament: 'var(--trace-filament)',
-  barLane: 'var(--trace-bar-lane)',
+  arm: 'var(--structure-arm)',
+  spur: 'var(--structure-spur)',
+  filament: 'var(--structure-filament)',
+  barLane: 'var(--structure-bar-lane)',
 } as const;

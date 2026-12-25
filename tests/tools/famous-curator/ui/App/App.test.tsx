@@ -152,7 +152,7 @@ describe('App', () => {
     await waitFor(() => expect(api.postProcess).toHaveBeenCalled());
 
     // Move gamma slider — should fire postAlphaOnly, NOT postProcess again.
-    fireEvent.change(screen.getByLabelText(/gamma/i), { target: { value: '1.2' } });
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'gamma' }), { key: 'ArrowRight' });
     await waitFor(() => expect(api.postAlphaOnly).toHaveBeenCalled());
     expect((api.postProcess as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
   });

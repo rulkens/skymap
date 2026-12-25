@@ -61,8 +61,8 @@ function TraceNodeHandles({
                 y={y - 4 * px}
                 width={8 * px}
                 height={8 * px}
-                fill="var(--trace-width)"
-                stroke="var(--trace-shade)"
+                fill="var(--structure-width)"
+                stroke="var(--structure-shade)"
                 vectorEffect="non-scaling-stroke"
                 onPointerDown={(e) => onGrab({ type: 'width', curve: index, node: at, slack }, e)}
               />
@@ -82,8 +82,8 @@ function TraceNodeHandles({
             cx={x}
             cy={y}
             r={(held === i ? 7 : over === i ? 6.5 : 5) * px}
-            fill={held === i ? 'var(--trace-line)' : 'var(--trace-point)'}
-            stroke="var(--trace-line)"
+            fill={held === i ? 'var(--structure-line)' : 'var(--structure-point)'}
+            stroke="var(--structure-line)"
             vectorEffect="non-scaling-stroke"
             onPointerDown={(e) => onGrab({ type: 'node', curve: index, node: i }, e)}
           />

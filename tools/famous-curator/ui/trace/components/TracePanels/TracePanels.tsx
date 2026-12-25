@@ -24,6 +24,7 @@ import TracePanel from '../TracePanel/TracePanel';
 import styles from './TracePanels.module.css';
 import { POLAR_HOME } from './data/polarHome.constant';
 import { POLAR_HEIGHT } from './data/polarHeight.constant';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type TracePanelsProps = {
   readonly images: TraceImages;
@@ -140,13 +141,13 @@ function TracePanels(props: TracePanelsProps): ReactNode {
         leftLayers,
         leftHome,
         !view.polar && (
-          <button
+          <Button
             className={styles.paneButton}
             title="Show polar view (e)"
             onClick={props.onTogglePolar}
           >
             <ChevronLeftIcon size={14} /> Polar view
-          </button>
+          </Button>
         ),
       )}
       {view.polar &&
@@ -156,14 +157,14 @@ function TracePanels(props: TracePanelsProps): ReactNode {
           right,
           rightLayers,
           POLAR_HOME,
-          <button
+          <Button
             className={styles.paneButton}
             title="Hide polar view (e)"
             aria-label="Hide polar view"
             onClick={props.onTogglePolar}
           >
             <CloseIcon size={14} />
-          </button>,
+          </Button>,
         )}
     </>
   );

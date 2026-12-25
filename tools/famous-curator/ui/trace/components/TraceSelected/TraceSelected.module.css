@@ -6,24 +6,32 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   white-space: nowrap;
-  font-size: 12px;
-  color: var(--c-muted);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
 }
 
 .facts button {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  font-size: 12px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--font-size-md);
+}
+
+.width {
+  display: grid;
+  grid-template-columns: 1fr 3.5ch;
+  align-items: center;
+  gap: var(--space-4);
 }
 
 .widthPreview {
-  display: inline-block;
-  width: 3.5ch;
-  background: var(--c-accent);
-  border-radius: 2px;
-  vertical-align: middle;
+  background: var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.key {
+  composes: key from '../../../../../../src/components/common/keyHint.module.css';
 }

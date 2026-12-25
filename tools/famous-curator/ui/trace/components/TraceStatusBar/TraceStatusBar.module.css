@@ -5,33 +5,33 @@
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
   min-height: 30px;
 }
 
 .hint {
   composes: row;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--c-accent);
+  font-size: var(--font-size-md);
+  color: var(--color-accent);
 }
 
 .save {
   flex: 1;
-  font-size: 12px;
-  color: var(--c-muted);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
 }
 
 .save[data-state='failed'] {
-  color: var(--c-warning);
+  color: var(--tool-status-warn);
   font-weight: 600;
 }
 
 .failure {
   composes: row;
   flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--c-warning);
+  font-size: var(--font-size-md);
+  color: var(--tool-status-warn);
 }
 
 .failure p {

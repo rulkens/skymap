@@ -24,6 +24,7 @@ function MetadataForm(props: MetadataFormProps): ReactNode {
     <fieldset className={styles.root}>
       <legend>Attribution</legend>
       <input
+        className={styles.input}
         type="url"
         placeholder="source url"
         aria-label="source url"
@@ -31,6 +32,7 @@ function MetadataForm(props: MetadataFormProps): ReactNode {
         onChange={(e) => set({ sourceUrl: e.target.value })}
       />
       <input
+        className={styles.input}
         type="text"
         placeholder="license"
         aria-label="license"
@@ -38,6 +40,7 @@ function MetadataForm(props: MetadataFormProps): ReactNode {
         onChange={(e) => set({ license: e.target.value })}
       />
       <input
+        className={styles.input}
         type="text"
         placeholder="author"
         aria-label="author"

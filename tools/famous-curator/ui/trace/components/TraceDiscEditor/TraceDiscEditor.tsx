@@ -4,6 +4,7 @@ import type { TraceImages } from '../../../../@types/trace/TraceImages';
 import DiskOverlay from '../../../components/DiskOverlay/DiskOverlay';
 import styles from './TraceDiscEditor.module.css';
 import { MIN_RADIUS_PX } from './data/minRadiusPx.constant';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type TraceDiscEditorProps = {
   readonly images: TraceImages;
@@ -23,9 +24,9 @@ function TraceDiscEditor(props: TraceDiscEditorProps): ReactNode {
     <div className={styles.root} data-panel="disc">
       <p className={styles.prompt}>
         Drag from the centre to the disc&apos;s edge.
-        <button disabled={!disc} onClick={props.onDone} title="key y">
+        <Button disabled={!disc} onClick={props.onDone} title="key y">
           Use this disc
-        </button>
+        </Button>
       </p>
       <div className={styles.frame}>
         <img className={styles.image} src={images.photoUrl} alt="galaxy" />

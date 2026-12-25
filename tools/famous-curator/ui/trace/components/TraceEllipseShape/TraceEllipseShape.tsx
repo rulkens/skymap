@@ -22,7 +22,7 @@ function TraceEllipseShape({
   px,
   ...props
 }: TraceEllipseShapeProps): ReactNode {
-  const colour = kind === 'bulge' ? 'var(--trace-bulge)' : 'var(--trace-bar)';
+  const colour = kind === 'bulge' ? 'var(--structure-bulge)' : 'var(--structure-bar)';
   const centred = { x: 0, y: 0, ...ellipse };
   let near = 0;
   const points = Array.from({ length: 97 }, (_, i) => {
@@ -53,7 +53,7 @@ function TraceEllipseShape({
             cy={y}
             r={6 * px}
             fill={colour}
-            stroke="var(--trace-shade)"
+            stroke="var(--structure-shade)"
             vectorEffect="non-scaling-stroke"
             onPointerDown={(e) => props.onGrab({ type: 'ellipse', index, part }, e)}
           />

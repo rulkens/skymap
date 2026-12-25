@@ -29,6 +29,7 @@ import styles from './CropCanvas.module.css';
 import type { CropDragState } from '../../../@types/crop/CropDragState';
 import type { CropHandle } from '../../../@types/crop/CropHandle';
 import cx from 'classnames';
+import Button from '../../../../../packages/shared/src/components/common/Button/Button';
 
 export type CropCanvasProps = {
   readonly source: { width: number; height: number; previewUrl: string } | undefined;
@@ -287,7 +288,7 @@ function CropCanvas(props: CropCanvasProps): ReactNode {
             onChange={(e) => setZoom(Number(e.target.value))}
           />
         </label>
-        <button
+        <Button
           onClick={() =>
             props.onCropChange(
               resetCrop({ width: props.source!.width, height: props.source!.height }),
@@ -295,17 +296,17 @@ function CropCanvas(props: CropCanvasProps): ReactNode {
           }
         >
           Reset crop
-        </button>
+        </Button>
         {/* Rotation is user-editable only in as-shot mode.  In deproject
             mode the App pins rotation to the disk's position angle, so the
             "Reset rotation" affordance would fight that lock. */}
         {props.deprojectAspect === undefined && (
-          <button
+          <Button
             onClick={() => props.onCropChange(setRotation(props.crop!, 0))}
             disabled={props.crop.rotationDeg === 0}
           >
             Reset rotation
-          </button>
+          </Button>
         )}
         {/* Mode toggle: switches between crop-rect interaction and disk-overlay interaction.
             The two modes are mutually exclusive — only one can receive pointer events

@@ -1,10 +1,11 @@
 import { memo, type ReactNode } from 'react';
 import CheckIcon from '../../../../../../src/components/icons/CheckIcon/CheckIcon';
 import type { TraceTool } from '../../../../@types/trace/TraceTool';
-import ToolButton from '../../../components/ToolButton/ToolButton';
+import ToolButton from '../../../../../../packages/shared/src/components/common/ToolButton/ToolButton';
 import TraceKeyHelp from '../TraceKeyHelp/TraceKeyHelp';
 import styles from './TraceStatusBar.module.css';
 import { TOOL_HINTS } from './data/toolHints.constant';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type TraceStatusBarProps = {
   readonly save: 'saved' | 'saving' | 'failed';
@@ -47,17 +48,17 @@ function TraceStatusBar(props: TraceStatusBarProps): ReactNode {
           <p>{props.failed.message}</p>
           {props.failed.conflict ? (
             <>
-              <button onClick={props.onReload}>Load the file</button>
-              <button onClick={props.onRetry}>Keep mine</button>
+              <Button onClick={props.onReload}>Load the file</Button>
+              <Button onClick={props.onRetry}>Keep mine</Button>
             </>
           ) : (
-            <button onClick={props.onRetry}>Retry</button>
+            <Button onClick={props.onRetry}>Retry</Button>
           )}
         </div>
       ) : (
         <div className={styles.hint}>
           {TOOL_HINTS[props.tool]}
-          {props.tool === 'draw' && <button onClick={props.onFinish}>Finish ↵</button>}
+          {props.tool === 'draw' && <Button onClick={props.onFinish}>Finish ↵</Button>}
         </div>
       )}
     </section>

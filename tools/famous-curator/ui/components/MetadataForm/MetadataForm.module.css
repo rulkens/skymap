@@ -1,31 +1,20 @@
 .root {
   composes: titled from '../fieldset.module.css';
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--c-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-6);
+  background: var(--surface-panel);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
-.root input {
-  background: var(--c-surface2);
-  border: 1px solid var(--c-border);
-  border-radius: 4px;
-  padding: var(--space-1) var(--space-2);
-  color: var(--c-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  outline: none;
-  transition: border-color 120ms ease;
+.input {
+  composes: control from '../../../../../src/components/common/formControl.module.css';
+  cursor: text;
 }
 
 .root input::placeholder {
-  color: var(--c-muted);
+  color: var(--color-fg-tertiary);
   opacity: 0.7;
-}
-
-.root input:focus {
-  border-color: var(--c-accent);
 }

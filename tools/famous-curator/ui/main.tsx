@@ -3,6 +3,7 @@
  * (real-fetch) API.  Tests render <ApiProvider value={fakeApi}><Root />
  * </ApiProvider> directly without touching this file.
  */
+import '../../../packages/shared/src/styles/global.css';
 import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

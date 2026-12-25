@@ -63,10 +63,10 @@ const base: RecipeDisk = {
 
 describe('DiskControls margin slider', () => {
   it('renders the slider only when deproject is on', () => {
-    const { queryByTestId, rerender } = render(
+    const { queryByRole, rerender } = render(
       <DiskControls disk={base} catalogAxisRatio={0.5} onDiskChange={() => {}} />,
     );
-    expect(queryByTestId('margin-slider')).not.toBeNull();
+    expect(queryByRole('slider', { name: 'Margin' })).not.toBeNull();
     rerender(
       <DiskControls
         disk={{ ...base, deproject: false }}
@@ -74,15 +74,15 @@ describe('DiskControls margin slider', () => {
         onDiskChange={() => {}}
       />,
     );
-    expect(queryByTestId('margin-slider')).toBeNull();
+    expect(queryByRole('slider', { name: 'Margin' })).toBeNull();
   });
 
   it('dispatches a new margin on change', () => {
     const onDiskChange = vi.fn();
-    const { getByTestId } = render(
+    const { getByRole } = render(
       <DiskControls disk={base} catalogAxisRatio={0.5} onDiskChange={onDiskChange} />,
     );
-    fireEvent.change(getByTestId('margin-slider'), { target: { value: '0.5' } });
-    expect(onDiskChange).toHaveBeenCalledWith(expect.objectContaining({ margin: 0.5 }));
+    fireEvent.keyDown(getByRole('slider', { name: 'Margin' }), { key: 'End' });
+    expect(onDiskChange).toHaveBeenCalledWith(expect.objectContaining({ margin: 1 }));
   });
 });

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import styles from './SourceBar.module.css';
+import Button from '../../../../../packages/shared/src/components/common/Button/Button';
 
 export type SourceBarProps = {
   readonly disabled?: boolean;
@@ -23,6 +24,7 @@ function SourceBar(props: SourceBarProps): ReactNode {
       <label>
         source url to fetch
         <input
+          className={styles.input}
           type="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
@@ -33,10 +35,10 @@ function SourceBar(props: SourceBarProps): ReactNode {
           disabled={props.disabled}
         />
       </label>
-      <button onClick={submit} disabled={!canFetch}>
+      <Button onClick={submit} disabled={!canFetch}>
         {props.busy ? <span className={styles.spinner} aria-hidden="true" /> : null}
         Fetch
-      </button>
+      </Button>
     </div>
   );
 }

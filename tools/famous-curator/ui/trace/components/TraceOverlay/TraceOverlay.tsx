@@ -51,7 +51,7 @@ function TraceOverlay(props: TraceOverlayProps): ReactNode {
         <path
           d={disc}
           fill="none"
-          stroke="var(--trace-axis)"
+          stroke="var(--structure-edge)"
           strokeDasharray="8 6"
           vectorEffect="non-scaling-stroke"
           pointerEvents="none"
@@ -120,13 +120,13 @@ function TraceOverlay(props: TraceOverlayProps): ReactNode {
               .map((n) => frame.toPanel(n.angle, n.radius).join(' '))
               .join('L')}`}
             fill="none"
-            stroke="var(--trace-line)"
+            stroke="var(--structure-line)"
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"
           />
           {selection.draft.map((m, i) => {
             const [x, y] = frame.toPanel(m.angle, m.radius);
-            return <circle key={i} cx={x} cy={y} r={4 * px} fill="var(--trace-line)" />;
+            return <circle key={i} cx={x} cy={y} r={4 * px} fill="var(--structure-line)" />;
           })}
         </g>
       )}

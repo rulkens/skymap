@@ -3,8 +3,8 @@ import type { TraceSession } from '../../../@types/trace/TraceSession';
 import { selectDrawing } from '../../state/view/selectDrawing';
 import { runTraceKey } from '../utils/runTraceKey';
 
-const PRESSED = 'button, a[href], summary, select';
-const STEPPED = 'input[type="range"], select, [role="separator"]';
+const PRESSED = 'button, a[href], summary, select, [role="slider"]';
+const STEPPED = 'input[type="range"], select, [role="separator"], [role="slider"]';
 
 export function useTraceKeys(session: TraceSession): void {
   useEffect(() => {

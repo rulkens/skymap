@@ -1,8 +1,8 @@
 import { memo, type ReactNode } from 'react';
 import EyeIcon from '../../../../../../packages/shared/src/components/icons/EyeIcon/EyeIcon';
 import type { TraceViewSettings } from '../../../../@types/trace/TraceViewSettings';
-import SliderRow from '../../../components/SliderRow/SliderRow';
-import ToolButton from '../../../components/ToolButton/ToolButton';
+import Slider from '../../../../../../packages/shared/src/components/common/Slider/Slider';
+import ToolButton from '../../../../../../packages/shared/src/components/common/ToolButton/ToolButton';
 import { DUST_SLIDER_FIELDS } from '../../data/dustSliderFields';
 import styles from './TraceViewSection.module.css';
 import { VIEW_TOGGLES } from './data/viewToggles.constant';
@@ -45,14 +45,15 @@ function TraceViewSection(props: TraceViewSectionProps): ReactNode {
           />
         ))}
       </div>
-      {DUST_SLIDER_FIELDS.map(({ key, ...range }) => (
-        <SliderRow
-          key={key}
-          {...range}
-          disabled={!hasDust}
-          value={view[key]}
-          onChange={(e) => onView({ [key]: Number(e.target.value), dust: true })}
-        />
+      {DUST_SLIDER_FIELDS.map(({ key, title, ...range }) => (
+        <div key={key} title={title}>
+          <Slider
+            {...range}
+            disabled={!hasDust}
+            value={view[key]}
+            onChange={(v) => onView({ [key]: v, dust: true })}
+          />
+        </div>
       ))}
     </fieldset>
   );

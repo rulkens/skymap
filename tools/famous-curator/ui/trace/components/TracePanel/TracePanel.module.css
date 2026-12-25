@@ -4,18 +4,18 @@
   grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  background: var(--trace-bg);
-  border: 1px solid var(--c-border);
+  background: var(--color-bg);
+  border: 1px solid var(--border-control);
 }
 
 /* Over the image, which gets the pane's whole height. */
 .title {
   position: absolute;
   pointer-events: none;
-  padding: 2px var(--space-2);
-  font-size: 12px;
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--font-size-md);
   font-weight: 500;
-  color: var(--c-muted);
+  color: var(--color-fg-tertiary);
 }
 
 .canvas {
@@ -27,8 +27,8 @@
 }
 
 .ghost {
-  fill: var(--trace-point);
-  stroke: var(--trace-line);
+  fill: var(--structure-point);
+  stroke: var(--structure-line);
   opacity: 0.5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -36,10 +36,10 @@
 
 .note {
   position: absolute;
-  bottom: var(--space-1);
-  left: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-4);
   margin: 0;
   pointer-events: none;
-  font-size: 12px;
-  color: var(--c-muted);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
 }

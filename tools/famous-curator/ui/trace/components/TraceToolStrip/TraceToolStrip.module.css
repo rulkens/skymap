@@ -1,25 +1,12 @@
 .root {
+  --control-height: 40px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .root hr {
   border: none;
-  border-top: 1px solid var(--c-border);
-  margin: var(--space-2) 0;
-}
-
-.root button {
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-}
-
-.root kbd {
-  position: absolute;
-  right: 2px;
-  bottom: 0;
-  font-size: 9px;
+  border-top: 1px solid var(--border-control);
+  margin: var(--space-4) 0;
 }

@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import { ALPHA_SLIDER_FIELDS } from '../../data/alphaSliderFields';
 import { STARNET_SLIDER_FIELDS } from '../../data/starnetSliderFields';
 import type { StarnetParams, AlphaParams, DirtyFlags } from '../../state';
-import SliderRow from '../SliderRow/SliderRow';
+import Slider from '../../../../../packages/shared/src/components/common/Slider/Slider';
 import styles from './ParamSliders.module.css';
 import { SNAP_STRIDES } from './data/snapStrides.constant';
 import type { CommitPhase } from '../../../@types/crop/CommitPhase';
+import Button from '../../../../../packages/shared/src/components/common/Button/Button';
 
 function commitLabel(phase: CommitPhase): string {
   switch (phase) {
@@ -65,15 +66,12 @@ function ParamSliders(props: ParamSlidersProps): ReactNode {
     <section className={styles.root}>
       <fieldset className={styles.section}>
         <legend>StarNet</legend>
-        {STARNET_SLIDER_FIELDS.map(({ key, format, ...range }) => (
-          <SliderRow
+        {STARNET_SLIDER_FIELDS.map(({ key, ...range }) => (
+          <Slider
             key={key}
             {...range}
-            readout={format(props.starnet[key])}
             value={props.starnet[key]}
-            onChange={(e) =>
-              props.onStarnet({ ...props.starnet, [key]: snapStride(Number(e.target.value)) })
-            }
+            onChange={(v) => props.onStarnet({ ...props.starnet, [key]: snapStride(v) })}
           />
         ))}
         <label className={styles.check}>
@@ -88,13 +86,12 @@ function ParamSliders(props: ParamSlidersProps): ReactNode {
       </fieldset>
       <fieldset className={styles.section}>
         <legend>Alpha</legend>
-        {ALPHA_SLIDER_FIELDS.map(({ key, format, ...range }) => (
-          <SliderRow
+        {ALPHA_SLIDER_FIELDS.map(({ key, ...range }) => (
+          <Slider
             key={key}
             {...range}
-            readout={format(props.alpha[key])}
             value={props.alpha[key]}
-            onChange={(e) => props.onAlpha({ ...props.alpha, [key]: Number(e.target.value) })}
+            onChange={(v) => props.onAlpha({ ...props.alpha, [key]: v })}
           />
         ))}
       </fieldset>
@@ -102,7 +99,8 @@ function ParamSliders(props: ParamSlidersProps): ReactNode {
         {/* data-dirty drives the orange-dot affordance in the stylesheet.
             Always "true" or "false" (never omitted) so CSS
             [data-dirty="true"] selectors work unconditionally. */}
-        <button
+        <Button
+          variant="primary"
           onClick={props.onCommit}
           data-dirty={String(processDirty)}
           disabled={!props.canCommit || props.commitPhase !== 'idle'}
@@ -111,7 +109,7 @@ function ParamSliders(props: ParamSlidersProps): ReactNode {
             <span className={styles.spinner} aria-hidden="true" />
           ) : null}
           {commitLabel(props.commitPhase)}
-        </button>
+        </Button>
       </div>
     </section>
   );

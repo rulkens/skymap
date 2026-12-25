@@ -1,7 +1,7 @@
 .root {
   composes: group from '../segmented.module.css';
   display: flex;
-  margin: var(--space-3) var(--space-3) 0;
+  margin: var(--space-6) var(--space-6) 0;
 }
 
 .link {

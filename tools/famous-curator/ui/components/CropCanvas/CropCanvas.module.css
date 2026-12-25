@@ -1,8 +1,8 @@
 .root {
   position: relative;
-  background: #070910;
-  border-radius: 6px;
-  border: 1px solid var(--c-border);
+  background: var(--color-bg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-control);
   overflow: hidden;
   flex: 1;
   min-height: 320px;
@@ -14,10 +14,10 @@
 .root.empty {
   align-items: center;
   justify-content: center;
-  border: 2px dashed var(--c-border);
-  background: var(--c-surface);
-  color: var(--c-muted);
-  font-size: 13px;
+  border: 2px dashed var(--border-control);
+  background: var(--surface-panel);
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-lg);
   cursor: default;
 }
 
@@ -29,23 +29,23 @@
 .controls {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--c-surface);
-  border-bottom: 1px solid var(--c-border);
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--border-control);
   flex-shrink: 0;
-  font-size: 12px;
-  color: var(--c-muted);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
 }
 
 .controls label {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .controls input[type='range'] {
-  accent-color: var(--c-accent);
+  accent-color: var(--color-accent);
   width: 80px;
 }
 
@@ -55,25 +55,25 @@
 .download {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 2px var(--space-2);
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4);
   color: inherit;
   text-decoration: none;
-  border: 1px solid var(--c-border);
-  border-radius: 3px;
-  background: var(--c-surface);
-  font-size: 12px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  font-size: var(--font-size-md);
 }
 .download:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 /* Monospace crop dimensions readout */
 .readout {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--c-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
   white-space: nowrap;
   margin-left: auto;
 }
@@ -116,8 +116,8 @@
  * pointer-events:auto here lets the body drag through the fill.
  */
 .rect {
-  background: rgba(94, 177, 255, 0.08);
-  border: 2px solid var(--c-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  border: 2px solid var(--color-accent);
   /* Allow body-drag via pointer events on the rect itself */
   pointer-events: auto;
   cursor: move;
@@ -130,9 +130,9 @@
   position: absolute;
   width: 12px;
   height: 12px;
-  background: var(--c-accent);
-  border: 1px solid var(--c-bg);
-  border-radius: 2px;
+  background: var(--color-accent);
+  border: 1px solid var(--color-bg);
+  border-radius: var(--radius-sm);
   /* stopPropagation in JSX prevents body-drag from firing; handle drag takes over */
   pointer-events: auto;
   touch-action: none;
@@ -198,7 +198,7 @@
   top: 0;
   width: 1px;
   height: 22px;
-  background: var(--c-accent);
+  background: var(--color-accent);
   transform: translate(-50%, -100%);
   pointer-events: none;
 }

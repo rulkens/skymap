@@ -1,7 +1,7 @@
 /* The attribution form keeps its width; the image picker takes the rest. */
 .metaRow {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-8);
   align-items: stretch;
 }
 

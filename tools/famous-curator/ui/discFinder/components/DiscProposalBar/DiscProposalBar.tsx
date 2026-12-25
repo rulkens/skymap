@@ -3,6 +3,7 @@ import type { DiscProposalState } from '../../../../@types/discFinder/DiscPropos
 import { BAR_PROPOSAL_MIN } from '../../discFinder.constants';
 import styles from './DiscProposalBar.module.css';
 import { radToDeg } from '../../../../../../src/utils/math/radToDeg';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type DiscProposalBarProps = {
   readonly state: DiscProposalState;
@@ -16,9 +17,9 @@ function DiscProposalBar({ state, onFind, onDismiss, children }: DiscProposalBar
   const percent = (share: number): string => `${Math.round(share * 100)}%`;
   return (
     <div className={styles.root}>
-      <button type="button" disabled={state.status === 'finding'} onClick={onFind}>
+      <Button type="button" disabled={state.status === 'finding'} onClick={onFind}>
         Find disc
-      </button>
+      </Button>
       {state.status === 'finding' && <span role="status">Measuring the photo…</span>}
       {state.status === 'error' && (
         <span role="alert">This photo could not be measured. Draw the disc by hand.</span>
@@ -35,9 +36,9 @@ function DiscProposalBar({ state, onFind, onDismiss, children }: DiscProposalBar
               ? `bar ${percent(state.finding.barConfidence)}`
               : 'no bar'}
           </span>
-          <button type="button" onClick={onDismiss}>
+          <Button type="button" onClick={onDismiss}>
             Dismiss
-          </button>
+          </Button>
         </>
       )}
       {children}

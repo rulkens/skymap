@@ -75,8 +75,10 @@ describe('App resumable', () => {
 
     // Sliders are restored.
     await waitFor(() => {
-      const gammaInput = screen.getByLabelText(/gamma/i) as HTMLInputElement;
-      expect(gammaInput.value).toBe('0.55');
+      expect(screen.getByRole('slider', { name: 'gamma' })).toHaveAttribute(
+        'aria-valuenow',
+        '0.55',
+      );
     });
   });
 

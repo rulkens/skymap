@@ -8,19 +8,19 @@
 /* Amber and dashed: an annotation, apart from the blue crop accent. */
 .ellipse {
   fill: none;
-  stroke: #f5a623;
+  stroke: var(--tool-disk);
   stroke-width: 2;
   stroke-dasharray: 6 3;
 }
 
 .axis {
-  stroke: rgba(245, 166, 35, 0.5);
+  stroke: color-mix(in srgb, var(--tool-disk) 50%, transparent);
   stroke-width: 1;
   stroke-dasharray: none;
 }
 
 .handle {
-  fill: #f5a623;
-  stroke: var(--c-bg);
+  fill: var(--tool-disk);
+  stroke: var(--color-bg);
   stroke-width: 1.5;
 }

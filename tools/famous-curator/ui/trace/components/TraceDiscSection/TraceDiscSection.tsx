@@ -2,10 +2,11 @@ import { memo, type ReactNode } from 'react';
 import type { TraceEllipse } from '../../../../../@types/galaxyStructure/TraceEllipse';
 import type { DiscProposalState } from '../../../../@types/discFinder/DiscProposalState';
 import type { DiscAlignment } from '../../../../@types/trace/DiscAlignment';
-import SliderRow from '../../../components/SliderRow/SliderRow';
+import Slider from '../../../../../../packages/shared/src/components/common/Slider/Slider';
 import { DISC_ALIGNMENT_SLIDER_FIELDS } from '../../data/discAlignmentSliderFields';
 import DiscProposalBar from '../../../discFinder/components/DiscProposalBar/DiscProposalBar';
 import styles from './TraceDiscSection.module.css';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type TraceDiscSectionProps = {
   /** Null on a dust map, which has no disc to find in it. */
@@ -32,34 +33,34 @@ function TraceDiscSection(props: TraceDiscSectionProps): ReactNode {
     <fieldset className={styles.root}>
       <legend>Disc</legend>
       {drawable && (
-        <button title="key y" onClick={props.onDraw}>
+        <Button title="key y" onClick={props.onDraw}>
           Draw disc
-        </button>
+        </Button>
       )}
       {proposal && (
         <DiscProposalBar state={proposal} onFind={props.onFind} onDismiss={props.onDismiss}>
           {proposal.status === 'done' && drawable && (
-            <button type="button" onClick={props.onUseDisc}>
+            <Button type="button" onClick={props.onUseDisc}>
               Use disc
-            </button>
+            </Button>
           )}
           {bar && (
-            <button type="button" onClick={() => props.onUseBar(bar)}>
+            <Button type="button" onClick={() => props.onUseBar(bar)}>
               Use bar
-            </button>
+            </Button>
           )}
         </DiscProposalBar>
       )}
       {alignment &&
-        DISC_ALIGNMENT_SLIDER_FIELDS.map(({ key, format, ...range }) => (
-          <SliderRow
-            key={key}
-            {...range}
-            readout={format(alignment[key])}
-            value={alignment[key]}
-            onChange={(e) => props.onAlignment({ ...alignment, [key]: Number(e.target.value) })}
-            onPointerUp={props.onAlignmentEnd}
-          />
+        DISC_ALIGNMENT_SLIDER_FIELDS.map(({ key, title, ...range }) => (
+          // Releasing the pointer ends the undo step.
+          <div key={key} title={title} onPointerUp={props.onAlignmentEnd}>
+            <Slider
+              {...range}
+              value={alignment[key]}
+              onChange={(v) => props.onAlignment({ ...alignment, [key]: v })}
+            />
+          </div>
         ))}
     </fieldset>
   );

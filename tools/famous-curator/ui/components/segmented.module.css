@@ -1,20 +1,21 @@
 /* Segments that read as one control. */
 .group {
   display: inline-flex;
-  border: 1px solid var(--c-border);
-  border-radius: 4px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .segment {
-  padding: 2px var(--space-3);
-  font-size: 12px;
-  font-family: var(--font-body);
+  padding: var(--space-1) var(--space-6);
+  font-size: var(--font-size-md);
+  font-family: var(--font-family-mono);
   border: none;
   border-radius: 0;
-  background: var(--c-surface2);
-  color: var(--c-muted);
+  line-height: inherit;
+  background: var(--surface-control);
+  color: var(--color-fg-tertiary);
   cursor: pointer;
   transition:
     background 80ms ease,
@@ -22,16 +23,16 @@
 }
 
 .segment + .segment {
-  border-left: 1px solid var(--c-border);
+  border-left: 1px solid var(--border-control);
 }
 
 .segment:hover:not([data-active='true']) {
-  background: #1a2236;
-  color: var(--c-text);
+  background: var(--surface-control-hover);
+  color: var(--color-fg-base);
 }
 
 .segment[data-active='true'] {
-  background: var(--c-accent-bg);
-  color: var(--c-accent);
+  background: var(--surface-badge);
+  color: var(--color-accent);
   cursor: default;
 }

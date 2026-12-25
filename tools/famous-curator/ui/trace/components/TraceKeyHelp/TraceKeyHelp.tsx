@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { TRACE_KEY_HELP } from '../../data/traceKeyHelp';
 import styles from './TraceKeyHelp.module.css';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 /** The key list behind "?". A native popover, so a click elsewhere closes it. */
 function TraceKeyHelp(): ReactNode {
@@ -18,14 +19,14 @@ function TraceKeyHelp(): ReactNode {
   }, []);
   return (
     <>
-      <button popoverTarget="trace-keys" aria-label="Keys" title="Keys (?)">
+      <Button popoverTarget="trace-keys" aria-label="Keys" title="Keys (?)">
         ?
-      </button>
+      </Button>
       <div ref={list} id="trace-keys" popover="auto" className={styles.root}>
         <ul>
           {TRACE_KEY_HELP.map(([key, what]) => (
             <li key={key}>
-              <kbd>{key}</kbd>
+              <kbd className={styles.key}>{key}</kbd>
               {what}
             </li>
           ))}

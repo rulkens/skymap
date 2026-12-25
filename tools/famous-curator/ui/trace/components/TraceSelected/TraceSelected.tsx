@@ -1,7 +1,8 @@
 import { memo, type ReactNode } from 'react';
 import type { GalaxyArmCurve } from '../../../../../../src/@types/galaxy/GalaxyArmCurve';
-import SliderRow from '../../../components/SliderRow/SliderRow';
+import Slider from '../../../../../../packages/shared/src/components/common/Slider/Slider';
 import styles from './TraceSelected.module.css';
+import Button from '../../../../../../packages/shared/src/components/common/Button/Button';
 
 export type TraceSelectedProps = {
   /** Null with no arm selected: the rows stay, disabled, so nothing below them moves. */
@@ -25,37 +26,37 @@ function TraceSelected(props: TraceSelectedProps): ReactNode {
     <fieldset className={styles.root}>
       <legend>{props.outline ? `Selected ${props.outline}` : 'Selected arm'}</legend>
       <div className={styles.facts}>
-        <button disabled={off} title="Kind (t)" onClick={() => props.onKey('t')}>
+        <Button disabled={off} title="Kind (t)" onClick={() => props.onKey('t')}>
           {kind ?? 'kind'}
-          <kbd>t</kbd>
-        </button>
-        <button disabled={off} title="Set or clear parent (q)" onClick={() => props.onKey('q')}>
+          <kbd className={styles.key}>t</kbd>
+        </Button>
+        <Button disabled={off} title="Set or clear parent (q)" onClick={() => props.onKey('q')}>
           {props.parent === null ? 'no parent' : `of ${props.parent}`}
-          <kbd>q</kbd>
-        </button>
+          <kbd className={styles.key}>q</kbd>
+        </Button>
         <span>{props.points ?? '–'} points</span>
       </div>
-      <SliderRow
-        // Uncontrolled and remounted per settled value, so the thumb moves under the pointer.
-        key={width ?? 'none'}
-        label="width"
-        readout={
-          width === null ? (
-            '–'
-          ) : (
-            <i className={styles.widthPreview} style={{ height: `${2 + width * 80}px` }} />
-          )
-        }
+      {/* The bar beside the slider is as tall as the arm is wide. */}
+      <div
+        className={styles.width}
         title="Narrower, wider (- =)"
-        disabled={off}
-        min={0.005}
-        max={0.2}
-        step={0.001}
-        defaultValue={width ?? 0.005}
-        onChange={(e) => props.onWidth(Number(e.target.value))}
         onPointerUp={props.onWidthEnd}
         onKeyUp={props.onWidthEnd}
-      />
+      >
+        <Slider
+          label="width"
+          disabled={off}
+          min={0.005}
+          max={0.2}
+          step={0.001}
+          value={width ?? 0.005}
+          format={(v) => (width === null ? '–' : v.toFixed(3))}
+          onChange={props.onWidth}
+        />
+        {width !== null && (
+          <i className={styles.widthPreview} style={{ height: `${2 + width * 80}px` }} />
+        )}
+      </div>
     </fieldset>
   );
 }

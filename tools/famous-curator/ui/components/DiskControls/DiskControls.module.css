@@ -7,13 +7,13 @@
 }
 
 .note {
-  font-size: 11px;
-  color: var(--c-warning);
+  font-size: var(--font-size-md);
+  color: var(--tool-status-warn);
   font-style: italic;
 }
 
 .ratio {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--c-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
 }

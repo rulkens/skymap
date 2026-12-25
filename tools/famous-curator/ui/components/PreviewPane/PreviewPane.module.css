@@ -1,44 +1,49 @@
 .root {
-  padding-top: var(--space-3);
+  padding-top: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  border-top: 1px solid var(--c-border);
+  gap: var(--space-8);
+  border-top: 1px solid var(--border-control);
   flex-shrink: 0;
 }
 
 .root figure {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .root figcaption {
-  font-size: 11px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
-  color: var(--c-muted);
+  color: var(--color-fg-tertiary);
 }
 
 .root img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 4px;
-  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
   /* Checkerboard background so the Alpha image's transparent regions read
      as transparent (showing the checker) rather than blending into a solid
      dark background.  Starless is fully opaque so it covers the checker
      entirely — but using the same background on both keeps the two
      previews visually comparable at the frame level. */
-  background-color: #0f131c;
-  background-image: conic-gradient(#1a2030 0 25%, #0f131c 0 50%, #1a2030 0 75%, #0f131c 0);
+  background-color: var(--color-bg);
+  background-image: conic-gradient(
+    var(--surface-control) 0 25%,
+    var(--color-bg) 0 50%,
+    var(--surface-control) 0 75%,
+    var(--color-bg) 0
+  );
   background-size: 16px 16px;
 }
 
 .root p {
-  font-size: 12px;
-  color: var(--c-muted);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
   font-style: italic;
 }

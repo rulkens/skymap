@@ -232,7 +232,7 @@ function DiskOverlay(props: DiskOverlayProps): ReactNode {
             y={0}
             width={source.width}
             height={source.height}
-            fill="rgba(0, 0, 0, 0.5)"
+            fill="var(--surface-scrim)"
             mask="url(#curator-deproject-crop-mask)"
           />
           <rect
