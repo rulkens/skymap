@@ -157,12 +157,13 @@ describe('galaxy-impostor visual baseline', () => {
       driveFrame(nowFake);
       await new Promise((r) => setTimeout(r, 0));
 
-      // Advance the frame clock by 50 ms — the arrival stamp quantized to
-      // Frame 1's nowMs (1_000_000), so Frame 2 sees loadFade = 50/400 =
-      // 0.125 deterministically.
+      // Frame 2: the first after the bitmaps land, so it stamps their arrival.
+      driveFrame(nowFake);
+
+      // 50 ms later, loadFade = 50/400 = 0.125 deterministically.
       nowFake += 50;
 
-      // Frame 2: bitmaps ready; disk path fires.
+      // Frame 3: bitmaps ready; disk path fires.
       driveFrame(nowFake);
       const procOut = procSys.lastOutput;
       const texOut = texSys.lastOutput;

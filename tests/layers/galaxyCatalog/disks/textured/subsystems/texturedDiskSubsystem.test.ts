@@ -156,7 +156,8 @@ describe('createTexturedDiskSubsystem', () => {
       // Frame 1 (nowMs=0): enqueues the fetch.
       runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 0, sourceOpacity));
       await new Promise((r) => setTimeout(r, 0));
-      // Frame 2, well past LOAD_FADE_MS (400 ms) so loadFade saturates to 1 —
+      runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 0, sourceOpacity));
+      // Frame 3, well past LOAD_FADE_MS (400 ms) so loadFade saturates to 1 —
       // isolates the assertion to the sourceOpacity term.
       const out = runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 1000, sourceOpacity));
       return out.disks[0]!.fadeAlpha;
@@ -192,6 +193,32 @@ describe('createTexturedDiskSubsystem', () => {
     expect(atlas.slots.slotOf(firstRowKey)).toBeDefined();
   });
 
+  // Bug: an arrival into a sleeping app was stamped with the last drawn frame's clock and
+  // looked at by one frame in 8, so the app slept again with the photo still undrawn.
+  it('draws a photo that lands while the loop sleeps, then lets the loop sleep again', async () => {
+    const pending: Array<(b: ImageBitmap) => void> = [];
+    const fetcher = () => new Promise<ImageBitmap | null>((res) => pending.push(res));
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({});
+    const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
+    const clouds = new Map([['sdss' as const, makeDenseCloud(8)]]);
+    const draw = (nowMs: number) =>
+      runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], nowMs));
+
+    // Nine frames: row 0 is requested, and the walk's next window is row 1.
+    for (let f = 0; f < 9; f++) draw(f * 16);
+    pending[0]!(makeFakeBitmap());
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Ten idle seconds later the arrival wakes one frame; more follow only while voted for.
+    let nowMs = 10_000;
+    let out = draw(nowMs);
+    for (let f = 0; f < 100 && sys.hasFadingContent(); f++) out = draw((nowMs += 16));
+
+    expect(out.disks.map((d) => d.fadeAlpha)).toEqual([1]);
+    expect(sys.hasFadingContent()).toBe(false);
+  });
+
   // The planner's only work vote, so what it EXCLUDES is the point: an
   // outstanding fetch is not content. A fetch to an unreachable host hangs for
   // its whole 30 s deadline, and reporting that would both spin the render
@@ -219,7 +246,7 @@ describe('createTexturedDiskSubsystem', () => {
     });
     const clouds = new Map([['sdss' as const, makeDenseCloud(1)]]);
 
-    // Frame 1 (nowMs=0) enqueues; the bitmap lands and stamps its arrival.
+    // Frame 1 (nowMs=0) enqueues; the next frame after the bitmap lands starts its fade.
     runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 0));
     await new Promise((r) => setTimeout(r, 0));
 
@@ -227,8 +254,10 @@ describe('createTexturedDiskSubsystem', () => {
     runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 100));
     expect(sys.hasFadingContent()).toBe(true);
 
-    // Past it: settled, nothing left to track.
-    runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 1000));
+    // Past it, after one walk cycle: settled, nothing left to track.
+    for (let f = 0; f < 8; f++) {
+      runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 1000));
+    }
     expect(sys.hasFadingContent()).toBe(false);
   });
 
