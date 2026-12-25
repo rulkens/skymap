@@ -44,18 +44,14 @@ import { footprintRadiusMpc } from '../../../../../src/utils/selection/footprint
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { missionsPickCode } from '../../../../support/layerPickCodes';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
+import type { SelectionRingRenderer } from '../../../../../src/services/gpu/renderers/selectionRing/@types/SelectionRingRenderer';
 import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
+
+const ringDraw = vi.hoisted(() => vi.fn());
 
 vi.mock(
   '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
-  () => ({
-    // The spy renderer keeps the old method shape; forward the data call to it.
-    drawSelectionRing: (
-      pass: unknown,
-      ring: { draw: (...a: unknown[]) => void },
-      ...rest: unknown[]
-    ) => ring.draw(pass, ...rest),
-  }),
+  () => ({ drawSelectionRing: ringDraw }),
 );
 
 const meshDraw = vi.hoisted(() => vi.fn());
@@ -162,16 +158,16 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     driver: bodyDriverGeometry(bodyId),
   } as SelectionRowBase;
   meshDraw.mockClear();
-  const ringDraw = vi.fn();
-  const state = {
+  ringDraw.mockClear();
+  const state = fake<EngineState>({
     gpu: {
       meshBodyRenderer: fakeMeshBodyRenderer(),
-      selectionRingRenderer: { draw: ringDraw },
+      selectionRingRenderer: fake<SelectionRingRenderer>({ label: 'selectionRingRenderer' }),
     },
     selectionRows: { select: row, focus: row, hover: null },
     settings: { galaxyCatalogs: { sizePx: 2 }, debug: { meshAmbient: 0 } },
     meshShadows: createMeshShadowLedger(),
-  } as unknown as EngineState;
+  });
 
   const hostRow = slabs.findIndex((s) => s.frame.kind === 'body-m' && s.frame.hostId === 'earth');
   missionMeshesPass({ pickCode: missionsPickCode() }).draw({
@@ -211,6 +207,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     meshClip: clipOf((meshCall[2] as Float32Array).subarray(0, 16), [0, 0, 0]),
     ringCall: ringCall as [
       unknown,
+      unknown,
       Float32Array,
       unknown,
       unknown,
@@ -247,7 +244,7 @@ describe('near0SelectionRingPass over a mesh body', () => {
     // any real divergence here is a broken seam, not rounding.
     it(`centres the ${id}'s ring and caption on the pixel the mesh draws its origin at`, () => {
       const { meshClip, ringCall, captionClip } = drawAt(id, RING_VISIBLE_RADII);
-      expect(offsetPx(clipOf(ringCall[1], ringCall[4].worldPos), meshClip)).toBeLessThan(1);
+      expect(offsetPx(clipOf(ringCall[2], ringCall[5].worldPos), meshClip)).toBeLessThan(1);
       expect(offsetPx(captionClip, meshClip)).toBeLessThan(1);
     });
 
@@ -255,7 +252,7 @@ describe('near0SelectionRingPass over a mesh body', () => {
     // plane would discard the ring entirely.
     it(`keeps the ${id}'s ring centre inside the NEAR0 frustum`, () => {
       const { ringCall } = drawAt(id, RING_VISIBLE_RADII);
-      const ringClip = clipOf(ringCall[1], ringCall[4].worldPos);
+      const ringClip = clipOf(ringCall[2], ringCall[5].worldPos);
       expect(ringClip[2]).toBeGreaterThanOrEqual(0);
       expect(ringClip[2]).toBeLessThanOrEqual(ringClip[3]);
     });
@@ -267,7 +264,7 @@ describe('near0SelectionRingPass over a mesh body', () => {
     it(`draws no ring at the ${id}'s own standoff, where the body overflows the screen`, () => {
       const body = SCENE_MESH_BODIES.find((b) => b.id === id)!;
       expect(drawAt(id, body.standoffRadii).ringCall).toBeUndefined();
-      expect(drawAt(id, RING_VISIBLE_RADII).ringCall[4].alpha).toBe(1);
+      expect(drawAt(id, RING_VISIBLE_RADII).ringCall[5].alpha).toBe(1);
     });
   }
 });
