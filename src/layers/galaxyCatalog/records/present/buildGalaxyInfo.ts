@@ -158,7 +158,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   } else if (source === 'glade') {
     provenance = 'HyperLEDA PGC';
   } else if (source === 'famousGalaxy') {
-    provenance = 'HyperLEDA';
+    provenance = 'curated (mostly HyperLEDA)';
   } else {
     provenance = 'deterministic fallback';
   }
@@ -178,7 +178,7 @@ export function buildGalaxyInfo(row: GalaxyRow): GalaxyInfo {
   } else if (source === 'glade') {
     diameterProvenance = 'GLADE Tully';
   } else if (source === 'famousGalaxy') {
-    diameterProvenance = 'HyperLEDA D25';
+    diameterProvenance = 'curated (mostly HyperLEDA D25)';
   } else {
     diameterProvenance = 'fallback (30 kpc)';
   }
