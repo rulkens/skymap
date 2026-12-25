@@ -28,10 +28,15 @@
 //!                 --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
 
 mod constellations;
+mod content_hash;
 mod dust;
+mod encode_object;
 mod format;
+mod js_json;
+mod js_math;
 mod morton;
 mod octree;
+mod octree_format;
 mod parse;
 mod population;
 mod taper;

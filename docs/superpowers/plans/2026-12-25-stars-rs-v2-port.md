@@ -187,8 +187,8 @@ Node row, 24 bytes, little-endian (source `octreeFormat.ts:11-20`):
 - `round_half_matches_js`: `0.5→1`, `-0.5→0`, `2.5→3`.
 - `encoded_object_matches_ts_bytes`: encode one tiny chunk and byte-compare with a golden. Produce the golden once by running the TS `encodeOctreeObject` from a scratch script. Commit the golden under `tools/stars-rs/tests/golden/`.
 
-- [ ] Write the tests, implement, then `cargo test` → green.
-- [ ] Commit.
+- [x] Write the tests, implement, then `cargo test` → green.
+- [x] Commit.
 
 ### Task 6: Rust stratify + aggregate — `review: yes`
 
