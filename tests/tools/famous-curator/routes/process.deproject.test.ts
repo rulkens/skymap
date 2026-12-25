@@ -107,35 +107,43 @@ describe('handleProcess — deprojection', () => {
     expect([starless.width, starless.height]).toEqual([64, 64]);
   });
 
-  it('paints the recipe erase ellipses out before anything reads the source', async () => {
+  it('paints the recipe erase ellipses out of the starless picture, not before StarNet', async () => {
+    // An off-centre blob in a turned crop, so the ellipse has to follow the crop.
     const sess = await seedSession('erase');
-    const blob = { create: { width: 20, height: 20, channels: 4 as const, background: '#fff' } };
+    const blob = { create: { width: 8, height: 8, channels: 4 as const, background: '#fff' } };
     const source = await sharp(join(sess.dir, 'source.png'))
-      .composite([{ input: blob, left: 54, top: 54 }])
+      .composite([{ input: blob, left: 74, top: 60 }])
       .png()
       .toBuffer();
     writeFileSync(join(sess.dir, 'source.png'), source);
+    const bin = join(sess.dir, 'fake-starnet.sh');
+    writeFileSync(bin, '#!/bin/sh\ncp "$2" "$4"\ncp "$2" "$(dirname "$2")/starnet-saw.png"\n');
+    chmodSync(bin, 0o755);
 
     await handleProcess({
       body: {
         tmpId: sess.tmpId,
-        crop: CROP,
+        crop: { ...CROP, rotationDeg: 90 },
         starnet: { stride: 64, upsample: false },
         alpha: { blackPoint: 5, whitePoint: 220, gamma: 0.8 },
         disk: {
           centerPx: [64, 64],
           radiusPx: 24,
-          paDeg: 0,
+          paDeg: 90,
           deproject: false,
-          erase: [{ centerPx: [64, 64], radiusPx: 16, axisRatio: 1, paDeg: 0 }],
+          erase: [{ centerPx: [78, 64], radiusPx: 9, axisRatio: 1, paDeg: 0 }],
         },
       },
-      starnetConfig: { mock: true },
+      starnetConfig: { mock: false, bin, weights: 'unused' },
       sessionDirOverride: sess.dir,
     });
 
-    const { channels } = await sharp(join(sess.dir, 'cropped.png')).stats();
-    expect(channels.slice(0, 3).map((c) => [c.min, c.max])).toEqual([
+    const range = async (file: string) => {
+      const { channels } = await sharp(readFileSync(join(sess.dir, file))).stats();
+      return channels.slice(0, 3).map((c) => [c.min, c.max]);
+    };
+    expect((await range('starnet-saw.png'))[0]![1]).toBe(255);
+    expect(await range('starless.png')).toEqual([
       [100, 100],
       [120, 120],
       [80, 80],

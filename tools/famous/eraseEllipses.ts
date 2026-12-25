@@ -2,18 +2,19 @@ import sharp from 'sharp';
 import type { RecipeErase } from '../famous-curator/plugin/recipe.ts';
 
 /**
- * Paint ellipses out of a source picture: companions that are
- * catalog galaxies of their own and would otherwise be drawn twice.
+ * Paint ellipses out of a starless picture: companions that are catalog
+ * galaxies of their own, and rings StarNet leaves round bright stars. Running
+ * after StarNet keeps field stars out of the rim the fill is made from.
  *
  * Each hole is filled by harmonic (Laplace) interpolation from its rim: it takes
  * the surrounding brightness gradient and invents no structure.
  */
 export async function eraseEllipses(
-  sourcePath: string,
+  picturePath: string,
   ellipses: readonly RecipeErase[],
   outPath: string,
 ): Promise<void> {
-  const { data, info } = await sharp(sourcePath, { limitInputPixels: false })
+  const { data, info } = await sharp(picturePath, { limitInputPixels: false })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });

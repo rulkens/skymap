@@ -24,6 +24,7 @@ import { rotatedExtract } from '../cropExtract.ts';
 import { deprojectDisk, willDeproject } from '../../../famous/deprojectDisk.ts';
 import { squareDeprojectCrop } from '../../../famous/squareDeprojectCrop.ts';
 import { eraseEllipses } from '../../../famous/eraseEllipses.ts';
+import { ellipsesInCrop } from '../../../famous/ellipsesInCrop.ts';
 import { validateRecipeDisk, type RecipeDisk } from '../recipe.ts';
 
 const PREVIEW_PX = 512;
@@ -100,13 +101,7 @@ export async function handleProcess(opts: {
   // collapses to 0 — the pure image-Y stretch that yields a square.
   const effectivePaDeg = disk !== undefined ? disk.paDeg - extractionCrop.rotationDeg : 0;
 
-  let pictureSource = sourcePath;
-  if (disk?.erase !== undefined) {
-    pictureSource = resolve(dir, 'erased.png');
-    await eraseEllipses(sourcePath, disk.erase, pictureSource);
-  }
-
-  const extract = await rotatedExtract(pictureSource, extractionCrop);
+  const extract = await rotatedExtract(sourcePath, extractionCrop);
   const tiltedPath = resolve(dir, 'tilted.png');
   const tiltedStarlessPath = resolve(dir, 'tilted-starless.png');
   await extract.png().toFile(tiltedPath);
@@ -131,6 +126,10 @@ export async function handleProcess(opts: {
     .extract({ left: 0, top: 0, width: width!, height: height! })
     .png()
     .toFile(tiltedStarlessPath);
+  if (disk?.erase !== undefined) {
+    const inCrop = ellipsesInCrop(disk.erase, extractionCrop, 1);
+    await eraseEllipses(tiltedStarlessPath, inCrop, tiltedStarlessPath);
+  }
 
   // willDeproject gates the stretch to a tilted, valid disk (0 < b/a < 1), so a
   // forced toggle on a very edge-on disk is honored here too — preview matches

@@ -45,7 +45,7 @@ export type RecipeDisk = {
    * Optional; absent ⇒ DEFAULT_DISK_MARGIN. Validated >= 0.
    */
   margin?: number;
-  /** Companions to paint out of the source before anything reads it. */
+  /** Companions and star rings to paint out of the starless picture. */
   erase?: RecipeErase[];
 };
 

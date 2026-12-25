@@ -21,6 +21,9 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { rotatedExtract, type RotatedCrop } from '../famous-curator/plugin/cropExtract.ts';
 import { runStarnet, type StarnetConfig } from '../famous-curator/plugin/starnet.ts';
+import type { RecipeErase } from '../famous-curator/plugin/recipe.ts';
+import { eraseEllipses } from './eraseEllipses.ts';
+import { ellipsesInCrop } from './ellipsesInCrop.ts';
 import { applyLuminanceAsAlpha } from '../utils/image/applyLuminanceAsAlpha.ts';
 import type { LuminanceAsAlphaOptions } from '../@types/image/LuminanceAsAlphaOptions';
 
@@ -43,6 +46,8 @@ export async function buildThumbTile(opts: {
   starnetConfig: StarnetConfig;
   /** Scratch dir for the two intermediate PNGs StarNet reads/writes. */
   workDir: string;
+  /** The recipe's `disk.erase`, in source pixels. */
+  erase?: readonly RecipeErase[];
 }): Promise<Buffer> {
   const cropPath = join(opts.workDir, 'thumb-crop.png');
   const starlessPath = join(opts.workDir, 'thumb-starless.png');
@@ -64,6 +69,12 @@ export async function buildThumbTile(opts: {
     upsample: opts.starnet.upsample,
     config: opts.starnetConfig,
   });
+  if (opts.erase !== undefined) {
+    const { width } = await sharp(starlessPath).metadata();
+    const scale = width! / Math.round(opts.extractionCrop.width);
+    const inCrop = ellipsesInCrop(opts.erase, opts.extractionCrop, scale);
+    await eraseEllipses(starlessPath, inCrop, starlessPath);
+  }
 
   const { data, info } = await sharp(starlessPath)
     .ensureAlpha()
