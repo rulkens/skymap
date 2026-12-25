@@ -16,7 +16,7 @@ import { groupSelected } from '../../../../../tools/scene-workbench/src/state/re
 import { commitCameraPose } from '../../../../../tools/scene-workbench/src/state/view/viewSlice';
 import { createSceneStore } from '../../../../../tools/scene-workbench/src/store/createSceneStore';
 
-const MANIFEST = {
+const MANIFEST = fake<SceneManifest>({
   formatVersion: 1,
   groupId: 'g',
   groupName: 'G',
@@ -27,12 +27,12 @@ const MANIFEST = {
       id: 'mesh',
       label: 'mesh',
       transform: { translationM: [0, 0, 0], rotation: [0, 0, 0, 1], scale: 1 },
-      provenance: { source: 'test', sourceVintage: '2020', pipeline: [] },
+      provenance: { source: 'userPhotoCapture', sourceVintage: '2020', pipeline: [] },
       triangleCount: 1,
       artifactUrl: 'mesh.glb',
     },
   ],
-} as unknown as SceneManifest;
+});
 
 /** A second mesh alongside `MANIFEST`'s, for the "already drawing" re-entry guard. */
 const TWO_MESH_MANIFEST = fake<SceneManifest>({

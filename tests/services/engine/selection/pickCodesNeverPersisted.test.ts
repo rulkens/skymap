@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake'
 /**
  * Pick codes are a per-session runtime detail: two engines that number them
  * differently must persist byte-identical state. One ref per kind goes through
@@ -103,10 +104,10 @@ function casesUnder(allocator: PickCodeAllocator) {
       id: 'sgr-a-star',
     }),
     kind(
-      satellitesSelectionRow({
+      satellitesSelectionRow(fake<SatellitesRuntime>({
         propagator: { catalog: () => satellites },
         pickCode: satellitesPickCode(pickCode('satellites')),
-      } as unknown as SatellitesRuntime),
+      })),
       { type: 'satellite', noradId: 25544 },
     ),
     kind(zoneOfAvoidanceSelectionRow(zoneOfAvoidancePickCode(pickCode('zoneOfAvoidance'))), {

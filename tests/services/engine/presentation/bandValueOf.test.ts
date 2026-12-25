@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake'
 import { describe, expect, it } from 'vitest';
 
 import { bandValueOf } from '../../../../src/services/engine/presentation/bandValueOf';
@@ -15,10 +16,10 @@ function viewAt(drawCamPos: Vec3): Pick<FrameView, 'drawCamPos' | 'snapshot'> {
   const bodyStates = new Map([
     [regionById('galactic-centre').anchorId, { positionMpc: GC_ANCHOR }],
   ]);
-  return { drawCamPos, snapshot: { bodyStates } } as unknown as Pick<
+  return fake<Pick<
     FrameView,
     'drawCamPos' | 'snapshot'
-  >;
+  >>({ drawCamPos, snapshot: { bodyStates } });
 }
 
 const entry = (bands: Record<string, EntryBand>, items?: readonly string[]): ShowEntry => ({

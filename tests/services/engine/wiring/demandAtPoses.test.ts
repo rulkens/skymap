@@ -51,6 +51,7 @@ import type { AssetWiringRow } from '../../../../src/@types/loading/AssetWiringR
 import type { BodyRuntime } from '../../../../src/layers/body/@types/BodyRuntime';
 import type { CosmicWebDensityRuntime } from '../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
 import type { DemandCtx } from '../../../../src/@types/loading/DemandCtx';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { GalaxyCatalogRuntime } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 import type { StarCatalogRuntime } from '../../../../src/layers/starCatalog/@types/StarCatalogRuntime';
@@ -112,7 +113,8 @@ const meshRows = MESH_PRESENTATIONS.map((p) =>
   meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
 );
 // The real selection rows with no catalog loaded: what claims a deep link's id at boot.
-const SELECTION_KIND_ROWS = [
+// Widened to the registry's row type: only a method-declared row converts, not a DeepPartial'd one.
+const SELECTION_KIND_ROWS: readonly SelectionKindRow[] = [
   galaxyCatalogSelectionRow(galaxyRowRuntime({ catalogs: new Map() })),
   starCatalogSelectionRow(
     starRowRuntime({

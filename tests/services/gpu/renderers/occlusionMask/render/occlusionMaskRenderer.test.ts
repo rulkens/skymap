@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake'
 /**
  * occlusionMaskRenderer against the fake GPUDevice; importing it links
  * `occlusionMask/vertex.wesl` and `fragment.wesl` (and through it `lib/sceneDepth.wesl`).
@@ -20,12 +21,12 @@ describe('createOcclusionMaskRenderer', () => {
     const device = fakeGpuDevice();
     const renderer = createOcclusionMaskRenderer(device, { targetFormat: 'rg32float' });
     await compiled(device, ...Object.values(renderer.pipelines));
-    const scene = {
+    const scene = fake<SampledDepthSceneOcclusion>({
       kind: 'sampled-depth',
-      colorView: { id: 'color' },
-      depthView: { id: 'depth' },
+      colorView: {},
+      depthView: {},
       frame: null,
-    } as unknown as SampledDepthSceneOcclusion;
+    });
     const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
     drawOcclusionMask(pass, ready(device, renderer)!, scene, [640, 480]);
 

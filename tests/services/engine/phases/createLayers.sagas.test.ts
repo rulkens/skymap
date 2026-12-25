@@ -31,16 +31,16 @@ function makeState(): EngineState {
 
 function makeDeps(
   layers: readonly Layer<string, unknown>[],
-  cb: { store: ReturnType<typeof createAppStore>['store']; runSaga: unknown },
+  cb: Pick<ReturnType<typeof createAppStore>, 'store' | 'runSaga'>,
 ): BootstrapDeps {
-  return {
+  return fake<BootstrapDeps>({
     canvas: {},
     cb: { ...cb, setSagaContext: vi.fn() },
     composition: { layers, home: { focus: null, seedSelection: false } },
     frameRef: { current: () => {} },
     allSlots: new Map(),
     phaseLocals: { device: {}, context: {}, format: 'bgra8unorm' },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 describe('createLayers — Layer sagas', () => {

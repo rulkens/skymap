@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake'
 // @vitest-environment jsdom
 //
 // PhoneHudContainer — which of Layers / the selection card / the time row shows.
@@ -14,6 +15,7 @@ import { viewCoverRoute } from '../../../src/store/constants';
 import { dismissSplash, setPaletteOpen, setUiHidden } from '../../../src/state/ui/uiSlice';
 import { selectSplashVisible } from '../../../src/state/ui/selectors';
 import type { FocusableTargetBase } from '../../../src/@types/engine/selection/FocusableTargetBase';
+import type { StructureTarget } from '../../../src/layers/structure/selection/@types/StructureTarget';
 
 let selected: FocusableTargetBase | null = null;
 let ticks = 0;
@@ -38,13 +40,13 @@ vi.mock('../../../src/components/containers/ScaleBracketContainer', () => ({
   default: () => null,
 }));
 
-const structure = (id: string): FocusableTargetBase =>
-  ({
+const structure = (id: string): StructureTarget =>
+  fake<StructureTarget>({
     type: 'structure',
     ref: { type: 'structure', id },
     id,
     name: id,
-  }) as unknown as FocusableTargetBase;
+  });
 
 function setup() {
   const { store } = createTestStore();

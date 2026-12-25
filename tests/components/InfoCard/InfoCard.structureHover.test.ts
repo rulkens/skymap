@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake'
 // @vitest-environment jsdom
 //
 // InfoCard unified hovered/selected props — routing tests covering the
@@ -26,7 +27,7 @@ import InfoCard from '../../../src/components/InfoCard/InfoCard';
 import { structureLayer } from '../../../src/layers/structure/layer';
 import { galaxyCatalogLayer } from '../../../src/layers/galaxyCatalog/layer';
 import { createAppStore } from '../../../src/store/createAppStore';
-import type { FocusableTargetBase } from '../../../src/@types/engine/selection/FocusableTargetBase';
+import type { GalaxyCatalogTarget } from '../../../src/layers/galaxyCatalog/selection/@types/GalaxyCatalogTarget';
 import type { StructureTarget } from '../../../src/layers/structure/selection/@types/StructureTarget';
 
 // A pinned structure renders its Detail through StructureDetailCardContainer
@@ -60,18 +61,17 @@ const coma: StructureTarget = {
 
 // Minimal GalaxyInfo stub for the "stack alongside pinned galaxy" case.
 // GalaxyDetailCard / CompactCard read several fields; we only need enough for
-// the galaxy branch to render without throwing.  Cast away the precise type
-// because populating every field would obscure the test's intent.
-const galaxyStub = {
+// the galaxy branch to render without throwing.
+const galaxyStub = fake<GalaxyCatalogTarget>({
   type: 'galaxyCatalog',
-  ref: { type: 'galaxyCatalog', source: 0, index: 42 },
+  ref: { type: 'galaxyCatalog', source: 'sdss', index: 42 },
   index: 42,
   displayName: 'NGC 1234',
   sourceLabel: 'SDSS',
   lookbackGyr: 0.5,
   earthEra: 'Modern',
   distanceMpc: 100,
-  galaxyType: { description: 'Spiral', category: 'spiral' },
+  galaxyType: { description: 'Spiral', category: 'blue' },
   // Minimal fields needed by the galaxy branch — most are read and
   // rendered; supplying zero / empty values keeps it from crashing.
   objID: 0n,
@@ -93,13 +93,13 @@ const galaxyStub = {
   colours: [],
   absoluteMagG: 0,
   iauName: 'IAU NGC 1234',
-  source: 0,
+  source: 'sdss',
   catalogues: [],
   diameterKpc: 30,
   diameterProvenance: 'fallback (30 kpc)',
   orientation: { axisRatio: 1, positionAngleDeg: 0, provenance: 'fallback' },
   thumbnailUrl: '',
-} as unknown as FocusableTargetBase;
+});
 
 const LAYERS = [galaxyCatalogLayer, structureLayer];
 

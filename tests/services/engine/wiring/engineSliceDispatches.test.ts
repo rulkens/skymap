@@ -66,7 +66,7 @@ describe('installLoadProgress → engineLoadProgressChanged', () => {
     const state = makeProgressState();
     const deps: BootstrapDeps = {
       canvas: {} as HTMLCanvasElement,
-      cb: { store } as unknown as BootstrapDeps['cb'],
+      cb: fake<BootstrapDeps['cb']>({ store }),
       readRoot: () => store.getState(),
       composition: STUB_COMPOSITION,
       frameRef: { current: () => {} },

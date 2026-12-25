@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake'
 /**
  * evaluateClip — unit tests for the pure three-layer camera evaluator.
  *
@@ -40,6 +41,7 @@ import type { ClipData } from '../../../../../src/@types/animation/ClipData';
 import type { CameraPose } from '../../../../../src/@types/camera/pose/CameraPose';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { SelectionResolver } from '../../../../../src/@types/engine/selection/SelectionResolver';
+import type { SelectionRefBase } from '../../../../../src/@types/engine/selection/SelectionRefBase';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
 
 installAppSelectionKinds();
@@ -571,14 +573,15 @@ describe('a move after a composite continues from where it ended', () => {
   it("neighbourhoodFlythrough's dwellDrift plays after the flythrough", () => {
     // Every focus id resolves to a distinct fake galaxy; only the trailing spin matters here.
     const coord = (id: string, k: number) => ((id.charCodeAt(1) * 7 + k * 13) % 41) - 20;
-    const resolve = {
+    const idOf = (ref: SelectionRefBase | null) => String(ref?.id);
+    const resolve = fake<SelectionResolver>({
       resolveFocusId: (id: string) => ({ kind: 'hit', ref: { id } }),
-      extractRow: (ref: { id: string }) => ({
+      extractRow: (ref: SelectionRefBase | null) => ({
         type: 'galaxyCatalog',
-        positionMpc: [coord(ref.id, 1), coord(ref.id, 2), coord(ref.id, 3)],
+        positionMpc: [coord(idOf(ref), 1), coord(idOf(ref), 2), coord(idOf(ref), 3)],
         radiusMpc: 0.015,
       }),
-    } as unknown as SelectionResolver;
+    });
     const data = resolveClipFoci(
       { ...neighbourhoodFlythrough, start: START },
       resolve,

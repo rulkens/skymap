@@ -7,7 +7,7 @@ import { readJsonBody } from '../../../../tools/utils/http/readJsonBody';
  *  'end', matching the event sequence a real request stream produces. */
 function fakeReq(chunks: string[]): IncomingMessage {
   return fake<IncomingMessage>({
-    on(ev: string, cb: (chunk?: Buffer) => void) {
+    on(ev, cb) {
       if (ev === 'data') for (const c of chunks) cb(Buffer.from(c));
       if (ev === 'end') cb();
       return this;

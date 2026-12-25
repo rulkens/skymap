@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake'
 /**
  * pickFrameContext — unit tests for the pick-time camera as a value.
  *
@@ -19,6 +20,9 @@ import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBo
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
+import type { DeepPartial } from '../../../helpers/@types/DeepPartial';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
+import type { CompositorRenderer } from '../../../../src/@types/rendering/CompositorRenderer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { CameraPose } from '../../../../src/@types/camera/pose/CameraPose';
 import type { CameraProjection } from '../../../../src/@types/camera/projection/CameraProjection';
@@ -38,40 +42,30 @@ const LAST_SIM_DAYS = 2460000.0;
 function makeState(
   overrides: {
     booted?: boolean;
-    galaxyPointRenderer?: unknown;
-    renderTargets?: unknown;
-    galaxyPickRenderer?: unknown;
+    /** Only the not-ready case is exercised: a null gate handle. */
+    renderTargets?: null;
+    compositor?: null;
     lastFocus?: FocusFrame;
-    selectionKindRows?: unknown[];
-    compositor?: unknown;
-    texturedDisks?: unknown;
+    selectionKindRows?: DeepPartial<EngineState['selectionKindRows']>;
     viewRig?: EngineState['viewRig'];
   } = {},
 ): EngineState {
-  const galaxyPointRenderer =
-    overrides.galaxyPointRenderer === undefined ? ({} as unknown) : overrides.galaxyPointRenderer;
   const renderTargets =
-    overrides.renderTargets === undefined ? ({} as unknown) : overrides.renderTargets;
-  const galaxyPickRenderer =
-    overrides.galaxyPickRenderer === undefined ? ({} as unknown) : overrides.galaxyPickRenderer;
-  const compositor = overrides.compositor === undefined ? ({} as unknown) : overrides.compositor;
-  const texturedDisks =
-    overrides.texturedDisks === undefined ? ({} as unknown) : overrides.texturedDisks;
+    overrides.renderTargets === undefined ? fake<RenderTargets>({}) : overrides.renderTargets;
+  const compositor =
+    overrides.compositor === undefined ? fake<CompositorRenderer>({}) : overrides.compositor;
 
-  return {
+  return fake<EngineState>({
     booted: overrides.booted ?? true,
     viewRig: overrides.viewRig ?? 'mono',
     gpu: {
-      galaxyPointRenderer,
       renderTargets,
-      galaxyPickRenderer,
       compositorTonemap: compositor,
       compositorFilm: compositor,
       compositorOver: compositor,
       compositorCopy: compositor,
     },
     subsystems: {
-      texturedDisks,
       recedingFocus: {
         lastFocus: () => overrides.lastFocus ?? { uniforms: ZERO_FOCUS, blend: 0, ref: null },
       },
@@ -98,7 +92,7 @@ function makeState(
       },
     },
     picking: { pickInFlight: false },
-  } as unknown as EngineState;
+  });
 }
 
 function makeCanvas(width = 1920, height = 1080): HTMLCanvasElement {
@@ -108,7 +102,7 @@ function makeCanvas(width = 1920, height = 1080): HTMLCanvasElement {
 describe('pickFrameContext', () => {
   it('returns null before the engine is ready', () => {
     // Missing a core gate handle makes `deriveFrameContext` report not-ready, so `pickFrameContext`
-    // returns null. A null `galaxyPointRenderer` alone does not block the pick context.
+    // returns null.
     expect(pickFrameContext(makeState({ booted: false }), makeCanvas())).toBeNull();
     expect(pickFrameContext(makeState({ renderTargets: null }), makeCanvas())).toBeNull();
     expect(pickFrameContext(makeState({ compositor: null }), makeCanvas())).toBeNull();

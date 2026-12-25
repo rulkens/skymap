@@ -1,3 +1,4 @@
+import { fake } from './fake'
 import type { BodyRuntime } from '../../src/layers/body/@types/BodyRuntime';
 
 /**
@@ -9,8 +10,8 @@ export function residentMapsRuntime(
   atlasReady = false,
 ): Pick<BodyRuntime, 'textureSlots' | 'atlasSlot'> {
   const slots = new Map(residentKeys.map((k) => [k, { committed: () => ({}) }]));
-  return {
+  return fake<Pick<BodyRuntime, 'textureSlots' | 'atlasSlot'>>({
     textureSlots: slots,
     atlasSlot: { committed: () => (atlasReady ? {} : null) },
-  } as unknown as Pick<BodyRuntime, 'textureSlots' | 'atlasSlot'>;
+  });
 }

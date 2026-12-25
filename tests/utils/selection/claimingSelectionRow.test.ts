@@ -1,17 +1,18 @@
+import { fake } from '../../helpers/fake'
 import { describe, expect, it } from 'vitest';
 
 import { claimingSelectionRow } from '../../../src/utils/selection/claimingSelectionRow';
 import type { SelectionKindRow } from '../../../src/@types/engine/layer/SelectionKindRow';
 
 const rowClaiming = (type: string, prefix: string) =>
-  ({
+  fake<SelectionKindRow>({
     type,
     focusId: {
       claims: (id: string) => id.startsWith(prefix),
-      decode: () => null,
+      decode: () => ({ kind: 'absent' }),
       encode: () => null,
     },
-  }) as unknown as SelectionKindRow;
+  });
 
 describe('claimingSelectionRow', () => {
   const rows = [rowClaiming('galaxyCatalog', 'pgc-'), rowClaiming('starCatalog', 'star-')];

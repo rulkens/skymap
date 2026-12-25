@@ -175,20 +175,19 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
   // attributable to the clip channel alone. 5 Mpc clears the survey deep-zoom band's full
   // edge (~0.23 Mpc); 1 Mpc keeps the Milky-Way disc above its 12-px
   // apparent-size edge, which 5 Mpc would not.
-  const SURVEY_CAM_POS = [0, 0, 5] as Readonly<[number, number, number]>;
-  const MW_CAM_POS = [0, 0, 1] as Readonly<[number, number, number]>;
+  const SURVEY_CAM_POS: [number, number, number] = [0, 0, 5];
+  const MW_CAM_POS: [number, number, number] = [0, 0, 1];
   const FOV_Y_RAD = (60 * Math.PI) / 180;
   const CANVAS = { width: 1280, height: 720 };
 
   // `galaxyPointRenderer` rides `state.gpu` now (D13), not this ctx.
-  function makeDrawCtx(nowMs: number, camPos: Readonly<[number, number, number]>): FrameView {
-    return {
+  function makeDrawCtx(nowMs: number, camPos: [number, number, number]): FrameView {
+    return fake<FrameView>({
       snapshot: { nowMs, focusBlend: 0, focus: ZERO_FOCUS },
       drawCamPos: camPos,
-      fovYRad: FOV_Y_RAD,
       canvasSize: CANVAS,
       drawPxPerRad: CANVAS.height / (2 * Math.tan(FOV_Y_RAD / 2)),
-    } as unknown as FrameView;
+    });
   }
 
   function makeDrawState(
@@ -220,11 +219,11 @@ describe('cosmicFlows clip — clipOpacity end-to-end', () => {
       pointRenderer: { draw: drawSpy },
     } as never;
     const ctx = makeDrawCtx(nowMs, SURVEY_CAM_POS);
-    const view = {
+    const view = fake<SlabView>({
       vp: new Float32Array(16),
       viewportPx: [CANVAS.width, CANVAS.height],
       camPos: SURVEY_CAM_POS,
-    } as unknown as SlabView;
+    });
     // Through core's gate, which resolves the value the pass is handed.
     gatePassByFade(galaxyPointSpritesPass(runtime), state).draw({
       pass: {} as unknown as GPURenderPassEncoder,

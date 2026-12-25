@@ -91,7 +91,7 @@ function installClip(store: TestStore, data: ClipData): ClipData {
 
 /** Minimal stub EngineState for the getEngineState dep. */
 function makeEngineStateStub(): EngineState {
-  return {} as unknown as EngineState;
+  return fake<EngineState>({});
 }
 
 /**
@@ -347,12 +347,12 @@ describe('clipPlayer', () => {
       startMs: 1000,
     };
 
-    engineState.cameraRuntime = {
+    engineState.cameraRuntime = fake<EngineState['cameraRuntime']>({
       epochs: {
         ...UNSTARTED_EPOCHS,
         clip: { ref: store.getState().camera.intent.clip, startMs: 0 },
       },
-    } as unknown as EngineState['cameraRuntime'];
+    });
     const { clipEpoch } = player.tick(handed, 1500);
 
     expect(clipEpoch).toBe(handed);

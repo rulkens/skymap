@@ -25,7 +25,7 @@ function makeState(): EngineState {
   return fake<EngineState>({ gpu: {} });
 }
 
-const deps = {} as unknown as GpuHandleConstructDeps;
+const deps = fake<GpuHandleConstructDeps>({});
 
 // Same 44 keys, same declared order as GPU_HANDLE_ROWS, but every
 // `construct` is a spy stub instead of a real WebGPU factory call — proves

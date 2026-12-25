@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake'
 import { describe, it, expect } from 'vitest';
 
 import tourReducer, {
@@ -15,17 +16,18 @@ import {
 } from '../../../src/state/tour/selectors';
 import { APP_TOUR_REGISTRY } from '../../../src/compositions/appTours';
 import type { TourRuntimeState } from '../../../src/@types/animation/tour/TourRuntimeState';
+import type { TourId } from '../../../src/@types/animation/tour/TourId';
 import type { RootState } from '../../../src/store/types';
 
 const initial = (): TourRuntimeState => tourReducer(undefined, { type: '@@INIT' });
 
 // The selectors read both routes: `tour` for the beat bookkeeping, `takeover`
-// for which tour runs. The loose cast lets a fixture name an unknown id.
-const asState = (tour: TourRuntimeState, active: boolean, id = 'webShowcase'): RootState =>
-  ({
+// for which tour runs.
+const asState = (tour: TourRuntimeState, active: boolean, id: TourId = 'webShowcase'): RootState =>
+  fake<RootState>({
     tour,
     takeover: { active: active ? { kind: 'tour', id } : null },
-  }) as unknown as RootState;
+  });
 
 describe('tourSlice reducers', () => {
   it('tourStarted resets to beat 0', () => {
@@ -104,7 +106,7 @@ describe('tour selectors', () => {
       dwellNonce: 0,
       dwellSec: 0,
     };
-    expect(selectActiveTour(asState(runtime, true, 'nope'))).toBeNull();
+    expect(selectActiveTour(asState(runtime, true, 'nope' as TourId))).toBeNull();
   });
 
   it('selectTourBeatTitles maps beat titles with null for silent beats', () => {

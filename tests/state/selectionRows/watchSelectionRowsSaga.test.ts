@@ -123,11 +123,11 @@ describe('watchSelectionRowsSaga', () => {
     const structures: StructureRowFixture = { byId: () => structure, byCategory: () => [] };
     // The starCatalog Layer's slice of the composed resolver, read LIVE like
     // `galaxies` above so the deferral case can land the bin mid-test.
-    const stars = {
+    const stars = fake<StarRowFixture>({
       get surveys() {
         return new Map(starCatalog ? [['gaiaStars', { octree: starCatalog }]] : []);
       },
-    } as unknown as StarRowFixture;
+    });
     sagaMiddleware.run(watchSelectionRowsSaga);
     sagaMiddleware.setContext({
       selection: selectionResolverOver(structures, galaxies, stars),

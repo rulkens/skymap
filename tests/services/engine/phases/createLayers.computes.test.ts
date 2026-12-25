@@ -47,13 +47,13 @@ function makeDeps(
 
 /** A Layer contributing one distinctly named compute row and no other rows. */
 function computeLayer(name: string, computeName: string): Layer<string, unknown> {
-  return {
+  return fake<Layer<string, unknown>>({
     name,
-    create: () => ({}),
+    create: async () => ({}),
     destroy: () => {},
     passes: () => [],
     computes: () => [{ name: computeName, encode: () => {} }],
-  } as unknown as Layer<string, unknown>;
+  });
 }
 
 describe('createLayers computes composition', () => {
@@ -69,14 +69,14 @@ describe('createLayers computes composition', () => {
     const { store } = createAppStore();
     const state = makeState();
     const encode = vi.fn();
-    const layer = {
+    const layer = fake<Layer<string, unknown>>({
       name: 'a',
       visibility: [{ key: 'flow' }],
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
       computes: () => [{ name: 'faded', scope: 'once', fade: 'flow', encode }],
-    } as unknown as Layer<string, unknown>;
+    });
     await createLayers(state, makeDeps([layer], store));
 
     const ctx = fake<FrameView>({ snapshot: { nowMs: 0, focusBlend: 0 } });
