@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * aerialBakeIsRead — the CPU twin of the apply shader's shell hand-off. If the two
  * drift, either the bake runs unread (cost) or the apply samples a stale volume (a
@@ -16,7 +17,7 @@ import type { AtmosphereDrawEntry } from '../../../../../src/layers/body/atmosph
 function entryAt(bodyId: 'earth' | 'mars', altitudeKm: number): AtmosphereDrawEntry {
   const params = ATMOSPHERE_PARAMS[bodyId]!;
   const camRadius = (params.planetRadiusKm + altitudeKm) / params.atmosphereTopKm;
-  return { params, camLocal: [0, camRadius, 0] } as unknown as AtmosphereDrawEntry;
+  return fake<AtmosphereDrawEntry>({ params, camLocal: [0, camRadius, 0] });
 }
 
 describe('aerialBakeIsRead', () => {

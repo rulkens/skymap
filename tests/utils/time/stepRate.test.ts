@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { stepRate } from '../../../src/utils/time/stepRate';
 import { RATE_LADDER } from '../../../src/data/time/rateLadder';
@@ -8,7 +9,7 @@ import type { RootState } from '../../../src/store/types';
  * `rateIndex`. `stepRate` is pure, so no store is needed.
  */
 const rootWithRateIndex = (rateIndex: number): RootState =>
-  ({ time: { rateIndex } }) as unknown as RootState;
+  fake<RootState>({ time: { rateIndex } });
 
 describe('stepRate', () => {
   it('clamps at the slow end', () => {

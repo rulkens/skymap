@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * ringsPass — the translucent planetary-ring row, one `'body'`-slab row per host body. Pinned: the
  * profile (`slab: 'body'`, `(foreground:0)`, blend 'over'); the gate (draws only when `SCENE_RINGS` has
@@ -7,7 +8,7 @@
  * PLANET's radius, not the ring's outer radius.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { ringsPass } from '../../../../../src/layers/body/rings/passes/ringsPass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
@@ -19,6 +20,7 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
+import type { RingRenderer } from '../../../../../src/layers/body/rings/@types/RingRenderer';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import { seededBodyStates } from '../../../../helpers/frame/seededBodyStates';
@@ -47,10 +49,14 @@ vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(),
 }));
 
-// drawRing is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+// drawRing is its own function (tested with the renderer); here a spy stands in for it.
+const { drawSpy } = vi.hoisted(() => ({
+  drawSpy: vi.fn<(pass: GPURenderPassEncoder, uniforms: RingUniformValues) => void>(),
+}));
+beforeEach(() => drawSpy.mockClear());
 vi.mock('../../../../../src/layers/body/rings/render/draw/drawRing', () => ({
-  drawRing: (pass: unknown, ring: { draw: (...a: unknown[]) => void }, ...rest: unknown[]) =>
-    ring.draw(pass, ...rest),
+  drawRing: (pass: unknown, _ring: unknown, ...rest: unknown[]) =>
+    (drawSpy as (...a: unknown[]) => void)(pass, ...rest),
 }));
 
 const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
@@ -101,11 +107,11 @@ const PASS_STUB = {
 } as unknown as GPURenderPassEncoder;
 
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     drawCamPos: [0, 0, 0],
     bodyPose: (() => STUB_POSE) as FrameView['bodyPose'],
     canvasSize: { width: 1280, height: 720 },
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {
@@ -121,31 +127,25 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
   };
 }
 
+const RING_RENDERER = fake<RingRenderer>({});
+
 /**
- * The pass over a runtime holding `renderer` and texture slots reporting the given
+ * The pass over a runtime holding `RING_RENDERER` and texture slots reporting the given
  * ids resident (`current()` non-null), and the body-state snapshot pinned to `bodies`.
  */
-function makeFixture(
-  renderer: unknown,
-  bodies: readonly SeededPlanet[],
-  residentIds: readonly string[],
-) {
+function makeFixture(bodies: readonly SeededPlanet[], residentIds: readonly string[]) {
   const textureSlots = new Map(
     residentIds.map((id) => [`${id}:surface`, { current: () => ({}) as ImageBitmap }]),
   );
   vi.mocked(sceneBodyStates).mockReturnValue(seededBodyStates(0, bodies));
   const state = {} as EngineState;
-  const rings = ringsPass({ ringRenderer: renderer, textureSlots } as unknown as BodyRuntime);
+  const rings = ringsPass(fake<BodyRuntime>({ ringRenderer: RING_RENDERER, textureSlots }));
   return { state, rings };
-}
-
-function makeRendererSpy() {
-  return { draw: vi.fn<(pass: GPURenderPassEncoder, uniforms: RingUniformValues) => void>() };
 }
 
 describe('ringsPass.enabled', () => {
   it('is false when the ring strip is NOT resident', () => {
-    const { state, rings } = makeFixture(makeRendererSpy(), [saturnBody()], []);
+    const { state, rings } = makeFixture([saturnBody()], []);
     expect(
       rings.enabled({
         state,
@@ -157,11 +157,7 @@ describe('ringsPass.enabled', () => {
   });
 
   it('draws only for a body with a ring row: false for earth, true for saturn', () => {
-    const { state, rings } = makeFixture(
-      makeRendererSpy(),
-      [earthBody(), saturnBody()],
-      ['saturn-ring'],
-    );
+    const { state, rings } = makeFixture([earthBody(), saturnBody()], ['saturn-ring']);
     const ctx = makeCtx();
     expect(
       rings.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')), sampledDepth: null }),
@@ -179,8 +175,7 @@ describe('ringsPass.enabled', () => {
 
 describe('ringsPass.draw', () => {
   it('draws exactly once across an earth row and a saturn row — the saturn row only', () => {
-    const renderer = makeRendererSpy();
-    const { state, rings } = makeFixture(renderer, [earthBody(), saturnBody()], ['saturn-ring']);
+    const { state, rings } = makeFixture([earthBody(), saturnBody()], ['saturn-ring']);
     const ctx = makeCtx();
 
     rings.draw({
@@ -189,7 +184,7 @@ describe('ringsPass.draw', () => {
       ctx,
       state,
       renderers: {
-        ring: renderer,
+        ring: RING_RENDERER,
       } as never,
       sampled: {},
       sampledDepth: null,
@@ -200,29 +195,28 @@ describe('ringsPass.draw', () => {
       ctx,
       state,
       renderers: {
-        ring: renderer,
+        ring: RING_RENDERER,
       } as never,
       sampled: {},
       sampledDepth: null,
     });
 
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
+    expect(drawSpy).toHaveBeenCalledTimes(1);
   });
 
   it('composes the MVP from view.slab.vp (never view.vp), scaled to the ring OUTER radius, from ctx.bodyPose', () => {
     mvpMock.mockClear();
     camLocalMock.mockClear();
-    const renderer = makeRendererSpy();
     const view = makeBodyView(asSceneBodyId('saturn'));
     const saturn = saturnBody();
-    const { state, rings } = makeFixture(renderer, [saturn], ['saturn-ring']);
+    const { state, rings } = makeFixture([saturn], ['saturn-ring']);
 
     rings.draw({
       pass: PASS_STUB,
       view,
       ctx: makeCtx(),
       state,
-      renderers: { ring: renderer } as never,
+      renderers: { ring: RING_RENDERER } as never,
       sampled: {},
       sampledDepth: null,
     });
@@ -237,9 +231,8 @@ describe('ringsPass.draw', () => {
 
   it('measures bodySlabCamLocal at the PLANET radius, NOT the ring outer radius', () => {
     camLocalMock.mockClear();
-    const renderer = makeRendererSpy();
     const saturn = saturnBody();
-    const { state, rings } = makeFixture(renderer, [saturn], ['saturn-ring']);
+    const { state, rings } = makeFixture([saturn], ['saturn-ring']);
 
     rings.draw({
       pass: PASS_STUB,
@@ -247,7 +240,7 @@ describe('ringsPass.draw', () => {
       ctx: makeCtx(),
       state,
       renderers: {
-        ring: renderer,
+        ring: RING_RENDERER,
       } as never,
       sampled: {},
       sampledDepth: null,
@@ -265,9 +258,8 @@ describe('ringsPass.draw', () => {
   });
 
   it('hands drawRing the host sun, planetRadiusRatio, camPosLocal and innerRatio', () => {
-    const renderer = makeRendererSpy();
     const saturn = saturnBody();
-    const { state, rings } = makeFixture(renderer, [saturn], ['saturn-ring']);
+    const { state, rings } = makeFixture([saturn], ['saturn-ring']);
 
     rings.draw({
       pass: PASS_STUB,
@@ -275,14 +267,14 @@ describe('ringsPass.draw', () => {
       ctx: makeCtx(),
       state,
       renderers: {
-        ring: renderer,
+        ring: RING_RENDERER,
       } as never,
       sampled: {},
       sampledDepth: null,
     });
 
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [pass, u] = renderer.draw.mock.calls[0]!;
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+    const [pass, u] = drawSpy.mock.calls[0]!;
     expect(pass).toBe(PASS_STUB);
 
     const expectedSun = sunDirLocal(saturn.positionMpc, RENDER_ORIGIN_MPC, saturn.orientation);

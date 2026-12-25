@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starCatalogPass — the survey (Gaia bin) star LEAF content row. The cut is
  * taken on the GPU; here we pin the layer's own behaviour:
@@ -54,7 +55,7 @@ function camAtPc(distPc: number): Vec3 {
 }
 
 function makeCtx(camPos: Readonly<Vec3>): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       focus: ZERO_FOCUS,
@@ -67,7 +68,7 @@ function makeCtx(camPos: Readonly<Vec3>): FrameView {
     viewSlot: 3,
     canvasSize: { width: 1280, height: 720 },
     drawPxPerRad: 623.5,
-  } as unknown as FrameView;
+  });
 }
 
 function makeFrame(originMpc: Vec3): StarCutInputs {
@@ -95,18 +96,18 @@ function makeRuntime(frame: StarCutInputs | null) {
   const { drawCut, pickDraw } = spies;
   drawCut.mockClear();
   pickDraw.mockClear();
-  const catalog = { starCount: 1 } as unknown as Octree<StarColumns>;
+  const catalog = fake<Octree<StarColumns>>({});
   const surveys = new Map([['gaiaStars', { octree: catalog, slotChunks: [], pickSlotChunks: [] }]]);
-  const runtime = {
+  const runtime = fake<StarCatalogRuntime>({
     renderer: {},
     surveys,
     frameCut: { inputs: frame },
     pickCodes: { pickCodeOf: () => 5 },
-  } as unknown as StarCatalogRuntime;
+  });
   return { runtime, drawCut, pickDraw };
 }
 
-const STATE = { settings: { extinction: { rv: 3.1, redness: 1 } } } as unknown as PassState;
+const STATE = fake<PassState>({ settings: { extinction: { rv: 3.1, redness: 1 } } });
 
 // Distinct f64 slab vp and f32 vp, so identity reveals which one is rebased.
 function makeNear0View(camPos: Vec3): SlabView {
@@ -168,13 +169,13 @@ describe('starCatalogPass.draw', () => {
   it('the visual and pick draws both get the context focus, camera-relative to the cut origin', () => {
     const camPos = camAtPc(1_000);
     const { runtime, drawCut, pickDraw } = makeRuntime(makeFrame([1, 2, 3]));
-    const focused = {
+    const focused = fake<FrameView>({
       ...makeCtx(camPos),
       snapshot: {
         nowMs: 0,
         focus: { center: [4, 6, 8], apparentRadiusMpc: 2, physicalRadiusMpc: 1, blend: 1 },
       },
-    } as unknown as FrameView;
+    });
     const view = makeNear0View(camPos);
     const pass = starCatalogPass(runtime);
 

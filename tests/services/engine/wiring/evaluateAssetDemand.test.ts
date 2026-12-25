@@ -4,6 +4,7 @@
  * independent of any Layer's tuning.
  */
 
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { evaluateAssetDemand } from '../../../../src/services/engine/wiring/evaluateAssetDemand';
@@ -51,12 +52,13 @@ function ctx(
   { bubble = true, a = true, b = true, labelA = false }: Switches = {},
 ): DemandCtx {
   return {
+    // Synthetic keys (`sats`, `bubble`) match this file's own ENTRIES, not the real settings tree.
     settings: {
       bubble: { enabled: bubble },
       sats: { enabled: true, items: { a: { enabled: a }, b: { enabled: b } } },
       satLabels: { items: { a: { labelEnabled: labelA }, b: { labelEnabled: false } } },
     } as unknown as EngineSettingsState,
-    ui: { paletteOpen: false } as UiState,
+    ui: fake<UiState>({ paletteOpen: false }),
     slotState: () => 'idle',
     cameraPosMpc: [0, 0, 0],
     simDays: CONST_J2000,
@@ -82,7 +84,9 @@ describe('evaluateAssetDemand', () => {
 
   it("'whenSearching' follows the palette and never releases", () => {
     expect(run(row('whenSearching'), ctx())).toEqual(HOLD);
-    expect(run(row('whenSearching'), ctx({ ui: { paletteOpen: true } as UiState }))).toEqual(LOAD);
+    expect(run(row('whenSearching'), ctx({ ui: fake<UiState>({ paletteOpen: true }) }))).toEqual(
+      LOAD,
+    );
   });
 
   it('companionOf demands once the parent leaves idle and never releases', () => {

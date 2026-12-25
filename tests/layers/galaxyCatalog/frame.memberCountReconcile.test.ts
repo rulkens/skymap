@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The Layer's `galaxyCatalogPlanner` structureMemberCount reconcile:
  * recomputes and republishes the InfoCard's "N galaxies" figure only when the
@@ -41,7 +42,7 @@ function catalogAt(positions: ReadonlyArray<readonly [number, number, number]>):
   return makeGalaxyCatalog(positions.length, { positions: flat });
 }
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
 
 const VIEWS = [galaxyPlannerViewOf()];
 
@@ -51,7 +52,7 @@ function fadeOf(visible: readonly GalaxyCatalogId[] = SDSS_AND_TWOMRS) {
 }
 
 function makeState(select: SelectionRowBase | null): PassState {
-  return {
+  return fake<PassState>({
     settings: {
       bias: { mode: 0, absMagLimit: -19 },
       galaxyCatalogs: {
@@ -62,13 +63,13 @@ function makeState(select: SelectionRowBase | null): PassState {
       },
     },
     selectionRows: { select },
-  } as unknown as PassState;
+  });
 }
 
 // No committed pgcAlias, so the alias-index reconcile stays inert here.
 function makeRuntime(catalogs: Map<GalaxyCatalogId, GalaxyCatalog>) {
   const publish = vi.fn();
-  const runtime = {
+  const runtime = fake<GalaxyCatalogRuntime>({
     catalogs,
     get records() {
       return galaxyRecordsOver(catalogs);
@@ -76,7 +77,7 @@ function makeRuntime(catalogs: Map<GalaxyCatalogId, GalaxyCatalog>) {
     catalogsVersion: 0,
     pgcAlias: { committed: () => null },
     publish,
-  } as unknown as GalaxyCatalogRuntime;
+  });
   return { runtime, publish };
 }
 
@@ -128,7 +129,7 @@ describe('galaxyCatalog frame — structureMemberCount reconcile', () => {
     let catalogsVersion = 0;
     let catalogs = new Map([['sdss' as const, catalogAt([[1, 0, 0]])]]); // 1 inside
     const publish = vi.fn();
-    const runtime = {
+    const runtime = fake<GalaxyCatalogRuntime>({
       get catalogs() {
         return catalogs;
       },
@@ -140,7 +141,7 @@ describe('galaxyCatalog frame — structureMemberCount reconcile', () => {
       },
       pgcAlias: { committed: () => null },
       publish,
-    } as unknown as GalaxyCatalogRuntime;
+    });
     const tick = galaxyCatalogPlanner(runtime);
 
     tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf());

@@ -1,14 +1,15 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import type { OctreeNodeTable } from '../../../src/@types/octree/OctreeNodeTable';
 import { lowerBoundNodeRow } from '../../../src/utils/octree/lowerBoundNodeRow';
 
 // Sorted by (level, morton): (0,3) (0,9) (1,0) (1,8) (1,15) (2,1).
-const NODES = {
+const NODES = fake<OctreeNodeTable>({
   count: 6,
   level: Uint8Array.of(0, 0, 1, 1, 1, 2),
   morton: Uint32Array.of(3, 9, 0, 8, 15, 1),
-} as unknown as OctreeNodeTable;
+});
 
 describe('lowerBoundNodeRow', () => {
   it('finds the first row at or after a key, level before morton', () => {

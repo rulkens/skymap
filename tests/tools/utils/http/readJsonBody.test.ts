@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import type { IncomingMessage } from 'node:http';
 import { readJsonBody } from '../../../../tools/utils/http/readJsonBody';
@@ -5,13 +6,13 @@ import { readJsonBody } from '../../../../tools/utils/http/readJsonBody';
 /** Minimal fake `IncomingMessage`: fires 'data' with the given chunks then
  *  'end', matching the event sequence a real request stream produces. */
 function fakeReq(chunks: string[]): IncomingMessage {
-  return {
-    on(ev: string, cb: (chunk?: Buffer) => void) {
+  return fake<IncomingMessage>({
+    on(ev, cb) {
       if (ev === 'data') for (const c of chunks) cb(Buffer.from(c));
       if (ev === 'end') cb();
       return this;
     },
-  } as unknown as IncomingMessage;
+  });
 }
 
 describe('readJsonBody', () => {

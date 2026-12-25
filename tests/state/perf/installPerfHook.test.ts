@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 // @vitest-environment jsdom
 /**
  * installPerfHook — the `window.__skymapPerf` seam the Playwright perf harness
@@ -50,10 +51,10 @@ function fakeEngine(): EngineHandle {
     enabled: true,
     subscribe: vi.fn<(listener: (frame: GpuTimingFrame) => void) => () => void>(() => () => {}),
   };
-  return {
+  return fake<EngineHandle>({
     nextFrame: () => Promise.resolve(),
     debug: { timingService, requestRender: vi.fn() },
-  } as unknown as EngineHandle;
+  });
 }
 
 describe('installPerfHook', () => {
@@ -143,9 +144,9 @@ describe('installPerfHook', () => {
     const subscribe = vi.fn<(listener: (frame: GpuTimingFrame) => void) => () => void>(
       () => () => {},
     );
-    const engine = {
+    const engine = fake<EngineHandle>({
       debug: { timingService: { enabled: false, subscribe }, requestRender: vi.fn() },
-    } as unknown as EngineHandle;
+    });
 
     installPerfHook(buildStore(), engine);
     const hook = getHook();
@@ -164,7 +165,7 @@ describe('installPerfHook', () => {
     // slot whose `ms` marks its push order, so warmup vs. measured frames are
     // distinguishable in the resolved samples.
     let listener: ((frame: GpuTimingFrame) => void) | undefined;
-    const engine = {
+    const engine = fake<EngineHandle>({
       debug: {
         timingService: {
           enabled: true,
@@ -177,7 +178,7 @@ describe('installPerfHook', () => {
         },
         requestRender: vi.fn(),
       },
-    } as unknown as EngineHandle;
+    });
 
     installPerfHook(buildStore(), engine);
     const hook = getHook();
@@ -230,7 +231,7 @@ describe('installPerfHook', () => {
     // a silent hang inside `page.evaluate`, which is how this defect presented.
     let listener: ((frame: GpuTimingFrame) => void) | undefined;
     const requestRender = vi.fn();
-    const engine = {
+    const engine = fake<EngineHandle>({
       debug: {
         timingService: {
           enabled: true,
@@ -243,7 +244,7 @@ describe('installPerfHook', () => {
         },
         requestRender,
       },
-    } as unknown as EngineHandle;
+    });
 
     installPerfHook(buildStore(), engine);
 

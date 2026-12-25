@@ -19,6 +19,7 @@ export function structureMarkerSourceSpecs(
         sourceCode: codeOf(id),
         sbBoost: 0,
         falloffHalfMpc: 0,
+        glowScale: 0,
       });
       return [`source-${id}`, uniformBuffer(MARKER_SOURCE_UNIFORMS.size, { initial })];
     }),

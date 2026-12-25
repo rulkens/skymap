@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * create — mints a non-null renderer and a slot whose commit closes over it
  * directly (Task 3's whole point: no `state.gpu` reach, no `?.` guard). The
@@ -21,7 +22,7 @@ import type { LayerCoreDeps } from '../../../src/@types/engine/layer/LayerCoreDe
 import type { ScalarCube } from '../../../packages/shared/src/@types/data/volume/ScalarCube';
 
 function mockCube(): ScalarCube {
-  return {
+  return fake<ScalarCube>({
     dims: [4, 4, 4],
     channels: 4,
     voxels: new Uint16Array(4 * 4 * 4 * 4),
@@ -32,12 +33,12 @@ function mockCube(): ScalarCube {
     valueMin: 0,
     valueMax: 1,
     velocityStats: { speedKmsMax: 1, speedKmsP99: 1, deltaP99: 1 },
-  } as unknown as ScalarCube;
+  });
 }
 
 describe('flow create', () => {
   it('mints a non-null renderer and a slot whose commit uploads into it', async () => {
-    const deps = { ctx: { device: fakeGpuDevice() } } as unknown as LayerCoreDeps;
+    const deps = fake<LayerCoreDeps>({ ctx: { device: fakeGpuDevice() } });
     const runtime = await create(deps);
     expect(runtime.renderer).not.toBeNull();
     expect(runtime.slot).not.toBeNull();
@@ -54,7 +55,7 @@ describe('flow create', () => {
   });
 
   it('contributes exactly one named "flow" row to each runtime-bound surface', async () => {
-    const deps = { ctx: { device: fakeGpuDevice() } } as unknown as LayerCoreDeps;
+    const deps = fake<LayerCoreDeps>({ ctx: { device: fakeGpuDevice() } });
     const runtime = await flowLayer.create(deps);
 
     expect(flowLayer.passes(runtime).map((p) => p.name)).toEqual(['flow']);

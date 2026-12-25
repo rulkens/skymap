@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * SCENE_S_STARS — the 40 drawn records, and the two registries they must join.
  *
@@ -25,9 +26,13 @@ const NO_SKY: PaletteSkyContext = { hereOpen: false, host: asSceneBodyId('earth'
 
 /** The seeded star arms read no store data, so an empty fixture suffices — the
  *  star row needs no survey catalog to resolve a seed. */
-const resolver = selectionResolverOver({ byId: () => null, byCategory: () => [] }, undefined, {
-  surveys: new Map(),
-} as unknown as StarRowFixture);
+const resolver = selectionResolverOver(
+  { byId: () => null, byCategory: () => [] },
+  undefined,
+  fake<StarRowFixture>({
+    surveys: new Map(),
+  }),
+);
 
 describe('SCENE_S_STARS', () => {
   it('shares no id with the famous-star map', () => {

@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * Risk: the grain is baked once per contrast, never twice for the same one, never after the
  * field went off, and a superseded bake must not land or wake the renderer as if it had.
@@ -39,15 +40,15 @@ import type { FieldState } from '../../../../../../src/layers/milkyWay/field/sta
 import { releaseField } from '../../../../../../src/layers/milkyWay/field/stages/utils/releaseField';
 import { startStarGrainBake } from '../../../../../../src/layers/milkyWay/field/stages/utils/startStarGrainBake';
 
-const rig = { volumes: {}, field: { resources: {} } } as unknown as FieldRig;
+const rig = fake<FieldRig>({ volumes: {}, field: { resources: {} } });
 const fieldState = (): FieldState =>
-  ({
+  fake<FieldState>({
     ismMap: { release: () => {}, state: () => ({ kind: 'idle' }) },
     grain: { contrast: null, running: false, abort: null },
     bake: { running: false, failed: false, abort: null },
     ledger: { keys: new Map(), tokens: new Map() },
     ismCopy: { release: () => {} },
-  }) as unknown as FieldState;
+  });
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('startStarGrainBake', () => {

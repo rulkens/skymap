@@ -1,5 +1,7 @@
+import { fake } from '../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { instantiateLayer } from '../../../../src/services/engine/layer/instantiateLayer';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import type { Layer } from '../../../../src/@types/engine/layer/Layer';
 import type { LayerCoreDeps } from '../../../../src/@types/engine/layer/LayerCoreDeps';
 
@@ -19,7 +21,7 @@ describe('instantiateLayer', () => {
       create: async () => runtime,
       destroy: vi.fn(),
       passes: () => [],
-      selection: { kinds: [], rows: () => [{ type: 'milkyWay' } as never] },
+      selection: { kinds: [], rows: () => [fake<SelectionKindRow>({ type: 'milkyWay' })] },
       planners: (r) => {
         expect(r).toBe(runtime);
         return [{ name: 'stub-planner', scope: 'once', plan: plannerSpy }];

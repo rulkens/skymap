@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { packPickWord } from '../../../../../src/data/selectionEncoding';
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +11,7 @@ import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { GD_1, SAGITTARIUS, STREAM_META } from '../../fixtures/streamMeta';
 
 const runtimeOf = (meta: readonly StellarStreamMeta[] | null) =>
-  ({ meta: () => meta, pickCode: 41 }) as unknown as StellarStreamsRuntime;
+  fake<StellarStreamsRuntime>({ meta: () => meta, pickCode: 41 });
 const STATE = {} as EngineState;
 
 describe('stellarStreamLabelSource', () => {

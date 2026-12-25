@@ -1,27 +1,8 @@
 /**
- * Fetch a galaxy thumbnail for the given RA/Dec, returning a
- * GALAXY_ATLAS_SLOT_SIDE-square ImageBitmap suitable for atlas upload, or
- * null if both SDSS and DSS fail.
- *
- * Strategy:
- *   1. Request SDSS DR18 cutout.  About a third of the sky is in the SDSS
- *      footprint (mostly northern); galaxies there get a sharp colour
- *      JPEG with stars + galaxy structure visible.
- *   2. On 404 / non-2xx / non-image response, fall back to DSS POSS-II
- *      red plate (full-sky, lower quality, monochrome). A host that has
- *      stopped answering is skipped rather than waited out — `deadHosts`.
- *   3. Decode whichever we got into an ImageBitmap, resizing to
- *      GALAXY_ATLAS_SLOT_SIDE × GALAXY_ATLAS_SLOT_SIDE in one step.
- *
- * Why resize at decode time?  `createImageBitmap` accepts `resizeWidth` /
- * `resizeHeight` options — the browser resizes during decode, saving us a
- * canvas allocation per fetch and the extra blit it would need.
- *
- * SDSS uses pixel-size requests (the slot side, 128 px); DSS uses
- * arcminute field-of-view requests.  2 arcmin is roughly what SDSS gives
- * at its native 0.396 arcsec/pixel scale for a 128-pixel cutout, so the
- * two endpoints produce visually-similar fields without us needing to
- * compensate per galaxy.
+ * Fetch a galaxy thumbnail as a square ImageBitmap for atlas upload, or null.
+ * Famous galaxies load their curated WebP; survey galaxies ask SDSS DR18, then
+ * DSS2 where SDSS has no image, both for the same `fovArcmin` field. The browser
+ * resizes during decode (`resizeWidth`), which saves a canvas blit per fetch.
  */
 
 import { sdssThumbnailUrl } from '../../../../utils/math/sdssThumbnailUrl';
@@ -48,7 +29,7 @@ const FETCH_DEADLINE_MS = 30_000;
 export async function fetchGalaxyBitmap(
   input: FetchGalaxyBitmapInput,
 ): Promise<ImageBitmap | null> {
-  const { ra, dec, famousId, fetchHiRes, hiResTargetDim, deadHosts } = input;
+  const { ra, dec, famousId, fetchHiRes, hiResTargetDim } = input;
 
   // One deadline signal covers the whole call, composed with the caller's
   // optional cancellation signal when given. AbortSignal.timeout and
@@ -90,8 +71,8 @@ export async function fetchGalaxyBitmap(
   // is supplied we skip the SDSS → DSS chain entirely: the curated image is
   // higher quality and guaranteed present (a missing file is a build error
   // caught before deploy, not a silent runtime 404 we should fall back from).
-  if (famousId) {
-    const url = `/images/famous/${famousId}.webp`;
+  if (input.famousId !== undefined) {
+    const url = `/images/famous/${input.famousId}.webp`;
     const blob = await tryHost(url, undefined, signal, input.signal);
     if (!blob) return null;
     try {
@@ -104,12 +85,14 @@ export async function fetchGalaxyBitmap(
     }
   }
 
+  const { fovArcmin, deadHosts } = input;
+
   // Try SDSS first.  ~70% of galaxies in the visible cloud will be in the
   // SDSS footprint when SDSS is the loaded source; for non-SDSS galaxy catalogs
   // (2MRS, GLADE) the SDSS attempt will fail more often, but it's cheap
   // and worth trying because SDSS images are sharper than DSS.
   const sdssBlob = await tryHost(
-    sdssThumbnailUrl(ra, dec, GALAXY_ATLAS_SLOT_SIDE),
+    sdssThumbnailUrl(ra, dec, GALAXY_ATLAS_SLOT_SIDE, fovArcmin),
     deadHosts,
     signal,
     input.signal,
@@ -125,9 +108,13 @@ export async function fetchGalaxyBitmap(
     }
   }
 
-  // DSS fallback (full-sky coverage).  2 arcmin ≈ matches the field SDSS
-  // gives at scale=0.396 arcsec/pixel for a 128-pixel cutout.
-  const dssBlob = await tryHost(dssThumbnailUrl(ra, dec, 2), deadHosts, signal, input.signal);
+  // DSS fallback (full-sky coverage).
+  const dssBlob = await tryHost(
+    dssThumbnailUrl(ra, dec, fovArcmin),
+    deadHosts,
+    signal,
+    input.signal,
+  );
   if (dssBlob) {
     try {
       return await createImageBitmap(dssBlob, {

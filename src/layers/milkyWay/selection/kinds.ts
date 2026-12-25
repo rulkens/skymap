@@ -18,7 +18,7 @@ export const milkyWaySelectionKinds: readonly SelectionKindFacts<
       arrivalSize:
         (MILKY_WAY_DISC_RADIUS_KPC * SCALE_UNITS.KPC_TO_MPC) / (0.15 * Math.tan(Math.PI / 6)),
       flyInto: true,
-      ring: { radii: 1, slab: 'cosmo' },
+      ring: 'cosmo',
     },
     mayHaveLabel: () => true,
     toFocusable: () => ({ ...MILKY_WAY_INFO, ref: { type: 'milkyWay' } }),

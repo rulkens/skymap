@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * The v2 glow takes the dust's full column once per planned composite where its step sampled a
  * row, and the plain additive upsample, with no extinction group, where it did not.
@@ -23,7 +24,7 @@ vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsa
 }));
 
 describe('milkyWayFieldPass', () => {
-  const runtime = {} as unknown as MilkyWayRuntime;
+  const runtime = fake<MilkyWayRuntime>({});
   const value: FieldPlannerValue = {
     tuning: {} as never,
     input: {} as never,
@@ -38,7 +39,7 @@ describe('milkyWayFieldPass', () => {
     if (!rowViews.has(id)) rowViews.set(id, { id } as unknown as GPUTextureView);
     return rowViews.get(id)!;
   };
-  const ctx = {
+  const ctx = fake<FrameView>({
     id: 'main',
     snapshot: {
       plans: { get: () => value },
@@ -48,8 +49,8 @@ describe('milkyWayFieldPass', () => {
         sizeOf: () => ({ width: 1, height: 1 }),
       },
     },
-  } as unknown as FrameView;
-  const state = { settings: { extinction: { rv: 3.6, redness: 1 } } } as unknown as PassState;
+  });
+  const state = fake<PassState>({ settings: { extinction: { rv: 3.6, redness: 1 } } });
   const pass = {} as GPURenderPassEncoder;
   const renderers = { extinctedUpsample: {}, upsample: {} };
 

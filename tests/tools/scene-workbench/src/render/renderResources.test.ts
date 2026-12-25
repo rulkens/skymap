@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * disposeScene — the two real bugs: a group switch that frees the previous
  * group's device memory only partially (VRAM grows with every switch), and a
@@ -13,7 +14,7 @@ import {
 } from '../../../../../tools/scene-workbench/src/render/renderResources';
 
 function fakeAsset(): GpuAsset {
-  return { kind: 'pointCloud', dispose: vi.fn() } as unknown as GpuAsset;
+  return fake<GpuAsset>({ kind: 'pointCloud', dispose: vi.fn() });
 }
 
 describe('disposeScene', () => {

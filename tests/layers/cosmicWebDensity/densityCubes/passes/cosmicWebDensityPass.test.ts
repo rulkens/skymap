@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock(
@@ -22,23 +23,27 @@ import type { CosmicWebDensityRuntime } from '../../../../../src/layers/cosmicWe
 import type { VolumeAccumulationPlan } from '../../../../../src/@types/rendering/VolumeAccumulationPlan';
 
 const draw = vi.mocked(drawVolumeFields);
-const LOADED = { texture: {}, gain: 1, nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] } };
-const RUNTIME = {
+const LOADED = fake<NonNullable<ReturnType<CosmicWebDensityRuntime['slots']['mcpm']['current']>>>({
+  texture: {},
+  gain: 1,
+  nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] },
+});
+const RUNTIME = fake<CosmicWebDensityRuntime>({
   renderer: { resources: {} },
   levels: {},
   jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
   slots: {
-    mcpm: { current: () => LOADED, committed: () => ({ loadedAtMs: 0 }) },
+    mcpm: { current: () => LOADED, committed: () => ({ kind: 'ready', loadedAtMs: 0 }) },
     'mcpm-2mrs': { current: () => null, committed: () => null },
     'mcpm-workbench': { current: () => null, committed: () => null },
   },
   regionTextures: new Map(),
-} as unknown as CosmicWebDensityRuntime;
+});
 const PLANNER = cosmicWebDensityAccumulationPlanner(RUNTIME);
 
 const INPUTS = { jitterIndex: 77, steps: 128, weight: 0.25 };
 const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
-  ({
+  fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -57,11 +62,11 @@ const ctxPlanning = (planned: Pick<VolumeAccumulationPlan, 'draw'>) =>
     canvasSize: { width: 300, height: 150 },
     drawPxPerRad: 1,
     drawCamPos: [0, 0, 1],
-  }) as unknown as FrameView;
+  });
 
-const STATE = { settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' } as unknown as PassState;
+const STATE = fake<PassState>({ settings: INITIAL_SETTINGS, frameIndex: 0, tier: 'medium' });
 const FADE = { mcpm: 1, 'mcpm-2mrs': 0, 'mcpm-workbench': 0 };
-const VIEW = { vp: new Float32Array(16), camPos: [0, 0, 0] } as unknown as SlabView;
+const VIEW = fake<SlabView>({ vp: new Float32Array(16), camPos: [0, 0, 0] });
 
 describe('cosmicWebDensityPass', () => {
   const march = cosmicWebDensityPass(RUNTIME, PLANNER);
@@ -111,13 +116,14 @@ describe('cosmicWebDensityAccumulationPlanner, compiling pipelines', () => {
         { ...s, enabled: true, intensity: 1, showLevels },
       ]),
     );
-    const state = {
-      ...STATE,
+    const state = fake<PassState>({
+      tier: STATE.tier,
+      frameIndex: STATE.frameIndex,
       settings: {
         ...INITIAL_SETTINGS,
         cosmicWebDensity: { ...INITIAL_SETTINGS.cosmicWebDensity, items },
       },
-    } as unknown as PassState;
+    });
     const slots = Object.fromEntries(
       Object.keys(items).map((id) => [
         id,
@@ -129,15 +135,15 @@ describe('cosmicWebDensityAccumulationPlanner, compiling pipelines', () => {
     levelsReady.mockReset();
     levelsReady.mockImplementation(((_device: unknown, r: unknown) =>
       (r === renderer ? fieldPending : pending) ? null : {}) as never);
-    const runtime = {
+    const runtime = fake<CosmicWebDensityRuntime>({
       renderer,
       levels: {},
       jitterMaskSlot: { state: () => ({ kind: 'ready' }) },
       slots,
       regionTextures: new Map(),
-    } as unknown as CosmicWebDensityRuntime;
+    });
     const planner = cosmicWebDensityAccumulationPlanner(runtime);
-    const ctx = {
+    const ctx = fake<FrameView>({
       stillFrames: 0,
       snapshot: {
         nowMs: 0,
@@ -145,7 +151,7 @@ describe('cosmicWebDensityAccumulationPlanner, compiling pipelines', () => {
         focusPickId: null,
         plans: { get: () => ({ draws: {} }) },
       },
-    } as unknown as FrameView;
+    });
     const result = planner.plan(ctx, state, undefined, FADE);
     return { result, levelsReady };
   };

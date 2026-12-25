@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * fieldModelAssetRows — the field model loads once the camera has left the Sun's neighbourhood and
  * not at the home view (the boot freeze), and a dust toggle reloads it in place: the committed
@@ -25,9 +26,9 @@ const fieldInputFor = (dust: boolean) => fieldMixtureInputOf(fieldTuningFor(dust
 const [ROW] = fieldModelAssetRows({ fieldModelSlot: slot, fieldTuningFor } as MilkyWayRuntime);
 
 const settingsWith = (dust: boolean, renderer: 'v1' | 'v2' = 'v2') =>
-  ({
+  fake<Readonly<EngineSettingsState>>({
     milkyWay: { ...initialState, renderer, field: { ...initialState.field, dust } },
-  }) as unknown as Readonly<EngineSettingsState>;
+  });
 
 function verdict(cameraPosMpc: Vec3) {
   const ctx: DemandCtx = {

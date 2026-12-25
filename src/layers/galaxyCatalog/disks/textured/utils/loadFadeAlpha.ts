@@ -3,8 +3,8 @@
  * ready, with `undefined` meaning "not ready yet" → 0.
  *
  * The textured-disk planner fades a thumbnail in once its bitmap lands: it
- * stamps `bitmapReadyTime[key] = now` on arrival, then each frame ramps the
- * alpha from that stamp. `tReady === undefined` is the not-yet-loaded case
+ * stamps `bitmapReadyTime[key]` on the first frame after arrival, then ramps
+ * the alpha from that stamp. `tReady === undefined` is the not-yet-loaded case
  * (no stamp), which must read as fully transparent rather than NaN.
  *
  * Linear, not smoothstep: this composes (multiplies) with the smoothstep

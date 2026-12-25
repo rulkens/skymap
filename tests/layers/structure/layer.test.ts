@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * structureLayer — the composed rows over a stub runtime (no factory touches
  * the GPU at construction): each pass name is the Layer's alone and drawn by a
@@ -14,13 +15,13 @@ import { structurePickCodes } from '../../support/layerPickCodes';
 import type { StructureRuntime } from '../../../src/layers/structure/@types/StructureRuntime';
 
 function stubRuntime(): StructureRuntime {
-  return {
+  return fake<StructureRuntime>({
     store: createStructureStore(),
     pickCodes: structurePickCodes(),
     cosmoRenderer: {},
     nearRenderer: {},
     slot: {},
-  } as unknown as StructureRuntime;
+  });
 }
 
 describe('structureLayer', () => {

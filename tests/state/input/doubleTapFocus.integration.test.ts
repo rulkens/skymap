@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * B1: a double-tap's focus fly must survive its own second press. The second
  * press's `inputGestureStarted` clears any tween, so it has to reach the store
@@ -49,11 +50,11 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 const NO_MODS = { shift: false, ctrl: false, alt: false, meta: false };
 const AT = { x: 0.5, y: 0.5 };
 const EARTH = asSceneBodyId('earth');
-const GALAXIES = {
+const GALAXIES = fake<GalaxyRowFixture>({
   catalogs: new Map([
     ['sdss' as const, makeGalaxyCatalog(1, { positions: new Float32Array([90, 0, 40]) })],
   ]),
-} as unknown as GalaxyRowFixture;
+});
 
 function build() {
   const seen: UnknownAction[] = [];

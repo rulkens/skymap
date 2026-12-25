@@ -12,9 +12,8 @@
  * cannot share one sizing:
  *
  *   - `selectionRingRadiusPx` sizes a galaxy BILLBOARD. Its `radiusMpc` input
- *     is the padded footprint the points pipeline draws (already 2×), it then
- *     halves that (`* 0.5`, to cancel the billboard's 4× padding) and finally
- *     applies a ×6 ring scale — a NET ×3 on the true apparent radius. That ×3
+ *     is the galaxy's drawn radius (a survey galaxy's is padded 4×), which it
+ *     halves and scales ×6 — a NET ×3 on the drawn apparent radius. That ×3
  *     is correct for a soft billboard glow but far too large for a hard sphere.
  *   - A NEAR0 body is drawn as an actual sphere of radius r that subtends
  *     `r / d` radians (see `bodyApparentDiameterPx` / `apparentSizePx`). Its

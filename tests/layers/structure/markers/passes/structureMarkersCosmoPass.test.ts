@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * structureMarkersCosmoPass — the draw gate reads the PLANNED list, the pick
  * gate the renderer's last upload, and both drop out once every category of the
@@ -31,14 +32,15 @@ const STATE_STUB = {} as EngineState;
 const VIEW_STUB = {} as SlabView;
 
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { plans: createFramePlannerResultStore() },
-  } as unknown as FrameView;
+  });
 }
 
 function passOver(markerCount: number) {
-  const runtime = { cosmoRenderer: {}, cosmoBatch: { total: markerCount } };
-  return structureMarkersCosmoPass(runtime as unknown as StructureRuntime);
+  return structureMarkersCosmoPass(
+    fake<StructureRuntime>({ cosmoRenderer: {}, cosmoBatch: { total: markerCount } }),
+  );
 }
 
 /** Plan `count` markers for `ctx`, the way SCENE's own plan row does. */

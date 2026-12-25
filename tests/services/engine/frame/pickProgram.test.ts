@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * pickProgram — the parallel per-slab pick program over the content-layer
@@ -63,12 +64,11 @@ function makeCtx(): FrameView {
     precision: 'f32',
     reversedZ: false,
   });
-  return {
-    isReady: true,
+  return fake<FrameView>({
     slabs: [slab(NEAR0), slab(COSMO)],
     canvasSize: { width: 100, height: 80 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 /**
@@ -225,9 +225,9 @@ function makeDevice(
 
 /** A state whose only pick-relevant substance is the timing service. */
 function makeState(descriptorFor: () => GPURenderPassTimestampWrites | undefined): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { timingService: { descriptorFor: vi.fn(descriptorFor) } },
-  } as unknown as EngineState;
+  });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────
@@ -329,7 +329,7 @@ describe('createPickProgram', () => {
           enabled: true,
           drawPick,
           pickRenderers: () => ({
-            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+            row: fake<Renderer>({ label: 'pick', pipelines: { pick: spec } }),
           }),
         }),
       ],
@@ -367,7 +367,7 @@ describe('createPickProgram', () => {
           enabled: true,
           drawPick,
           pickRenderers: () => ({
-            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+            row: fake<Renderer>({ label: 'pick', pipelines: { pick: spec } }),
           }),
         }),
       ],

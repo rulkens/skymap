@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * milkyWayPass — the DUST draw + the one registry row whose pick set is
  * NARROWER than its draw set. Its hit target is a disc sized from the
@@ -29,31 +30,30 @@ import type { MilkyWayRenderer } from '../../../../../src/layers/milkyWay/@types
 
 // Neither `enabled` nor `pickEnabled` reads `view` — both derive their answer
 // from ctx/state alone — so an opaque stub satisfies the 3-arg signature.
-const VIEW_STUB = {} as unknown as SlabView;
+const VIEW_STUB = fake<SlabView>({});
 
 // `enabled`/`pickEnabled` never touch the runtime — only `draw`/`drawPick`
 // read `cloud`/`cloudRenderer`/`pickRenderer` — so an opaque stub suffices.
-const PASS = milkyWayPass({} as unknown as MilkyWayRuntime);
+const PASS = milkyWayPass(fake<MilkyWayRuntime>({}));
 
 // Fully faded in (the handed value is 1), so both gates reduce to camera distance.
 // The value is a MULTIPLIER in `deriveMilkyWayCloudAlpha`: 0 makes every case vacuously
 // unpickable.
 const stateFor = (renderer: MilkyWayRenderer): EngineState =>
-  ({ settings: { milkyWay: { enabled: true, renderer } } }) as unknown as EngineState;
+  fake<EngineState>({ settings: { milkyWay: { enabled: true, renderer } } });
 const STATE = stateFor('v1');
 
 // 720-px viewport, 60° fovY, tangent-exact.
 const MW_PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 3 / 2));
 
 function makeCtx(camPos: Readonly<Vec3>, focus: FocusUniformsValue = ZERO_FOCUS): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { nowMs: 0, focusBlend: focus.blend, focusPickId: null, focus },
     cam: { distance: Math.hypot(...camPos) },
     drawCamPos: camPos,
     drawPxPerRad: MW_PX_PER_RAD,
     canvasSize: { width: 1280, height: 720 },
-    viewportPx: [1280, 720],
-  } as unknown as FrameView;
+  });
 }
 
 describe('milkyWayPass pick vs draw', () => {
