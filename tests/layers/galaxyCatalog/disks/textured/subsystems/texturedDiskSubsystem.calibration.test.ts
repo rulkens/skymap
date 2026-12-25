@@ -346,7 +346,7 @@ describe('a calibrated famous galaxy is clickable where its picture is', () => {
 
     expect(p.pickPlacement?.sizeWorld).toBe(t!.sizeWorld);
     expect(p.pickPlacement?.axisRatio).toBe(t!.axisRatio);
-    // The glow that is drawn keeps its own size.
-    expect(p.sizeWorldMpc).toBe(paddedRadiusMpc(DKPC) * 2);
+    // The glow that is drawn keeps its own size: the true diameter.
+    expect(p.sizeWorldMpc).toBeCloseTo(DKPC / 1000, 9);
   });
 });

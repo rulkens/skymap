@@ -221,4 +221,23 @@ describe('createProceduralDiskSubsystem', () => {
       for (const ins of out.instances) expect(ins.procFadeOut).toBe(1.0);
     });
   });
+
+  describe('glow size', () => {
+    const glow = (source: GalaxyCatalogId) =>
+      runProceduralSolo(
+        createDiskPlannerWalk({ decimationFactor: 1 }),
+        createProceduralDiskSubsystem(),
+        makeInput(new Map([[source, makeDenseCloud(1)]])),
+      ).instances[0]!;
+
+    it('draws a famous galaxy at its true diameter and a survey galaxy padded four times', () => {
+      expect(glow('famousGalaxy').sizeWorldMpc).toBeCloseTo(0.05, 9);
+      expect(glow('sdss').sizeWorldMpc).toBeCloseTo(0.2, 9);
+    });
+
+    it('keeps the padded click area of a famous galaxy whose picture marks no disc', () => {
+      expect(glow('famousGalaxy').pickPlacement?.sizeWorld).toBeCloseTo(0.2, 9);
+      expect(glow('sdss').pickPlacement).toBeUndefined();
+    });
+  });
 });

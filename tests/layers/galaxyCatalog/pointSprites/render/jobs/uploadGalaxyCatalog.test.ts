@@ -81,6 +81,20 @@ describe('uploadGalaxyCatalog', () => {
     )!;
     expect(new Uint32Array((source.data as Float32Array).buffer, 0, 1)[0]).toBe(pickCodeOf('sdss'));
   });
+
+  it('shrinks the drawn sprite of famous galaxies only to their true size', async () => {
+    const { device, upload } = setup();
+    // Read straight after the upload: the staging array is reused by the next one.
+    const glowScale = async (id: GalaxyCatalogId) => {
+      await upload(id, 4);
+      const source = device.calls.writeBuffer.find(
+        (w) => w.buffer.label === `galaxyPoints.uploaded[${id}].source`,
+      )!;
+      return new Float32Array((source.data as Float32Array).buffer, 0, 4)[3];
+    };
+    expect(await glowScale('sdss')).toBe(1);
+    expect(await glowScale('famousGalaxy')).toBe(0.25);
+  });
 });
 
 describe('unloadGalaxyCatalog', () => {
