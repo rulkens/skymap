@@ -2,11 +2,11 @@
   "version": 1,
   "id": "m91",
   "crop": {
-    "x": 516.6796430147929,
-    "y": 589.8263753701397,
-    "width": 1047.5469639704143,
-    "height": 853.4409992597206,
-    "rotationDeg": 114.27031673469118
+    "x": 420.2,
+    "y": 517,
+    "width": 1221.8,
+    "height": 995.4,
+    "rotationDeg": 119.2
   },
   "starnet": {
     "stride": 256,
@@ -22,18 +22,18 @@
     "license": "Public Domain",
     "author": "NOIRLab/NSF/AURA"
   },
-  "processedAt": "2026-06-03T22:55:19.320Z",
+  "processedAt": "2026-12-25T12:27:34.508Z",
   "source": {
     "width": 2048,
     "height": 2048
   },
   "disk": {
     "centerPx": [
-      1040.453125,
-      1016.546875
+      1031.1,
+      1014.7
     ],
-    "radiusPx": 419.0187855881657,
-    "paDeg": 114.27031673469118,
+    "radiusPx": 488.7,
+    "paDeg": 119.2,
     "axisRatio": 0.8147042840208396,
     "deproject": true
   }

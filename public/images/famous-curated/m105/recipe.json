@@ -2,11 +2,11 @@
   "version": 1,
   "id": "m105",
   "crop": {
-    "x": -93.34932025419084,
-    "y": 31.20832587767245,
-    "width": 3322.466133211417,
-    "height": 2914,
-    "rotationDeg": 318.07577606721765
+    "x": 40.5,
+    "y": 309.2,
+    "width": 3716.5,
+    "height": 3259.4,
+    "rotationDeg": 327
   },
   "starnet": {
     "stride": 256,
@@ -22,18 +22,18 @@
     "license": "CC BY 4.0",
     "author": "Credit: ESA/Hubble &amp; NASA, C. Sarazin et al."
   },
-  "processedAt": "2026-06-03T23:06:29.671Z",
+  "processedAt": "2026-12-25T12:26:08.799Z",
   "source": {
     "width": 3840,
     "height": 3893
   },
   "disk": {
     "centerPx": [
-      1891.990099009901,
-      1941.569595336914
+      1898.7,
+      1938.9
     ],
-    "radiusPx": 726.0974107618201,
-    "paDeg": 318.07577606721765,
+    "radiusPx": 1486.6,
+    "paDeg": 327,
     "axisRatio": 0.8770008211436348,
     "deproject": true
   }

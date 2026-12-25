@@ -29,10 +29,10 @@
   },
   "disk": {
     "centerPx": [
-      527.607421875,
-      536.4898681640625
+      528.2,
+      537.6
     ],
-    "radiusPx": 397.57975624413314,
+    "radiusPx": 359,
     "paDeg": 293.8,
     "axisRatio": 0.8457,
     "deproject": true
