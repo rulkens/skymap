@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake'
 /**
  * asteroidsPass's gate: outside 1900–2100 the dots draw nothing (no stale positions from elements
  * decades off their epoch), and nothing draws before the catalog's rows are on the GPU.
@@ -19,13 +20,13 @@ const slots = (rows: object | null) =>
   Object.fromEntries(SLOT_NAMES.map((name) => [name, { current: rows === null ? null : {} }]));
 
 function enabledAt(simDays: number, rows: object | null = {}) {
-  const pass = asteroidsPass({
+  const pass = asteroidsPass(fake<AsteroidsRuntime>({
     solver: {
       device: { createBindGroup: () => ({}), createBindGroupLayout: () => ({}) },
       resources: { uniforms: {}, ...slots(rows) },
     },
-    slot: { current: () => (rows === null ? undefined : { catalog: { count: 1, epochJd: 0 } }) },
-  } as unknown as AsteroidsRuntime);
+    slot: { current: () => (rows === null ? null : { catalog: { count: 1, epochJd: 0 } }) },
+  }));
   const ctx = { snapshot: { simDays } } as FrameView;
   return pass.enabled({
     state: {} as PassState,
