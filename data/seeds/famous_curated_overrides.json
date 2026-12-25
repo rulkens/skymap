@@ -213,10 +213,10 @@
     },
     "m32": {
       "dir": "famous-curated/m32",
-      "sourceUrl": "https://en.wikipedia.org/wiki/NGC_221#/media/File:M31_09-01-2011.jpg",
-      "license": "CC BY 2.0",
-      "author": "Torben Hansen",
-      "processedAt": "2026-05-18T11:16:10.999Z"
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Messier_32_(2026).jpg",
+      "license": "CC0",
+      "author": "NASA, ESA, B. Williams (University of Washington); image processing: Gladys Kober (NASA/CUA)",
+      "processedAt": "2026-12-25T12:52:07.024Z"
     },
     "m110": {
       "dir": "famous-curated/m110",
