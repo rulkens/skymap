@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * pickProgram — the parallel per-slab pick program over the content-layer
@@ -225,9 +226,9 @@ function makeDevice(
 
 /** A state whose only pick-relevant substance is the timing service. */
 function makeState(descriptorFor: () => GPURenderPassTimestampWrites | undefined): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { timingService: { descriptorFor: vi.fn(descriptorFor) } },
-  } as unknown as EngineState;
+  });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────
@@ -329,7 +330,7 @@ describe('createPickProgram', () => {
           enabled: true,
           drawPick,
           pickRenderers: () => ({
-            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+            row: fake<Renderer>({ label: 'pick', pipelines: { pick: spec } }),
           }),
         }),
       ],
@@ -367,7 +368,7 @@ describe('createPickProgram', () => {
           enabled: true,
           drawPick,
           pickRenderers: () => ({
-            row: { label: 'pick', pipelines: { pick: spec } } as unknown as Renderer,
+            row: fake<Renderer>({ label: 'pick', pipelines: { pick: spec } }),
           }),
         }),
       ],

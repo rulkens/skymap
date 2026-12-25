@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * createScalarVolumePass tests — the shared factory behind a scalar-volume
  * raymarch ContentPass. `name` is forwarded verbatim from the row (trivial,
@@ -29,7 +30,7 @@ type FieldId = 'mcpm';
 
 /** Minimal FrameView whose 'test-target' sizeOf resolves to the fixture size. */
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -39,21 +40,21 @@ function makeCtx(): FrameView {
     },
     canvasSize: { width: 300, height: 150 },
     drawPxPerRad: 600,
-  } as unknown as FrameView;
+  });
 }
 
-const VIEW_STUB = {
+const VIEW_STUB = fake<SlabView>({
   vp: new Float32Array(16) as unknown as Mat4,
   camPos: [0, 0, 5],
-} as unknown as SlabView;
+});
 
 const STATE_STUB = {} as EngineState;
 const PASS_STUB = {} as GPURenderPassEncoder;
 
-const RENDERER = { label: 'field' } as unknown as VolumeFieldRenderer;
+const RENDERER = fake<VolumeFieldRenderer>({ label: 'field' });
 // The executor's ready record, as far as the mocked draw is concerned.
 const DRAWN = { field: RENDERER } as never;
-const LEVELS = { label: 'levels' } as unknown as VolumeLevelsRenderer;
+const LEVELS = fake<VolumeLevelsRenderer>({ label: 'levels' });
 
 function makeRow(
   overrides: Partial<ScalarVolumePassRow<FieldId>> = {},

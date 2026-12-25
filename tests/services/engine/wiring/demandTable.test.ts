@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * demandTable — data-driven regression net for `reevaluateDemand`.
  *
@@ -166,7 +167,7 @@ function makeState(opts: MakeStateOptions = {}): EngineState {
     jitterMaskSlot: stubSlot(),
   } as unknown as CosmicWebDensityRuntime;
 
-  const state = {
+  const state = fake<EngineState>({
     tier: 'medium',
     settings: {
       ...(settings as unknown as EngineSettingsState),
@@ -194,7 +195,7 @@ function makeState(opts: MakeStateOptions = {}): EngineState {
     // at the production concurrency so `firedKeys` exercises the real bound.
     subsystems: { assetQueue: new PriorityQueue<void>(ASSET_QUEUE_CONCURRENCY) },
     selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-  } as unknown as EngineState;
+  });
   // The composed lists `createLayers` would have written: the mesh Layers' mesh rows plus
   // the catalog Layers', folded once, with every row's slot indexed by its key. The mesh
   // rows mint real slots; the far resting pose keeps them undemanded.

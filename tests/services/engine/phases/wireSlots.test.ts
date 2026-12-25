@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * wireSlots — the demand-driven asset orchestrator phase. `bootstrap.test.ts` mocks it at module
  * scope, so this file pins: (1) returns synchronously and fires one `loading` status; (2) the demand
@@ -260,10 +261,10 @@ function makeState(
 
 /** Only what the phase reads: the store it dispatches to and the registry it fills. */
 function makeDeps(): BootstrapDeps {
-  return {
+  return fake<BootstrapDeps>({
     cb: { store: createAppStore().store },
     allSlots: new Map(),
-  } as unknown as BootstrapDeps;
+  });
 }
 
 describe('wireSlots', () => {

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { placeLiveSelection } from '../../../../src/services/engine/frame/placeLiveSelection';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
@@ -31,7 +32,7 @@ const movingRow = (positionMpc: Vec3, poseId: TransientBodyId = POSE_ID): Select
 
 const kindRow = (extracted: SelectionRowBase | null) => {
   const extractRow = vi.fn((_ref: SelectionRefBase, _simDays: number) => extracted);
-  return { row: { type: 'satellite', extractRow } as unknown as SelectionKindRow, extractRow };
+  return { row: fake<SelectionKindRow>({ type: 'satellite', extractRow }), extractRow };
 };
 
 describe('placeLiveSelection', () => {

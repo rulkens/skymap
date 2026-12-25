@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * applySwapFormat tests — the pre-bootstrap guard, the repeated-dispatch no-op,
  * build-before-swap (the old set must keep drawing until the new one exists),
@@ -71,7 +72,7 @@ describe('applySwapFormat', () => {
 
   it('does not throw when dispatched before renderTargets/uiCtx exist (boot ordering)', () => {
     // initGpu dispatches engineHdrCapabilityChanged before it constructs either handle.
-    const state = { gpu: { renderTargets: null, uiCtx: null } } as unknown as EngineState;
+    const state = fake<EngineState>({ gpu: { renderTargets: null, uiCtx: null } });
 
     expect(() => applySwapFormat(state, 'bgra8unorm')).not.toThrow();
   });

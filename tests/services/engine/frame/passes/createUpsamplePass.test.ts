@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * createUpsamplePass tests — the shared factory behind the four HDR upsample
  * ContentPasses (volume, star-aggregate, milky-way, zone-of-avoidance).
@@ -65,7 +66,7 @@ function makeCtx(offscreenView: GPUTextureView = {} as GPUTextureView): FrameVie
     setSwapFormat: vi.fn(),
     destroy: vi.fn(),
   };
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -90,7 +91,7 @@ function makeCtx(offscreenView: GPUTextureView = {} as GPUTextureView): FrameVie
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
 const VIEW_STUB = {} as SlabView;
@@ -115,8 +116,8 @@ function makeRow(overrides: Partial<UpsamplePassRow> = {}): UpsamplePassRow {
 describe('createUpsamplePass', () => {
   it("blits the source target's view through the row's handle", () => {
     const offscreenView = {} as GPUTextureView;
-    const handle = { label: 'upsample' } as unknown as UpsampleRenderer;
-    const ready = { label: 'ready' } as unknown as Ready<UpsampleDef>;
+    const handle = fake<UpsampleRenderer>({ label: 'upsample' });
+    const ready = fake<Ready<UpsampleDef>>({ label: 'ready' });
     const layer = createUpsamplePass(makeRow({ handleOf: () => handle }));
 
     layer.draw({

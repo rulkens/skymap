@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A once-scope planner gets the band at the anchor view (`views[0]`) only when it sets
  * `hasDistanceBand`; a perView planner always reads its own view's. Losing the band plans work
@@ -21,19 +22,18 @@ import type { EngineState } from '../../../../src/@types/engine/state/EngineStat
 
 // Band 0 beyond 1 Mpc; the views sit at 2.
 const BANDED: VisibilityEntry = { key: 'probe', bands: { near: { out: [0, 1] } } };
-const SNAPSHOT = { nowMs: 0, bodyStates: new Map() } as unknown as ReadyFrameContext;
-const viewAt = (d: number) =>
-  ({ drawCamPos: [d, 0, 0], snapshot: SNAPSHOT }) as unknown as FrameView;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0, bodyStates: new Map() });
+const viewAt = (d: number) => fake<FrameView>({ drawCamPos: [d, 0, 0], snapshot: SNAPSHOT });
 const S = {} as PassState;
 const RESULT = { data: null, awake: false };
 
 function makeState(entries: readonly VisibilityEntry[] = [BANDED]) {
   const fades = createFadeRegistry({ requestRender: () => {} });
   fades.register({ address: 'probe' } as never, 1);
-  return {
+  return fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: { fades, clipPlayer: { clipOpacityOf: () => 1 } },
     visibilityEntries: entries,
-  } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+  });
 }
 
 function onceValue(planner: object, state: ReturnType<typeof makeState>, view: FrameView) {

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * labelsWorldPass — enable gate and draw arguments. The ZoA lettering relies on
  * it drawing the full-res slab view, so a regression here silently drops the
@@ -17,8 +18,8 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 
 const PASS_STUB = {} as GPURenderPassEncoder;
-const VIEW_STUB = { vp: new Float32Array(16), viewportPx: [1280, 720] } as unknown as SlabView;
-const CTX_STUB = { drawPxPerRad: 42 } as unknown as FrameView;
+const VIEW_STUB = fake<SlabView>({ vp: new Float32Array(16), viewportPx: [1280, 720] });
+const CTX_STUB = fake<FrameView>({ drawPxPerRad: 42 });
 
 function makeState(renderer: unknown, glyphs = 0): EngineState {
   return {

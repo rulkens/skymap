@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * runLabel3DProducers — pins the walk to `state.label3DProducers`, the list
  * `createLayers` composes from Layers' world producers. Without this, a
@@ -72,7 +73,7 @@ describe('runLabel3DProducers', () => {
       assets: label3DAssets(),
       subsystems: label3DSubsystems(),
     } as unknown as EngineState;
-    const ctx = { snapshot: { focusBlend: 1, focusPickId: null } } as unknown as FrameView;
+    const ctx = fake<FrameView>({ snapshot: { focusBlend: 1, focusPickId: null } });
 
     runLabel3DProducers(state, ctx);
 

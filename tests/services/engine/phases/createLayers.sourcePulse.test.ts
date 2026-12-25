@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — the catalog-landed pulse core runs a Layer's `sourceCounts`
  * feed through: the count report, the content-version bump the sky capture
@@ -22,7 +23,7 @@ import type { EngineState } from '../../../../src/@types/engine/state/EngineStat
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
@@ -36,7 +37,7 @@ function makeState(): EngineState {
     layers: [],
     layerSagaTasks: [],
     selectionKindRows: [],
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(

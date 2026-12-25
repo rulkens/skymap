@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { frameBodyStates } from '../../../../src/services/engine/frame/frameBodyStates';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
@@ -33,7 +34,7 @@ describe('frameBodyStates', () => {
         },
         settings: { debug: { siteSeatOffsetsM: {} } },
       },
-      [{ type: 'satellite', extractRow } as unknown as SelectionKindRow],
+      [fake<SelectionKindRow>({ type: 'satellite', extractRow })],
       AT,
     );
     expect(out).toBe(deriveBodyStates(AT));

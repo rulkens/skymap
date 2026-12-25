@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * renderFrame — the cubemap-capture hand-off, end to end.
  *
@@ -473,9 +474,11 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     );
 
     let fadesAnimating = true;
-    const state = makeState({
-      subsystems: { fades: { isAnyAnimating: () => fadesAnimating } },
-    } as unknown as Partial<EngineState>);
+    const state = makeState(
+      fake<Partial<EngineState>>({
+        subsystems: { fades: { isAnyAnimating: () => fadesAnimating } },
+      }),
+    );
 
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc), state)); // band entry ⇒ bakes (settling).
     deriveViewMock.mockClear();
@@ -504,9 +507,11 @@ describe('renderFrame — cubemap-capture hand-off', () => {
 
     // A Layer still settling — seeded straight into `ctx.snapshot.plans` the
     // way a real planner's vote would OR-fold in.
-    const state = makeState({
-      subsystems: { fades: { isAnyAnimating: () => false } },
-    } as unknown as Partial<EngineState>);
+    const state = makeState(
+      fake<Partial<EngineState>>({
+        subsystems: { fades: { isAnyAnimating: () => false } },
+      }),
+    );
     const settling = { settling: true, loading: false };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, settling), state)); // band entry ⇒ bakes.
     deriveViewMock.mockClear();
@@ -525,9 +530,11 @@ describe('renderFrame — cubemap-capture hand-off', () => {
         ({ __face: spec.slot }) as unknown as FrameView,
     );
 
-    const state = makeState({
-      subsystems: { fades: { isAnyAnimating: () => false } },
-    } as unknown as Partial<EngineState>);
+    const state = makeState(
+      fake<Partial<EngineState>>({
+        subsystems: { fades: { isAnyAnimating: () => false } },
+      }),
+    );
     const awake = { awake: true };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, awake), state)); // band entry ⇒ bakes.
     expect(state.cubemapCaptures.sgrAStar.bakedSettings).not.toBeNull();

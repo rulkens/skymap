@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * clipPlayer — unit tests for the side-effecting Resource that owns the clip's
  * scene cues, the `clipOpacity` channel, and clip-completion lifecycle.
@@ -332,9 +333,9 @@ describe('clipPlayer', () => {
     // replacing `cameraRuntime` wholesale must not change what `tick` returns —
     // the epoch is the argument's, advanced, and nothing else.
     const store = makeStore();
-    const engineState = {
+    const engineState = fake<EngineState>({
       cameraRuntime: { epochs: UNSTARTED_EPOCHS },
-    } as unknown as EngineState;
+    });
     const player = createClipPlayer({
       store,
       requestRender: () => {},

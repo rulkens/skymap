@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * initGpu.hdrCapabilityWiring — the HDR-capability listener wiring inside `initGpu`: boot dispatch,
  * re-dispatch on a live change, and that `phaseLocals.unwatchHdrCapability` survives a later throw.
@@ -180,7 +181,7 @@ function makeState(): EngineState {
 function makeDeps(): BootstrapDeps {
   return {
     canvas: { width: 800, height: 600 } as HTMLCanvasElement,
-    cb: { store: { dispatch: vi.fn() } } as unknown as EngineCallbacks,
+    cb: fake<EngineCallbacks>({ store: { dispatch: vi.fn() } }),
     readRoot: () => ({}) as never,
     composition: STUB_COMPOSITION,
     frameRef: { current: () => {} },

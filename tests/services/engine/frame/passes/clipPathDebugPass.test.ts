@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { clipPathDebugPass } from '../../../../../src/services/engine/frame/passes/clipPathDebugPass';
 import { NEAR0, slabViewOf } from '../../../../../src/services/engine/frame/slabs';
@@ -58,7 +59,7 @@ function makeCtx(): FrameView {
     precision: 'f64',
     reversedZ: true,
   };
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -85,7 +86,7 @@ function makeCtx(): FrameView {
     drawCamPos: CAM_POS as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
     frustum: symmetricFrustum((60 * Math.PI) / 180, 1280 / 720),
-  } as unknown as FrameView;
+  });
 }
 
 function makeRendererSpy() {

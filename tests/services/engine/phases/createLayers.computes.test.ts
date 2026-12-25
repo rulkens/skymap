@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — compute-row composition: a shared name across composed rows
  * is caught at boot, exactly as it is for passes (`createLayers.composition.test.ts`),
@@ -14,7 +15,7 @@ import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { PassState } from '../../../../src/@types/engine/frame/PassState';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
@@ -27,21 +28,21 @@ function makeState(): EngineState {
     },
     layers: [],
     selectionKindRows: [],
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(
   layers: readonly Layer<string, unknown>[],
   store: ReturnType<typeof createAppStore>['store'],
 ): BootstrapDeps {
-  return {
+  return fake<BootstrapDeps>({
     canvas: {},
     cb: { store, setSagaContext: vi.fn() },
     composition: { layers, home: { focus: null, seedSelection: false } },
     frameRef: { current: () => {} },
     allSlots: new Map(),
     phaseLocals: { device: {}, context: {}, format: 'bgra8unorm' },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 /** A Layer contributing one distinctly named compute row and no other rows. */
@@ -78,7 +79,7 @@ describe('createLayers computes composition', () => {
     } as unknown as Layer<string, unknown>;
     await createLayers(state, makeDeps([layer], store));
 
-    const ctx = { snapshot: { nowMs: 0, focusBlend: 0 } } as unknown as FrameView;
+    const ctx = fake<FrameView>({ snapshot: { nowMs: 0, focusBlend: 0 } });
     state.computes
       .find((c) => c.name === 'faded')!
       .encode({} as GPUCommandEncoder, ctx, {} as PassState, () => ({}), {});

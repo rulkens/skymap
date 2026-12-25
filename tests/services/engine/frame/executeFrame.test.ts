@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * executeFrame — unit tests for the strategy-parameterized frame executor.
@@ -96,27 +97,27 @@ function makeTimingService(slots?: Set<string>) {
       endOfPassWriteIndex: 1,
     };
   });
-  const svc = {
+  const svc = fake<GpuTimingService>({
     enabled: true,
     beginFrame: vi.fn(),
     descriptorFor,
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
   return { svc, descriptorFor };
 }
 
 /** No-op timing service — `descriptorFor` always returns undefined. */
 function makeNoTiming(): GpuTimingService {
-  return {
+  return fake<GpuTimingService>({
     enabled: false,
     beginFrame: vi.fn(),
     descriptorFor: vi.fn(() => undefined),
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
 }
 
 // ── Fake content layer ───────────────────────────────────────────────────────
@@ -259,7 +260,7 @@ function makeCtx(): FrameView {
     // the 1×1 far-cleared placeholder `SampledDepth.view` carries with `row: null`.
     farDepthView: vi.fn(() => FAR_VIEW),
   };
-  return {
+  return fake<FrameView>({
     id: 'canvas',
     snapshot: {
       renderTargets,
@@ -272,7 +273,7 @@ function makeCtx(): FrameView {
     slabs: [slab, slab],
     canvasSize: { width: 100, height: 50 },
     drawCamPos: [0, 0, 0] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 /**
@@ -312,7 +313,7 @@ function makeState(init: StateInit = {}): EngineState {
   vi.mocked(drawComposite)
     .mockReset()
     .mockImplementation((pass, _renderer, src, blend, tone) => draw(pass, src, blend, tone));
-  return {
+  return fake<EngineState>({
     settings: {
       debug: { disabledPasses: init.disabledPasses ?? {} },
     },
@@ -325,7 +326,7 @@ function makeState(init: StateInit = {}): EngineState {
     },
     computes: [],
     cubemapCaptures: { probe: { subject: init.probe?.subject ?? null } },
-  } as unknown as EngineState;
+  });
 }
 
 // ── Arg assembly ─────────────────────────────────────────────────────────────

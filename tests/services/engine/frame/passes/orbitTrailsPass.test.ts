@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * orbitTrailsPass — the conic orbit-trails content row.
  *
@@ -147,7 +148,7 @@ const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 4 / 2));
 // knobs (sub-pixel cull). The camera sits AT the origin, inside the system's reach, so the
 // cull stays enabled and `distance` alone drives the gate assertions.
 function makeCtx(distance: number): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       meshBodies: [],
@@ -157,7 +158,7 @@ function makeCtx(distance: number): FrameView {
     cam: { distance },
     drawCamPos: [0, 0, 0],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 // draw reads ctx.drawCamPos, ctx.drawPxPerRad (per-orbit cull/fade) and ctx.simDays (re-derives
@@ -166,7 +167,7 @@ function makeCtx(distance: number): FrameView {
 // sub-pixel and cull. No single pose shows every orbit, so the seam is asserted for ALL composed
 // conics and the layout for the first (Mercury, MERCURY_CONIC, always visible).
 function makeDrawCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(CONST_J2000),
       meshBodies: [],
@@ -189,7 +190,7 @@ function makeDrawCtx(): FrameView {
     // (like its sibling body binders) while the per-orbit cull reads the view.
     drawPxPerRad: FIXTURE_PX_PER_RAD,
     cam: { distance: 1e-13 },
-  } as unknown as FrameView;
+  });
 }
 
 // The eye in Earth's fixed frame for the sampled depth row below — metres, and
@@ -237,7 +238,7 @@ function makeNear0View(): SlabView {
 }
 
 function makeEyeCtx(simDays: number, eye: Vec3): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(simDays),
       meshBodies: [],
@@ -251,7 +252,7 @@ function makeEyeCtx(simDays: number, eye: Vec3): FrameView {
     drawCamPos: eye,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
     cam: { distance: 1e-13 },
-  } as unknown as FrameView;
+  });
 }
 
 function makeRendererSpy() {
@@ -352,14 +353,14 @@ describe('orbitTrailsPass.enabled', () => {
     // trails are deep sub-pixel: off, so the (hdr, NEAR0) step can be skipped
     // wholesale at galaxy zoom. Gate edge + a decade beyond, both derived so a
     // farther seed growing the gate carries.
-    const gateState = {
+    const gateState = fake<EngineState>({
       visibilityEntries: APP_VISIBILITY_REGISTRY,
       subsystems: { fades: { opacityOf: () => 1 }, clipPlayer: { clipOpacityOf: () => 1 } },
-    } as unknown as EngineState;
+    });
     const groups = [gateTrailGroup({ show: 'orbitTrails', rows: BODY_TRAIL_ELEMENTS }, gateState)];
     const state = makeState(makeRendererSpy(), { groups });
     const atEye = (distance: number): FrameView =>
-      ({ ...makeCtx(distance), drawCamPos: [0, 0, distance] }) as unknown as FrameView;
+      fake<FrameView>({ ...makeCtx(distance), drawCamPos: [0, 0, distance] });
     expect(orbitTrailsPass.enabled({ state, ctx: atEye(1e-10), view, sampledDepth: null })).toBe(
       true,
     );
@@ -388,7 +389,7 @@ describe('orbitTrailsPass.enabled', () => {
     // would cull every conic, so `enabled` must drop the layer from the
     // pass plan instead of packing zero records.
     const state = makeState(makeRendererSpy());
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(CONST_J2000),
         simDays: CONST_J2000,
@@ -398,7 +399,7 @@ describe('orbitTrailsPass.enabled', () => {
       cam: { distance: 1e-6 },
       drawCamPos: [1e-6, 0, 0],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
-    } as unknown as FrameView;
+    });
     expect(orbitTrailsPass.enabled({ state, ctx, view: makeNear0View(), sampledDepth: null })).toBe(
       false,
     );
@@ -409,7 +410,7 @@ describe('orbitTrailsPass.enabled', () => {
     // a Sgr A* visit parks at. Well inside the shared foreground gate, so only the
     // region cull can drop the layer; the AU-to-lunar trails are ~1e-5 px there.
     const state = makeState(makeRendererSpy());
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(CONST_J2000),
         simDays: CONST_J2000,
@@ -419,7 +420,7 @@ describe('orbitTrailsPass.enabled', () => {
       cam: { distance: 8.178e-3 },
       drawCamPos: [8.178e-3, 0, 0],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
-    } as unknown as FrameView;
+    });
     expect(ctx.cam.distance).toBeLessThan(FOREGROUND_MAX_DISTANCE_MPC);
     expect(orbitTrailsPass.enabled({ state, ctx, view: makeNear0View(), sampledDepth: null })).toBe(
       false,
@@ -708,7 +709,7 @@ describe('orbitTrailsPass.draw', () => {
     // and survives the apparent-size cull. Heliocentric planet orbits (centred
     // at the far-off Sun) also compose; the Moon is singled out below by being
     // the one conic whose centre rides ~1 AU out on Earth.
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(simDays),
         meshBodies: [],
@@ -722,7 +723,7 @@ describe('orbitTrailsPass.draw', () => {
       drawCamPos: [earthPos[0], earthPos[1], earthPos[2]],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1e-13 },
-    } as unknown as FrameView;
+    });
 
     orbitTrailsPass.draw({
       sampledDepth: makeDepth(),
@@ -954,7 +955,7 @@ describe('orbitTrailsPass.draw', () => {
 
     const simDays = CONST_J2000 + 100;
     const earthPos = deriveBodyStates(simDays).get(asSceneBodyId('earth'))!.positionMpc;
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(simDays),
         meshBodies: [],
@@ -968,7 +969,7 @@ describe('orbitTrailsPass.draw', () => {
       drawCamPos: [earthPos[0], earthPos[1], earthPos[2]],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1e-13 },
-    } as unknown as FrameView;
+    });
 
     orbitTrailsPass.draw({
       sampledDepth: makeDepth(),
@@ -1031,7 +1032,7 @@ describe('orbitTrailsPass.draw', () => {
   it('culls every orbit and skips the draw when all are deep sub-pixel', () => {
     composeMock.mockClear();
     const renderer = makeRendererSpy();
-    const farCtx = {
+    const farCtx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(CONST_J2000),
         simDays: CONST_J2000,
@@ -1045,7 +1046,7 @@ describe('orbitTrailsPass.draw', () => {
       drawCamPos: [1, 0, 0],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1 },
-    } as unknown as FrameView;
+    });
     orbitTrailsPass.draw({
       sampledDepth: makeDepth(),
       pass: PASS_STUB,

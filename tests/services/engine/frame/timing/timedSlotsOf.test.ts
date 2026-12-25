@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * timedSlotsOf — slot ordering over an arbitrary `FRAME_ORDER` expansion. The
  * expansion itself is `expandFrameOrder.test.ts`'s; the real-registry list in
@@ -28,7 +29,7 @@ const MILKY_WAY_STUB_PASSES: readonly ContentPass[] = [
   'milky-way-aggregate',
   'milky-way-upsample',
   'milky-way',
-].map((name) => ({ name }) as unknown as ContentPass);
+].map((name) => fake<ContentPass>({ name }));
 const PASSES = [
   ...CONTENT_PASSES,
   ...bodyLayer.passes({} as BodyRuntime),

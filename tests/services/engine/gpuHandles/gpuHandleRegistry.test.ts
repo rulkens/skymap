@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * gpuHandleRegistry — integration tests one layer above the generic walker
  * tests: a construct-then-destroy round-trip against the REAL 37-row
@@ -21,7 +22,7 @@ import type { GpuHandleConstructDeps } from '../../../../src/@types/engine/handl
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
 function makeState(): EngineState {
-  return { gpu: {} } as unknown as EngineState;
+  return fake<EngineState>({ gpu: {} });
 }
 
 const deps = {} as unknown as GpuHandleConstructDeps;

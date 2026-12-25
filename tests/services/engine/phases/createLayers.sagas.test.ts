@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — a composed Layer's `sagas` are forked through `deps.cb.runSaga`
  * at Layer-creation time (the D3 fix round's ruling): `mainSaga` cannot import
@@ -15,7 +16,7 @@ import type { EngineState } from '../../../../src/@types/engine/state/EngineStat
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
@@ -25,7 +26,7 @@ function makeState(): EngineState {
     layers: [],
     layerSagaTasks: [],
     selectionKindRows: [],
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(

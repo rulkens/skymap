@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { selectionRingPass } from '../../../../../src/services/engine/frame/passes/selectionRingPass';
 import { near0SelectionRingPass } from '../../../../../src/services/engine/frame/passes/near0SelectionRingPass';
@@ -45,7 +46,7 @@ installAppSelectionKinds();
 function makeCtx(): FrameView {
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -70,15 +71,15 @@ function makeCtx(): FrameView {
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 0] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
 function makeStateWithSizePx(row: SelectionRowBase | null, sizePx: number): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { selectionRingRenderer: makeRendererSpy() },
     selectionRows: { select: row, focus: null, hover: null },
     settings: { galaxyCatalogs: { sizePx } },
-  } as unknown as EngineState;
+  });
 }
 
 const PASS_STUB = {
@@ -141,10 +142,10 @@ const STAR_ROW: StarCatalogSelectionRow = {
 };
 
 function makeStateWithSelection(row: SelectionRowBase | null): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { selectionRingRenderer: makeRendererSpy() },
     selectionRows: { select: row, focus: null, hover: null },
-  } as unknown as EngineState;
+  });
 }
 
 // ── enabled() ─────────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * scheduleProbeCapture — the one-subject-per-frame pick and its face hand-off.
  *
@@ -45,7 +46,7 @@ const FIXTURE_PX_PER_RAD = 600 / (2 * Math.tan(1 / 2));
 /** The camera parked at a body: the partition then resolves it as a mesh. */
 function ctxAt(bodyId: string, nowMs = NOW_MS): FrameView {
   const positionMpc = deriveBodyStates(SIM_DAYS).get(asSceneBodyId(bodyId))!.positionMpc;
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(SIM_DAYS),
       simDays: SIM_DAYS,
@@ -55,18 +56,18 @@ function ctxAt(bodyId: string, nowMs = NOW_MS): FrameView {
     },
     drawCamPos: positionMpc,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 const ALL_ON = (): boolean => true;
 
 function makeState(resident: readonly string[]): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
       meshBodyRenderer: fakeMeshBodyRenderer((id) => resident.includes(id)),
     },
     cubemapCaptures: makeCubemapCaptureRuntimes(),
-  } as unknown as EngineState;
+  });
 }
 
 function faceCtxWithMarsRow(face: CubeFace): FrameView {

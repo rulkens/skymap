@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * A mesh body is DRAWN through its host's metre-unit body row while the things that point at
  * it (the NEAR0 selection ring, the caption) project through the NEAR0 slab in heliocentric
@@ -133,7 +134,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
       ],
     ]),
   });
-  const ctx = {
+  const ctx = fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(SIM_DAYS),
       meshBodies: SCENE_MESH_BODIES,
@@ -150,7 +151,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     canvasSize: { width: VIEWPORT[0], height: VIEWPORT[1] },
     drawCamPos: [cam.position[0], cam.position[1], cam.position[2]] as Vec3,
     drawPxPerRad: VIEWPORT[1] / (2 * Math.tan(cam.fovYRad / 2)),
-  } as unknown as FrameView;
+  });
 
   const row = {
     type: 'craft',

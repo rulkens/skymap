@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * demandAtPoses — the real composed rows (every scale-gated Layer's, plus the body and mesh rows)
  * through the one evaluator at real camera poses. Row declarations are never restated here: a
@@ -70,35 +71,43 @@ const ENTRIES: readonly VisibilityEntry[] = [
 ];
 
 const galaxyRows = expandCompanionRows(
-  galaxyCatalogAssetRows({
-    points: new Map(GALAXY_CATALOG_SOURCES.map((code) => [code, slot(String(code))])),
-    famousGalaxiesMeta: slot('meta'),
-    pgcAlias: slot('pgc'),
-    hiResFamous: slot('hiRes'),
-  } as unknown as GalaxyCatalogRuntime),
+  galaxyCatalogAssetRows(
+    fake<GalaxyCatalogRuntime>({
+      points: new Map(GALAXY_CATALOG_SOURCES.map((code) => [code, slot(String(code))])),
+      famousGalaxiesMeta: slot('meta'),
+      pgcAlias: slot('pgc'),
+      hiResFamous: slot('hiRes'),
+    }),
+  ),
 );
 const pointRows = galaxyRows.filter((r) => r.gates !== undefined);
 const surveyPoints = pointRows.filter((r) => r.key !== 'famousGalaxy');
 const famousPoints = pointRows.filter((r) => r.key === 'famousGalaxy');
-const densityRows = cosmicWebDensityAssetRows({
-  slots: Object.fromEntries(COSMIC_WEB_DENSITY_SOURCE_ROWS.map((e) => [e.id, slot(e.id)])),
-  jitterMaskSlot: slot('jitter-mask'),
-} as unknown as CosmicWebDensityRuntime);
+const densityRows = cosmicWebDensityAssetRows(
+  fake<CosmicWebDensityRuntime>({
+    slots: Object.fromEntries(COSMIC_WEB_DENSITY_SOURCE_ROWS.map((e) => [e.id, slot(e.id)])),
+    jitterMaskSlot: slot('jitter-mask'),
+  }),
+);
 const filamentsRows = filamentsAssetRows({ slot: slot('filaments') } as never);
 const flowRows = flowAssetRows({ slot: slot('flow') } as never);
 const structureRows = structureAssetRows({ slot: slot('structure') });
 const constellationRows = constellationsAssetRows({ slot: slot('constellations') } as never);
 const bubbleRows = localBubbleAssetRows({ slot: slot('bubble') } as never);
-const gaiaRow = starCatalogAssetRows({
-  catalogs: new Map([['gaiaStars', slot('gaia')]]),
-  famousStarsMeta: slot('famousStarsMeta'),
-} as unknown as StarCatalogRuntime).find((r) => r.key === 'gaiaStars')!;
-const bodyRows = bodyAssetRows({
-  textureSlots: new Map(
-    ALL_BODY_TEXTURE_KEYS.map((e) => [bodyTextureSlotKey(e.bodyId, e.kind), slot('texture')]),
-  ),
-  atlasSlot: slot('atlas'),
-} as unknown as BodyRuntime);
+const gaiaRow = starCatalogAssetRows(
+  fake<StarCatalogRuntime>({
+    catalogs: new Map([['gaiaStars', slot('gaia')]]),
+    famousStarsMeta: slot('famousStarsMeta'),
+  }),
+).find((r) => r.key === 'gaiaStars')!;
+const bodyRows = bodyAssetRows(
+  fake<BodyRuntime>({
+    textureSlots: new Map(
+      ALL_BODY_TEXTURE_KEYS.map((e) => [bodyTextureSlotKey(e.bodyId, e.kind), slot('texture')]),
+    ),
+    atlasSlot: slot('atlas'),
+  }),
+);
 const meshRows = MESH_PRESENTATIONS.map((p) =>
   meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
 );
@@ -150,7 +159,7 @@ function switchedOn(node: unknown): unknown {
 
 function ctxAt(pose: ReturnType<typeof absoluteArm>, selection = NO_SELECTION): DemandCtx {
   const settings = switchedOn(INITIAL_SETTINGS) as typeof INITIAL_SETTINGS;
-  const state = {
+  const state = fake<EngineState>({
     tier: 'medium',
     settings,
     ui: { paletteOpen: false },
@@ -168,7 +177,7 @@ function ctxAt(pose: ReturnType<typeof absoluteArm>, selection = NO_SELECTION): 
     slotsByKey: new Map(),
     selection,
     selectionKindRows: SELECTION_KIND_ROWS,
-  } as unknown as EngineState;
+  });
   return buildDemandCtx(state);
 }
 

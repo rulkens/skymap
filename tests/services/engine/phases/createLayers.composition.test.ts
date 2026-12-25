@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — the contribution composition: core's constants first, then
  * every Layer's, in tuple order, with each asset row's slot indexed by its key
@@ -59,14 +60,14 @@ function makeDeps(
   layers: readonly Layer<string, unknown>[],
   store: ReturnType<typeof createAppStore>['store'],
 ): BootstrapDeps {
-  return {
+  return fake<BootstrapDeps>({
     canvas: {},
     cb: { store, setSagaContext: vi.fn() },
     composition: { layers, home: { focus: null, seedSelection: false } },
     frameRef: { current: () => {} },
     allSlots: new Map(),
     phaseLocals: { device: {}, context: {}, format: 'bgra8unorm' },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 /**
@@ -170,8 +171,8 @@ describe('createLayers composition', () => {
   it("createLayers composes only the Layers' orbit-trail groups", async () => {
     const { store } = createAppStore();
     const state = makeState();
-    const aRow = { id: 'a-trail' } as unknown as OrbitalElements;
-    const bRow = { id: 'b-trail' } as unknown as OrbitalElements;
+    const aRow = fake<OrbitalElements>({ id: 'a-trail' });
+    const bRow = fake<OrbitalElements>({ id: 'b-trail' });
     const aRows = [aRow];
     const bRows = [bRow];
     const layers = [

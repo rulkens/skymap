@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * isSceneSettled — the cold-load gate's one question. What can fail: a slot
  * mid-load, a Layer still streaming, or a fade still running reads as settled,
@@ -12,7 +13,7 @@ import type { AssetKey } from '../../../../src/@types/loading/AssetKey';
 
 type Slots = ReadonlyMap<AssetKey, AssetSlot<unknown, unknown>>;
 const slotIn = (state: LoadState<unknown>) =>
-  ({ state: () => state }) as unknown as AssetSlot<unknown, unknown>;
+  fake<AssetSlot<unknown, unknown>>({ state: () => state });
 const slots = (entries: [string, AssetSlot<unknown, unknown>][]): Slots =>
   new Map(entries.map(([k, v]) => [k as AssetKey, v]));
 

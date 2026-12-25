@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { near0SelectionRingPass } from '../../../../../src/services/engine/frame/passes/near0SelectionRingPass';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
@@ -32,7 +33,7 @@ vi.mock(
 installAppSelectionKinds();
 
 // The enable gate never touches ctx or view — bare casts stand in for both.
-const CTX = { snapshot: { renderedTargets: new Set<string>() } } as unknown as FrameView;
+const CTX = fake<FrameView>({ snapshot: { renderedTargets: new Set<string>() } });
 const VIEW_STUB = {} as unknown as SlabView;
 
 // A minimal stand-in for the shared selection-ring renderer handle.
@@ -156,7 +157,7 @@ const FAR_STAR_ROW: StarCatalogSelectionRow = {
 // so the camera-relative centre equals worldPos. `vp`/`camPos`/`viewportPx` are
 // the shape the renderer spy reads without interpreting.
 function farClippingView(farMpc: number): SlabView {
-  return {
+  return fake<SlabView>({
     slab: {
       index: 0,
       near: 1e-10,
@@ -170,7 +171,7 @@ function farClippingView(farMpc: number): SlabView {
     camPos: [0, 0, 0],
     viewportPx: [1920, 1080],
     window: { originPx: [0, 0], sizePx: [1920, 1080] },
-  } as unknown as SlabView;
+  });
 }
 
 describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
@@ -181,10 +182,10 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
     const trueCamDist = Math.hypot(3e-5, 4e-5, 0); // 5e-5 Mpc
     const farMpc = 1e-6; // far below the anchor distance ⇒ would clip un-clamped
     const view = farClippingView(farMpc);
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: { bodyStates: deriveBodyStates(0), simDays: 0, renderedTargets: new Set<string>() },
       drawPxPerRad: 1000,
-    } as unknown as FrameView;
+    });
 
     const pass = {} as unknown as GPURenderPassEncoder;
     near0SelectionRingPass.draw({
@@ -240,14 +241,14 @@ describe('near0SelectionRingPass.draw — live body position', () => {
     const renderer = makeRendererSpy();
     const state = stateWith(staleRow, renderer);
     const view = farClippingView(1); // farMpc 1 Mpc ⇒ no clamp at this scale
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(simDays),
         simDays,
         renderedTargets: new Set<string>(),
       },
       drawPxPerRad: 1000,
-    } as unknown as FrameView;
+    });
 
     near0SelectionRingPass.draw({
       pass: {} as unknown as GPURenderPassEncoder,
@@ -286,10 +287,10 @@ describe('near0SelectionRingPass.draw — overflow fade', () => {
       near0SelectionRingPass.draw({
         pass: {} as unknown as GPURenderPassEncoder,
         view: { ...farClippingView(1), camPos: [x - camDist, y, z] },
-        ctx: {
+        ctx: fake<FrameView>({
           snapshot: { bodyStates, simDays: 0, renderedTargets: new Set<string>() },
           drawPxPerRad: 1000,
-        } as unknown as FrameView,
+        }),
         state,
         renderers: { selectionRingRenderer: renderer as never },
         sampled: {},

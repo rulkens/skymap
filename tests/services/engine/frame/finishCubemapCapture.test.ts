@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * finishCubemapCapture — a probe capture that beat the prefilter compile must
  * stay owed: the mesh fragment samples the cube by mip, so a skipped prefilter
@@ -30,7 +31,7 @@ function stateWithSubject(): EngineState {
   const cubemapCaptures = makeCubemapCaptureRuntimes();
   cubemapCaptures.probe.subject = 'hubble';
   cubemapCaptures.probe.refreshedAtMs.set('hubble', 100_000);
-  return { cubemapCaptures } as unknown as EngineState;
+  return fake<EngineState>({ cubemapCaptures });
 }
 
 describe('finishCubemapCapture (probe)', () => {
@@ -65,7 +66,7 @@ describe('finishCubemapCapture (sky)', () => {
     const cubemapCaptures = makeCubemapCaptureRuntimes({
       sgrAStar: { bakedSettings: {} as never, bakedContentVersion: 3, lastBakeAtMs: 900 },
     });
-    return { cubemapCaptures } as unknown as EngineState;
+    return fake<EngineState>({ cubemapCaptures });
   };
 
   it('keeps the bake record of a sky row whose faces all drew', () => {

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * viewUnsettledReasons — what a screenshot waits on. What can fail: a shot taken
  * while the focus flight still runs (the frame shows where it started, Earth) or
@@ -10,9 +11,9 @@ import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/A
 import type { AssetKey } from '../../../../src/@types/loading/AssetKey';
 import type { CameraIntentState } from '../../../../src/@types/camera/orbitCamera/CameraIntentState';
 
-const loadingSlot = {
+const loadingSlot = fake<AssetSlot<unknown, unknown>>({
   state: () => ({ kind: 'loading', req: null, loaded: 0, total: 1, attempt: 0 }),
-} as unknown as AssetSlot<unknown, unknown>;
+});
 const scene = {
   booted: true,
   fadesAnimating: false,

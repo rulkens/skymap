@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * runFrame — focused tests for the camera-driver resolve and the per-frame demand re-evaluation.
  *
@@ -130,7 +131,7 @@ const BOOT_POSE = absoluteArm({ target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1
 /** Only what a not-ready frame reads; casting through `unknown` makes a read of any unstubbed
  *  field surface as a runtime undefined rather than a silently-passing stub. */
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { renderTargets: null },
     subsystems: {
       scheduler: { requestRender: vi.fn() },
@@ -148,7 +149,7 @@ function makeState(): EngineState {
     label3DProducers: [],
     selectionRows: { focus: null },
     selection: { hover: null, select: null, focus: null },
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(store = makeStore()): RunFrameDeps {

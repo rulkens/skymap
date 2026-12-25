@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * executeFrame — compute-row dispatch off the composed `state.computes` list,
  * replacing the deleted module-level COMPUTE table. `executeFrame.test.ts`
@@ -36,10 +37,10 @@ function fakeCompute(encodeCompute: () => void, dispatches: boolean): ContentCom
 }
 
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     id: 'canvas',
     snapshot: { nowMs: 12345, renderedTargets: new Set<string>() },
-  } as unknown as FrameView;
+  });
 }
 
 function makeTiming(descriptorFor: ReturnType<typeof vi.fn> = vi.fn(() => undefined)) {
@@ -74,9 +75,9 @@ function makeArgs(program: readonly FrameStep[], state: EngineState, timing?: Gp
 describe('executeFrame — compute dispatch', () => {
   it('resolves a compute step against the composed state.computes list', () => {
     const encodeCompute = vi.fn();
-    const state = {
+    const state = fake<EngineState>({
       settings: { debug: { disabledPasses: {} } },
-    } as unknown as EngineState;
+    });
     state.computes = [fakeCompute(encodeCompute, true)];
 
     executeFrame(makeArgs([{ kind: 'compute', name: 'flow' }], state));
@@ -85,10 +86,10 @@ describe('executeFrame — compute dispatch', () => {
   });
 
   it('drops a compute step whose name no composed row claims, rather than throwing', () => {
-    const state = {
+    const state = fake<EngineState>({
       settings: { debug: { disabledPasses: {} } },
       computes: [] as readonly ContentCompute[],
-    } as unknown as EngineState;
+    });
 
     expect(() => executeFrame(makeArgs([{ kind: 'compute', name: 'ghost' }], state))).not.toThrow();
   });
@@ -99,9 +100,9 @@ describe('executeFrame — compute dispatch', () => {
   it('a compute step toggles under its own suffixed name, not the bare step name', () => {
     const run = (disabledPasses: Record<string, boolean>): ReturnType<typeof vi.fn> => {
       const encodeCompute = vi.fn();
-      const state = {
+      const state = fake<EngineState>({
         settings: { debug: { disabledPasses } },
-      } as unknown as EngineState;
+      });
       state.computes = [fakeCompute(encodeCompute, true)];
       executeFrame(makeArgs([{ kind: 'compute', name: 'flow' }], state));
       return encodeCompute;
@@ -116,9 +117,9 @@ describe('executeFrame — compute dispatch', () => {
   it('claims a compute step’s timing slot only when the row actually dispatches', () => {
     const descriptorFor = vi.fn(() => undefined);
     const encodeCompute = vi.fn();
-    const state = {
+    const state = fake<EngineState>({
       settings: { debug: { disabledPasses: {} } },
-    } as unknown as EngineState;
+    });
     state.computes = [fakeCompute(encodeCompute, false)];
 
     executeFrame(makeArgs([{ kind: 'compute', name: 'flow' }], state, makeTiming(descriptorFor)));
