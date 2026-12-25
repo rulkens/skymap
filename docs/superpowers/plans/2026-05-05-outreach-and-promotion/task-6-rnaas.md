@@ -14,7 +14,7 @@ A Research Note of the AAS (RNAAS) is a 1000-word, lightly-reviewed, citable not
 ---
 title: 'Skymap: An Interactive WebGPU 3D Explorer for the SDSS, 2MRS, and GLADE Galaxy Catalogs'
 authors:
-  - Alexander Rulkens (rulkens@gmail.com)
+  - Alexander Rulkens
 date: 2026-05-05
 ---
 

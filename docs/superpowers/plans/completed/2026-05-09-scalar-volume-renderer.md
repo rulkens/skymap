@@ -9,7 +9,7 @@
 > - `type` aliases never `interface` — `export type X = { ... }`.
 > - No barrel exports for components — import directly from `.tsx`.
 > - Tests live under `tests/`, mirror `src/` tree, vitest `node` env.
-> - Commits as the user (`rulkens@gmail.com`); add `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>` trailer in the message body — never `--author=Claude…`.
+> - Commits as the user; add `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>` trailer in the message body — never `--author=Claude…`.
 > - Be meticulous with WGSL/WESL — slow down on shader edits, verify visually before claiming done.
 > - Minimise stateful surface — pure helpers are unit-tested, factory shells are verified by the smoke test.
 
