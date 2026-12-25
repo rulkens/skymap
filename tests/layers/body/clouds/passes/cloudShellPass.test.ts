@@ -8,7 +8,7 @@ import { fake } from '../../../../helpers/fake';
  * `renderer.draw` unchanged so the renderer picks its front-cull pipeline.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { cloudShellPass } from '../../../../../src/layers/body/clouds/passes/cloudShellPass';
 import { CLOUD_SHELL_PARAMS } from '../../../../../src/layers/body/clouds/data/cloudShellParams';
@@ -23,6 +23,7 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
+import type { CloudShellRenderer } from '../../../../../src/layers/body/clouds/@types/CloudShellRenderer';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
@@ -34,10 +35,16 @@ vi.mock('../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp', () => 
 }));
 import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp';
 
-// drawCloudShell is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+// drawCloudShell is its own function (tested with the renderer); here a spy stands in for it.
+const { drawSpy } = vi.hoisted(() => ({
+  drawSpy: vi.fn<
+    (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
+  >(),
+}));
+beforeEach(() => drawSpy.mockClear());
 vi.mock('../../../../../src/layers/body/clouds/render/draw/drawCloudShell', () => ({
-  drawCloudShell: (pass: unknown, shell: { draw: (...a: unknown[]) => void }, ...rest: unknown[]) =>
-    shell.draw(pass, ...rest),
+  drawCloudShell: (pass: unknown, _shell: unknown, ...rest: unknown[]) =>
+    (drawSpy as (...a: unknown[]) => void)(pass, ...rest),
 }));
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
@@ -97,7 +104,9 @@ function ctxAtAltitude(altitudeRadii: number): FrameView {
   });
 }
 
-function makeFixture(renderer: unknown, resident: boolean) {
+const RENDERER = fake<CloudShellRenderer>({});
+
+function makeFixture(resident: boolean) {
   const textureSlots = new Map(
     resident
       ? [[bodyTextureSlotKey('earth', 'clouds'), { current: () => ({}) as ImageBitmap }] as const]
@@ -106,16 +115,16 @@ function makeFixture(renderer: unknown, resident: boolean) {
   const state = fake<EngineState>({
     settings: { earth: { ambientLight: 0.08 } },
   });
-  const pass = cloudShellPass({
-    cloudShellRenderer: renderer,
+  const pass = cloudShellPass(fake<BodyRuntime>({
+    cloudShellRenderer: RENDERER,
     textureSlots,
-  } as unknown as BodyRuntime);
+  }));
   return { state, pass };
 }
 
 describe('cloudShellPass.enabled', () => {
   it('is false while the clouds slot is not resident, even well above the fade band', () => {
-    const { state, pass } = makeFixture({ draw: vi.fn() }, false);
+    const { state, pass } = makeFixture(false);
     expect(
       pass.enabled({
         state,
@@ -127,7 +136,7 @@ describe('cloudShellPass.enabled', () => {
   });
 
   it('is true when resident and well above the fade band', () => {
-    const { state, pass } = makeFixture({ draw: vi.fn() }, true);
+    const { state, pass } = makeFixture(true);
     expect(
       pass.enabled({
         state,
@@ -141,7 +150,7 @@ describe('cloudShellPass.enabled', () => {
   it('is false once the camera descends below the fade-out altitude — resident and well above sub-pixel notwithstanding', () => {
     // The deck must leave the pass plan once fully faded, not draw at opacity 0. Half the
     // fade-end altitude, not the edge, to stay clear of distance→altitude roundoff.
-    const { state, pass } = makeFixture({ draw: vi.fn() }, true);
+    const { state, pass } = makeFixture(true);
     const belowFadeFloor = ctxAtAltitude(CLOUD_SHELL_PARAMS.fadeEndAltitudeRadii / 2);
     expect(
       pass.enabled({
@@ -155,7 +164,7 @@ describe('cloudShellPass.enabled', () => {
 
   it('is false for a body-m row that is not Earth’s own, even resident and well above the fade band', () => {
     // CLOUD_SHELL_PARAMS has no per-body table, so every non-Earth row leaves the pass plan.
-    const { state, pass } = makeFixture({ draw: vi.fn() }, true);
+    const { state, pass } = makeFixture(true);
     expect(
       pass.enabled({
         state,
@@ -169,11 +178,7 @@ describe('cloudShellPass.enabled', () => {
 
 describe('cloudShellPass.draw', () => {
   it('scales the packed opacity by the descent fade partway through the band', () => {
-    const drawSpy =
-      vi.fn<
-        (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
-      >();
-    const { state, pass } = makeFixture({ draw: drawSpy }, true);
+    const { state, pass } = makeFixture(true);
     const midAltitudeRadii =
       (CLOUD_SHELL_PARAMS.fadeStartAltitudeRadii + CLOUD_SHELL_PARAMS.fadeEndAltitudeRadii) / 2;
     const ctx = ctxAtAltitude(midAltitudeRadii);
@@ -184,7 +189,7 @@ describe('cloudShellPass.draw', () => {
       view,
       ctx,
       state,
-      renderers: { cloudShell: { draw: drawSpy } } as never,
+      renderers: { cloudShell: RENDERER } as never,
       sampled: {},
       sampledDepth: null,
     });
@@ -197,11 +202,7 @@ describe('cloudShellPass.draw', () => {
   });
 
   it('passes insideShell as the third drawCloudShell argument — false above the shell radius, true below it', () => {
-    const drawSpy =
-      vi.fn<
-        (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
-      >();
-    const { state, pass } = makeFixture({ draw: drawSpy }, true);
+    const { state, pass } = makeFixture(true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
     pass.draw({
@@ -209,9 +210,7 @@ describe('cloudShellPass.draw', () => {
       view,
       ctx: ctxAtAltitude(10),
       state,
-      renderers: {
-        cloudShell: { draw: drawSpy },
-      } as never,
+      renderers: { cloudShell: RENDERER } as never,
       sampled: {},
       sampledDepth: null,
     });
@@ -221,9 +220,7 @@ describe('cloudShellPass.draw', () => {
       view,
       ctx: ctxAtAltitude(0.001),
       state,
-      renderers: {
-        cloudShell: { draw: drawSpy },
-      } as never,
+      renderers: { cloudShell: RENDERER } as never,
       sampled: {},
       sampledDepth: null,
     });
@@ -236,11 +233,7 @@ describe('cloudShellPass.draw', () => {
   it('composes from the slab f64 vp and the pose off ctx.bodyPose, never view.vp', () => {
     const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
     mvpMock.mockClear();
-    const drawSpy =
-      vi.fn<
-        (pass: GPURenderPassEncoder, uniforms: { cloudOpacity: number }, inside: boolean) => void
-      >();
-    const { state, pass } = makeFixture({ draw: drawSpy }, true);
+    const { state, pass } = makeFixture(true);
     const view = makeBodyView(asSceneBodyId('earth'));
 
     pass.draw({
@@ -248,9 +241,7 @@ describe('cloudShellPass.draw', () => {
       view,
       ctx: ctxAtAltitude(10),
       state,
-      renderers: {
-        cloudShell: { draw: drawSpy },
-      } as never,
+      renderers: { cloudShell: RENDERER } as never,
       sampled: {},
       sampledDepth: null,
     });
@@ -266,16 +257,13 @@ describe('cloudShellPass.draw', () => {
   });
 
   it('is a no-op for a body-m row that is not Earth’s own', () => {
-    const drawSpy = vi.fn();
-    const { state, pass } = makeFixture({ draw: drawSpy }, true);
+    const { state, pass } = makeFixture(true);
     pass.draw({
       pass: PASS_STUB,
       view: makeBodyView(asSceneBodyId('mars')),
       ctx: ctxAtAltitude(10),
       state,
-      renderers: {
-        cloudShell: { draw: drawSpy },
-      } as never,
+      renderers: { cloudShell: RENDERER } as never,
       sampled: {},
       sampledDepth: null,
     });
