@@ -56,6 +56,14 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     scene: 'stars',
     setting: 'labels--guides',
   },
+  'galaxy-dust': {
+    description:
+      'Images of nearby galaxies that structure can be traced on. They stay with the maintainer.',
+  },
+  'seed-galaxy-structures': {
+    description:
+      'Spiral arms, bars and bulges marked by hand on galaxy images, used to test how well the project traces them.',
+  },
   'seed-famous-stars': {
     title: 'Named stars, typed by hand',
     description:

@@ -184,6 +184,13 @@ export const RAW_DATA = {
     description:
       'Hand-authored seed list of well-known galaxies (M31, M33, NGC 253, …). Drives the famous-galaxy build + image fetcher.',
   },
+  'galaxy-structures.dir': {
+    path: 'data/seeds/galaxy_structures',
+    kind: 'directory',
+    source: 'committed',
+    description:
+      "Judged and corrected galaxy structure, one <id>.json per galaxy, edited in the curator's trace view.",
+  },
   'famous-stars.seed': {
     path: 'data/seeds/famous_stars.seed.json',
     kind: 'file',
@@ -2278,6 +2285,22 @@ export const RAW_DATA = {
     source: 'gitignored',
     description:
       'StarNet++ trained weights, used by the famous-galaxy curator for star-removal preview. Downloaded manually.',
+  },
+  // ─── Galaxy dust database (tools/galaxy-dust) ─────────────────────────
+
+  'galaxy-dust.seed': {
+    path: 'data/seeds/galaxy_dust.seed.json',
+    kind: 'file',
+    source: 'committed',
+    description:
+      'Galaxy dust database: per-galaxy geometry, held-out flag, extraction method and source files with licence and credit.',
+  },
+  'galaxy-dust.dir': {
+    path: 'data/raw/galaxy-dust',
+    kind: 'directory',
+    source: 'gitignored',
+    description:
+      'Galaxy images (JWST F770W, Legacy Surveys grz, Gaia DR3 stars) per galaxy id, with the extracted column maps under <id>/derived/ and full-disc maps under <id>/full/.',
   },
 } as const satisfies Record<string, RawDataEntry>;
 

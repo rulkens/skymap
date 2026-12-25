@@ -1,0 +1,19 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-md);
+  border-bottom: 1px solid var(--border-control);
+}
+
+/* In a panel's fieldset the frame is the fieldset's. */
+fieldset > .root {
+  padding: 0;
+  border: none;
+}
+
+.found {
+  color: var(--tool-proposed);
+}

@@ -73,6 +73,15 @@
   transform: none;
 }
 
+/* For a vertical strip: beside the trigger, level with it. */
+.tipRight {
+  left: calc(100% + var(--space-4));
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tip {
     transition-duration: 0s;
