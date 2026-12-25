@@ -113,6 +113,19 @@ describe('deriveFamousCalibration', () => {
   });
 });
 
+describe('deriveFamousCalibration majorAxisDeg', () => {
+  it('is the disk axis angle measured in the cropped image, over the full circle', () => {
+    // paDeg past 180 names which END of the axis lies at the catalog PA.
+    const cal = deriveFamousCalibration({
+      disk: { centerPx: [50, 50], radiusPx: 25, paDeg: 216, deproject: false },
+      crop: { x: 0, y: 0, width: 100, height: 100, rotationDeg: 35 },
+      catalogAxisRatio: 0.3,
+      deprojected: false,
+    });
+    expect(cal.majorAxisDeg).toBe(181);
+  });
+});
+
 describe('deriveFamousCalibration deprojected branch', () => {
   // Normalised square-deproject crop: rotationDeg === disk.paDeg, height = width*aspect.
   const aspect = 0.5;

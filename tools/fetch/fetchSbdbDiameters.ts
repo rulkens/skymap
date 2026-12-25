@@ -16,7 +16,7 @@ import { RAW_DATA, rawDataPath } from '../utils/io/rawDataRegistry';
 import { readSha256Sidecar } from '../utils/io/readSha256Sidecar';
 import { sha256OfFile } from './fetchCosmicflows4';
 
-const USER_AGENT = 'skymap-fetch/1.0 (https://github.com/rulkens/skymap; rulkens@gmail.com)';
+const USER_AGENT = 'skymap-fetch/1.0 (https://github.com/rulkens/skymap)';
 const QUERY = {
   'sb-kind': 'a',
   'sb-ns': 'n',

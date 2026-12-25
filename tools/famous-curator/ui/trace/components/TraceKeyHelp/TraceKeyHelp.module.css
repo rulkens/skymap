@@ -1,0 +1,27 @@
+.root {
+  margin: auto;
+  padding: var(--space-8);
+  color: var(--color-fg-base);
+  background: var(--color-bg);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+}
+
+.root ul {
+  display: grid;
+  grid-template-columns: max-content auto;
+  column-gap: var(--space-8);
+}
+
+.root li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  list-style: none;
+}
+
+.key {
+  composes: key from '../../../../../../src/components/common/keyHint.module.css';
+  justify-self: start;
+  color: var(--color-fg-base);
+}

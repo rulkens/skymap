@@ -29,9 +29,8 @@ export function recordPickQuads(
   return picked.map((i) => {
     const base = i * LABEL_RECORD_WORDS;
     const styleIndex = u32[base + W.style]! & LABEL_RECORD_FLAGS.styleMask;
-    const pad =
-      LABEL_PICK_GRACE_PADDING_PX * pxScale +
-      LABEL_STYLES[LABEL_STYLE_IDS[styleIndex]!].outline.emFrac * frame.textPx[i]!;
+    const { widthCssPx } = LABEL_STYLES[LABEL_STYLE_IDS[styleIndex]!].outline;
+    const pad = (LABEL_PICK_GRACE_PADDING_PX + widthCssPx) * pxScale;
     return {
       rect: {
         x0: frame.rect[i * 4]! - pad,

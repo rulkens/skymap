@@ -49,7 +49,7 @@ import { fetchWithCache } from './sourceImageCache';
 import { publishFamousRuntimeImages, CURATED_DIR } from './publishFamousRuntimeImages';
 import { rawDataPath } from '../utils/io/rawDataRegistry';
 
-const UA = 'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)';
+const UA = 'skymap-curator/0.3 (https://github.com/rulkens/skymap)';
 
 /** Network download (cache miss path), following Wikipedia's UA policy. */
 async function download(url: string): Promise<{ bytes: Buffer; mediaType: string }> {

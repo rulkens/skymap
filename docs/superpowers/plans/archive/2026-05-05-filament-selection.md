@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **Conventions** (from `CLAUDE.md`): didactic comments, `type` aliases never `interface`, no barrel exports for components (import directly from `.tsx`), tests under `tests/` mirror `src/`, vitest `node` environment with no DOM (use `react-dom/server.renderToStaticMarkup` for components — see `tests/components/SettingsPanel/CollapsibleSection.test.ts`). Commits as the user (`rulkens@gmail.com`); add `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>` trailer in the message body — never `--author=Claude...`.
+> **Conventions** (from `CLAUDE.md`): didactic comments, `type` aliases never `interface`, no barrel exports for components (import directly from `.tsx`), tests under `tests/` mirror `src/`, vitest `node` environment with no DOM (use `react-dom/server.renderToStaticMarkup` for components — see `tests/components/SettingsPanel/CollapsibleSection.test.ts`). Commits as the user; add `Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>` trailer in the message body — never `--author=Claude...`.
 
 **Goal:** Make filaments clickable. A click in empty sky (galaxy pick miss) hits the closest filament segment within a world-space threshold; the engine highlights the chosen strip and React shows a `FilamentCard` with length, member count, and a clickable list of the 20 brightest member galaxies.
 
