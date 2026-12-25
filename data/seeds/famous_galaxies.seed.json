@@ -1470,6 +1470,7 @@
     "type": "SBb",
     "description": "NGC 5394 is a barred spiral galaxy in the constellation Canes Venatici, the smaller and more distorted member of the interacting pair Arp 84 (with NGC 5395). The gravitational encounter has swept its arms into a tight, bird-like shape — Halton Arp catalogued it as a spiral with a bright companion at the end of one arm. It was discovered by William Herschel in 1787.",
     "axisRatio": 0.4083193863326921,
+    "positionAngleDeg": 29.5,
     "magB": 13.567,
     "magV": 12.942,
     "magK": 10.143
