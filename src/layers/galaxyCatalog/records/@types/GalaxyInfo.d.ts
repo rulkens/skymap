@@ -261,7 +261,6 @@ export type GalaxyInfo = {
    *   - 'SDSS petroR50_r' — Petrosian half-light radius × 3 → physical kpc
    *   - '2MRS Riso'       — log10 isophotal radius → diameter → physical kpc
    *   - 'GLADE Tully'     — Tully (1988) size–luminosity from absolute B mag
-   *   - 'curated (mostly HyperLEDA D25)' — famous seed; a few sizes come from elsewhere
    *   - 'fallback (30 kpc)' — no parser-supplied measurement; built-in default
    *
    * Computed at info-card-build time from the authoritative persisted
@@ -269,8 +268,10 @@ export type GalaxyInfo = {
    * and, where applicable, the source catalog — not by comparing
    * `cloud.diameterKpc[idx]` to DEFAULT_GALAXY_DIAMETER_KPC, which would
    * mislabel a genuinely measured 30 kpc galaxy as fallback.
+   *
+   * Absent for a famous galaxy with a seed value: the card shows no source line.
    */
-  diameterProvenance: string;
+  diameterProvenance?: string;
 
   /**
    * Famous-galaxy identity, present only when `source === 'famousGalaxy'`.
@@ -302,19 +303,18 @@ export type GalaxyInfo = {
    *
    * `axisRatio` and `positionAngleDeg` mirror the cloud's per-galaxy
    * fields (always finite — fallback-filled at build time). `provenance`
-   * is a human-readable tag derived at info-card-build time by comparing
-   * the cloud value to what `fallbackOrientation` would produce for this
-   * row's (objID, ra, dec):
+   * comes from the persisted `orientationIsFallback` flag and the source:
    *
-   *   - exact match → 'deterministic fallback'
-   *   - SDSS row, mismatch → 'SDSS exp+deV blend'
-   *   - 2MRS row, mismatch → '2MASS XSC sup_phi'
-   *   - GLADE row, mismatch → 'HyperLEDA PGC'
+   *   - flag set → 'deterministic fallback' (the value is made up)
+   *   - SDSS → 'SDSS exp+deV blend'
+   *   - 2MRS → '2MASS XSC sup_phi'
+   *   - GLADE → 'HyperLEDA PGC'
+   *   - famous → absent: the card shows no source line
    */
   orientation: {
     axisRatio: number;
     positionAngleDeg: number;
-    provenance: string;
+    provenance?: string;
   };
 
   /**

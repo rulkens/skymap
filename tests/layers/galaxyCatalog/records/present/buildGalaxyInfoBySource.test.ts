@@ -425,12 +425,12 @@ describe('buildGalaxyInfo — DESI Deep source', () => {
 });
 
 describe('buildGalaxyInfo — famous source', () => {
-  it('credits a measured size and tilt to the curated seed, not to the fallback', () => {
+  it('gives a measured size and tilt no source line, and not the fallback one', () => {
     const cloud = makeCloud(1);
     setPosition(cloud, 0, 1, 0, 0);
     const info = buildInfo(cloud, 0, 'famousGalaxy');
-    expect(info.diameterProvenance).toBe('curated (mostly HyperLEDA D25)');
-    expect(info.orientation.provenance).toBe('curated (mostly HyperLEDA)');
+    expect(info.diameterProvenance).toBeUndefined();
+    expect(info.orientation.provenance).toBeUndefined();
   });
 
   it('keeps the fallback labels on a row the build had to fill', () => {

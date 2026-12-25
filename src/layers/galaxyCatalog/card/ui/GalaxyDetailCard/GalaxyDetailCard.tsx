@@ -162,8 +162,14 @@ function GalaxyDetailCard({
           value={
             <>
               {formatDiameterKpc(target.diameterKpc)}
-              <br />
-              <span style={{ opacity: 0.7, fontSize: '0.85em' }}>{target.diameterProvenance}</span>
+              {target.diameterProvenance && (
+                <>
+                  <br />
+                  <span style={{ opacity: 0.7, fontSize: '0.85em' }}>
+                    {target.diameterProvenance}
+                  </span>
+                </>
+              )}
             </>
           }
         />
@@ -234,10 +240,14 @@ function GalaxyDetailCard({
               <>
                 b/a&nbsp;{target.orientation.axisRatio.toFixed(2)}
                 &nbsp;&nbsp;PA&nbsp;{target.orientation.positionAngleDeg.toFixed(0)}&deg;
-                <br />
-                <span style={{ opacity: 0.7, fontSize: '0.85em' }}>
-                  {target.orientation.provenance}
-                </span>
+                {target.orientation.provenance && (
+                  <>
+                    <br />
+                    <span style={{ opacity: 0.7, fontSize: '0.85em' }}>
+                      {target.orientation.provenance}
+                    </span>
+                  </>
+                )}
               </>
             }
           />
