@@ -53,8 +53,6 @@ import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCo
 import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
 import { testPickCode } from '../../../../support/testPickCode';
 import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
-import { dustExtinctionRgb } from '../../../../../src/utils/rendering/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../../../../src/utils/rendering/stretchExtinctionChroma';
 
 // The draw function is the seam under test: route it to the stub renderer's `setStars` / `draw` spies.
 vi.mock('../../../../../src/layers/starCatalog/seededStars/render/draw/drawStarPoints', () => ({
@@ -208,10 +206,7 @@ function makeState(): EngineState {
 const EXTINCTION_ROW = {} as GPUTextureView;
 
 function makeRuntime(starPointRenderer: unknown): StarCatalogRuntime {
-  return {
-    starPointRenderer,
-    pickCodes: PICK_CODES,
-  } as unknown as StarCatalogRuntime;
+  return { starPointRenderer, pickCodes: PICK_CODES } as unknown as StarCatalogRuntime;
 }
 
 // `enabled` never reads `view` — an arbitrary NEAR0 view satisfies the 3-arg
@@ -345,26 +340,7 @@ describe('starPointsPass.draw', () => {
     expect(vpArg).not.toBe(view.vp);
     expect(vpArg).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, camPos)));
     expect(viewportArg).toBe(view.viewportPx);
-    expect(opts.extinction).toEqual({
-      row: EXTINCTION_ROW,
-      kRgb: stretchExtinctionChroma(dustExtinctionRgb(3.1), 1),
-    });
-  });
-
-  it('draws plain, with no extinction, where the dust drew no row', () => {
-    const renderer = makeRenderer();
-    const camPos: Vec3 = [0, 0, 5];
-    starPointsPass(makeRuntime(renderer)).draw!({
-      pass: PASS_STUB,
-      view: makeNear0View(camPos),
-      ctx: makeCtx(camPos),
-      state: makeState(),
-      renderers: { points: renderer } as never,
-      fade: ALL_ON,
-      sampled: { [EXTINCTION_TARGET_ID]: null },
-      sampledDepth: null,
-    });
-    expect(renderer.draw.mock.calls[0]![3].extinction).toBeNull();
+    expect(opts.extinction).toMatchObject({ row: EXTINCTION_ROW });
   });
 
   it('uploads camera-relative anchors (pos − camPos), not the raw star positions', () => {

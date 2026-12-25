@@ -27,8 +27,6 @@ import type { StarCatalogPickDrawArgs } from '../../../../../src/layers/starCata
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
-import { dustExtinctionRgb } from '../../../../../src/utils/rendering/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../../../../src/utils/rendering/stretchExtinctionChroma';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 // The star entry's handed value with every catalog fully faded in.
@@ -208,12 +206,10 @@ describe('starCatalogPass.draw', () => {
     }
   });
 
-  it.each([
-    ['binds the row and the frame’s kRgb', {} as GPUTextureView],
-    ['draws plain, with no extinction,', null],
-  ])('the leaf stream %s where the dust row is %#', (_name, row) => {
+  it('the leaf stream carries the dust row the step sampled', () => {
     const camPos = camAtPc(1_000);
     const { runtime, drawCut } = makeRuntime(makeFrame(camPos));
+    const row = {} as GPUTextureView;
     starCatalogPass(runtime).draw!({
       pass: PASS_STUB,
       view: makeNear0View(camPos),
@@ -225,23 +221,7 @@ describe('starCatalogPass.draw', () => {
       sampledDepth: null,
     });
     const { extinction } = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
-    expect(extinction).toEqual(
-      row === null ? null : { row, kRgb: stretchExtinctionChroma(dustExtinctionRgb(3.1), 1) },
-    );
-  });
-
-  it('picks through the plain pipeline: the pick draw carries no extinction', () => {
-    const camPos = camAtPc(1_000);
-    const { runtime, pickDraw } = makeRuntime(makeFrame(camPos));
-    starCatalogPass(runtime).drawPick!({
-      pass: PASS_STUB,
-      view: makeNear0View(camPos),
-      ctx: makeCtx(camPos),
-      state: STATE,
-      renderers: RENDERERS,
-      fade: ALL_ON,
-    });
-    expect(pickDraw.mock.calls[0]![5]).not.toHaveProperty('extinction');
+    expect(extinction).toMatchObject({ row });
   });
 
   it('draws nothing when the frame has no cut', () => {

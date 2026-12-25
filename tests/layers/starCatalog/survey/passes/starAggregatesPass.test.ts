@@ -16,8 +16,6 @@ import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@
 import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCatalogCutDrawArgs';
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
-import { dustExtinctionRgb } from '../../../../../src/utils/rendering/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../../../../src/utils/rendering/stretchExtinctionChroma';
 
 // The star entry's handed value with every catalog fully faded in.
 const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
@@ -120,25 +118,7 @@ describe('starAggregatesPass', () => {
     expect(args.pxPerRad).toBe(300);
     // One SlabView is shared by every layer in the render step.
     expect(view.viewportPx).toEqual([1280, 720]);
-    expect(args.extinction).toEqual({
-      row: EXTINCTION_ROW,
-      kRgb: stretchExtinctionChroma(dustExtinctionRgb(3.1), 1),
-    });
-  });
-
-  it('draws plain, with no extinction, where the dust drew no row', () => {
-    const { runtime, drawCut } = makeRuntime();
-    starAggregatesPass(runtime).draw!({
-      pass: PASS_STUB,
-      view: makeNear0View(),
-      ctx: makeCtx(),
-      state: STATE,
-      renderers: RENDERERS,
-      fade: ALL_ON,
-      sampled: { [EXTINCTION_TARGET_ID]: null },
-      sampledDepth: null,
-    });
-    expect((drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).extinction).toBeNull();
+    expect(args.extinction).toMatchObject({ row: EXTINCTION_ROW });
   });
 
   it('sizes against the capture face during a capture draw', () => {

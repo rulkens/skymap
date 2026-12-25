@@ -36,8 +36,6 @@ import type { StarSurveyLedger } from '../../../../../src/layers/starCatalog/sur
 import type { Ready } from '../../../../../src/@types/rendering/Ready';
 import type { StarCatalogDef } from '../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
 
-const EXTINCTION_BGL = {} as GPUBindGroupLayout;
-
 type Write = { label: string; offset: number; bytes: number; data: ArrayBufferView | ArrayBuffer };
 
 function recordingDevice() {

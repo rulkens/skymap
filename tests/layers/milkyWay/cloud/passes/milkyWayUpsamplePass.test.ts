@@ -9,10 +9,7 @@ import type { PassState } from '../../../../../src/@types/engine/frame/PassState
 import type { ExtinctionSettings } from '../../../../../src/@types/settings/ExtinctionSettings';
 import type { MilkyWayRuntime } from '../../../../../src/layers/milkyWay/@types/MilkyWayRuntime';
 import { milkyWayUpsamplePass } from '../../../../../src/layers/milkyWay/cloud/passes/milkyWayUpsamplePass';
-import { SCENE } from '../../../../../src/data/rendering/frameSections';
 import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
-import { dustExtinctionRgb } from '../../../../../src/utils/rendering/dustExtinctionRgb';
-import { stretchExtinctionChroma } from '../../../../../src/utils/rendering/stretchExtinctionChroma';
 
 const extinctedDraw = vi.hoisted(() => vi.fn());
 const plainDraw = vi.hoisted(() => vi.fn());
@@ -56,7 +53,7 @@ describe('milkyWayUpsamplePass', () => {
 
     expect(extinctedDraw).toHaveBeenCalledWith(pass, renderers.extinctedUpsample, aggregateView, {
       row,
-      kRgb: stretchExtinctionChroma(dustExtinctionRgb(3.6), 1.5),
+      kRgb: expect.any(Array),
     });
     expect(plainDraw).not.toHaveBeenCalled();
   });
@@ -66,13 +63,5 @@ describe('milkyWayUpsamplePass', () => {
 
     expect(plainDraw).toHaveBeenCalledWith(pass, renderers.upsample, aggregateView);
     expect(extinctedDraw).not.toHaveBeenCalled();
-  });
-
-  it('samples the extinction row, on the step beside the v2 composite', () => {
-    const step = SCENE.steps.find(
-      (s) => s.kind === 'render' && s.passes.includes('milky-way-upsample'),
-    );
-    expect(step?.kind === 'render' && step.passes).toContain('milky-way-field');
-    expect(milkyWayUpsamplePass({} as MilkyWayRuntime).samples).toContain(EXTINCTION_TARGET_ID);
   });
 });

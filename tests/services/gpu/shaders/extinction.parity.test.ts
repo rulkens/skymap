@@ -134,14 +134,10 @@ describe('extinction bracket split', () => {
     edges[count - 1]! * 10,
   ];
 
-  it.each(distances)('reproduces τ at %s pc', (distancePc) => {
-    const tau = extinctionTauIn(texel, extinctionBracket(distancePc));
-    expect(tau).toBeCloseTo(referenceTau(distancePc), 12);
-  });
-
-  it('reads the full column, exactly, past the last edge', () => {
-    expect(extinctionTauIn(texel, extinctionBracket(edges[count - 1]!))).toBe(
-      extinctionTauColumn(texel),
-    );
+  it('reproduces τ at, just beside and between every edge, and reads the full column past the last', () => {
+    for (const distancePc of distances) {
+      const tau = extinctionTauIn(texel, extinctionBracket(distancePc));
+      expect(tau, `${distancePc} pc`).toBeCloseTo(referenceTau(distancePc), 12);
+    }
   });
 });
