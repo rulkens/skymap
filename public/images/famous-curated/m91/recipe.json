@@ -6,7 +6,7 @@
     "y": 517,
     "width": 1221.8,
     "height": 995.4,
-    "rotationDeg": 119.2
+    "rotationDeg": 132.6
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "Public Domain",
     "author": "NOIRLab/NSF/AURA"
   },
-  "processedAt": "2026-12-25T12:27:34.508Z",
+  "processedAt": "2026-12-25T13:09:35.587Z",
   "source": {
     "width": 2048,
     "height": 2048
@@ -33,7 +33,7 @@
       1014.7
     ],
     "radiusPx": 488.7,
-    "paDeg": 119.2,
+    "paDeg": 132.6,
     "axisRatio": 0.8147042840208396,
     "deproject": true
   }

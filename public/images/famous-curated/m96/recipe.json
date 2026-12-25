@@ -6,7 +6,7 @@
     "y": 18.3,
     "width": 3096.5,
     "height": 2064.8,
-    "rotationDeg": 265.55
+    "rotationDeg": 101.62
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "CC BY 3.0",
     "author": "ESO/Oleg Maliy"
   },
-  "processedAt": "2026-12-25T12:28:14.787Z",
+  "processedAt": "2026-12-25T13:09:15.988Z",
   "source": {
     "width": 2045,
     "height": 2044
@@ -33,7 +33,7 @@
       1050.7
     ],
     "radiusPx": 1238.6,
-    "paDeg": 265.55,
+    "paDeg": 101.62,
     "axisRatio": 0.6668067692136221,
     "deproject": true
   }

@@ -350,7 +350,7 @@
     "type": "SABb",
     "description": "NGC 5248 is a compact intermediate spiral galaxy in the constellation Boötes. Its velocity with respect to the cosmic microwave background is 1437 ± 20 km/s, which corresponds to a Hubble distance of 69.1 ± 4.9 Mly (21.19 ± 1.51 Mpc). However, 17 non redshift measurements give a much closer distance of 42.52 ± 3.16 Mly (13.038 ± 0.969 Mpc). It was discovered on 15 April 1784 by German-British astronomer William Herschel.",
     "axisRatio": 0.6927,
-    "positionAngleDeg": 119.55,
+    "positionAngleDeg": 109.2,
     "magB": 10.882,
     "magV": 9.975,
     "magK": 7.278
@@ -825,8 +825,8 @@
     "diameterKpc": 51.918975872980695,
     "type": "Sbc",
     "description": "Messier 109 is a barred spiral galaxy with a weak inner ring about 67 million light-years away in Ursa Major, lying just southeast of the Big Dipper star Phecda. Discovered by Pierre Méchain in 1781, it is the brightest galaxy in the M109 Group, which may contain over 50 members.",
-    "axisRatio": 0.6982324040771714,
-    "positionAngleDeg": 74.57,
+    "axisRatio": 0.5699,
+    "positionAngleDeg": 68,
     "magB": 10.479,
     "magV": 9.883,
     "magK": 7.01
@@ -1321,7 +1321,7 @@
     "type": "Sb",
     "description": "Messier 91 is a barred spiral galaxy that is found in the south of Coma Berenices. It is in the local supercluster and is part of the Virgo Cluster of galaxies. It is about 63 million light-years away from our galaxy. It was the last of a group of eight \"nebulae\" – the term 'galaxy' only coming into use for these objects once it was realized in the 20th century that they were extragalactic – discovered by Charles Messier in 1781. It is the faintest object in the Messier catalog, with an apparent magnitude of 10.2.",
     "axisRatio": 0.8147042840208396,
-    "positionAngleDeg": 150,
+    "positionAngleDeg": 136.6,
     "magB": 10.935,
     "magK": 7.177
   },
@@ -1355,8 +1355,8 @@
     "diameterKpc": 20.879789557840756,
     "type": "Sb",
     "description": "Messier 95, also known as M95 or NGC 3351, is a barred spiral galaxy about 33 million light-years away in the zodiac constellation Leo. It was discovered by Pierre Méchain in 1781, and catalogued by compatriot Charles Messier four days later. In 2012 its most recent supernova was discovered.",
-    "axisRatio": 0.6151768727098681,
-    "positionAngleDeg": 10.68,
+    "axisRatio": 0.7204,
+    "positionAngleDeg": 12.7,
     "magB": 10.58,
     "magV": 9.768,
     "magK": 6.699
@@ -1374,7 +1374,7 @@
     "type": "Sab",
     "description": "Messier 96 is an intermediate spiral galaxy about 31 million light-years away in the constellation Leo.",
     "axisRatio": 0.6668067692136221,
-    "positionAngleDeg": 4.57,
+    "positionAngleDeg": 168.5,
     "magB": 10.081,
     "magV": 9.211,
     "magK": 6.332
