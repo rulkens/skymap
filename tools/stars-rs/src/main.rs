@@ -1,6 +1,6 @@
 //! stars-rs — speed-first Rust port of the Gaia star-bin build pipeline
 //! (`tools/stars/buildStars.ts` is the executable spec; the on-disk SKST
-//! format in `src/data/starCatalog/starCatalogFormat.ts` is LOCKED).
+//! format in `src/data/starCatalog/starPhotometryLut.ts` is LOCKED).
 //!
 //! Pipeline: stream 256 Gaia CSV pages → resolve distances (photogeo → geo →
 //! GCNS) → place (ra/dec/dist → heliocentric parsecs) → deredden → set-formula dedup
@@ -23,11 +23,10 @@
 //!   - the three tier searches: independent, sharing only a memoised
 //!     `k → gzip size` map (pure function of k).
 //!
-//! Usage:
-//!   cargo run --release -- [--data <gaia dir>] [--out <dir>]
-//!                          [--pages <n>] [--compare <ref bin dir>]
+//! Usage (every path is a flag; `npm run build-stars` fills them from the raw-data registry):
+//!   stars-rs bake --gaia-pages <dir> --gcns <f> --hip <f> --hip-xmatch <f> --famous-seed <f>
+//!                 --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
 
-mod compare;
 mod constellations;
 mod dust;
 mod format;
@@ -38,52 +37,72 @@ mod population;
 mod taper;
 mod tiers;
 
-use compare::{compare_aggregates, compare_leaves, decode_bin, DecodedBin};
 use constellations::{
     build_artifact, bright_population, load_famous_seed, load_overrides, parse_lines, ResolveError,
 };
 use population::{build_population, derive_grid, quantize_population, DEFAULT_MORTON_BITS, Population};
 use rustc_hash::FxHashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Instant;
-use tiers::{build_tier, TIER_NAMES};
+use tiers::build_tier;
 
 struct Args {
-    data_dir: PathBuf,
+    gaia_pages: PathBuf,
+    gcns: PathBuf,
+    hip: PathBuf,
+    hip_xmatch: PathBuf,
+    famous_seed: PathBuf,
+    constellation_lines: PathBuf,
+    constellation_overrides: PathBuf,
+    /// Output root; also where the dust bricks are read from (`manifest.json`).
     out_dir: PathBuf,
     max_pages: Option<usize>,
-    compare_dir: Option<PathBuf>,
-    /// Repo root, anchored to the crate location — the constellation build reads
-    /// its vendored line data + seeds relative to this, independent of `--data`.
-    repo_root: PathBuf,
+}
+
+/// Exit 2 with a message: the launcher's contract for a bad command line.
+fn usage_error(msg: String) -> ! {
+    eprintln!("stars-rs: {msg}");
+    std::process::exit(2);
 }
 
 fn parse_args() -> Args {
-    // Defaults are anchored to the crate location (tools/stars-rs → repo
-    // root two levels up) so `cargo run` behaves the same from any CWD.
-    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut args = Args {
-        data_dir: repo_root.join("data/raw/gaia"),
-        out_dir: repo_root.join("public/data"),
-        max_pages: None,
-        compare_dir: None,
-        repo_root,
-    };
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    let mut i = 0;
+    if argv.first().map(String::as_str) != Some("bake") {
+        usage_error("usage: stars-rs bake --gaia-pages <dir> --gcns <file> --hip <file> --hip-xmatch <file> --famous-seed <file> --constellation-lines <file> --constellation-overrides <file> --out <dir> [--pages <n>]".into());
+    }
+    let mut paths: FxHashMap<&str, PathBuf> = FxHashMap::default();
+    let mut max_pages = None;
+    let mut i = 1;
     while i < argv.len() {
-        let value = || argv.get(i + 1).unwrap_or_else(|| panic!("missing value for {}", argv[i]));
-        match argv[i].as_str() {
-            "--data" => args.data_dir = PathBuf::from(value()),
-            "--out" => args.out_dir = PathBuf::from(value()),
-            "--pages" => args.max_pages = Some(value().parse().expect("--pages")),
-            "--compare" => args.compare_dir = Some(PathBuf::from(value())),
-            other => panic!("unknown flag {other}"),
+        let flag = argv[i].as_str();
+        let value = argv.get(i + 1).unwrap_or_else(|| usage_error(format!("missing value for {flag}")));
+        match flag {
+            "--pages" => {
+                max_pages = Some(value.parse().unwrap_or_else(|_| usage_error(format!("--pages needs a number, got {value}"))))
+            }
+            "--gaia-pages" | "--gcns" | "--hip" | "--hip-xmatch" | "--famous-seed"
+            | "--constellation-lines" | "--constellation-overrides" | "--out" => {
+                paths.insert(flag, PathBuf::from(value));
+            }
+            other => usage_error(format!("unknown flag {other}")),
         }
         i += 2;
     }
-    args
+    let mut take = |flag: &str| {
+        paths.remove(flag).unwrap_or_else(|| usage_error(format!("missing required flag {flag}")))
+    };
+    Args {
+        gaia_pages: take("--gaia-pages"),
+        gcns: take("--gcns"),
+        hip: take("--hip"),
+        hip_xmatch: take("--hip-xmatch"),
+        famous_seed: take("--famous-seed"),
+        constellation_lines: take("--constellation-lines"),
+        constellation_overrides: take("--constellation-overrides"),
+        out_dir: take("--out"),
+        max_pages,
+    }
 }
 
 fn main() {
@@ -92,9 +111,9 @@ fn main() {
 
     // ── Parse (supplements first — the Gaia pass joins against them) ──────
     eprintln!("parsing GCNS + Hipparcos-2 + cross-match…");
-    let gcns = parse::parse_gcns(&args.data_dir.join("gcns_main.csv"));
-    let (hip_rows, hip_skipped) = parse::parse_hipparcos2(&args.data_dir.join("hip2.dat"));
-    let hip_xmatch = parse::parse_hip_xmatch(&args.data_dir.join("hip2_best_neighbour.csv"));
+    let gcns = parse::parse_gcns(&args.gcns);
+    let (hip_rows, hip_skipped) = parse::parse_hipparcos2(&args.hip);
+    let hip_xmatch = parse::parse_hip_xmatch(&args.hip_xmatch);
     eprintln!(
         "  {} GCNS rows; {} Hipparcos rows (skipped {}); {} HIP→source_id pairs  [{:.1}s]",
         gcns.len(),
@@ -105,7 +124,7 @@ fn main() {
     );
 
     eprintln!("streaming Gaia main catalog…");
-    let gaia = parse::parse_gaia_pages(&args.data_dir, args.max_pages);
+    let gaia = parse::parse_gaia_pages(&args.gaia_pages, args.max_pages);
     eprintln!(
         "  {} Gaia main-catalog rows  [{:.1}s]",
         gaia.len(),
@@ -143,8 +162,7 @@ fn main() {
     // ── Constellation overlay artifact ────────────────────────────────────
     // Runs here, while `pop` (stars + id sidecar) is still alive — the resolver
     // maps each stick-figure vertex back to a real star through those ids, so it
-    // must precede the `drop(pop)` below. Reads its inputs relative to the repo
-    // root (independent of `--data`) and writes public/data/constellations.json.
+    // must precede the `drop(pop)` below. Writes constellations.json under `--out`.
     emit_constellations(&args, &pop, t0.elapsed().as_secs_f64());
 
     // ── Quantize once; sort once ──────────────────────────────────────────
@@ -179,7 +197,9 @@ fn main() {
     let star_out_dir = args.out_dir.join(format!("star-catalog/v{}", format::VERSION));
     std::fs::create_dir_all(&star_out_dir).expect("create out dir");
     let mut any_over_budget = false;
-    let mut finals: Vec<tiers::TierResult> = Vec::new();
+    // Still the v1 SKST write path: no chunks, `indexBytes` is the three tier files' total size.
+    let mut files: Vec<String> = vec!["constellations.json".into()];
+    let mut index_bytes = 0usize;
     for r in results.into_iter().flatten() {
         let path = star_out_dir.join(format!("stars-{}.bin", r.tier));
         std::fs::write(&path, &r.encoded).expect("write bin");
@@ -201,16 +221,10 @@ fn main() {
         );
         eprintln!("  wrote {}", path.display());
         any_over_budget |= r.over_budget;
-        finals.push(r);
+        index_bytes += r.encoded.len();
+        files.push(format!("star-catalog/v{}/stars-{}.bin", format::VERSION, r.tier));
     }
     eprintln!("build complete in {:.1}s", t0.elapsed().as_secs_f64());
-
-    // ── Optional equivalence report against the TS reference bins ─────────
-    if let Some(ref_dir) = &args.compare_dir {
-        for r in &finals {
-            run_compare(&q, ref_dir, r);
-        }
-    }
 
     // Codec-ratio STOP gate, replicated from the TS CLI: never silently ship
     // an over-budget bin.
@@ -221,6 +235,14 @@ fn main() {
         );
         std::process::exit(1);
     }
+
+    // stdout carries exactly this one line; the launcher and CI parse it. Hand-assembled
+    // because serde_json's map would sort the keys, and the contract fixes their order.
+    let files_json = serde_json::to_string(&files).expect("serialize file list");
+    println!(
+        "{{\"stars\":{},\"chunks\":0,\"indexBytes\":{index_bytes},\"files\":{files_json}}}",
+        q.sorted.len()
+    );
 }
 
 /// Resolve every constellation stick-figure vertex to a real star and write
@@ -230,9 +252,9 @@ fn main() {
 /// stopping at the first, so curating the override seed is one build per
 /// batch of misses instead of one build per miss.
 fn emit_constellations(args: &Args, pop: &Population, elapsed: f64) {
-    let lines = parse_lines(&args.repo_root.join("data/raw/constellations/constellations.lines.json"));
-    let famous = load_famous_seed(&args.repo_root.join("data/seeds/famous_stars.seed.json"));
-    let overrides = load_overrides(&args.repo_root.join("data/seeds/constellation_overrides.seed.json"));
+    let lines = parse_lines(&args.constellation_lines);
+    let famous = load_famous_seed(&args.famous_seed);
+    let overrides = load_overrides(&args.constellation_overrides);
     // Scan only the naked-eye stars — the resolver never matches fainter ones.
     let bright = bright_population(pop);
 
@@ -293,77 +315,4 @@ fn emit_constellations(args: &Args, pop: &Population, elapsed: f64) {
         );
     }
     eprintln!("  wrote {}", out.display());
-}
-
-/// Rebuild at the reference's star count and diff field-by-field (see
-/// `compare.rs` for the pairing strategy and why k is re-derived).
-fn run_compare(q: &population::Quantized, ref_dir: &Path, r: &tiers::TierResult) {
-    let tier = r.tier;
-    assert!(TIER_NAMES.contains(&tier));
-    let ref_path = ref_dir.join(format!("stars-{tier}.bin"));
-    let bytes = match std::fs::read(&ref_path) {
-        Ok(b) => b,
-        Err(e) => {
-            eprintln!("compare[{tier}]: cannot read {} ({e}) — skipped", ref_path.display());
-            return;
-        }
-    };
-    let reference = decode_bin(&bytes);
-    let k_cmp = reference.star_count.saturating_sub(q.supplement_count);
-    let cat = octree::build_catalog(&q.sorted, k_cmp, q.grid);
-    let mine = DecodedBin {
-        star_count: cat.star_count,
-        morton_bits: cat.grid.morton_bits_per_axis,
-        cell_edge_pc: cat.grid.cell_edge_pc as f32,
-        origin: cat.grid.origin,
-        nodes: cat.nodes,
-        records: cat.records,
-    };
-
-    eprintln!("── equivalence[{tier}] vs {} ──", ref_path.display());
-    eprintln!(
-        "  header: mortonBits {} vs {}, cellEdgePc {:?} vs {:?} (Δ {:e}), origin Δ ({:e}, {:e}, {:e})",
-        mine.morton_bits,
-        reference.morton_bits,
-        mine.cell_edge_pc,
-        reference.cell_edge_pc,
-        (mine.cell_edge_pc - reference.cell_edge_pc).abs(),
-        (mine.origin[0] - reference.origin[0]).abs(),
-        (mine.origin[1] - reference.origin[1]).abs(),
-        (mine.origin[2] - reference.origin[2]).abs(),
-    );
-    eprintln!(
-        "  counts: stars {} vs {} (compared at k={k_cmp}), nodes {} vs {}",
-        mine.star_count,
-        reference.star_count,
-        mine.nodes.len(),
-        reference.nodes.len()
-    );
-    let leaves = compare_leaves(&mine, &reference);
-    let frac = |n: u64| n as f64 / leaves.compared.max(1) as f64 * 100.0;
-    eprintln!(
-        "  leaf records: {} paired, {} identical ({:.4}%), unpaired {} ({:.4}% of stars)",
-        leaves.compared,
-        leaves.identical,
-        frac(leaves.identical),
-        leaves.unpaired,
-        leaves.unpaired as f64 / mine.star_count.max(1) as f64 * 100.0,
-    );
-    eprintln!(
-        "    Δoffset bins [1,2,≥3]: {:?}; ΔabsMagIdx: {:?}; ΔcolorIdx: {:?}",
-        leaves.offset_delta, leaves.abs_mag_delta, leaves.color_delta
-    );
-    let (aggs, structure) = compare_aggregates(&mine, &reference);
-    eprintln!(
-        "  aggregates: {} paired, {} identical ({:.4}%), unpaired {}, childMask mismatches {}",
-        aggs.compared,
-        aggs.identical,
-        aggs.identical as f64 / aggs.compared.max(1) as f64 * 100.0,
-        aggs.unpaired,
-        structure
-    );
-    eprintln!(
-        "    Δoffset bins [1,2,≥3]: {:?}; ΔabsMagIdx: {:?}; ΔcolorIdx: {:?}",
-        aggs.offset_delta, aggs.abs_mag_delta, aggs.color_delta
-    );
 }

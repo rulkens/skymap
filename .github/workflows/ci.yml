@@ -250,3 +250,23 @@ jobs:
 
       - name: Test
         run: cargo test --release --manifest-path tools/cloud-bake-rs/Cargo.toml
+
+  # The Rust star bake's unit tests; flate2's zlib-ng backend builds with the runner's cmake and cc.
+  stars-rs:
+    name: stars-rs · cargo test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tools/stars-rs
+
+      - name: Test
+        run: cargo test --release --manifest-path tools/stars-rs/Cargo.toml

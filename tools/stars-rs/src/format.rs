@@ -1,5 +1,5 @@
 //! The LOCKED SKST on-disk format — a port of the record/file layer of
-//! `src/data/starCatalog/starCatalogFormat.ts` plus the sealed gzip codec of
+//! `src/data/starCatalog/starPhotometryLut.ts` plus the sealed gzip codec of
 //! `starBinCodec.ts`.
 //!
 //! Nothing here is a design decision: the browser decodes these bytes with

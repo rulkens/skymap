@@ -35,25 +35,19 @@ drives the per-tier truncation search (see below).
 From the repo root:
 
 ```bash
-npm run build-stars-rs
+npm run build-stars
 ```
 
-which runs `cargo run --manifest-path tools/stars-rs/Cargo.toml --release --
---out public/data`. `--out` names the data root, same as the TS builder's
-`--out-dir` — the binary resolves its raw inputs from `data/raw/gaia`
-(anchored to the crate location, so cwd does not matter) and writes the three
-`.bin` files under `public/data/star-catalog/v1/`. It reads the `edenhofer-dust` L0 bricks
-from the same `--out` directory, so run it after `npm run build-dust-bricks`. Both directories
-can be overridden:
+which runs `tools/stars/bakeStars.ts`. It fills every path flag from the raw-data registry and spawns
+`cargo run --release -- bake …`. The binary holds no default paths: every input and `--out` is a required flag
+(missing or unknown flag exits 2), and `--pages <n>` is the one optional flag (a fast partial build). It reads the
+`edenhofer-dust` L0 bricks from `--out`, so run it after `npm run build-dust-bricks`. stdout is one JSON line,
+`{"stars","chunks","indexBytes","files"}`; logs go to stderr.
 
 ```bash
-cargo run --release -- [--data <gaia dir>] [--out <dir>] [--pages <n>] [--compare <ref bin dir>]
+stars-rs bake --gaia-pages <dir> --gcns <f> --hip <f> --hip-xmatch <f> --famous-seed <f> \
+  --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
 ```
-
-- `--pages` caps the number of Gaia CSV pages read (a fast partial build for
-  bring-up).
-- `--compare <dir>` prints a field-by-field equivalence report against a set of
-  reference `stars-*.bin` files (used to confirm parity with the TS builder).
 
 ## Parity with the TS builder
 
@@ -100,21 +94,18 @@ corresponding constant/test in this crate):
 Across those six behaviours the two builders agree to the bit, modulo two
 documented, accepted sources of rare divergence at the quantization-bin boundary:
 `libm` sin/cos vs V8's fdlibm port may differ by ulps, and zlib-ng's deflate may
-pick a truncation `k` a hair off Node's zlib. Neither has ever moved the output;
-the equivalence report (`--compare`) tolerates them by design.
+pick a truncation `k` a hair off Node's zlib. Neither has ever moved the output.
 
-`--compare` needs TS-built v1 bins, and the TS builder now bakes only the v2 octree,
-so no TS-vs-Rust output diff can run today; the shipped v1 bins are this crate's own.
-Until the v2 port lands, parity rests on the shared constants and their tests.
+The `--compare` equivalence report is gone: the TS builder now bakes only the v2 octree,
+so no TS-vs-Rust output diff can run today. Until the v2 port lands, parity rests on the shared constants and their tests.
 
 ### Canonical-builder-only dedup
 
 The Rust builder additionally applies two dedup rules that the TS reference does
 not, so its population subtracts a few more stars than a TS build of the same raw
 inputs. These are deliberate — the canonical real-scale builds carry them — not
-drift. `cargo run -- --compare <ref bin dir>` surfaces their subtractions as
-unpaired records in the equivalence report; that is the expected shape of the
-delta, not a parity failure to chase back into byte-agreement. Do **not** port
+drift: that is the expected shape of the delta against a TS build, not a parity
+failure to chase back into byte-agreement. Do **not** port
 them into `tools/stars/`; the TS builder stays the leaner executable spec for the
 six shared behaviours above.
 

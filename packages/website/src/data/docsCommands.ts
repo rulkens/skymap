@@ -84,8 +84,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
-        scripts: ['build-stars-rs', 'build-stars'],
-        does: 'Write the star files at each data size: the first in Rust, which the published files come from, the second the reference build in TypeScript.',
+        scripts: ['build-stars'],
+        does: 'Write the star files at each data size, with the Rust builder.',
         manual: 'tools/stars-rs/README.md',
       },
       {

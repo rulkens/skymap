@@ -132,10 +132,10 @@ stdout is exactly one JSON line, `{"stars":N,"chunks":N,"indexBytes":N,"files":[
 
 No new test: the wrapper is plumbing (same as `bakeClouds.ts`). The existing Rust tests must keep passing.
 
-- [ ] Implement, then run `cargo test --release --manifest-path tools/stars-rs/Cargo.toml` → green.
+- [x] Implement, then run `cargo test --release --manifest-path tools/stars-rs/Cargo.toml` → green.
 - [ ] `npm run build-stars -- --pages 1 --out <scratch>` → exit 0 and the one-line JSON. Output is still v1 here.
-- [ ] `npx vitest run tests/packages/website/docsProject.test.ts` → green.
-- [ ] Commit: `build(stars-rs): every path from the registry through a launcher; CI runs its tests`.
+- [x] `npx vitest run tests/packages/website/docsProject.test.ts` → green.
+- [x] Commit: `build(stars-rs): every path from the registry through a launcher; CI runs its tests`.
 
 ### Task 4: stars-rs reads the famous-star seed at bake time
 
