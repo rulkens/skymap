@@ -24,7 +24,7 @@ import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { UpsampleRenderer } from '../../../../../src/@types/rendering/UpsampleRenderer';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
-import { starOctreeOfRows } from '../../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../../helpers/octree/starOctreeOfRows';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 

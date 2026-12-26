@@ -27,7 +27,7 @@ import {
   writeOctreeCutUniforms,
 } from '../../../../src/services/gpu/octree/octreeCutLayout';
 import type { Octree } from '../../../../src/@types/octree/Octree';
-import { starOctreeOfRows } from '../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../helpers/octree/starOctreeOfRows';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 function shader(file: string): string {

@@ -18,7 +18,7 @@ import {
   writeOctreeCutUniforms,
 } from '../../../../src/services/gpu/octree/octreeCutLayout';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { starOctreeOfRows } from '../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../helpers/octree/starOctreeOfRows';
 import { NO_CHUNK_REF } from '../../../../src/data/octree/octreeFormat';
 import type { OctreeChunk } from '../../../../src/@types/octree/OctreeChunk';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';

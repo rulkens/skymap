@@ -53,7 +53,7 @@ import { makeGalaxyCatalog } from '../../../fixtures/makeGalaxyCatalog';
 import type { GalaxyCatalog } from '../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { StructureInfo } from '../../../../src/@types/data/structure/StructureInfo';
 import type { Octree } from '../../../../src/@types/octree/Octree';
-import { starOctreeOfRows } from '../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../helpers/octree/starOctreeOfRows';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
 import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';

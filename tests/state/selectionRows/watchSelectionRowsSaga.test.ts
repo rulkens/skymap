@@ -48,7 +48,7 @@ import type {
 } from '../../support/selectionResolverOver';
 import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { Octree } from '../../../src/@types/octree/Octree';
-import { starOctreeOfRows } from '../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../helpers/octree/starOctreeOfRows';
 import type { StarColumns } from '../../../src/layers/starCatalog/survey/@types/StarColumns';
 import { asSceneBodyId } from '../../../src/utils/scene/asSceneBodyId';
 import type { PlacedRow } from '../../../src/@types/engine/selection/PlacedRow';

@@ -24,7 +24,7 @@ import { fieldStarSpherePass } from '../../../../../src/layers/starCatalog/resol
 import { resolveStarRecord } from '../../../../../src/layers/starCatalog/selection/utils/resolveStarRecord';
 import type { OctreeResidency } from '../../../../../src/@types/octree/OctreeResidency';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
-import { starOctreeOfRows } from '../../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../../helpers/octree/starOctreeOfRows';
 import { SOLAR_RADIUS_KM } from '../../../../../src/data/bodies/solarRadiusKm';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { STAR_RESOLVE_PX } from '../../../../../src/layers/starCatalog/bodies/starResolvePx';

@@ -42,7 +42,7 @@ import type { OctreeGrid } from '../../../../../src/@types/octree/OctreeGrid';
 import type { OctreeNodeTable } from '../../../../../src/@types/octree/OctreeNodeTable';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
-import { starOctreeOfRows } from '../../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../../helpers/octree/starOctreeOfRows';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 import { STAR_COLUMN_SCHEMA } from '../../../../../src/data/octree/starOctreeFamily';
 
@@ -246,10 +246,11 @@ function table(rows: readonly Row[]): OctreeNodeTable {
   return t;
 }
 
-/** The stratified node table of an index-only fixture (`ref200`, `ref2000`: one root, no chunks). */
-function fixtureNodes(set: 'ref200' | 'ref2000'): OctreeNodeTable {
+/** The stratified node table and grid of an index-only fixture (`ref200`, `ref2000`: one root, no chunks). */
+function fixtureIndex(set: 'ref200' | 'ref2000'): { nodes: OctreeNodeTable; grid: OctreeGrid } {
   const bytes = readFileSync(join(starOctreeFixturePath(set), 'stars.bin'));
-  return decodeOctreeIndex(new Uint8Array(bytes).buffer).nodes;
+  const { nodes, header } = decodeOctreeIndex(new Uint8Array(bytes).buffer);
+  return { nodes, grid: header.grid };
 }
 
 function octreeOf(
@@ -325,11 +326,10 @@ const instancesOf = (pool: Uint32Array, r: Cut) =>
 
 describe('referenceStarCut over own records and blobs', () => {
   it('refineDelta equals the instance count a refine adds, against a brute-force cut', () => {
-    const grid: OctreeGrid = { bits: 6, origin: [0, 0, 0], cellEdge: 10 };
-    const tree = { nodes: fixtureNodes('ref200') };
-    const octree = octreeOf(tree.nodes, grid);
+    const { nodes, grid } = fixtureIndex('ref200');
+    const octree = octreeOf(nodes, grid);
     const pool = packOctreeCutNodes(octree, 0);
-    const n = tree.nodes.count;
+    const n = nodes.count;
     const root = n - 1;
     const parent = (i: number) => pool[i * CUT_NODE_WORDS + NODE_PARENT_WORD]!;
     expect(ownOf(pool, root)).toBeGreaterThan(0);
@@ -340,8 +340,8 @@ describe('referenceStarCut over own records and blobs', () => {
       let sum = 0;
       for (let i = 0; i < n; i++) {
         const drawOwn = i === root || refined.has(parent(i));
-        const drawBlob = drawOwn && !refined.has(i) && tree.nodes.childMask[i] !== 0;
-        sum += (drawOwn ? tree.nodes.ownCount[i]! : 0) + (drawBlob ? 1 : 0);
+        const drawBlob = drawOwn && !refined.has(i) && nodes.childMask[i] !== 0;
+        sum += (drawOwn ? nodes.ownCount[i]! : 0) + (drawBlob ? 1 : 0);
       }
       return sum;
     };
@@ -360,15 +360,14 @@ describe('referenceStarCut over own records and blobs', () => {
   });
 
   it('a folded subtree draws as points with its anchor, conserving every record', () => {
-    const grid: OctreeGrid = { bits: 6, origin: [0, 0, 0], cellEdge: 10 };
+    const { nodes, grid } = fixtureIndex('ref2000');
     const stars = 2000;
-    const tree = { nodes: fixtureNodes('ref2000') };
-    const octree = octreeOf(tree.nodes, grid);
+    const octree = octreeOf(nodes, grid);
     const pool = packOctreeCutNodes(octree);
     const word = (i: number, w: number) => pool[i * CUT_NODE_WORDS + w]!;
     const folded = (i: number) => (word(i, NODE_BITS_WORD) & NODE_FOLDED_BIT) !== 0;
-    const rows = tree.nodes.count;
-    const childful = [...Array(rows).keys()].filter((i) => tree.nodes.childMask[i] !== 0);
+    const rows = nodes.count;
+    const childful = [...Array(rows).keys()].filter((i) => nodes.childMask[i] !== 0);
     expect(childful.some(folded)).toBe(true);
     expect(childful.every(folded)).toBe(false);
 

@@ -4,27 +4,13 @@
  * `[level, morton, childMask, firstRecord, ownCount, blobCount]` in (level, morton) order.
  * `stars` fill the records from 0; a record past them is a zeroed placeholder (a blob).
  */
-import type { Octree } from '../../src/@types/octree/Octree';
-import type { OctreeNodeTable } from '../../src/@types/octree/OctreeNodeTable';
-import { NO_CHUNK_REF, OFFSET_FRACTION_LEVELS } from '../../src/data/octree/octreeFormat';
-import { STAR_COLUMN_SCHEMA } from '../../src/data/octree/starOctreeFamily';
-import type { StarColumns } from '../../src/layers/starCatalog/survey/@types/StarColumns';
-
-export type StarRow = readonly [
-  level: number,
-  morton: number,
-  childMask: number,
-  firstRecord: number,
-  ownCount: number,
-  blobCount: number,
-];
-
-export type FixtureStar = {
-  /** Position as a fraction of the node's box, each axis in [0, 1). */
-  frac: readonly [number, number, number];
-  absMag: number;
-  colourIndex: number;
-};
+import type { Octree } from '../../../src/@types/octree/Octree';
+import type { OctreeNodeTable } from '../../../src/@types/octree/OctreeNodeTable';
+import { NO_CHUNK_REF, OFFSET_FRACTION_LEVELS } from '../../../src/data/octree/octreeFormat';
+import { STAR_COLUMN_SCHEMA } from '../../../src/data/octree/starOctreeFamily';
+import type { FixtureStar } from './@types/FixtureStar';
+import type { StarRow } from './@types/StarRow';
+import type { StarColumns } from '../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 export function starOctreeOfRows(
   rows: readonly StarRow[],

@@ -29,7 +29,10 @@ describe('readOctreeFileHeader', () => {
     const path = join(dir, 'chunk.bin');
     writeFileSync(path, OBJECT.subarray(0, OCTREE_JSON_OFFSET + headerBytes));
 
-    const whole = readOctreeHeader<OctreeChunkHeader>(new Uint8Array(OBJECT).buffer, OCTREE_CHUNK_MAGIC);
+    const whole = readOctreeHeader<OctreeChunkHeader>(
+      new Uint8Array(OBJECT).buffer,
+      OCTREE_CHUNK_MAGIC,
+    );
     expect(readOctreeFileHeader<OctreeChunkHeader>(path, OCTREE_CHUNK_MAGIC)).toEqual(whole.header);
   });
 });

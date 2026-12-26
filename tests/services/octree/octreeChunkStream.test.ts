@@ -40,7 +40,6 @@ const PARENT = INDEX.chunks.find((r) => childrenOf(r).some((c) => childrenOf(c).
 const CHILD = childrenOf(PARENT).find((c) => childrenOf(c).length > 0)!;
 const GRAND = childrenOf(CHILD)[0]!;
 const [OTHER_A, OTHER_B] = INDEX.chunks.filter((r) => r.id !== PARENT.id);
-const ID = [PARENT.id, OTHER_A!.id, OTHER_B!.id, CHILD.id, GRAND.id];
 /** Test names for the five chunks the stream tests drive. */
 const REFS: Readonly<Record<number, OctreeChunkRef>> = {
   0: PARENT,
@@ -100,23 +99,23 @@ describe('octreeChunkStream', () => {
       1,
       [],
       [
-        { chunkRef: ID[1]!, priority: 9 },
-        { chunkRef: ID[0]!, priority: 3 },
-        { chunkRef: ID[2]!, priority: 1 },
+        { chunkRef: REFS[1]!.id, priority: 9 },
+        { chunkRef: REFS[0]!.id, priority: 3 },
+        { chunkRef: REFS[2]!.id, priority: 1 },
       ],
     );
     expect(fetchChunk.mock.calls.map(([path]) => path)).toEqual([pathOf(1), pathOf(0)]);
 
     await land(0);
     await land(1);
-    stream.update(2, [ID[0]!, ID[1]!], [{ chunkRef: ID[2]!, priority: 50 }]);
+    stream.update(2, [REFS[0]!.id, REFS[1]!.id], [{ chunkRef: REFS[2]!.id, priority: 50 }]);
     expect(fetchChunk).toHaveBeenCalledTimes(2);
     expect(evict).not.toHaveBeenCalled();
   });
 
   it('a landed chunk is uploaded to its slot and bumps the epoch; eviction evicts the slot and bumps it again', async () => {
     const { stream, upload, evict, land } = harness(1);
-    stream.update(1, [], [{ chunkRef: ID[0]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[0]!.id, priority: 1 }]);
     await land(0);
 
     expect(upload).toHaveBeenCalledOnce();
@@ -127,53 +126,53 @@ describe('octreeChunkStream', () => {
       records: { count: REFS[0]!.records },
     });
     expect(stream.epoch()).toBe(1);
-    expect(stream.resident(ID[0]!)).toBe(upload.mock.calls[0]![1]);
+    expect(stream.resident(REFS[0]!.id)).toBe(upload.mock.calls[0]![1]);
 
-    stream.update(2, [], [{ chunkRef: ID[1]!, priority: 1 }]);
+    stream.update(2, [], [{ chunkRef: REFS[1]!.id, priority: 1 }]);
     expect(evict).toHaveBeenCalledWith(0, null);
     expect(stream.epoch()).toBe(2);
-    expect(stream.resident(ID[0]!)).toBeNull();
+    expect(stream.resident(REFS[0]!.id)).toBeNull();
   });
 
   it('a failed fetch marks the chunk failed and never re-enqueues it', async () => {
     const { stream, fetchChunk, land } = harness(1);
-    stream.update(1, [], [{ chunkRef: ID[0]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[0]!.id, priority: 1 }]);
     await land(0, null);
     // Recycle the failed key's slot, so only the stream's own memory can refuse it.
-    stream.update(2, [], [{ chunkRef: ID[1]!, priority: 1 }]);
+    stream.update(2, [], [{ chunkRef: REFS[1]!.id, priority: 1 }]);
     await land(1);
-    stream.update(3, [], [{ chunkRef: ID[0]!, priority: 99 }]);
+    stream.update(3, [], [{ chunkRef: REFS[0]!.id, priority: 99 }]);
 
     expect(fetchChunk.mock.calls.map(([path]) => path)).toEqual([pathOf(0), pathOf(1)]);
     expect(stream.inFlightCount()).toBe(0);
-    expect(stream.resident(ID[1]!)).not.toBeNull();
+    expect(stream.resident(REFS[1]!.id)).not.toBeNull();
   });
 
   it('an in-flight chunk evicted before landing is released, not uploaded', async () => {
     const { stream, upload, evict, land } = harness(1);
-    stream.update(1, [], [{ chunkRef: ID[0]!, priority: 1 }]);
-    stream.update(2, [], [{ chunkRef: ID[1]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[0]!.id, priority: 1 }]);
+    stream.update(2, [], [{ chunkRef: REFS[1]!.id, priority: 1 }]);
     await land(0);
 
     expect(upload).not.toHaveBeenCalled();
     expect(evict).not.toHaveBeenCalled();
-    expect(stream.resident(ID[0]!)).toBeNull();
+    expect(stream.resident(REFS[0]!.id)).toBeNull();
   });
   it('evicting a parent first evicts its resident descendants, deepest first, freeing their slots', async () => {
     const { stream, fetchChunk, upload, evict, land } = harness(3);
-    stream.update(1, [], [{ chunkRef: ID[0]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[0]!.id, priority: 1 }]);
     await land(0);
-    stream.update(2, [ID[0]!], [{ chunkRef: ID[3]!, priority: 1 }]);
+    stream.update(2, [REFS[0]!.id], [{ chunkRef: REFS[3]!.id, priority: 1 }]);
     await land(3);
-    stream.update(3, [], [{ chunkRef: ID[4]!, priority: 1 }]);
+    stream.update(3, [], [{ chunkRef: REFS[4]!.id, priority: 1 }]);
     await land(4);
     // [slot, id, parent id, the parent's slot its roots are written in]
     expect(
       upload.mock.calls.map(([slot, chunk, host]) => [slot, chunk.ref.id, chunk.parent, host]),
     ).toEqual([
-      [0, ID[0], null, null],
-      [1, ID[3], ID[0], 0],
-      [2, ID[4], ID[3], 1],
+      [0, REFS[0]!.id, null, null],
+      [1, REFS[3]!.id, REFS[0]!.id, 0],
+      [2, REFS[4]!.id, REFS[3]!.id, 1],
     ]);
 
     // Chunk 0, last touched at frame 2 before its child 3 was allocated, is the LRU: its
@@ -182,8 +181,8 @@ describe('octreeChunkStream', () => {
       4,
       [],
       [
-        { chunkRef: ID[1]!, priority: 2 },
-        { chunkRef: ID[2]!, priority: 1 },
+        { chunkRef: REFS[1]!.id, priority: 2 },
+        { chunkRef: REFS[2]!.id, priority: 1 },
       ],
     );
     expect(evict.mock.calls).toEqual([
@@ -191,50 +190,50 @@ describe('octreeChunkStream', () => {
       [1, 0],
       [0, null],
     ]);
-    expect([0, 3, 4].map((n) => stream.resident(ID[n]!))).toEqual([null, null, null]);
+    expect([0, 3, 4].map((n) => stream.resident(REFS[n]!.id))).toEqual([null, null, null]);
     expect(fetchChunk.mock.calls.slice(3).map(([path]) => path)).toEqual([pathOf(1), pathOf(2)]);
   });
 
   it('a parent touched with its child outlives it in the LRU, so one free slot costs the child, not both', async () => {
     const { stream, evict, land } = harness(3);
-    stream.update(1, [], [{ chunkRef: ID[0]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[0]!.id, priority: 1 }]);
     await land(0);
     stream.update(
       2,
-      [0],
+      [REFS[0]!.id],
       [
-        { chunkRef: ID[3]!, priority: 2 },
-        { chunkRef: ID[1]!, priority: 1 },
+        { chunkRef: REFS[3]!.id, priority: 2 },
+        { chunkRef: REFS[1]!.id, priority: 1 },
       ],
     );
     await land(3);
     await land(1);
     // Walk order: chunk 1, then chunk 0 and the child 3 inside it.
-    stream.update(3, [ID[1]!, ID[0]!, ID[3]!], []);
-    stream.update(4, [], [{ chunkRef: ID[2]!, priority: 1 }]);
+    stream.update(3, [REFS[1]!.id, REFS[0]!.id, REFS[3]!.id], []);
+    stream.update(4, [], [{ chunkRef: REFS[2]!.id, priority: 1 }]);
 
     expect(evict.mock.calls).toEqual([[1, 0]]);
-    expect(stream.resident(ID[0]!)).not.toBeNull();
-    expect(stream.resident(ID[3]!)).toBeNull();
+    expect(stream.resident(REFS[0]!.id)).not.toBeNull();
+    expect(stream.resident(REFS[3]!.id)).toBeNull();
   });
 
   it('drops a landing whose parent was evicted while it was in flight, and frees its slot', async () => {
     const { stream, fetchChunk, upload, land } = harness(2);
-    stream.update(1, [], [{ chunkRef: ID[0]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[0]!.id, priority: 1 }]);
     await land(0);
-    stream.update(2, [ID[0]!], [{ chunkRef: ID[3]!, priority: 1 }]);
-    stream.update(3, [], [{ chunkRef: ID[1]!, priority: 1 }]); // recycles chunk 0's slot
+    stream.update(2, [REFS[0]!.id], [{ chunkRef: REFS[3]!.id, priority: 1 }]);
+    stream.update(3, [], [{ chunkRef: REFS[1]!.id, priority: 1 }]); // recycles chunk 0's slot
     await land(3);
 
-    expect(upload.mock.calls.map(([, chunk]) => chunk.ref.id)).toEqual([ID[0]]);
-    expect(stream.resident(ID[3]!)).toBeNull();
-    stream.update(4, [ID[1]!], [{ chunkRef: ID[2]!, priority: 1 }]);
+    expect(upload.mock.calls.map(([, chunk]) => chunk.ref.id)).toEqual([REFS[0]!.id]);
+    expect(stream.resident(REFS[3]!.id)).toBeNull();
+    stream.update(4, [REFS[1]!.id], [{ chunkRef: REFS[2]!.id, priority: 1 }]);
     expect(fetchChunk.mock.calls.at(-1)![0]).toBe(pathOf(2));
   });
 
   it('finds the resident chunk holding a record ordinal by its record base', async () => {
     const { stream, land } = harness(2);
-    stream.update(1, [], [{ chunkRef: ID[1]!, priority: 1 }]);
+    stream.update(1, [], [{ chunkRef: REFS[1]!.id, priority: 1 }]);
     await land(1);
     const { recordBase, records } = REFS[1]!;
     expect(stream.residentOfRecord(recordBase)?.ref.id).toBe(REFS[1]!.id);

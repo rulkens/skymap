@@ -11,7 +11,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { octreeChunkPaths } from '../../../tools/fetch/fetchPrebuiltData';
 import { starOctreeFixturePath } from '../../helpers/octree/starOctreeFixturePath';
 
-
 const HOST = 'https://data.test';
 
 describe('octreeChunkPaths', () => {

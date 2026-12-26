@@ -12,7 +12,7 @@ import {
   NODE_FADE_MAX_DT_MS,
   NODE_FADE_MS,
 } from '../../../../../../src/data/octree/octreeNodeFade';
-import { starOctreeOfRows } from '../../../../../fixtures/starOctreeOfRows';
+import { starOctreeOfRows } from '../../../../../helpers/octree/starOctreeOfRows';
 import { uploadStarCatalog } from '../../../../../../src/layers/starCatalog/survey/utils/uploadStarCatalog';
 import { encodeStarCut } from '../../../../../../src/layers/starCatalog/octreeCut/render/encode/encodeStarCut';
 import { submitStarCaptureCut } from '../../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut';

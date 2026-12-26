@@ -16,7 +16,6 @@ import { contentHash8 } from '../../../../tools/utils/data/contentHash8';
 import { readOctreeFileHeader } from '../../../../tools/utils/io/readOctreeFileHeader';
 import { starOctreeFixturePath } from '../../../helpers/octree/starOctreeFixturePath';
 
-
 const STARS = { family: 'star', name: 'stars' } as const;
 
 describe('collectOctreeChunks', () => {
