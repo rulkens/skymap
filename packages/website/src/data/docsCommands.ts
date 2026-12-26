@@ -185,6 +185,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
+        scripts: ['build-aurora-luts'],
+        does: 'Writes the two committed tables the aurora is drawn from: how much light the incoming electrons leave at each height, from a standard model of the upper atmosphere, with the red layer above it, and a short looping fluid simulation that gives the curtains their fine pleats.',
+        manual: DATA,
+      },
+      {
         scripts: [
           'expand-famous',
           'famous-seed-from-leda',

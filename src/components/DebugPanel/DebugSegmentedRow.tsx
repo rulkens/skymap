@@ -14,6 +14,7 @@ export type DebugSegmentedRowProps<V extends number | string> = {
   readonly options: readonly { readonly value: V; readonly label: string }[];
   readonly onChange: (value: V) => void;
   readonly info?: string;
+  readonly disabled?: boolean;
 };
 
 function DebugSegmentedRow<V extends number | string>({
@@ -22,6 +23,7 @@ function DebugSegmentedRow<V extends number | string>({
   options,
   onChange,
   info,
+  disabled,
 }: DebugSegmentedRowProps<V>): ReactNode {
   const id = useId();
   return (
@@ -37,6 +39,7 @@ function DebugSegmentedRow<V extends number | string>({
               className={styles.radio}
               name={id}
               checked={option.value === value}
+              disabled={disabled}
               onChange={() => onChange(option.value)}
             />
             {option.label}

@@ -15,7 +15,7 @@ import { mat4d } from 'wgpu-matrix';
 
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
 import { atmosphereShellPass } from '../../../../../src/layers/body/atmosphere/passes/atmosphereShellPass';
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../src/data/atmosphere/atmosphereParams';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
 import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';

@@ -69,6 +69,12 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
     file: 'src/layers/localBubble/shell/ui/LocalBubbleTuningSectionContainer.tsx',
   },
   {
+    heading: 'Aurora',
+    shows:
+      'What the aurora pass draws: the finished curtains, or one step of how they are made (the forecast outline, the curtain lines before and after the flow shapes them, one stage of the flow that folds them laid flat along the bottom of the view, the curtains from above, how far the nearest curtain light is, light against height, march steps per pixel). Sliders for that flow, for the fine fluid that rolls every curtain up and stirs its light and for how wide a curtain starts out, all simulated again as they move; for the stage shown and how far the strip is zoomed in; and for how bright the curtains and the strands inside them are. A button puts them back to their defaults.',
+    file: 'src/layers/aurora/curtains/ui/AuroraDebugSectionContainer.tsx',
+  },
+  {
     heading: 'Interstellar dust (tuning)',
     shows:
       'What the dust shows: the stars it dims and reddens, or the dust itself as a warm glow or in the cosmic web’s density colours. Each view has its own sliders: for extinction, how strongly the dust dims, the size of the texture that holds it, R_V, the reddening law, and its redness; for the glow, its contrast, trim, density and exposure; for density, its density and contrast.',

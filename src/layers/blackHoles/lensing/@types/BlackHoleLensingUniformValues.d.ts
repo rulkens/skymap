@@ -1,4 +1,4 @@
-import type { UniformValues } from '../../../body/@types/UniformValues';
+import type { UniformValues } from '../../../../@types/rendering/UniformValues';
 import type { BLACK_HOLE_LENSING_UNIFORMS } from '../render/uniforms/blackHoleLensingUniforms';
 
 /** `BlackHoleLensingUniforms`' fields, named as the shader names them. */

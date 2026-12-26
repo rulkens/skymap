@@ -81,6 +81,7 @@
     "build-fonts": "tsx tools/fonts/buildFontAtlas.ts",
     "build-env-brdf-lut": "tsx tools/lut/buildEnvBrdfLut.ts",
     "build-blue-noise-mask": "tsx tools/lut/buildBlueNoiseMask.ts",
+    "build-aurora-luts": "tsx tools/aurora/buildAuroraLuts.ts",
     "build-tiers": "tsx tools/catalog/buildAllBins.ts && npm run build-data-manifest",
     "build-textures": "tsx tools/textures/buildTextures.ts",
     "tour-length": "tsx tools/animation/tourLength.ts",

@@ -2,14 +2,14 @@ import type { EncodeFn } from '../../../../../@types/rendering/EncodeFn';
 import { resourcesFor } from '../../../../../services/gpu/resources/resourcesFor';
 import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
-import { ATMOSPHERE_PARAMS } from '../../data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../data/atmosphere/atmosphereParams';
 import { SCATTERING_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
 import {
   LUT_WORKGROUP_SIZE,
-  MULTI_SCATTER_LUT_SIZE,
   TRANSMITTANCE_LUT_SIZE,
-} from '../../data/lutSizes.constants';
-import { scatteringParamsValues } from '../../utils/scatteringParamsValues';
+} from '../../../../../data/atmosphere/atmosphereLut.constants';
+import { MULTI_SCATTER_LUT_SIZE } from '../../data/lutSizes.constants';
+import { scatteringParamsValues } from '../../../../../utils/atmosphere/scatteringParamsValues';
 import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { MULTI_SCATTER_LAYOUT } from '../layouts/multiScatterLayout';
 import { TRANSMITTANCE_LAYOUT } from '../layouts/transmittanceLayout';

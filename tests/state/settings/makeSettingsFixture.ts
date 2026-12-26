@@ -67,6 +67,7 @@ import { timelineInitialState } from '../../../src/state/settings/core/timelineS
 import { initialState as milkyWayInitialState } from '../../../src/layers/milkyWay/state/milkyWay/initialState';
 import { initialState as zoneOfAvoidanceInitialState } from '../../../src/layers/zoneOfAvoidance/state/zoneOfAvoidance/initialState';
 import { initialState as lightTimeInitialState } from '../../../src/layers/lightTime/state/lightTime/initialState';
+import { initialState as auroraInitialState } from '../../../src/layers/aurora/state/aurora/initialState';
 import { initialState as cosmicHorizonInitialState } from '../../../src/layers/cosmicHorizon/state/cosmicHorizon/initialState';
 import { initialState as galaxyCatalogsInitialState } from '../../../src/layers/galaxyCatalog/state/galaxyCatalogs/initialState';
 import { initialState as biasInitialState } from '../../../src/layers/galaxyCatalog/state/bias/initialState';
@@ -133,6 +134,7 @@ export function makeSettingsFixture(
     zoneOfAvoidance: { ...zoneOfAvoidanceInitialState },
     lightTime: { ...lightTimeInitialState },
     cosmicHorizon: { ...cosmicHorizonInitialState },
+    aurora: { ...auroraInitialState },
     blackHoles: { items: { ...blackHolesInitialState.items } },
     blackHoleLensingTuning: { ...blackHoleLensingTuningInitialState },
     cosmicWebFilaments: { ...filamentsInitialState },

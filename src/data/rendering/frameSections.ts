@@ -314,6 +314,15 @@ export const SCENE: FrameSection = {
     // stars, galaxies and bodies (no seam at the Sun's limb); hence a composite, not a
     // second tone-mapped pass.
     { kind: 'composite', source: 'foreground:0', dest: 'hdr' },
+    // The auroral curtain march, reduced-res, merged by `aurora-upsample` below. After the
+    // foreground chain, whose depth it samples.
+    {
+      kind: 'render',
+      target: 'aurora',
+      slab: NEAR0,
+      depth: { sample: 'foreground:0' },
+      passes: ['aurora'],
+    },
     // Draws OVER the opaque bodies (a satellite's near arc in front of its host), still
     // HDR and ahead of bloom. The composite above always emits, so this never merges
     // back. `depth` is SAMPLED (hdr is depthless): a trail hides in the terrain and
@@ -329,6 +338,8 @@ export const SCENE: FrameSection = {
         'sampled-trails',
         'satellite-orbits',
         'satellites',
+        'aurora-upsample',
+        'aurora-band-preview',
         'asteroid-orbits',
         'asteroids',
       ],

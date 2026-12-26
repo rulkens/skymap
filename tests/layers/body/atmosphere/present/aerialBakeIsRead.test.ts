@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-import { ATMOSPHERE_PARAMS } from '../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../src/data/atmosphere/atmosphereParams';
 import { HANDOFF_HORIZON_END } from '../../../../../src/layers/body/atmosphere/data/froxelVolume';
 import { aerialBakeIsRead } from '../../../../../src/layers/body/atmosphere/present/aerialBakeIsRead';
 import type { AtmosphereDrawEntry } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereDrawEntry';

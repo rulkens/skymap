@@ -9,6 +9,7 @@
 import type { LabelEntry } from '../@types/engine/layer/LabelEntry';
 import type { ShowEntry } from '../@types/engine/layer/ShowEntry';
 import type { ShowKey } from '../@types/animation/ShowKey';
+import { auroraVisibility } from '../layers/aurora/visibility';
 import { asteroidsVisibility } from '../layers/asteroids/visibility';
 import { blackHolesVisibility } from '../layers/blackHoles/visibility';
 import { bodyVisibility } from '../layers/body/visibility';
@@ -38,6 +39,7 @@ export const APP_VISIBILITY_REGISTRY = [
   ...flowVisibility,
   ...missionsVisibility,
   ...satellitesVisibility,
+  ...auroraVisibility,
   ...asteroidsVisibility,
   ...zoneOfAvoidanceVisibility,
   ...localBubbleVisibility,

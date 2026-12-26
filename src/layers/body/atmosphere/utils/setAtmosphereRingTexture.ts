@@ -3,7 +3,7 @@ import { createTextureResource } from '../../../../services/gpu/resources/create
 import { resourcesFor } from '../../../../services/gpu/resources/resourcesFor';
 import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
 import type { AtmosphereDef } from '../@types/AtmosphereDef';
-import { ATMOSPHERE_PARAMS } from '../data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../data/atmosphere/atmosphereParams';
 
 /**
  * Gives body `bodyId`'s atmosphere its host body's ring strip, so a ring in front of the shell is

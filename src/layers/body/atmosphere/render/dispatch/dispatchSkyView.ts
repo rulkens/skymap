@@ -4,7 +4,7 @@ import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pi
 import type { AtmosphereDef } from '../../@types/AtmosphereDef';
 import type { SkyViewParamValues } from '../../@types/SkyViewParamValues';
 import { SKY_VIEW_PARAMS_LAYOUT } from '../../data/atmosphereStructLayouts.constants';
-import { LUT_WORKGROUP_SIZE } from '../../data/lutSizes.constants';
+import { LUT_WORKGROUP_SIZE } from '../../../../../data/atmosphere/atmosphereLut.constants';
 import { SKY_VIEW_SUN_ZENITH_EPSILON } from '../../data/skyViewSunZenithEpsilon.constants';
 import { SKY_VIEW_LAYOUT } from '../layouts/skyViewLayout';
 

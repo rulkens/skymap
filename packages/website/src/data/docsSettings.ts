@@ -699,6 +699,15 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         firstValue: false,
       },
       {
+        name: 'Aurora',
+        control: 'switch',
+        does: 'Shows the northern and southern lights round Earth. A NOAA forecast places them; the shapes and motion of the curtains are generated.',
+        values: SWITCH,
+        first: ON,
+        state: 'aurora.enabled',
+        firstValue: true,
+      },
+      {
         name: 'Zone of Avoidance',
         control: 'switch',
         does: 'Shows the blue band along the plane of the Milky Way, behind which the catalogues are short of galaxies.',

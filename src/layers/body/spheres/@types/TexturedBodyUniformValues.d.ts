@@ -1,4 +1,4 @@
-import type { UniformValues } from '../../@types/UniformValues';
+import type { UniformValues } from '../../../../@types/rendering/UniformValues';
 import type { TEXTURED_BODY_UNIFORMS } from '../render/uniforms/texturedBodyUniforms';
 
 /** `TexturedBodyUniforms`' fields, named as the shader names them. */

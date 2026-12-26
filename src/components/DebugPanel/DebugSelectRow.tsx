@@ -3,7 +3,8 @@
  * one of a few named modes. Reuses the slider row's classes so it lines up with range and colour rows.
  */
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import DebugInfoTip from './DebugInfoTip';
 import styles from './DebugSlider.module.css';
 
 export type DebugSelectRowProps<V extends string> = {
@@ -13,6 +14,8 @@ export type DebugSelectRowProps<V extends string> = {
   /** Shown instead of the option's value, as the shared `Select`'s. */
   readonly labels?: Readonly<Record<V, string>>;
   readonly title?: string;
+  /** Adds the ⓘ help tip at the row's end, as `DebugSlider`'s. */
+  readonly info?: string;
   readonly onChange: (value: V) => void;
 };
 
@@ -22,19 +25,29 @@ function DebugSelectRow<V extends string>({
   options,
   labels,
   title,
+  info,
   onChange,
 }: DebugSelectRowProps<V>): ReactNode {
+  const id = useId();
   return (
-    <label className={styles.root} title={title}>
-      <span className={styles.label}>{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as V)}>
+    <div className={styles.root} title={title}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className={info === undefined ? undefined : styles.choice}
+        value={value}
+        onChange={(e) => onChange(e.target.value as V)}
+      >
         {options.map((option) => (
           <option key={option} value={option}>
             {labels?.[option] ?? option}
           </option>
         ))}
       </select>
-    </label>
+      {info !== undefined && <DebugInfoTip label={label} info={info} />}
+    </div>
   );
 }
 

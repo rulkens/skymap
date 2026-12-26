@@ -14,7 +14,7 @@ import { encodeAtmosphereSkyView } from '../../../../../../src/layers/body/atmos
 import { SCENE_EARTH } from '../../../../../../src/data/bodies/sceneEarth';
 import { deriveBodyStates } from '../../../../../../src/services/engine/frame/deriveBodyStates';
 import { CONST_J2000 } from '../../../../../../src/data/time/constJ2000';
-import { ATMOSPHERE_PARAMS } from '../../../../../../src/layers/body/atmosphere/data/atmosphereParams';
+import { ATMOSPHERE_PARAMS } from '../../../../../../src/data/atmosphere/atmosphereParams';
 import { RENDER_ORIGIN_MPC } from '../../../../../../src/data/renderOrigin';
 import { SCALE_UNITS } from '../../../../../../src/data/scaleUnits';
 import { bodySlabCamLocal } from '../../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal';

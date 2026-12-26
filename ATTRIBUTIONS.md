@@ -1244,6 +1244,34 @@ unclear, and no entry here reads them as a licence.
 - **Modified:** Not applicable: the output is our own derived product.
 - **Checked:** 2026-10-07: <https://api.github.com/repos/thierry-sousbie/DisPerSE/license>
 
+### OVATION aurora forecast (one snapshot)
+
+<!-- attribution: id=ovation; hosts=services.swpc.noaa.gov -->
+
+- **What:** One forecast grid of aurora probability (2026-12-04 18:48 UTC),
+  which places and lights the aurora.
+- **By:** NOAA Space Weather Prediction Center, from the OVATION Prime model of
+  P. Newell, Johns Hopkins University Applied Physics Laboratory.
+- **Licence:** The product page states no terms of its own; its footer links the
+  National Weather Service's disclaimer: "The information on National Weather
+  Service (NWS) Web pages are in the public domain, unless specifically noted
+  otherwise, and may be used without charge for any lawful purpose so long as
+  you do not: 1) claim it is your own […], 2) use it in a manner that implies an
+  endorsement or affiliation with NOAA/NWS, or 3) modify its content and then
+  present it as official government material."
+- **Use:** Conditions apply
+- **Attribution:** None asked for use as here. CosmoMap credits NOAA's Space
+  Weather Prediction Center.
+- **Upstream:** <https://services.swpc.noaa.gov/json/ovation_aurora_latest.json>
+  (the latest forecast only).
+- **Enters CosmoMap:**
+  `src/layers/aurora/oval/data/ovationOvalBase64.constants.ts`, inlined in the
+  app.
+- **Modified:** Yes. Scaled to bytes, re-ordered, and cut to latitudes of 40°
+  and more.
+- **Checked:** 2026-12-22: <https://www.spaceweather.gov/products/aurora-30-minute-forecast>,
+  <https://www.weather.gov/disclaimer>
+
 ## Galaxy imagery
 
 ### Curated galaxy photographs (78 images)

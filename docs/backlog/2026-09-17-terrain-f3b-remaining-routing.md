@@ -53,7 +53,7 @@ Two of the table's rows are already **done**, not pending:
   reads the deepest resident height ancestor's `subtreeRangeM` and widens
   the cap by `acos(1/(1+relief))`. That is a per-node local maximum from real header
   data, which is what the row asked for. It landed with F1/F2 (R14/R15).
-- **Atmosphere ground radius (part of the 41).** `src/layers/body/atmosphere/data/atmosphereParams.ts`
+- **Atmosphere ground radius (part of the 41).** `src/data/atmosphere/atmosphereParams.ts`
   is `const EARTH_RADIUS_KM = innerBoundRadiusM(SCENE_EARTH.surface) * SCALE_UNITS.M_TO_KM`
   — already the inner bound, since #704.
 

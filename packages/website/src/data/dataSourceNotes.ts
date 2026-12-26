@@ -477,6 +477,12 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     view: { to: 'focus=body-moon&t=2026-10-07T12:00:00Z', label: 'Open the Moon' },
   },
 
+  ovation: {
+    description: 'NOAA’s forecast of where the aurora is likely: one snapshot of it.',
+    shows: 'Where the aurora stands round each pole and how bright it is.',
+    scene: 'earth-and-its-surface',
+  },
+
   // Terrain
   etopo: {
     description:
