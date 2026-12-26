@@ -18,6 +18,7 @@ const TYPES_DIRS = [
   'packages/mcpm-workbench',
   'packages/website/src',
   'packages/desktop/src',
+  'packages/studio/src',
 ].flatMap((root) => dirsNamed(root, '@types'));
 const files = TYPES_DIRS.flatMap((dir) => walkFiles(dir, ['.ts']));
 expect(files.length).toBeGreaterThan(0);

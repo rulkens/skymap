@@ -1,7 +1,7 @@
 /**
  * paletteRowLabel — a `ScoredRow` as plain text. `ROW_VIEW` takes its primary
  * text from `name`, and the dome remote lists the same name, so the two lists
- * never name a row differently. `kind` is for lists without chips (the remote):
+ * never name a row differently. `kind` is for lists without chips (the remote, the clip studio):
  * a Layer row reads its own chip where it has one.
  */
 

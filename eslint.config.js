@@ -141,7 +141,11 @@ export default tseslint.config(
 
   // Product code and the shared package → root tsconfig.json (discovered via projectService).
   {
-    files: ['src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx}'],
+    files: [
+      'src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx}',
+      'packages/studio/src/**/*.{ts,tsx}',
+    ],
     plugins,
     languageOptions: {
       parser: tseslint.parser,

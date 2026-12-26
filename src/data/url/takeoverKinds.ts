@@ -5,4 +5,5 @@ export const TAKEOVER_KINDS: Record<LinkTakeoverKind, true> = {
   tour: true,
   exhibit: true,
   clip: true,
+  studio: true,
 };

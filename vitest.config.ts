@@ -53,6 +53,7 @@ export default defineConfig({
       'packages/move-files/tests/**/*.test.ts',
       'packages/shared/tests/**/*.test.{ts,tsx}',
       'packages/mcpm-workbench/tests/**/*.test.{ts,tsx}',
+      'packages/studio/tests/**/*.test.{ts,tsx}',
     ],
     // An astro build (~10 s); run by `npm run site:built` (vitest.site.config.ts).
     exclude: [...configDefaults.exclude, 'tests/packages/website/siteBuild.test.ts'],

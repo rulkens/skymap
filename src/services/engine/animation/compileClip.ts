@@ -63,6 +63,7 @@ import type { ClipData } from '../../../@types/animation/ClipData';
 import type { CompiledClip } from '../../../@types/animation/compiledClip/CompiledClip';
 import type { Effect } from '../../../@types/animation/Effect';
 import type { EffectPath } from '../../../@types/animation/EffectPath';
+import type { EffectSpan } from '../../../@types/animation/EffectSpan';
 import type { CameraPose } from '../../../@types/camera/pose/CameraPose';
 import type { Mat3 } from '../../../@types/math/Mat3';
 import { CHANNEL_SPACE } from './channelSpace';
@@ -107,6 +108,7 @@ type Accum = {
   readonly cues: SceneCue[];
   readonly compositeTracks: CompositeTrack[];
   readonly seqs: SeqSteps[];
+  readonly spans: EffectSpan[];
   // Which effect emitted each base segment, composite track and cue, so a
   // validator's `CompileFault` (it names those objects) reports effect paths.
   readonly origin: Map<object, EffectPath>;
@@ -125,11 +127,11 @@ function emitted<T extends object>(acc: Accum, path: EffectPath, item: T): T {
 }
 
 // A mid-walk refusal, wrapped once at the node being walked: it alone knows the path.
-function refusedAt<T>(reason: ClipCompileReason, path: EffectPath, run: () => T): T {
+function refusedAt<T>(reason: ClipCompileReason, path: EffectPath, acc: Accum, run: () => T): T {
   try {
     return run();
   } catch (e) {
-    throw new ClipCompileError((e as Error).message, reason, [path], e);
+    throw new ClipCompileError((e as Error).message, reason, [path], acc.spans, e);
   }
 }
 
@@ -179,7 +181,7 @@ function walkOverlappedSeq(
   const joins = Math.max(children.filter(hasDuration).length - 1, 0);
   // Rule 1 needs only the join count (infinite steps make rule 2 vacuous); rule 2
   // needs the real durations, so it runs again after the walk.
-  const per = refusedAt('seqOverlap', path, () =>
+  const per = refusedAt('seqOverlap', path, acc, () =>
     validateSeqOverlap(atSec, overlap, Array(joins + 1).fill(Infinity)),
   );
   const lens = () => [acc.baseSegs.length, acc.compositeTracks.length, acc.cues.length] as const;
@@ -207,7 +209,7 @@ function walkOverlappedSeq(
     const dur = walk(child, [...path, i], startSec, acc);
     if (dur <= 0) {
       const message = `seq at ${atSec}s: a step with a duration compiled to ${dur}s`;
-      throw new ClipCompileError(message, 'seqOverlap', [path]);
+      throw new ClipCompileError(message, 'seqOverlap', [path], acc.spans);
     }
     durs.push(dur);
     endSec = startSec + dur;
@@ -218,8 +220,27 @@ function walkOverlappedSeq(
   flush(endSec);
   steps.push(span(pendingFrom, lens()));
   acc.seqs.push({ startSec: atSec, steps });
-  refusedAt('seqOverlap', path, () => validateSeqOverlap(atSec, overlap, durs));
+  refusedAt('seqOverlap', path, acc, () => validateSeqOverlap(atSec, overlap, durs));
   return endSec - atSec;
+}
+
+// Records the node's span once its children are walked, spliced in front of
+// theirs so `spans` is pre-order. Walk order is tree order (an overlapped seq
+// flushes its zero-length children before the step they precede).
+function walk(effect: Effect, path: EffectPath, atSec: number, acc: Accum): number {
+  const slot = acc.spans.length;
+  const dur = walkNode(effect, path, atSec, acc);
+  const endSec = atSec + dur;
+  // A flyPath's track is the last composite it pushed; its last knot is pinned to
+  // the cursor's `atSec + dur`, which can sit an ulp off the track's own endSec.
+  const knots = effect.kind === 'flyPath' ? acc.compositeTracks.at(-1)!.knotSecs : undefined;
+  acc.spans.splice(slot, 0, {
+    path,
+    startSec: atSec,
+    endSec,
+    ...(knots !== undefined ? { knotSecs: [...knots.slice(0, -1), endSec] } : {}),
+  });
+  return dur;
 }
 
 // ---------------------------------------------------------------------------
@@ -230,7 +251,7 @@ function walkOverlappedSeq(
 // keeps the enclosing scope alive.
 // ---------------------------------------------------------------------------
 
-function walk(effect: Effect, path: EffectPath, atSec: number, acc: Accum): number {
+function walkNode(effect: Effect, path: EffectPath, atSec: number, acc: Accum): number {
   switch (effect.kind) {
     // --- Structural: sequential composition ---
     case 'seq': {
@@ -332,7 +353,7 @@ function walk(effect: Effect, path: EffectPath, atSec: number, acc: Accum): numb
         }
         return w;
       });
-      const track = refusedAt('flyPath', path, () =>
+      const track = refusedAt('flyPath', path, acc, () =>
         buildPathTrack({
           start: startPoseAt(atSec, acc),
           startSec: atSec,
@@ -450,7 +471,7 @@ function reportedByPath<T>(acc: Accum, run: () => T): T {
   } catch (e) {
     if (!(e instanceof CompileFault)) throw e;
     const paths = e.culprits.map((c) => acc.origin.get(c)!);
-    throw new ClipCompileError(e.message, e.reason, paths, e);
+    throw new ClipCompileError(e.message, e.reason, paths, acc.spans, e);
   }
 }
 
@@ -488,6 +509,7 @@ export function compileClip(data: ClipData, frameBasis?: Mat3): CompiledClip {
     cues: [],
     compositeTracks: [],
     seqs: [],
+    spans: [],
     origin: new Map(),
     start,
     frameBasis,
@@ -529,5 +551,6 @@ export function compileClip(data: ClipData, frameBasis?: Mat3): CompiledClip {
     oscTracks: acc.oscTracks,
     cues: sortedCues,
     compositeTracks: acc.compositeTracks,
+    spans: acc.spans,
   };
 }

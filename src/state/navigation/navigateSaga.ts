@@ -30,6 +30,7 @@ import { exitTakeover, takeoverEnded } from '../takeover/takeoverActions';
 import { selectTakeoverSource } from '../takeover/selectors';
 import { openExhibit } from '../exhibits/exhibitActions';
 import { startTour } from '../tour/tourActions';
+import { openStudio } from '../studio/studioActions';
 import { selectCameraBase } from '../camera/selectors';
 import { selectTimeState } from '../time/selectors';
 import { selectOrientation } from '../settings/selectors';
@@ -201,5 +202,15 @@ export function* navigateSaga(
         yield* put(clearSelection());
       }
       return yield* call(firstClipSaga, startClip(view.id), transition);
+    case 'studio':
+      if (!isKeyOf(APP_CLIP_FACTORIES, view.id)) return UNKNOWN_ID;
+      // The studio pins the live pose as the preview start (Q7), so a cut lands home first.
+      if (transition === 'cut') {
+        yield* call(homeSaga);
+        // As for a clip: home's seeded Earth card must not sit under the dock.
+        yield* put(clearSelection());
+      }
+      yield* put(openStudio(view.id));
+      return OK;
   }
 }

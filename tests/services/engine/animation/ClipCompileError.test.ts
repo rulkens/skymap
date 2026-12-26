@@ -35,6 +35,12 @@ describe('ClipCompileError', () => {
       [0, 0],
       [0, 1],
     ]);
+    expect(e.spans.map((s) => s.path)).toEqual(
+      expect.arrayContaining([
+        [0, 0],
+        [0, 1],
+      ]),
+    );
     expect(e.message).toMatch(/single-writer violation on channel 'distance'/);
   });
 
@@ -85,6 +91,7 @@ describe('ClipCompileError', () => {
     const e = compileError([dollyTo(50, 2), flyPath([], { over: 4 })]);
     expect(e.reason).toBe('flyPath');
     expect(e.paths).toEqual([[1]]);
+    expect(e.spans.map((s) => s.path)).toEqual([[0]]);
     expect(e.message).toMatch(/at least one waypoint/);
   });
 
