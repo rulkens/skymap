@@ -1,5 +1,5 @@
 /**
- * cosmicWeb — the MCPM filament exhibit: two Polyphorm volumes over a dark
+ * cosmicWeb — the MCPM filament exhibit: two MCPM volumes over a dark
  * field, galaxies off so the density is the only thing drawn. Words live in
  * `cosmicWeb.copy.ts`, tuned values in `cosmicWeb.constants.ts`.
  */
@@ -24,7 +24,7 @@ import {
   WHAT_YOURE_SEEING,
 } from './cosmicWeb.copy';
 
-export const cosmicWeb: Exhibit = {
+export const cosmicWeb: Exhibit<'cosmicWeb'> = {
   id: 'cosmicWeb',
   label: LABEL,
   settings: { galaxyCatalogs: SURVEYS_OFF, cosmicWebDensity: VOLUMES_WITH_2MRS },

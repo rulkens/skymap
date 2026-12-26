@@ -5,7 +5,7 @@
 // the window rect, which the fragment stage builds its view ray from.
 
 import package::zoneOfAvoidance::io::Uniforms;
-import package::zoneOfAvoidance::io::VsOut;
+import package::lib::ndcQuad::NdcQuadOut;
 
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
 
@@ -20,9 +20,9 @@ const CORNERS = array<vec2<f32>, 6>(
 );
 
 @vertex
-fn vs(@builtin(vertex_index) vid: u32) -> VsOut {
+fn vs(@builtin(vertex_index) vid: u32) -> NdcQuadOut {
   let corner = CORNERS[vid];
-  var out: VsOut;
+  var out: NdcQuadOut;
   // Depth 0 (near plane in ZO); the HDR pass has no depth test, so this only
   // has to sit inside the clip volume so the quad isn't culled.
   out.clipPos = vec4<f32>(corner, 0.0, 1.0);

@@ -13,7 +13,7 @@ import type { SurfaceTileId } from '../../../../../../src/layers/body/surfaceTil
 import type { SurfaceTileManifest } from '../../../../../../src/layers/body/surfaceTiles/format/@types/SurfaceTileManifest';
 import type { SurfaceTileResidency } from '../../../../../../src/layers/body/surfaceTiles/stream/@types/SurfaceTileResidency';
 import type { SurfaceTileOver } from '../../../../../../src/layers/body/surfaceTiles/plan/@types/SurfaceTileOver';
-import type { Vec3 } from '../../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 
 const walk = vi.hoisted(() => {
   const state: { demand: SurfaceTileDemand | null; calls: number } = { demand: null, calls: 0 };
@@ -85,6 +85,8 @@ function residency(over: Partial<SurfaceTileResidency> = {}): SurfaceTileResiden
     residentSlot: () => null,
     isInFlight: () => false,
     hasFailed: () => false,
+    isEmpty: () => false,
+    isMissing: () => false,
     inFlightCount: () => 0,
     engagedBodyId: () => EARTH,
     ...over,
@@ -207,6 +209,39 @@ describe('planSurfaceTiles', () => {
     // In flight holds a slot the stream must stamp; failed holds nothing worth one.
     expect(plan.touched).toEqual([tiles[1]]);
     expect(plan.lastPlan).toEqual({ requestCount: 3, zWin: BASE + 1, misses: 3 });
+  });
+
+  it('an empty tile is neither touched, requested nor counted a miss', () => {
+    // Bug caught: a stored-empty tile refetched every frame, or its slot pinned by a fresh stamp.
+    const tiles = [tile(0), tile(1)];
+    walk.demand = engagedDemand(tiles);
+    const plan = planSurfaceTiles(
+      [SEES_EARTH],
+      overBody(EARTH),
+      residency({ isEmpty: (t) => t === tiles[0], isInFlight: (t) => t === tiles[0] }),
+      LARGE,
+    );
+
+    expect(plan.touched).toEqual([]);
+    expect(plan.requests.map((r) => r.tile)).toEqual([tiles[1]]);
+    expect(plan.lastPlan).toEqual({ requestCount: 2, zWin: BASE + 1, misses: 1 });
+  });
+
+  it('a tile its level index lacks is neither touched, requested nor counted a miss', () => {
+    // Bug caught: a tile the bake left out (no heights of its own under it) allocated a slot
+    // and fetched again each time LRU reclaims its failed one; its leaf climbs regardless.
+    const tiles = [tile(0, 'horizon'), tile(1, 'horizon')];
+    walk.demand = engagedDemand(tiles);
+    const plan = planSurfaceTiles(
+      [SEES_EARTH],
+      overBody(EARTH),
+      residency({ isMissing: (t) => t === tiles[0] }),
+      LARGE,
+    );
+
+    expect(plan.touched).toEqual([]);
+    expect(plan.requests.map((r) => r.tile)).toEqual([tiles[1]]);
+    expect(plan.lastPlan).toEqual({ requestCount: 2, zWin: BASE + 1, misses: 1 });
   });
 
   it('asks for a missing manifest and plans nothing until it lands; never re-asks after a 404', () => {

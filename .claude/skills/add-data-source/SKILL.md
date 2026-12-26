@@ -1,13 +1,13 @@
 ---
 name: add-data-source
-description: Use when adding a new data source or featured category to skymap — a new survey catalog feeding the point cloud, or (the common case) a new featured structure category / POI type rendered as marker rings + labels (galaxy-cluster / supercluster / void / galaxy-group and the four Milky Way categories are the existing eight). Triggers like "add a data source", "add a new structure category", "add galaxy groups / walls / a new POI layer", "wire up a new survey". Maps the full edit surface so no parallel site is missed.
+description: Use when adding a new data source or featured category to CosmoMap — a new survey catalog feeding the point cloud, or (the common case) a new featured structure category / POI type rendered as marker rings + labels (galaxy-cluster / supercluster / void / galaxy-group and the four Milky Way categories are the existing eight). Triggers like "add a data source", "add a new structure category", "add galaxy groups / walls / a new POI layer", "wire up a new survey". Maps the full edit surface so no parallel site is missed.
 ---
 
 # `/add-data-source` — add a new data source or featured category
 
 ## Overview
 
-skymap has two kinds of "data source", with very different edit surfaces:
+CosmoMap has two kinds of "data source", with very different edit surfaces:
 
 - **Path A — a new survey catalog** feeding the galaxy point cloud (like SDSS /
   2MRS / GLADE). New parser → `crossMatch` → `.bin`. Mostly file-plumbing; the
@@ -116,7 +116,7 @@ binary format family. Treat it as a sibling precedent, not a Path A instance:
   from `galaxyCatalogFormat.ts`: cell-quantized + compressed, sized for tens
   of millions of stars rather than millions of galaxies. Don't reuse
   `galaxyCatalogFormat.ts` machinery for star data — the encodings diverge.
-- **Build entry** — `tools/stars/buildStars.ts`, run via `npm run build-stars`, emits the v2 octree: the index `public/data/star-catalog/v2/stars.bin` plus `stars/<level>-<morton>.<hash>.bin` chunk objects (see DATA.md). A survey star source row picks its container with `format: 'octree'` (the shipped default) or `'skst'` (the v1 tier bins).
+- **Build entry** — `tools/stars-rs` (the Rust bake), run via `npm run build-stars`, emits the v2 octree: the index `public/data/star-catalog/v2/stars.bin` plus `stars/<level>-<morton>.<hash>.bin` chunk objects (see DATA.md).
 - **R2 sync** — a new binary family needs its own entries in
   `tools/deploy/r2/allowDataFile.ts`, same step as adding a new galaxy-catalog
   tier.

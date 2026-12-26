@@ -18,6 +18,7 @@ import { cosmicWebDensityVisibility } from '../layers/cosmicWebDensity/visibilit
 import { cosmicWebFilamentsVisibility } from '../layers/cosmicWebFilaments/visibility';
 import { flowVisibility } from '../layers/flow/visibility';
 import { galaxyCatalogVisibility } from '../layers/galaxyCatalog/visibility';
+import { interstellarDustVisibility } from '../layers/interstellarDust/visibility';
 import { lightTimeVisibility } from '../layers/lightTime/visibility';
 import { localBubbleVisibility } from '../layers/localBubble/visibility';
 import { milkyWayVisibility } from '../layers/milkyWay/visibility';
@@ -40,6 +41,7 @@ export const APP_VISIBILITY_REGISTRY = [
   ...asteroidsVisibility,
   ...zoneOfAvoidanceVisibility,
   ...localBubbleVisibility,
+  ...interstellarDustVisibility,
   ...stellarStreamsVisibility,
   ...lightTimeVisibility,
   ...cosmicHorizonVisibility,

@@ -23,22 +23,30 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     transport: 'wrangler',
     gzipOnWire: true,
   },
-  {
-    label: 'star-catalog-v1',
-    dir: null,
-    fileName: /^stars-(small|medium|large)\.bin$/,
-    transport: 'wrangler',
-    // Already gzip-packed: measured ~99% of raw.
-    gzipOnWire: false,
-  },
   ...OCTREE_CATALOGS.flatMap(octreeDataFamilies),
   {
     label: 'scalar-field',
     dir: null,
-    fileName:
-      /^(?:(mcpm|polyphorm-2mrs|edenhofer-dust)-(small|medium|large)\.scfd|mcpm-workbench\.scfd)$/,
+    fileName: /^mcpm-workbench\.scfd$/,
     transport: 'wrangler',
     gzipOnWire: true,
+  },
+  {
+    // tools/volumes/buildVolumePyramid.ts; matched by folder, so the name carries no field id.
+    label: 'volume-pyramid',
+    dir: 'volume-pyramid/v2',
+    fileName: /^[a-z0-9-]+\.(?:json|(?:astc6|bc4|r8)\.(?:L[1-3]\.bin|L0\.idx))$/,
+    transport: 'wrangler',
+    gzipOnWire: true,
+  },
+  {
+    // tools/volumes/buildVolumeBricks.ts; the L0 index rides the row above.
+    label: 'volume-bricks',
+    dir: 'volume-pyramid/v2',
+    fileName: /^[a-z0-9-]+\.(?:astc6|bc4|r8)\.L0\.p\d+\.pack$/,
+    transport: 'wrangler',
+    // Range-read: Content-Encoding would break the byte offsets, and each brick is already a gzip member.
+    gzipOnWire: false,
   },
   {
     label: 'flowfield',
@@ -89,10 +97,10 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     gzipOnWire: true,
   },
   {
-    // Voyager 1/2 Horizons tracks (tools/bodies/buildSpacecraftTracks.ts).
-    label: 'spacecraft-tracks',
+    // One Horizons track per sampled body (tools/bodies/buildSampledTracks.ts).
+    label: 'sampled-tracks',
     dir: null,
-    fileName: /^spacecraftTracks\.bin$/,
+    fileName: /^sampledTrack\.[^.]+\.bin$/,
     transport: 'wrangler',
     // Unmeasured.
     gzipOnWire: false,

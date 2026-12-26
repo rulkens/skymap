@@ -15,7 +15,7 @@ import type { Exhibit } from '../../exhibits/Exhibit';
 import type { CompanionAssetRow } from '../../loading/CompanionAssetRow';
 import type { SourceEntry } from '../../data/SourceEntry';
 import type { SkyCapture } from '../../rendering/SkyCapture';
-import type { TerrainHeightAtLookup } from '../../camera/terrain/TerrainHeightAtLookup';
+import type { TerrainQueries } from '../../camera/terrain/TerrainQueries';
 import type { FrameContentPlanner } from '../frame/FrameContentPlanner';
 import type { SlabRow } from '../frame/SlabRow';
 import type { LayerCoreDeps } from './LayerCoreDeps';
@@ -73,7 +73,7 @@ export type Layer<
 
   // Every member below is invoked from `instantiateLayer`.
   /** Mints the private Runtime, after `initGpu` and before `wireSlots`. */
-  create(deps: LayerCoreDeps<Facts>): Runtime;
+  create(deps: LayerCoreDeps<Facts>): Promise<Runtime>;
   /** Run at teardown via the instance closure. WebGPU frees nothing on GC: release
    * what `create` took, subsystems before the renderers they hold. */
   destroy(runtime: Runtime): void;
@@ -87,11 +87,12 @@ export type Layer<
   /** Rows join core's table in `createLayers`, which builds, wires and demand-drives
    * the slots behind them. */
   assets?(runtime: Runtime): readonly (AssetWiringRow | CompanionAssetRow)[];
-  /** Three independent row sets, each composed in `createLayers`: `screenLabels` rows register
+  /** Independent row sets, each composed in `createLayers`: `screenLabels` rows register
    * with the director of the slab they name, then poll once a frame like any
    * other screen-space producer; `worldLabels` rows join
    * `state.label3DProducers`, walked by `runLabel3DProducers`; the `orbitTrails` group
-   * joins `state.orbitTrailGroups`, walked by `orbitTrailsPass`. Each label `id`
+   * joins `state.orbitTrailGroups`, walked by `orbitTrailsPass`; the `sampledTrails` group
+   * joins `state.sampledTrailGroups`, walked by `sampledTrailsPass`. Each label `id`
    * must be stable across frames. */
   guides?(runtime: Runtime): LayerGuides;
   /** The kinds this Layer owns: static facts (`selectionKindOf`) and runtime rows. Every row's
@@ -106,6 +107,6 @@ export type Layer<
   /** Composed into `state.planners` by `createLayers`; a row's own `FrameSection`
    * line is hand-authored, same as a compute row's. */
   planners?(runtime: Runtime): readonly FrameContentPlanner<unknown>[];
-  /** The ground height core's camera reads; the datum with none. One provider per composition; boot throws on two. */
-  heightAt?(runtime: Runtime): TerrainHeightAtLookup;
+  /** The ground core reads: camera height, mesh bodies' terrain horizon; the datum with none. One provider per composition; boot throws on two. */
+  terrain?(runtime: Runtime): TerrainQueries;
 };

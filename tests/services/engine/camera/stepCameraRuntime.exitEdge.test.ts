@@ -9,13 +9,13 @@ vi.mock('../../../../src/services/engine/wiring/reevaluateDemand', () => ({
   reevaluateDemand: vi.fn(),
 }));
 // Reads window.devicePixelRatio, which the node environment has no window for.
-vi.mock('../../../../src/services/gpu/device', () => ({
+vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   resizeCanvasToDisplay: () => false,
 }));
 
 import { isWorldArm } from '../../../../src/services/engine/camera/arms/world/isWorldArm';
 import { aimCamera } from '../../../../src/state/camera/cameraIntentSlice';
-import { setMissionCraft } from '../../../../src/layers/missions/state/missions/slice';
+import { setTimelineLane } from '../../../../src/state/settings/core/timelineSlice';
 import { takeoverEnded, takeoverStarted } from '../../../../src/state/takeover/takeoverActions';
 import { setSimDays } from '../../../../src/state/time/timeSlice';
 import { unixMsToJulianDays } from '../../../../src/utils/time/unixMsToJulianDays';
@@ -36,10 +36,10 @@ function exitMission(home: 'earth' | null, successor: DriverId) {
   h.store.dispatch(setSimDays({ simDays: unixMsToJulianDays(Date.UTC(1990, 0, 1)), nowMs: 0 }));
   h.focus(null);
   h.store.dispatch(takeoverStarted({ kind: 'exhibit', id: 'voyager-missions', entry: 'cut' }));
-  h.store.dispatch(setMissionCraft('voyager1'));
+  h.store.dispatch(setTimelineLane('voyager1'));
   h.store.dispatch(aimCamera({ ease: false }));
   h.frame(30);
-  expect(h.state.cameraRuntime.register.winner).toBe('mission');
+  expect(h.state.cameraRuntime.register.winner).toBe('timeline');
   const lastEye = displayedEye(h.state);
   const shown = h.state.cameraRuntime.outputs.displayed;
   if (!isWorldArm(shown)) throw new Error('the mission flies the world arm');

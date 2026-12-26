@@ -15,11 +15,12 @@ import { describe, it, expect } from 'vitest';
 import { buildGalaxyInfo } from '../../../../../src/layers/galaxyCatalog/records/present/buildGalaxyInfo';
 import { extractGalaxyRow } from '../../../../../src/layers/galaxyCatalog/records/present/extractGalaxyRow';
 import { DESI_TRACER_CLASS } from '../../../../../src/layers/galaxyCatalog/records/data/sourceClass';
-import type { GalaxyCatalog } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import { fallbackOrientation } from '../../../../../src/utils/random/fallbackOrientation';
 import { cartesianToRaDecZ } from '../../../../../src/utils/math/cartesianToRaDecZ';
 import { FAMOUS_GALAXY_NAMES } from '../../../../../src/layers/galaxyCatalog/famousGalaxies/data/famousGalaxyNames.generated';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
+import { C_KM_S, PC_TO_LY } from '../../../../../packages/shared/src/utils/math/constants';
 
 // ─── Test helpers ───────────────────────────────────────────────────────────
 
@@ -261,6 +262,36 @@ describe('buildGalaxyInfo — Famous source', () => {
   });
 });
 
+describe('buildGalaxyInfo — a famous galaxy has a measured velocity, not a redshift distance', () => {
+  function famousInfo(redshift: number) {
+    const cloud = makeCloud(FAMOUS_GALAXY_NAMES.length);
+    setPosition(cloud, 0, 8.6, 0, 0);
+    cloud.spectroscopicZ[0] = redshift;
+    cloud.magG[0] = 9.15;
+    cloud.magR[0] = 8.58;
+    cloud.magI[0] = 4.98;
+    return buildInfo(cloud, 0, 'famousGalaxy');
+  }
+
+  it('reports the measured velocity c·z and takes the light-travel time from the distance', () => {
+    const info = famousInfo(1087.5 / C_KM_S);
+    expect(info.hubbleVelocityKmS).toBeCloseTo(1087.5, 1);
+    expect(info.lookbackGyr).toBeCloseTo((8.6 * PC_TO_LY) / 1000, 6);
+  });
+
+  it('shows no redshift, rather than one from the distance, when none was measured', () => {
+    const info = famousInfo(NaN);
+    expect(info.redshift).toBeNaN();
+    expect(info.hubbleVelocityKmS).toBeNaN();
+  });
+
+  it('names the B, V and K bands its magnitude slots carry', () => {
+    const info = famousInfo(0.001);
+    expect(info.bands.g).toBe('B');
+    expect(info.colours.map((c) => c.label)).toEqual(['B−V', 'V−K']);
+  });
+});
+
 // ─── buildGalaxyInfo — diameter provenance dispatch ──────────────────────────
 
 describe('buildGalaxyInfo — diameter provenance', () => {
@@ -421,5 +452,25 @@ describe('buildGalaxyInfo — DESI Deep source', () => {
       expect(info.colours).toEqual([]);
       expect(info.photometryNote).toBe('no photometry in source catalog');
     }
+  });
+});
+
+describe('buildGalaxyInfo — famous source', () => {
+  it('gives a measured size and tilt no source line, and not the fallback one', () => {
+    const cloud = makeCloud(1);
+    setPosition(cloud, 0, 1, 0, 0);
+    const info = buildInfo(cloud, 0, 'famousGalaxy');
+    expect(info.diameterProvenance).toBeUndefined();
+    expect(info.orientation.provenance).toBeUndefined();
+  });
+
+  it('keeps the fallback labels on a row the build had to fill', () => {
+    const cloud = makeCloud(1);
+    setPosition(cloud, 0, 1, 0, 0);
+    cloud.diameterIsFallback[0] = 1;
+    cloud.orientationIsFallback[0] = 1;
+    const info = buildInfo(cloud, 0, 'famousGalaxy');
+    expect(info.diameterProvenance).toBe('fallback (30 kpc)');
+    expect(info.orientation.provenance).toBe('deterministic fallback');
   });
 });

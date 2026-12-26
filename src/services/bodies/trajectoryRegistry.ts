@@ -1,5 +1,8 @@
 /**
- * trajectoryRegistry — loaded spacecraft tracks, as plain module state.
+ * trajectoryRegistry — loaded sampled tracks, as plain module state.
+ *
+ * The one writer is `sampledTracksAssetRow`'s commit, which stores the slot's own track objects
+ * (no copy), so nothing may mutate a track after parse.
  *
  * `deriveBodyStates` is a pure function of the clock that memoizes on
  * `simDays`; a track arriving while the clock is paused must still invalidate

@@ -36,12 +36,13 @@ import { selectOrientation } from '../settings/selectors';
 import { framingPose } from '../../services/engine/camera/framing/framingPose';
 import { hostFacingPose } from '../../services/engine/camera/framing/hostFacingPose';
 import { homePose } from '../../services/engine/camera/framing/homePose';
+import { isTakeoverView } from '../../utils/url/isTakeoverView';
 import { isWorldArm } from '../../services/engine/camera/arms/world/isWorldArm';
 import { selectionKindOf } from '../../services/engine/selection/selectionKindOf';
 import { ORIENTATION_FRAMES } from '../../data/orientation/orientationFrames';
 import { APP_EXHIBIT_REGISTRY } from '../../compositions/appExhibits';
 import { APP_TOUR_REGISTRY } from '../../compositions/appTours';
-import { clipFactories } from '../../data/animation/clips/clipRegistry';
+import { APP_CLIP_FACTORIES } from '../../compositions/appClips';
 import { isKeyOf } from '../../utils/object/isKeyOf';
 import { absoluteArm } from '../../utils/camera/arms/absoluteArm';
 import { deriveSimDays } from '../../utils/time/deriveSimDays';
@@ -149,8 +150,7 @@ export function* navigateSaga(
   // supersede, which would overwrite the link's settings; ending it first lands
   // them after that restore. A hash change has already ended it
   // (`applyNavigation`); this serves an arrival during which a remote started one.
-  const startsTakeover = view.kind === 'exhibit' || view.kind === 'tour' || view.kind === 'clip';
-  if (startsTakeover && (yield* select(selectTakeoverSource)) !== null) {
+  if (isTakeoverView(view) && (yield* select(selectTakeoverSource)) !== null) {
     yield* all([take(takeoverEnded), put(exitTakeover())]);
   }
   yield* call(applyLinkSettingsSaga, intent);
@@ -193,7 +193,7 @@ export function* navigateSaga(
       if (transition === 'cut') yield* call(homeSaga);
       return yield* call(firstClipSaga, startTour(view.id), transition);
     case 'clip':
-      if (!isKeyOf(clipFactories, view.id)) return UNKNOWN_ID;
+      if (!isKeyOf(APP_CLIP_FACTORIES, view.id)) return UNKNOWN_ID;
       if (transition === 'cut') {
         yield* call(homeSaga);
         // A tour clears the seeded focus itself; a clip does not, so Earth's

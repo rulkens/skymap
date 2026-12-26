@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { structureDrift } from '../../../tools/site/utils/structureDrift';
 
 const structure = {
-  job: 'Why Skymap?',
+  job: 'Why CosmoMap?',
   sections: [
     { heading: 'Flight', job: 'a', parts: [{ heading: 'Start', job: 'b' }] },
     { heading: 'Places', job: 'c' },

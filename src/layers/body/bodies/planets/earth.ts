@@ -16,6 +16,9 @@ export const EARTH: LayerBody = {
     // Mariana Trench to Everest, against the WGS84-ish datum (EARTH_DATUM_RADIUS_M, spec §7.4).
     surface: { datumRadiusM: EARTH_DATUM_RADIUS_M, reliefM: [-430, 8849] },
     resolvePx: BODY_GLINT_MAX_PX,
+    glintTint: EARTH_BLUE,
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.434,
   },
   position: {
     kind: 'orbit',
@@ -44,6 +47,9 @@ export const EARTH: LayerBody = {
       meanAnomalyRateRadPerCty: degToRad(35999.37244981 - 0.32327364),
       color: EARTH_BLUE,
     },
+    // The row is fitted to the Horizons Earth–Moon barycentre (target 3), so Earth itself sits
+    // k·(Moon offset) the other way. k = 1 / (1 + M⊕/M☾), M⊕/M☾ = 81.30057 (DE440).
+    pair: { secondaryId: asSceneBodyId('moon'), secondaryMassFraction: 1 / 82.30057 },
   },
   // LANDMINE — Archinal's own Earth W (190.147 + 360.9856235·d) is in TDB days, and the
   // sim clock is UTC: fed UTC it put Greenwich 0.2–0.3° (23–35 km) west. W is instead the

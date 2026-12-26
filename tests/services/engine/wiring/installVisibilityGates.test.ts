@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * The gating edge: a slot's notifications move only its own identity (and its `of` labels),
  * reading `committed()`. Driven over the real entries, settings reducer and fade registry,
@@ -16,7 +17,7 @@ import { setVisibility } from '../../../../src/state/settings/setVisibilityActio
 import settingsReducer from '../../../../src/state/settings/settingsReducer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { AssetWiringRow } from '../../../../src/@types/loading/AssetWiringRow';
-import type { LoadState } from '../../../../src/@types/loading/LoadState';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
 import type { SetVisibilityPayload } from '../../../../src/@types/settings/SetVisibilityPayload';
 
 const READY = { kind: 'ready', req: {}, value: 1, loadedAtMs: 0 } as const;
@@ -55,12 +56,12 @@ function makeState(
   const slots = Object.fromEntries(Object.keys(gated).map((key) => [key, makeSlot()]));
   const fades = createFadeRegistry({ requestRender: () => {} });
   const fadeTo = vi.spyOn(fades, 'fadeTo');
-  const state = {
+  const state = fake<EngineState>({
     settings: writes.reduce((s, p) => settingsReducer(s, setVisibility(p)), INITIAL_SETTINGS),
     subsystems: { fades },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
     assetRows: Object.entries(gated).map(([key, gates]) => ({ key, gates, slot: slots[key] })),
-  } as unknown as EngineState;
+  });
   state.visibilityGates = collectVisibilityGates(state);
   seedVisibilityFades(state);
   installVisibilityGates(state);

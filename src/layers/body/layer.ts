@@ -2,11 +2,12 @@
  * The body Layer: owns the body settings clusters (`bodies`, `earth`, `orbitTrails`),
  * their visibility entries, the Orbit trails toggle row, the Earth, planet and moon
  * body rows with their source rows, the `body` selection kind and card, palette rows,
- * name captions, orbit trails, the Solar System exhibit and the Earth and planet slab
- * rows. It draws Earth, the planets, moons and rings: its own renderers, texture slots,
- * passes and the two atmosphere computes. It streams and plans the surface tiles, is
- * the ground core's camera reads, and publishes the DebugPanel's tile readouts. The
- * shape-model moons draw through core's one mesh handle (the mesh slots stay core's).
+ * name captions, orbit trails, the Solar
+ * System exhibit and the Earth and planet slab rows. It draws Earth, the planets, moons
+ * and rings: its own renderers, texture slots, passes and the two atmosphere computes. It
+ * streams and plans the surface tiles, is the ground core's camera reads, and publishes the
+ * DebugPanel's tile readouts. The shape-model moons and asteroids draw through core's one
+ * mesh handle, from its own mesh rows.
  */
 
 import { defineLayer } from '../../services/engine/layer/defineLayer';
@@ -31,8 +32,11 @@ import { bodyMeshesPass } from './meshes/passes/bodyMeshesPass';
 import { skyViewCompute } from './atmosphere/computes/skyViewCompute';
 import { atmosphereRosterPlanner } from './atmosphere/present/atmosphereRosterPlanner';
 import { aerialPerspectiveCompute } from './atmosphere/computes/aerialPerspectiveCompute';
+import { holdUntilEarthMesh } from './earth/passes/holdUntilEarthMesh';
 import { bodyAssetRows } from './textures/load/bodyAssetRows';
 import { BODY_BODY_ROWS } from './bodies/bodyBodyRows';
+import { meshPresentationsOf } from '../../utils/meshBodies/meshPresentationsOf';
+import { meshAssetRow } from '../../services/engine/wiring/meshAssetRow';
 import { BODY_SOURCE_ROWS } from './sources/bodySourceRows';
 import { bodySelectionRow } from './selection/bodySelectionRow';
 import { bodySelectionKinds } from './selection/kinds';
@@ -45,7 +49,7 @@ import BodyDetailCardContainer from './card/ui/BodyDetailCardContainer';
 import CompactBodyCard from '../../components/InfoCard/CompactBodyCard/CompactBodyCard';
 import { surfaceTilePlanner } from './frame';
 import { watchDebugPanelWakeSaga } from './surfaceTiles/debug/sagas/watchDebugPanelWakeSaga';
-import { heightAt } from './heightAt';
+import { terrain } from './terrain';
 import { EMPTY_SURFACE_TILE_DEBUG_SNAPSHOT } from './surfaceTiles/stream/subsystems/surfaceTileStream';
 import { NO_TERRAIN_PICK_MARKER_READOUT } from './terrainPick/present/terrainPickMarkerReadoutOf';
 import SurfaceTileAtlasSectionContainer from './surfaceTiles/debug/ui/SurfaceTileAtlasSectionContainer';
@@ -68,25 +72,30 @@ export const bodyLayer = defineLayer({
   create,
   destroy,
   passes: (runtime) => [
-    earthPass(runtime),
-    surfaceTilesPass(runtime),
+    ...[
+      earthPass(runtime),
+      surfaceTilesPass(runtime),
+      cloudShellPass(runtime),
+      atmosphereShellPass(runtime),
+      aerialPerspectivePass(runtime),
+      atmosphereProbeSkyPass(runtime),
+      atmosphereProbeShellPass(runtime),
+    ].map((pass) => holdUntilEarthMesh(runtime, pass)),
     terrainPickMarkerPass(runtime),
-    cloudShellPass(runtime),
     planetsPass(runtime),
     texturedBodiesPass(runtime),
     ringsPass(runtime),
     bodyGlintsPass(runtime),
-    atmosphereShellPass(runtime),
-    aerialPerspectivePass(runtime),
-    atmosphereProbeSkyPass(runtime),
-    atmosphereProbeShellPass(runtime),
     bodyMeshesPass(runtime),
   ],
   computes: (runtime) => [skyViewCompute(runtime), aerialPerspectiveCompute(runtime)],
-  assets: bodyAssetRows,
+  assets: (runtime) => [
+    ...bodyAssetRows(runtime),
+    ...meshPresentationsOf(BODY_BODY_ROWS).map((p) => meshAssetRow(runtime.meshBodies, p)),
+  ],
   planners: (runtime) => [surfaceTilePlanner(runtime), atmosphereRosterPlanner],
   sagas: [watchDebugPanelWakeSaga],
-  heightAt,
+  terrain,
   guides: (runtime) => ({
     screenLabels: [bodyLabelSource(runtime)],
     orbitTrails: {

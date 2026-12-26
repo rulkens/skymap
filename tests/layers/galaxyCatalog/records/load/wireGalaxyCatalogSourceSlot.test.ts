@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * wireGalaxyCatalogSourceSlot — the per-source galaxy-catalog slot, built by the
  * Layer's `create`. Every source shares one shape: name = `${entry.id}-points`,
@@ -17,13 +18,28 @@ vi.mock('../../../../../src/layers/galaxyCatalog/records/load/galaxyCatalogFetch
   galaxyCatalogFetcher: vi.fn(),
 }));
 
+vi.mock(
+  '../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/uploadGalaxyCatalog',
+  () => ({
+    uploadGalaxyCatalog: vi.fn().mockResolvedValue(undefined),
+  }),
+);
+vi.mock(
+  '../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/unloadGalaxyCatalog',
+  () => ({
+    unloadGalaxyCatalog: vi.fn().mockResolvedValue(undefined),
+  }),
+);
+
+import { uploadGalaxyCatalog } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/uploadGalaxyCatalog';
+import { unloadGalaxyCatalog } from '../../../../../src/layers/galaxyCatalog/pointSprites/render/jobs/unloadGalaxyCatalog';
 import { wireGalaxyCatalogSourceSlot } from '../../../../../src/layers/galaxyCatalog/records/load/wireGalaxyCatalogSourceSlot';
 import { galaxyCatalogFetcher } from '../../../../../src/layers/galaxyCatalog/records/load/galaxyCatalogFetcher';
 import { GALAXY_CATALOG_SOURCE_RECORD } from '../../../../../src/layers/galaxyCatalog/sources/galaxyCatalogSourceRecord';
 import { installSlotReadyWake } from '../../../../../src/services/engine/wiring/installSlotReadyWake';
 import type { LayerCoreDeps } from '../../../../../src/@types/engine/layer/LayerCoreDeps';
-import type { GalaxyCatalog } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
-import type { AssetSlot } from '../../../../../src/@types/loading/AssetSlot';
+import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { GalaxyCatalogFacts } from '../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogFacts';
 import type { GalaxyCatalogId } from '../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import type { GalaxyRecordSource } from '../../../../../src/layers/galaxyCatalog/records/@types/GalaxyRecordSource';
@@ -35,25 +51,24 @@ function fakeCloud(count: number): GalaxyCatalog {
 }
 
 function harness() {
-  const upload = vi.fn().mockResolvedValue(undefined);
-  const unload = vi.fn();
-  const pointRenderer = {
-    upload,
-    unload,
-    loadedSources: () => [],
-    totalCount: () => 0,
-  } as never;
+  const upload = vi.mocked(uploadGalaxyCatalog);
+  const unload = vi.mocked(unloadGalaxyCatalog);
+  upload.mockClear();
+  unload.mockClear();
+  const pointRenderer = { resources: { uploaded: { cache: new Map() } } } as never;
+  const pickCodeOf = () => 7;
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>();
   const records = new Map<GalaxyCatalogId, GalaxyRecordSource>();
   const famousMeta = () => [];
   const bumpCatalogsVersion = vi.fn();
-  const deps = {
+  const deps = fake<LayerCoreDeps<GalaxyCatalogFacts>>({
     publish: vi.fn(),
-  } as unknown as LayerCoreDeps<GalaxyCatalogFacts>;
+  });
   return {
     upload,
     unload,
     pointRenderer,
+    pickCodeOf,
     catalogs,
     records,
     famousMeta,
@@ -99,9 +114,11 @@ describe('wireGalaxyCatalogSourceSlot', () => {
 
     expect(h.upload).toHaveBeenCalledOnce();
     expect(h.upload).toHaveBeenCalledWith(
+      h.pointRenderer,
       GALAXY_CATALOG_SOURCE_RECORD['glade'].id,
       cloud,
       h.records.get('glade')!.stats,
+      7,
     );
     expect(h.catalogs.get('glade')).toBe(cloud);
     // A stale alias row set would otherwise linger past this commit — the
@@ -144,7 +161,10 @@ describe('wireGalaxyCatalogSourceSlot', () => {
 
     expect(slot.state().kind).toBe('idle');
     expect(slot.committed()).toBeNull();
-    expect(h.unload).toHaveBeenCalledExactlyOnceWith(GALAXY_CATALOG_SOURCE_RECORD['sdss'].id);
+    expect(h.unload).toHaveBeenCalledExactlyOnceWith(
+      h.pointRenderer,
+      GALAXY_CATALOG_SOURCE_RECORD['sdss'].id,
+    );
     expect(h.catalogs.has('sdss')).toBe(false);
     expect(h.bumpCatalogsVersion).toHaveBeenCalledOnce();
     const patch = vi.mocked(h.deps.publish).mock.calls[0]![0] as {

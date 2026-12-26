@@ -22,17 +22,17 @@
     "license": "Public domain",
     "author": "NASA, ESA, and The Hubble Heritage Team (STScI/AURA)"
   },
-  "processedAt": "2026-06-03T08:29:17.079Z",
+  "processedAt": "2026-12-25T13:17:20.978Z",
   "source": {
     "width": 3840,
     "height": 2991
   },
   "disk": {
     "centerPx": [
-      1991.396484375,
-      1386.9423877198492
+      2030.4,
+      1441.4
     ],
-    "radiusPx": 1729.1132770487397,
+    "radiusPx": 2665.6,
     "paDeg": 154.71746597027877,
     "axisRatio": 0.4645152752227494,
     "deproject": true

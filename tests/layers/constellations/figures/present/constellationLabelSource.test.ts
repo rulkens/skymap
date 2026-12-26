@@ -1,9 +1,10 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { constellationLabelSource } from '../../../../../src/layers/constellations/figures/present/constellationLabelSource';
 import type { ConstellationsRuntime } from '../../../../../src/layers/constellations/@types/ConstellationsRuntime';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 
@@ -12,9 +13,9 @@ const ARTIFACT = {
   constellations: [{ name: 'Orion', labelAnchorPc: [200, -50, 100] as Vec3, segments: [] }],
 };
 const runtimeOf = (value: typeof ARTIFACT | undefined) =>
-  ({
-    slot: { committed: () => (value === undefined ? undefined : { kind: 'ready', value }) },
-  }) as unknown as ConstellationsRuntime;
+  fake<ConstellationsRuntime>({
+    slot: { committed: () => (value === undefined ? null : { kind: 'ready', value }) },
+  });
 const STATE = {} as EngineState;
 
 describe('constellationLabelSource', () => {

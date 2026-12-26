@@ -46,25 +46,23 @@ import package::lib::analyticSphere::equirectUvFromDir;
 import package::lib::analyticSphere::equirectUvGradients;
 import package::lib::analyticSphere::fragDepthFromClip;
 import package::lib::analyticSphere::hitUnitSphere;
+import package::lib::analyticSphere::SphereFragOut;
 import package::lib::sphere::TexturedBodyUniforms;
-import package::lib::bodyLighting::litShade;
+import package::lib::bodyLighting::AMBIENT;
+import package::lib::bodyLighting::bodyDirectShade;
+import package::lib::surfaceLight::composeSurfaceLight;
 import package::lib::limbDarkening::limbDarkening;
 import package::lib::normalMap::perturbNormal;
+import package::lib::horizonLookup::horizonVisibility;
+import package::lib::horizonLookup::localSunAngles;
 
 @group(0) @binding(0) var<uniform> uniforms: TexturedBodyUniforms;
 @group(0) @binding(1) var bodySampler: sampler;
 @group(0) @binding(2) var bodyTexture: texture_2d<f32>;
 @group(0) @binding(3) var ringTexture: texture_2d<f32>;
 @group(0) @binding(4) var normalTexture: texture_2d<f32>;
-
-// Colour + analytic depth. No '@builtin(position)' anywhere in this struct --
-// the entry point's position comes in through 'TexturedBodyVSOut', and a second
-// position-bearing struct in one linked module is rejected at
-// 'createShaderModule' having passed both the build and the WESL linker.
-struct FSOut {
-  @location(0) colour: vec4<f32>,
-  @builtin(frag_depth) depth: f32,
-};
+// The whole-globe horizon map (or its lit 1 × 1 placeholder), read by 'lib/horizonLookup.wesl'.
+@group(0) @binding(5) var horizonTexture: texture_2d<f32>;
 
 // The ring-on-planet half of the ring system: how much of the sun a point on
 // this body still sees through Saturn's rings. Its twin -- the planet's shadow
@@ -92,7 +90,7 @@ fn ringSunVisibility(surfacePoint: vec3<f32>, sunDir: vec3<f32>, innerRatio: f32
 }
 
 @fragment
-fn fs(in: TexturedBodyVSOut) -> FSOut {
+fn fs(in: TexturedBodyVSOut) -> SphereFragOut {
   // ── The ray ───────────────────────────────────────────────────────────────
   let rayOrigin = uniforms.camPosLocal;
   // Renormalize AFTER interpolation: 'in.localPos' rides the 'PROXY_SCALE'-scaled
@@ -118,16 +116,28 @@ fn fs(in: TexturedBodyVSOut) -> FSOut {
   let eastTangent = normalize(cross(vec3<f32>(0.0, 0.0, 1.0), surfaceNormal));
   let shadingNormal = perturbNormal(surfaceNormal, eastTangent, textureSampleGrad(normalTexture, bodySampler, uv, grad.ddx, grad.ddy).rg);
   let albedo = textureSampleGrad(bodyTexture, bodySampler, uv, grad.ddx, grad.ddy).rgb;
-  let sunVis = ringSunVisibility(surfaceNormal, uniforms.sunDirLocal, uniforms.ringInnerRatio, uniforms.ringOuterRatio);
-  let shade = litShade(shadingNormal, uniforms.sunDirLocal * sunVis);
+  // The horizon map's posts run from −180° and from the north pole: the tiles' scheme, so
+  // globe and tiles read the same values at the hand-off. A zero rect (no map) reads lit.
+  let horizonUv = vec2<f32>(fract(uv.x), 1.0 - uv.y);
+  let sunAngles = localSunAngles(surfaceNormal, uniforms.sunDirLocal);
+  let horizon = horizonVisibility(
+    horizonTexture, uniforms.horizonRect, horizonUv, sunAngles.x, sunAngles.y, uniforms.sunAngularRadiusRad,
+  );
+  let sunVis = ringSunVisibility(surfaceNormal, uniforms.sunDirLocal, uniforms.ringInnerRatio, uniforms.ringOuterRatio)
+    * horizon.x;
   let noL = max(dot(shadingNormal, uniforms.sunDirLocal), 0.0);
   // 'surfaceNormal - rayOrigin = rayDir * t' exactly, so 'viewDir = -rayDir' -- no re-subtract, no renormalize.
   let viewDir = -rayDir;
   let noV = max(dot(shadingNormal, viewDir), 0.0);
   let limb = limbDarkening(noL, noV, uniforms.limbStrength, uniforms.limbExponent);
-  let colour = albedo * shade * limb;
+  let colour = composeSurfaceLight(
+    albedo * bodyDirectShade(shadingNormal, uniforms.sunDirLocal) * limb,
+    albedo * AMBIENT * limb,
+    sunVis,
+    horizon.y,
+  );
 
-  var out: FSOut;
+  var out: SphereFragOut;
   out.colour = vec4<f32>(colour, 1.0);
   // Eye-relative frame: the hit relative to the eye, through the
   // translation-free 'uniforms.vpCamRelLocal' -- see 'lib/analyticSphere.wesl's depth

@@ -6,9 +6,8 @@
  *
  * `source`: `'committed'` = in git, so a missing file means a broken repo;
  * `'gitignored'` = fetcher output, so a missing file means "run the fetcher".
- * `kind: 'directory'` covers dynamic filenames (chunks, tier variants) —
- * consumers `join()`. Build artefacts are outputs; they are not registered.
- */
+ * `kind: 'directory'` covers dynamic filenames (chunks, tier variants): consumers
+ * `join()`. Build artefacts are outputs, not registered. */
 
 import { resolve } from 'node:path';
 
@@ -185,6 +184,13 @@ export const RAW_DATA = {
     description:
       'Hand-authored seed list of well-known galaxies (M31, M33, NGC 253, …). Drives the famous-galaxy build + image fetcher.',
   },
+  'galaxy-structures.dir': {
+    path: 'data/seeds/galaxy_structures',
+    kind: 'directory',
+    source: 'committed',
+    description:
+      "Judged and corrected galaxy structure, one <id>.json per galaxy, edited in the curator's trace view.",
+  },
   'famous-stars.seed': {
     path: 'data/seeds/famous_stars.seed.json',
     kind: 'file',
@@ -307,7 +313,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'MCPM-extracted SDSS Cosmic Web tiers — `mcpm_sdss_d{2,4,8}.npy`. Produced once per VAC release by the Python extractor; mirrored to R2.',
+      'MCPM-extracted SDSS Cosmic Web tiers — `mcpm_sdss_d{2,4,8}.npy` (mirrored to R2) and the native `mcpm_sdss_d1.npy` (2.49 GB, maintainer only) for buildVolumeBricks.ts. Produced once per VAC release by the Python extractor.',
   },
 
   // ─── Edenhofer local dust volume ───────────────────────────────────────
@@ -324,7 +330,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Per-tier mean/std .npy cubes produced by tools/volumes/extractDustCube.py (edenhofer_{mean,std}_{128,256,384}.npy), consumed by tools/volumes/buildDustVolume.ts.',
+      'The edenhofer-dust pyramid inputs from tools/volumes/extractDustCube.py: edenhofer_median_d1.npy (1248³ f32, 7.8 GB, for buildVolumeBricks.ts) and its block means edenhofer_median_d{2,4,8}.npy (for buildVolumePyramid.ts).',
   },
 
   // ─── Local Bubble shell surface (O'Neill+ 2024) ───────────────────────
@@ -393,7 +399,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Polyphorm MCPM simulation export cubes converted to polyphy-trace .npy+.json pairs by tools/volumes/extractPolyphormExport.py, consumed by buildRhizomeVolume.ts.',
+      'Polyphorm MCPM simulation export cubes converted to polyphy-trace .npy+.json tiers by tools/volumes/extractPolyphormExport.py. No field row reads this dir today (the 2MRS field comes from mcpm-workbench.dir); kept because a native Polyphorm export may be wanted again: a row in volumePyramidFields.ts with npy { dir: polyphorm.dir, stem } is all buildVolumePyramid.ts and buildVolumeBricks.ts need.',
   },
 
   // ─── MCPM workbench (promoted dev-tool exports) ───────────────────────
@@ -403,7 +409,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v3/mcpm-workbench.scfd.',
+      'Browser-downloaded polyphy-trace .npy+.json pairs exported from the MCPM workbench dev tool. The operator drops a pair here; tools/volumes/promoteWorkbenchExport.ts promotes one to public/data/scalar-field/v4/mcpm-workbench.scfd, and tools/volumes/convertWorkbenchExport.ts writes the pyramid tiers (<prefix>_d1..d8) beside it, which buildVolumePyramid.ts and buildVolumeBricks.ts read for the 2MRS field (`npm run build-2mrs`, `build-2mrs-bricks`).',
   },
   'mcpm-workbench.promoted': {
     path: 'data/seeds/mcpm_workbench_promoted.json',
@@ -560,7 +566,7 @@ export const RAW_DATA = {
     kind: 'file',
     source: 'committed',
     description:
-      'Provenance for the DESI DR1 LSS clustering catalogs — upstream URL, licence, row counts, byte layout, columns skymap consumes.',
+      'Provenance for the DESI DR1 LSS clustering catalogs — upstream URL, licence, row counts, byte layout, columns cosmomap consumes.',
   },
   'desi.sha256': {
     path: 'data/raw/desi/desi_dr1_lss.sha256',
@@ -1352,7 +1358,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      "GeoDanmark orthophoto WMS harvest, z19 only, `19/<x>/<y>.jpg` on skymap's own equirect grid, bbox snapped to the z14 tile grid — pyramided down to z14 at bake time like EOX (see README).",
+      "GeoDanmark orthophoto WMS harvest, z19 only, `19/<x>/<y>.jpg` on cosmomap's own equirect grid, bbox snapped to the z14 tile grid — pyramided down to z14 at bake time like EOX (see README).",
     readme: 'geodanmark.readme',
   },
   'geodanmark.readme': {
@@ -1573,7 +1579,7 @@ export const RAW_DATA = {
     path: 'data/raw/hirise/jezero/README.md',
     kind: 'file',
     source: 'committed',
-    description: 'USGS archive README for the Jezero mosaics, plus the files skymap bakes.',
+    description: 'USGS archive README for the Jezero mosaics, plus the files cosmomap bakes.',
   },
 
   'skadi.dir': {
@@ -2240,7 +2246,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      'Holds `<centre>/<target>.csv` (`jd,x_km,y_km,z_km`): ICRF positions of every `HORIZONS_BODIES` row relative to its Horizons centre (`500@10/` = the planets, Vesta, Ceres and Bennu, heliocentric, 1-day; `500@599/`, `500@699/`, `500@799/` and `500@899/` = the Jupiter, Saturn, Uranus and Neptune moons, parent-centred, ≤ P/16), 1900–2100 (Bennu 2007–2054), UT time tags. Input to `build-ephemeris-corrections`. `500@10/` also holds the Voyager state vectors and their `fetch-voyager-windows` files, read by `build-spacecraft-tracks`.',
+      'Holds `<centre>/<id>.csv` (`jd,x_km,y_km,z_km`, named by the row id, not its Horizons target): ICRF positions of every `HORIZONS_BODIES` row relative to its Horizons centre (`500@10/` = the planets, Vesta, Ceres and Bennu, heliocentric, 1-day; `500@599/`, `500@699/`, `500@799/` and `500@899/` = the Jupiter, Saturn, Uranus and Neptune moons, parent-centred, ≤ P/16), 1900–2100 (Bennu 2007–2054), UT time tags. Input to `build-ephemeris-corrections`. `500@10/` also holds the Voyager state vectors and their `fetch-voyager-windows` files, read by `build-sampled-tracks`.',
     upstream: 'https://ssd.jpl.nasa.gov/api/horizons.api',
     fetcher: 'tools/fetch/fetchHorizons.ts',
     readme: 'horizons.readme',
@@ -2279,6 +2285,22 @@ export const RAW_DATA = {
     source: 'gitignored',
     description:
       'StarNet++ trained weights, used by the famous-galaxy curator for star-removal preview. Downloaded manually.',
+  },
+  // ─── Galaxy dust database (tools/galaxy-dust) ─────────────────────────
+
+  'galaxy-dust.seed': {
+    path: 'data/seeds/galaxy_dust.seed.json',
+    kind: 'file',
+    source: 'committed',
+    description:
+      'Galaxy dust database: per-galaxy geometry, held-out flag, extraction method and source files with licence and credit.',
+  },
+  'galaxy-dust.dir': {
+    path: 'data/raw/galaxy-dust',
+    kind: 'directory',
+    source: 'gitignored',
+    description:
+      'Galaxy images (JWST F770W, Legacy Surveys grz, Gaia DR3 stars) per galaxy id, with the extracted column maps under <id>/derived/ and full-disc maps under <id>/full/.',
   },
 } as const satisfies Record<string, RawDataEntry>;
 

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * A craft caption picks what a click on its mesh does, and only the sampled craft dim when the
  * visitor emphasises the other one: the dim rides the caption's alpha, so a wrong craft dims.
@@ -8,13 +9,13 @@ import { describe, expect, it } from 'vitest';
 
 import { missionLabelSource } from '../../../../../src/layers/missions/craft/present/missionLabelSource';
 import { craftPickId } from '../../../../../src/layers/missions/craft/present/craftPickId';
-import { MISSION_EMPHASIS_DIM } from '../../../../../src/layers/missions/trails/data/missionTrailStyle';
+import { MISSION_EMPHASIS_DIM } from '../../../../../src/layers/missions/craft/data/missionEmphasisDim';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import { missionsPickCode } from '../../../../support/layerPickCodes';
 
 const stateWith = (craft: string | null) =>
-  ({ settings: { missions: { craft } } }) as unknown as EngineState;
+  fake<EngineState>({ settings: { timeline: { lane: craft } } });
 const anchorOf = (position: unknown) => (position as { anchorId: string }).anchorId;
 
 describe('missionLabelSource', () => {

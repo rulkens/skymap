@@ -66,8 +66,8 @@ webservices og API'er" on dataforsyningen.dk, user-set expiry). This is a
 
 | Keychain service                | Used by                               |
 | ------------------------------- | ------------------------------------- |
-| `skymap-dataforsyningen-apikey` | skråfoto STAC API (this harvest)      |
-| `skymap-datafordeler-apikey`    | DHM Punktsky Fildownload (`fetchDhm`) |
+| `cosmomap-dataforsyningen-apikey` | skråfoto STAC API (this harvest)      |
+| `cosmomap-datafordeler-apikey`    | DHM Punktsky Fildownload (`fetchDhm`) |
 
 Read in-process via `security find-generic-password -w`
 (`tools/utils/io/readKeychainSecret.ts`). It travels **only** as a `token:`

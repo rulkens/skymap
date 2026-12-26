@@ -15,7 +15,7 @@ const grouped = (n: number): string => n.toLocaleString('en');
 
 const LOD = 'src/layers/galaxyCatalog/lod/data/galaxyLodBands.ts';
 const TILES = 'src/layers/body/surfaceTiles/format/data/surfaceTileParams.ts';
-const SHELL = 'src/layers/body/atmosphere/render/atmosphereShellRenderer.ts';
+const SHELL = 'src/layers/body/atmosphere/data/lutSizes.constants.ts';
 const SLABS = 'src/services/engine/frame/slabs.ts';
 const STARS = 'src/data/octree/octreeFormat.ts';
 // One megaparsec in metres, to the figures a rounded sentence needs.
@@ -37,7 +37,12 @@ describe('rendering rows and the constants behind them', () => {
 
   it('the two reduced images whose divisor is a named scale', () => {
     const row = text('render-reduced-targets');
-    expect(one('src/layers/cosmicWebDensity/layer.ts', 'scale')).toBe(3);
+    expect(
+      one(
+        'src/layers/cosmicWebDensity/densityCubes/data/cosmicWebDensityTargetScale.ts',
+        'COSMIC_WEB_DENSITY_TARGET_SCALE',
+      ),
+    ).toBe(3);
     expect(row).toContain('the cosmic web at a third');
     expect(one('src/layers/zoneOfAvoidance/layer.ts', 'scale')).toBe(5);
     expect(row).toContain('the Zone of Avoidance band at a fifth');
@@ -97,12 +102,14 @@ describe('rendering rows and the constants behind them', () => {
   });
 
   it('steps of the two ray marches and rays of the lens table', () => {
-    expect(text('render-density-march')).toContain(
-      `${one('src/services/gpu/shaders/scalarVolume/fragment.wesl', 'STEP_COUNT')} steps`,
+    const densitySteps = sourceNumbers(
+      'src/layers/cosmicWebDensity/densityCubes/data/densityMarchStepsByTier.ts',
+      'DENSITY_MARCH_STEPS_BY_TIER',
     );
+    expect(text('render-density-march')).toContain(`up to ${Math.max(...densitySteps)} steps`);
     const lens = text('render-lens');
     expect(lens).toContain(
-      `For ${one('src/layers/blackHoles/lensing/render/blackHoleLensingRenderer.ts', 'LUT_SAMPLE_COUNT')} rays`,
+      `For ${one('src/layers/blackHoles/lensing/data/blackHoleLensingLut.constants.ts', 'LUT_SAMPLE_COUNT')} rays`,
     );
     expect(lens).toContain(
       `in ${one('src/services/gpu/shaders/bodies/blackHoleLensing/fragment.wesl', 'MARCH_STEPS')} steps`,

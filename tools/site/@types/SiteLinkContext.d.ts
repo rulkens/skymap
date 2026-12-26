@@ -4,8 +4,8 @@
  * to the site's output folder, `publicRel` to the repo's `public/`.
  */
 export type SiteLinkContext = {
-  /** Mount path with both slashes, e.g. `/home/`. */
-  base: string;
+  /** The app's path with both slashes, `/app/`. */
+  app: string;
   hasBuilt: (distRel: string) => boolean;
   hasPublic: (publicRel: string) => boolean;
   idsOf: (distRel: string) => ReadonlySet<string>;

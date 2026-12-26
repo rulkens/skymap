@@ -55,14 +55,14 @@ import type { GalaxyCatalogId } from '../../src/layers/galaxyCatalog/@types/Gala
 import type { FitsBinTable } from './@types/FitsBinTable';
 import type { FitsColumn } from './@types/FitsColumn';
 import { DESI_TRACER_CLASS } from '../../src/layers/galaxyCatalog/records/data/sourceClass';
-import { redshiftToDistanceMpc } from '../../src/utils/math/redshiftToDistanceMpc';
+import { redshiftToDistanceMpc } from '../../packages/shared/src/utils/math/redshiftToDistanceMpc';
 import { DESI_TRACER_DISPLAY } from './desiTracerDisplay';
 import { parseFitsBinTable } from './parseFitsBinTable';
 
 // ─── Row decoding → ParsedRecord ────────────────────────────────────────────
 
 /**
- * The four DESI DR1 LSS clustering tracers skymap ingests. The short
+ * The four DESI DR1 LSS clustering tracers cosmomap ingests. The short
  * names abbreviate the upstream filenames (BGS = BGS_BRIGHT,
  * ELG = ELG_LOPnotqso); each corresponds to one
  * `<TRACER>_NGC_clustering.dat.fits` file in `data/raw/desi/`.

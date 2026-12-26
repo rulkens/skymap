@@ -5,7 +5,7 @@
  * the device a stand-in and the fetches mocked, so what these pin is that a
  * verdict, a touch and an upload land where the residency then says they did.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock(
   '../../../../../../src/layers/body/surfaceTiles/stream/load/fetchSurfaceTileManifest',
@@ -39,10 +39,18 @@ import { isSurfaceTileBodyId } from '../../../../../../src/layers/body/surfaceTi
 import { equirectUvToDirection } from '../../../../../../src/utils/math/equirectUvToDirection';
 import { codeHeightM } from '../../../../../../src/layers/body/surfaceTiles/format/utils/codeHeightM';
 import { asSceneBodyId } from '../../../../../../src/utils/scene/asSceneBodyId';
+import { resolveStandaloneRect } from '../../../../../../src/layers/body/surfaceTiles/plan/subsystems/resolveStandaloneRect';
+import { flattenAtlasRect } from '../../../../../../src/layers/body/surfaceTiles/plan/subsystems/flattenAtlasRect';
+import { horizonRectOf } from '../../../../../../src/layers/body/surfaceTiles/horizon/utils/horizonRectOf';
+import { surfaceTileColumns } from '../../../../../../src/layers/body/surfaceTiles/format/utils/surfaceTileColumns';
+import { surfaceTileMortonKey } from '../../../../../../src/layers/body/surfaceTiles/archive/utils/surfaceTileMortonKey';
+import { encodeArchiveIndex } from '../../../../../../tools/utils/archive/encodeArchiveIndex';
 import {
   SURFACE_TILE_ATLAS_SIDE,
   SURFACE_TILE_PX,
   HEIGHT_TILE_ATLAS_SIDE,
+  NIGHT_TILE_ATLAS_SIDE,
+  HORIZON_TILE_PX,
 } from '../../../../../../src/layers/body/surfaceTiles/format/data/surfaceTileParams';
 import {
   HEIGHT_GRID_BYTES,
@@ -351,6 +359,51 @@ describe('surfaceTileStream residency', () => {
     expect(stream.residency.residentSlot(albedo(0))).not.toBeNull();
   });
 
+  it('names a key read empty as empty: not in flight, failed or resident; kept past eviction', async () => {
+    // Bug caught: an empty read memoised as failed, uploaded as a bitmap, or
+    // forgotten when LRU reclaims its slot and so fetched again. Night is the
+    // standalone lane: an empty read on a gating lane is a failure.
+    const night = (x: number, y = 0): SurfaceTileId => ({
+      product: 'night',
+      z: MIN_TILE_LEVEL,
+      x,
+      y,
+    });
+    const nightParams = derivePlannerParams(
+      manifestOf(PREFIX, ['albedo', 'height', 'night']),
+      BASE_LEVEL,
+    );
+    const request = (tiles: readonly SurfaceTileId[], verdict: SurfaceTilePlan['verdict']) =>
+      plan({
+        verdict,
+        params: nightParams,
+        requests: tiles.map((tile, i) => ({ tile, screenPx: 1000 - i })),
+      });
+    const stream = await streamWithManifest();
+    vi.mocked(fetchSurfaceTileBitmap).mockResolvedValueOnce('empty');
+    stream.apply(request([night(0)], ENGAGE_EARTH));
+    await tick();
+
+    expect(stream.residency.isEmpty(night(0))).toBe(true);
+    expect(stream.residency.isInFlight(night(0))).toBe(false);
+    expect(stream.residency.hasFailed(night(0))).toBe(false);
+    expect(stream.residency.residentSlot(night(0))).toBeNull();
+
+    vi.mocked(fetchSurfaceTileBitmap).mockImplementation(async () => bitmap());
+    const nightSlots = (NIGHT_TILE_ATLAS_SIDE / SURFACE_TILE_PX) ** 2;
+    const side = NIGHT_TILE_ATLAS_SIDE / SURFACE_TILE_PX;
+    stream.apply(
+      request(
+        Array.from({ length: nightSlots }, (_, i) => night((i % side) + 1, Math.floor(i / side))),
+        'keep',
+      ),
+    );
+    await tick();
+    // A full atlas's worth of new keys all allocated: the empty key's slot was reclaimed.
+    expect(stream.debugStats().droppedAllocations).toBe(0);
+    expect(stream.residency.isEmpty(night(0))).toBe(true);
+  });
+
   it('lands a height tile in the height atlas, resolved against its own slot geometry', async () => {
     const stream = await engagedWith([height(0)]);
 
@@ -473,5 +526,128 @@ describe('surfaceTileStream debug stats', () => {
       droppedAllocations: 0,
       deepestLevelKeys: ['0,0'],
     });
+  });
+});
+
+describe('surfaceTileStream absent tiles', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a horizon tile its loaded level index lacks is missing, not empty, and its leaf reads the ancestor', async () => {
+    // Bug caught: a tile the bake leaves out read as 'empty' (the leaf drawn lit, no shadows), or
+    // never named missing, so the planner allocates and fetches it again whenever LRU allows.
+    const z = MIN_TILE_LEVEL + 1;
+    const horizon = (level: number, x: number): SurfaceTileId => ({
+      product: 'horizon',
+      z: level,
+      x,
+      y: 0,
+    });
+    const [parent, baked, absent] = [horizon(z - 1, 0), horizon(z, 0), horizon(z, 1)];
+    const listed = [{ key: surfaceTileMortonKey(0, 0), part: 0, offset: 0, length: 4 }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('.idx')
+          ? new Response(encodeArchiveIndex(listed, 1) as Uint8Array<ArrayBuffer>)
+          : new Response(new Uint8Array(4), { status: 206 }),
+      ),
+    );
+    vi.stubGlobal('createImageBitmap', async () => ({
+      width: HORIZON_TILE_PX,
+      height: HORIZON_TILE_PX,
+      close: () => {},
+    }));
+    const manifest = manifestOf(PREFIX, ['albedo', 'height', 'horizon']);
+    vi.mocked(fetchSurfaceTileManifest).mockResolvedValue(manifest);
+    const stream = createSurfaceTileStream({ device: stubDevice(), requestRender: () => {} });
+    stream.apply(plan({ wantManifest: EARTH }));
+    await tick();
+    stream.apply(
+      plan({
+        verdict: ENGAGE_EARTH,
+        params: derivePlannerParams(manifest, BASE_LEVEL),
+        requests: [parent, baked].map((tile, i) => ({ tile, screenPx: 1000 - i })),
+      }),
+    );
+    await tick();
+
+    const { residency } = stream;
+    expect(residency.isMissing(absent)).toBe(true);
+    expect(residency.isMissing(baked)).toBe(false);
+    expect(residency.isEmpty(absent)).toBe(false);
+    const leaf = resolveStandaloneRect({
+      ...absent,
+      product: 'horizon',
+      maxLevel: z,
+      baseLevel: BASE_LEVEL,
+      residentSlot: residency.residentSlot,
+      isEmpty: residency.isEmpty,
+    });
+    expect(leaf).toEqual(flattenAtlasRect(residency.residentSlot(parent)!, 1, 1, 0));
+  });
+});
+
+describe('surfaceTileStream horizonAt', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Level `z` tiles 0 and 1 of the north row: 0 baked, 1 baked flat (a zero-length entry) under
+  // a baked parent the flat tile must not read through.
+  const z = MIN_TILE_LEVEL + 1;
+  const horizon = (x: number): SurfaceTileId => ({ product: 'horizon', z, x, y: 0 });
+  const PARENT: SurfaceTileId = { product: 'horizon', z: z - 1, x: 0, y: 0 };
+  const cols = surfaceTileColumns(z, SURFACE_TILE_PX);
+  const dirIn = (x: number) => equirectUvToDirection([(x + 0.25) / cols, 1 - 0.5 / (cols / 2)]);
+
+  async function withHorizonTiles() {
+    const listed = [
+      { key: surfaceTileMortonKey(0, 0), part: 0, offset: 0, length: 4 },
+      { key: surfaceTileMortonKey(1, 0), part: 0, offset: 4, length: 0 },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('.idx')
+          ? new Response(encodeArchiveIndex(listed, 1) as Uint8Array<ArrayBuffer>)
+          : new Response(new Uint8Array(4), { status: 206 }),
+      ),
+    );
+    vi.stubGlobal('createImageBitmap', async () => ({
+      width: HORIZON_TILE_PX,
+      height: HORIZON_TILE_PX,
+      close: () => {},
+    }));
+    const manifest = manifestOf(PREFIX, ['albedo', 'height', 'horizon']);
+    vi.mocked(fetchSurfaceTileManifest).mockResolvedValue(manifest);
+    const stream = createSurfaceTileStream({ device: stubDevice(), requestRender: () => {} });
+    stream.apply(plan({ wantManifest: EARTH }));
+    await tick();
+    const params = derivePlannerParams(manifest, BASE_LEVEL);
+    stream.apply(
+      plan({
+        verdict: ENGAGE_EARTH,
+        params,
+        requests: [PARENT, horizon(0), horizon(1)].map((tile, i) => ({ tile, screenPx: 1000 - i })),
+      }),
+    );
+    await tick();
+    return { stream, params };
+  }
+
+  it("reads the leaf's own rect at the patch uv; nothing for a flat tile or without an atlas", async () => {
+    // Bug caught: a flat tile read through its hilly ancestor (a rover shadowed on open
+    // ground), or a body with no horizon bake handed a rect into an atlas it never built.
+    const { stream, params } = await withHorizonTiles();
+    expect(stream.residency.isEmpty(horizon(1))).toBe(true);
+
+    const sample = stream.horizonAt(EARTH, dirIn(0), params)!;
+    expect(sample.atlas).toBe(stream.getAtlasView('horizon'));
+    expect(sample.rect).toEqual(horizonRectOf(stream.residency.residentSlot(horizon(0))));
+    expect(sample.uv[0]).toBeCloseTo(0.25);
+    expect(sample.uv[1]).toBeCloseTo(0.5);
+    expect(stream.horizonAt(EARTH, dirIn(1), params)).toBeNull();
+    expect(stream.horizonAt(MARS, dirIn(0), params)).toBeNull();
+
+    const noHorizonBake = await engagedWith();
+    expect(noHorizonBake.horizonAt(EARTH, dirIn(0), PARAMS)).toBeNull();
   });
 });

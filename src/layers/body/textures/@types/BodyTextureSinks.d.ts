@@ -7,5 +7,5 @@ export type BodyTextureSinks = Pick<
   | 'cloudShellRenderer'
   | 'texturedBodyRenderer'
   | 'ringRenderer'
-  | 'atmosphereShellRenderer'
+  | 'atmosphereRenderer'
 >;

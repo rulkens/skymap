@@ -1,10 +1,15 @@
+import { fake } from '../../../../helpers/fake';
 /**
- * horizonShellPass — the `draw` call's arguments, against stub state + ctx with no GPU
- * device. `draw` must hand the view's own frustum (its rays must match its `vp`) and the
- * core-resolved fade to the shader as its alpha.
+ * horizonShellPass — against stub state + ctx and a fake device: `draw` must hand the shader the
+ * view's own frustum (its rays must match its `vp`) and the core-resolved fade as its alpha.
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
+import { fakeRenderPass, commandsNamed } from '../../../../helpers/gpu/fakePass';
+import { compiled } from '../../../../helpers/gpu/trivialPipelineSpec';
+import { createHorizonShellRenderer } from '../../../../../src/layers/cosmicHorizon/horizon/render/horizonShellRenderer';
+import { ready } from '../../../../../src/services/gpu/ready';
 import type { Mat4 } from 'wgpu-matrix';
 
 import { horizonShellPass } from '../../../../../src/layers/cosmicHorizon/horizon/passes/horizonShellPass';
@@ -21,8 +26,8 @@ import type { CosmicHorizonRuntime } from '../../../../../src/layers/cosmicHoriz
 // ── Stub builders ───────────────────────────────────────────────────────────
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -30,8 +35,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 /**
@@ -50,7 +55,7 @@ function makeCtx(): FrameView {
   const renderTargets = { viewOf: vi.fn(() => ({}) as GPUTextureView) } as any;
   const drawCamPos = [0, 0, 5] as Readonly<[number, number, number]>;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -81,36 +86,36 @@ function makeCtx(): FrameView {
     // Nothing in this file reads bodyPose — a stub that never resolves a
     // body is a safe default.
     bodyPose: () => null,
-  } as unknown as FrameView;
+  });
 }
 
 // The pass reads nothing off state; an empty stub satisfies the signature.
-const STATE_STUB = {} as unknown as EngineState;
-
-const PASS_STUB = {
-  setPipeline: vi.fn(),
-  setVertexBuffer: vi.fn(),
-  setBindGroup: vi.fn(),
-  draw: vi.fn(),
-} as unknown as GPURenderPassEncoder;
-
-function makePass(draw = vi.fn()) {
-  return horizonShellPass({ renderer: { draw } } as unknown as CosmicHorizonRuntime);
-}
-
-// ── Tests ───────────────────────────────────────────────────────────────────
+const STATE_STUB = fake<EngineState>({});
 
 describe('horizonShellPass.draw', () => {
-  it('forwards the handed fade as the 4th draw arg', () => {
-    const drawSpy = vi.fn();
+  it('uploads the handed fade and the view frustum, and records one quad draw', async () => {
+    const device = fakeGpuDevice();
+    const renderer = createHorizonShellRenderer(device, { targetFormat: 'rgba16float' });
+    await compiled(device, ...Object.values(renderer.pipelines));
+    const shell = ready(device, renderer)!;
     const ctx = makeCtx();
-    const view = slabViewOf(ctx, COSMO);
-    makePass(drawSpy).draw(PASS_STUB, view, ctx, STATE_STUB, 0.37);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    const args = drawSpy.mock.calls[0]!;
-    expect(args[0]).toBe(PASS_STUB);
-    expect(args[1]).toBe(ctx.cam);
-    expect(args[2]).toBe(ctx.frustum);
-    expect(args[3]).toBe(0.37);
+    const { pass, commands } = fakeRenderPass(device);
+
+    horizonShellPass(fake<CosmicHorizonRuntime>({ renderer })).draw({
+      pass,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state: STATE_STUB,
+      renderers: { shell },
+      fade: 0.37,
+      sampled: {},
+      sampledDepth: null,
+    });
+
+    const upload = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
+    const f32 = upload.data as Float32Array;
+    expect(f32[15]).toBeCloseTo(0.37);
+    expect(f32[7]).toBeCloseTo((ctx.frustum.tanRight - ctx.frustum.tanLeft) / 2);
+    expect(commandsNamed(commands, 'draw')).toHaveLength(1);
   });
 });

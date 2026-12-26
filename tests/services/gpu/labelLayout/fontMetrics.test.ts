@@ -78,10 +78,10 @@ describe('parseFontMetrics', () => {
 // fetched JSON, ordered by FONT_IDS".  Stubs `fetch` and
 // `createImageBitmap` so the test runs offline.
 
-import { loadFontAtlases } from '../../../../src/services/gpu/labelLayout/loadFontAtlases';
+import { fontAtlasesFetcher } from '../../../../src/services/loading/fetchers/fontAtlasesFetcher';
 import { FONT_IDS } from '../../../../src/data/fonts';
 
-describe('loadFontAtlases', () => {
+describe('fontAtlasesFetcher', () => {
   it('returns one FontMetrics per FontId, bitmaps ordered by FONT_IDS', async () => {
     // Build a stub BMFont JSON per font.  The atlas.width returned by
     // parseFontMetrics encodes which font it came from so the test can
@@ -145,7 +145,7 @@ describe('loadFontAtlases', () => {
     }) as typeof createImageBitmap;
 
     try {
-      const loaded = await loadFontAtlases();
+      const loaded = await fontAtlasesFetcher(undefined, new AbortController().signal, () => {});
       expect(Object.keys(loaded.metricsByFont).sort()).toEqual([...FONT_IDS].sort());
       for (const id of FONT_IDS) {
         // Each font's metrics carries the fontIdHash we baked into scaleW.

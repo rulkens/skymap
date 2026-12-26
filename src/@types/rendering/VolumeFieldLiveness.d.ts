@@ -1,14 +1,16 @@
-/**
- * VolumeFieldLiveness — the two read closures a scalar-volume raymarch pass
- * needs once liveness is established: `settingsOf` (per-field settings,
- * clamped) and `fadeOpacityOf` (per-field opacity). Returned by `deriveVolumeLiveness`; `null`
- * upstream of this type means "nothing to draw", so a non-null value is unconditionally
- * live.
- */
-
 import type { VolumeFieldSettings } from '../settings/VolumeFieldSettings';
+import type { VolumeFieldResident } from './VolumeFieldResident';
+import type { DetailRegionDraw } from './DetailRegionDraw';
 
+/**
+ * what a scalar-volume march reads per field once live (`deriveVolumeLiveness`):
+ *  clamped settings, opacity, detail region. Null upstream means nothing to draw.
+ */
 export type VolumeFieldLiveness<Id extends string> = {
+  /** The fields with a volume loaded, in draw order. */
+  readonly fields: readonly VolumeFieldResident<Id>[];
   readonly settingsOf: (id: Id) => VolumeFieldSettings;
   readonly fadeOpacityOf: (id: Id) => number;
+  /** This frame's detail region for the field; null = the base alone. */
+  readonly regionOf: (id: Id) => DetailRegionDraw | null;
 };

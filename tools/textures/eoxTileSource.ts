@@ -1,8 +1,8 @@
 /**
  * eoxTileSource — a `SurfaceImagerySource` over the EOX s2cloudless z13
  * harvest (`fetchEoxTiles.ts`'s output: `<region>/<z>/<row>/<col>.jpg`,
- * 256 px tiles). EOX's WGS84 TMS grid at z13 is exactly HALF skymap's own
- * 512 px tile edge (`earthTileColumns.ts`), so one skymap z13 box is always
+ * 256 px tiles). EOX's WGS84 TMS grid at z13 is exactly HALF cosmomap's own
+ * 512 px tile edge (`earthTileColumns.ts`), so one cosmomap z13 box is always
  * a 2x2 block of EOX tiles at the SAME z — no ladder re-numbering, just a
  * composite. `coverageDir` holds one subdirectory per harvested region
  * (`data/raw/eox/README.md`); `coverage` gets one box per region, read off
@@ -37,7 +37,7 @@ const EOX_PROVENANCE = {
   attribution:
     'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH ' +
     '(Contains modified Copernicus Sentinel data 2025). Published under ' +
-    'CC BY-NC-SA 4.0; used in skymap with written permission from EOX IT ' +
+    'CC BY-NC-SA 4.0; used in cosmomap with written permission from EOX IT ' +
     'Services GmbH.',
   vintage: '2025',
 } as const;
@@ -192,12 +192,12 @@ export async function eoxTileSource(opts: {
       // silently-added, silently-untested resize branch after the work.
       if (widthPx !== NATIVE_EDGE_PX || heightPx !== NATIVE_EDGE_PX) {
         throw new Error(
-          `eoxTileSource: readBox asked for ${widthPx}x${heightPx}, but the EOX/skymap z13 ladder ` +
+          `eoxTileSource: readBox asked for ${widthPx}x${heightPx}, but the EOX/cosmomap z13 ladder ` +
             `identity only produces ${NATIVE_EDGE_PX}x${NATIVE_EDGE_PX} composites`,
         );
       }
 
-      // The ladder cell (one skymap z13 tile, a 2x2 EOX block) holding the
+      // The ladder cell (one cosmomap z13 tile, a 2x2 EOX block) holding the
       // box's NW corner. A box FINER than the cell — a deeper band's halo tile
       // filled from this source (`buildSurfaceTiles.ts`'s GeoDanmark
       // `underfill`) — is that cell's sub-rect, upscaled at the end; reading

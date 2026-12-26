@@ -19,7 +19,7 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     description:
       'The European Space Agency’s star catalogue: position, brightness and colour of the 16.8 million stars brighter than magnitude 14.',
     about:
-      'Nearly every star in Skymap is a row of Gaia’s third data release. We read the stars brighter than magnitude 14 in Gaia’s own G band, join a distance estimate to each, and add two smaller catalogues for the stars that this cut or Gaia’s detectors miss: the nearby faint ones and the very bright ones.',
+      'Nearly every star in CosmoMap is a row of Gaia’s third data release. We read the stars brighter than magnitude 14 in Gaia’s own G band, join a distance estimate to each, and add two smaller catalogues for the stars that this cut or Gaia’s detectors miss: the nearby faint ones and the very bright ones.',
     facts: ['sci-star-observables', 'sci-star-distance', 'sim-star-coverage', 'sim-star-epoch'],
     shows: '“Gaia Stars” switch under Star catalogs.',
     scene: 'stars',
@@ -56,10 +56,18 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     scene: 'stars',
     setting: 'labels--guides',
   },
+  'galaxy-dust': {
+    description:
+      'Images of nearby galaxies that structure can be traced on. They stay with the maintainer.',
+  },
+  'seed-galaxy-structures': {
+    description:
+      'Spiral arms, bars and bulges marked by hand on galaxy images, used to test how well the project traces them.',
+  },
   'seed-famous-stars': {
     title: 'Named stars, typed by hand',
     description:
-      'The stars Skymap knows by name, with the figures and the paragraph on each one’s card, typed by hand.',
+      'The stars CosmoMap knows by name, with the figures and the paragraph on each one’s card, typed by hand.',
     shows: '“Famous Stars” and “Sun” switches under Star catalogs.',
     scene: 'stars',
     setting: 'star-catalogs',
@@ -135,7 +143,7 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     description:
       'An all-sky list of 71.5 million galaxies with a distance for each, merged from twelve catalogues; parsed, not yet drawn.',
     about:
-      'REGALADE merges twelve galaxy catalogues into one all-sky list with a recommended distance for every galaxy. Skymap reads it today but does not build a catalogue from it yet: at 71.5 million rows it waits for the streamed octree that lets the app hold only the galaxies near the camera.',
+      'REGALADE merges twelve galaxy catalogues into one all-sky list with a recommended distance for every galaxy. CosmoMap reads it today but does not build a catalogue from it yet: at 71.5 million rows it waits for the streamed octree that lets the app hold only the galaxies near the camera.',
     shows:
       'Nothing yet. The parser is in place; no switch exists until a catalogue is built from it.',
   },
@@ -183,9 +191,9 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
   'seed-famous-galaxies': {
     title: 'Named galaxies, typed by hand',
     description:
-      'The 81 galaxies Skymap knows by name, with the figures and the paragraph on each one’s card.',
+      'The 81 galaxies CosmoMap knows by name, with the figures and the paragraph on each one’s card.',
     about:
-      'This is a list we keep by hand of the galaxies Skymap knows by name, with what their cards show: names, position, distance, size, type and a paragraph. The names, positions, distances and sizes come from HyperLEDA. Most paragraphs come from Wikipedia, shortened; we wrote the rest.',
+      'This is a list we keep by hand of the galaxies CosmoMap knows by name, with what their cards show: names, position, distance, size, type and a paragraph. The names, positions, distances and sizes come from HyperLEDA. Most paragraphs come from Wikipedia, shortened; we wrote the rest.',
     shows: '“Famous” switch under Galaxy catalogs.',
     scene: 'nearby-galaxies',
     setting: 'galaxy-catalogs',
@@ -245,14 +253,14 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     about:
       'The glow of the cosmic web is a density field that the catalogue’s authors computed from the positions of SDSS galaxies, which we reduce to three sizes and draw as light.',
     facts: ['sci-density-field'],
-    shows: '“MCPM Cosmic Web” switch under Cosmic web density.',
+    shows: '“Cosmic Web (SDSS)” switch under Cosmic web density.',
     scene: 'filaments-and-the-cosmic-web',
     setting: 'cosmic-web-density',
     figure: 'science-web-density',
   },
   polyphorm: {
     description: 'The program and the method behind the two density fields of the cosmic web.',
-    shows: '“Polyphorm (2MRS)” switch under Cosmic web density. Off at first.',
+    shows: '“Cosmic Web (2MRS)” switch under Cosmic web density. Off at first.',
     scene: 'filaments-and-the-cosmic-web',
     setting: 'cosmic-web-density',
     figure: 'lesson-cosmic-web',
@@ -355,7 +363,7 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
   'usgs-galilean': {
     description:
       'Maps of Jupiter’s four large moons, assembled by the USGS from Voyager and Galileo images.',
-    title: 'USGS mosaics of Io, Europa, Ganymede, Callisto',
+    title: 'USGS mosaics of the Galilean moons',
     facts: ['sci-surfaces'],
     shows: 'The surfaces of Jupiter’s four large moons.',
     scene: 'planets-and-their-moons',
@@ -435,7 +443,7 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
   },
   eox: {
     description:
-      'Cloud-free Sentinel-2 imagery of Earth, in the regions where Skymap goes closer than Blue Marble reaches.',
+      'Cloud-free Sentinel-2 imagery of Earth, in the regions where CosmoMap goes closer than Blue Marble reaches.',
     title: 'EOxCloudless (Sentinel-2)',
     about:
       'Closer to the ground than Blue Marble reaches, in regions we chose, Earth is EOxCloudless: a cloud-free mosaic of Sentinel-2 satellite imagery. We re-tile it at levels 8 to 13 and match its colour to Blue Marble, separately for land and water, so the join between the two holds.',
@@ -446,7 +454,7 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
   },
   geodanmark: {
     description:
-      'Aerial photography of Søndermarken, a park in Frederiksberg, at 10 centimetres per pixel: the sharpest ground in Skymap.',
+      'Aerial photography of Søndermarken, a park in Frederiksberg, at 10 centimetres per pixel: the sharpest ground in CosmoMap.',
     shows:
       'The ground of Søndermarken, a park in Frederiksberg, Copenhagen, at tile levels 14 to 19: the sharpest imagery in the app.',
     scene: 'earth-and-its-surface',
@@ -821,11 +829,11 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     description:
       'The reader that decodes the Cosmic Slime catalogue’s density file. We run it and do not ship it.',
   },
-  'skymap-own': {
+  'cosmomap-own': {
     description:
       'Checksum files, notes and folders of the data registry that belong to no single source, and the project’s own hosts.',
   },
-  'skymap-pictures': {
+  'cosmomap-pictures': {
     description:
       'Every published picture and film of the app, and the terms that follow each from the sources in its frame.',
   },

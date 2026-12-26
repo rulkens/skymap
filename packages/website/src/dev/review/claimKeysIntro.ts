@@ -1,4 +1,4 @@
-const KEYS_SEEN_KEY = 'skymap-review-keys-seen';
+const KEYS_SEEN_KEY = 'cosmomap-review-keys-seen';
 
 /** True the first time in this browser, so the Keys box opens by itself once and is closed after that until asked for. */
 export function claimKeysIntro(): boolean {

@@ -88,11 +88,13 @@ describe('Settings page', () => {
   const NOT_IN_PANEL = [
     /^debug\./,
     /^(surfaceTileDebug|terrainPickMarker)\./,
-    /^missions\.(craft|speed)$/,
+    /^timeline\.(lane|speed)$/,
+    /^missionTrails\.nearPlanets$/,
     /^(constellations|lightTime|zoneOfAvoidance|stellarStreams)\.labelEnabled$/,
     /^stellarStreams\.(streak|haze)\.\w+$/,
     /^missions\.items\.[\w-]+\.labelEnabled$/,
     /^picking\./,
+    /^extinction\.(rv|redness)$/,
     /^focusMoves\.(eased|geodesic)\./,
     /^labels\.focusedOnly$/,
     /^thumbnails\.enabled$/,
@@ -108,9 +110,10 @@ describe('Settings page', () => {
     /^starCatalogs\.items\.(gaiaStars|sStar)\.labelEnabled$/,
     /^starCatalogs\.(refineThreshold|glowOverlap|exposure(Near|Mid|Far)X|aggregateIntensityCap|chunkSlotsOverride)$/,
     /^milkyWay\.(enabled|renderer|cloud\.\w+|field\..+)$/,
-    /^cosmicWebDensity\.items\.[\w-]+\.(contrast|densityScale|paletteId|trim|exposure|bands|intensity)$/,
+    /^cosmicWebDensity\.items\.[\w-]+\.(contrast|densityScale|paletteId|trim|exposure|bands|intensity|showLevels)$/,
     /^zoneOfAvoidance\.(intensity|radialFalloff|edgeSharpness|color|labelColor)$/,
     /^probeSpheres\./,
+    /^interstellarDust\.(extinction|glow|density)\.\w+$/,
     /^film\.(letterbox|letterboxAspect|grade\.\w+|glow\.\w+)$/,
   ];
 

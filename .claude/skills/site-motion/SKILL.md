@@ -1,6 +1,6 @@
 ---
 name: site-motion
-description: Design motion for the Skymap website - whether a thing should move at all, easing and timing in the site's tokens, staggers, scroll-linked reveals, ambient loops and the reduced-motion branch. Use in site-restyle before writing the CSS or script for any section that adds or changes motion (scroll reveals, hover and press, pinned sequences, loops).
+description: Design motion for the CosmoMap website - whether a thing should move at all, easing and timing in the site's tokens, staggers, scroll-linked reveals, ambient loops and the reduced-motion branch. Use in site-restyle before writing the CSS or script for any section that adds or changes motion (scroll reveals, hover and press, pinned sequences, loops).
 ---
 
 # Site motion

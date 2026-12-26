@@ -52,7 +52,7 @@ const ORBITS: SiteShotSettings = {
   hideZoneOfAvoidance: true,
   hideStars: true,
   matte: 'emissive',
-  keepPasses: ['orbit-trails', 'mission-trails'],
+  keepPasses: ['orbit-trails', 'sampled-trails'],
 };
 // Late morning in Copenhagen at midsummer, the time the park's other pictures are taken at.
 const PARK_TIME = 't=2026-06-21T11:00:00Z';
@@ -360,7 +360,7 @@ export const SITE_SHOTS: readonly SiteShot[] = [
     size: WIDE,
     // The 404 page enlarges it 1.45 times, so a wide window needs the whole shot.
     widths: [2560, 1600, 1120, 960],
-    title: 'The Boötes Void in Skymap',
+    title: 'The Boötes Void in CosmoMap',
     drawn: 'The sphere marking it is drawn; the scarcity of galaxies inside it is measured.',
     alt: 'A thin blue ring on a dark, nearly empty field.',
   },
@@ -373,7 +373,7 @@ export const SITE_SHOTS: readonly SiteShot[] = [
     widths: [],
     title: 'Earth',
     caption: 'For the link-preview card.',
-    alt: 'Earth against a dense field of stars, with the Skymap logo and the line: the mapped universe at true scale.',
+    alt: 'Earth against a dense field of stars, with the CosmoMap logo and the line: the mapped universe at true scale.',
   },
   {
     id: 'card-about',

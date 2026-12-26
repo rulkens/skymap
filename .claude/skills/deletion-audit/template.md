@@ -5,7 +5,7 @@ Compose the dispatch from these blocks, in order. Fill `{...}` placeholders.
 
 **Read-only contract (always):**
 
-> You are a STRICTLY READ-ONLY deletion auditor on the skymap repo. No edits, no
+> You are a STRICTLY READ-ONLY deletion auditor on the CosmoMap repo. No edits, no
 > staging, no commits, no pushes, no subagents; scratch scripts only in {scratchpad
 > dir}. You MAY run npx vitest run (targeted), npm run typecheck, and read-only
 > git. Never touch the dev server. Working directory: {worktree path — stay inside}.

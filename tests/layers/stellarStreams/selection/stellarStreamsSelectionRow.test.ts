@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { stellarStreamsSelectionRow } from '../../../../src/layers/stellarStreams/selection/stellarStreamsSelectionRow';
@@ -9,11 +10,11 @@ import { STREAM_META, GD_1 } from '../fixtures/streamMeta';
 // Not 0 or 1: the row must pack the code its runtime holds.
 const PICK_CODE = 41;
 // Meta committed, bin never loaded: what a cold deep link sees.
-const runtime = {
+const runtime = fake<StellarStreamsRuntime>({
   meta: () => STREAM_META,
   pickCode: PICK_CODE,
-  renderer: { hasData: () => false },
-} as unknown as StellarStreamsRuntime;
+  renderer: {},
+});
 const row = stellarStreamsSelectionRow(runtime);
 
 describe('stellarStreamsSelectionRow', () => {

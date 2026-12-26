@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * sceneOccluderSpheres — the occluder set is the frame's OPAQUE bodies, not
  * its drawn ones. The regression this pins: a body in the 1–3 px glint band is
@@ -5,13 +6,14 @@
  * the set, while the same body a decade closer must be in it.
  */
 
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { describe, expect, it } from 'vitest';
 
 import { sceneOccluderSpheres } from '../../../../src/services/engine/frame/sceneOccluderSpheres';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { SCENE_PLANETS } from '../../../../src/data/bodies/scenePlanets';
-import { SCENE_SUN } from '../../../../src/data/bodies/sceneSun';
-import { SCENE_STARS } from '../../../../src/data/bodies/sceneStars';
+import { SCENE_SUN } from '../../../../src/layers/starCatalog/bodies/sceneSun';
+import { SCENE_STARS } from '../../../../src/layers/starCatalog/bodies/sceneStars';
 import { positionedBodiesOf } from '../../../helpers/frame/positionedBodiesOf';
 import { SCENE_MESH_BODIES } from '../../../../src/data/bodies/sceneMeshBodies';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
@@ -20,7 +22,7 @@ import { findByIdOrThrow } from '../../../../src/utils/object/findByIdOrThrow';
 import { innerBoundRadiusM } from '../../../../src/utils/occlusion/innerBoundRadiusM';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { PositionedSceneBody } from '../../../../src/@types/engine/frame/PositionedSceneBody';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
@@ -28,9 +30,9 @@ const KM_TO_MPC = SCALE_UNITS.KM_TO_MPC;
 const STATES = deriveBodyStates(CONST_J2000);
 
 function makeState(): EngineState {
-  return {
-    gpu: { meshBodyRenderer: { hasMesh: () => true } },
-  } as unknown as EngineState;
+  return fake<EngineState>({
+    gpu: { meshBodyRenderer: fakeMeshBodyRenderer() },
+  });
 }
 
 const STATE = makeState();
@@ -52,7 +54,7 @@ function makeCtx(
 ): FrameView {
   const p = STATES.get(asSceneBodyId(bodyId))!.positionMpc;
   const drawCamPos: Vec3 = [p[0] + offsetKm * KM_TO_MPC, p[1], p[2]];
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(CONST_J2000),
       simDays: CONST_J2000,
@@ -61,7 +63,7 @@ function makeCtx(
     },
     drawCamPos,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function occluderRadiiKm(ctx: FrameView, state: EngineState = STATE): number[] {

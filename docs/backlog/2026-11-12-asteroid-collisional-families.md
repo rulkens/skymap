@@ -22,7 +22,7 @@ A `Colour by: family` mode: each member takes its family's tint and non-members 
 the design: dots sit at their osculating positions, and a family's members spread around the whole
 belt within a few Myr, so in 3D a family reads as a tinted torus at its a and i, not as a clump.
 Only young families (Karin, Veritas) stay clustered in space. A view drawn in proper-element axes
-(a against sin i) is where families really separate; whether that view belongs in skymap is a
+(a against sin i) is where families really separate; whether that view belongs in CosmoMap is a
 design question.
 
 ## Fallback for rows without data

@@ -38,7 +38,7 @@
 // WESL has no global state — a binding declaration like
 // '@group(0) @binding(0) var<uniform> uniforms: Uniforms' is a module-local
 // declaration, not an exportable symbol. Importing 'uniforms' across modules
-// is not supported. The skymap project's lib/ files prove the same
+// is not supported. The cosmomap project's lib/ files prove the same
 // point: 'lib/camera.wesl' exposes 'CameraUniforms' + 'worldToClip'
 // but the binding '@group(0) @binding(0) var<uniform> uniforms' is declared
 // fresh in every renderer that uses it. We follow that pattern here:
@@ -65,31 +65,6 @@ import package::lib::camera::CameraUniforms;
 // + viewport keeps the cross-renderer audit story explicit: every
 // renderer's first uniform field is now 'cam: CameraUniforms', and
 // every projection call goes through 'worldToClip(uniforms.cam, p)'.
-//
-// ## Byte layout (canonical)
-//
-//   offset 0   : cam: CameraUniforms (80 B; viewProj + viewportPx + 2 pads)
-//   offset 80  : selectedPacked      (u32)
-//   offset 84  : _pad0               (u32; sourceCode lives in @group(2) source)
-//   offset 88  : pointSizePx         (f32)
-//   offset 92  : brightness          (f32)
-//   offset 96  : camPosWorld         (vec3<f32>)
-//   offset 108 : pxPerRad            (f32)
-//   offset 112 : orientationHighlight (u32)
-//   offset 116 : orientationFilter    (u32)
-//   offset 120 : sizeHighlight        (u32)
-//   offset 124 : sizeFilter           (u32)
-//   offset 128..155 : Malmquist block (biasMode, absMagLimit, apparentMagLimit,
-//                     schechterMStar, schechterAlpha, schechterMLim, schechterNRef)
-//   offset 156 : depthFadeEnabled    (u32)
-//   offset 160..171 : pxFadeStart, pxFadeEnd, pickPass
-//   offset 172..183 : galaxySbScale, galaxySbMax, galaxyFalloffStrength
-//   offset 184..191 : _padU0, _padU1 (two pad words)
-//   total: 192 bytes.
-//
-// 'src/layers/galaxyCatalog/pointSprites/render/packGalaxyPointUniforms.ts' is the CPU mirror of this table —
-// it writes f32[43] / f32[44] / f32[45] at bytes 172 / 176 / 180 and sizes
-// the buffer at UNIFORM_BYTES = 192. Any edit here is an edit there.
 //
 // The full historical narrative (why fields moved during the
 // CameraUniforms-prefix adoption, why pointSizePx + brightness now sit

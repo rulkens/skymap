@@ -1,12 +1,3 @@
-/**
- * wireInput — bootstrap phase that wires the pick renderer, the pick driver,
- * the boot camera pose, and the resize wake. Pointer input reaches the engine
- * only through the `input` slice (the canvas source saga, forked in `useEngine`).
- *
- * Runs without waiting on any galaxy catalog load: the camera framing is pure
- * constants from `cameraFraming.ts`, so the loop can come up immediately.
- */
-
 import { constructGpuHandles } from '../gpuHandles/constructGpuHandles';
 import { GPU_HANDLE_ROWS } from '../gpuHandles/gpuHandleRegistry';
 import { createPickDriver } from '../interaction/createPickDriver';
@@ -25,6 +16,14 @@ import type { BootstrapDeps } from '../../../@types/engine/BootstrapDeps';
 import type { GpuHandleConstructDeps } from '../../../@types/engine/handles/GpuHandleConstructDeps';
 import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 
+/**
+ * bootstrap phase that wires the pick renderer, the pick driver,
+ * the boot camera pose, and the resize wake. Pointer input reaches the engine
+ * only through the `input` slice (the canvas source saga, forked in `useEngine`).
+ *
+ * Runs without waiting on any galaxy catalog load: the camera framing is pure
+ * constants from `cameraFraming.ts`, so the loop can come up immediately.
+ */
 export async function wireInput(state: EngineState, deps: BootstrapDeps): Promise<void> {
   const { canvas } = deps;
   const home = deps.composition.home;
@@ -46,19 +45,10 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
         return state.gpu.uiCtx!.hdrCapable;
       },
     },
-    fadeBgl: state.gpu.fadeBgl!,
-    sourceBgl: state.gpu.sourceBgl!,
-    focusBgl: state.gpu.focusBgl!,
-    get fontAtlases() {
-      return state.gpu.fontAtlases!;
-    },
-    get envBrdfLut() {
-      return state.gpu.envBrdfLut!;
-    },
   };
   // Complement of initGpu.ts's filter, by construction: this phase builds
   // only the rows marked `constructPhase: 'wireInput'`.
-  constructGpuHandles(
+  await constructGpuHandles(
     GPU_HANDLE_ROWS.filter((row: GpuHandleRow) => row.constructPhase === 'wireInput'),
     state,
     handleDeps,
@@ -79,12 +69,12 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
   // itself is `arrivalSaga`'s, which commits over this base before any frame
   // draws; a focus link keeps this base's yaw and pitch, so a wall-clock base
   // framed the same link differently on every load.
-  const simDays = deriveSimDays(selectTimeState(store.getState()), performance.now());
+  const simDays = deriveSimDays(selectTimeState(deps.readRoot()), performance.now());
   // The URL's orientation is already in the store: `createEngine` dispatches
   // `setSagaContext` SYNCHRONOUSLY, before the async bootstrap this phase
   // runs inside, and `arrivalSaga` lands it on that boot read, before it
   // waits for this runtime. A seed in another frame re-encodes on frame 1.
-  const frameBasis = ORIENTATION_FRAMES[selectOrientation(store.getState())];
+  const frameBasis = ORIENTATION_FRAMES[selectOrientation(deps.readRoot())];
 
   state.booted = true;
 
@@ -92,7 +82,7 @@ export async function wireInput(state: EngineState, deps: BootstrapDeps): Promis
   // exception to `seedCameraRuntime`'s own "dispatch first" contract — so
   // frame one reads the boot pose as an OUTSIDE commit, adopted settled.
   state.cameraRuntime = seedCameraRuntime({
-    state: store.getState(),
+    state: deps.readRoot(),
     projection: {
       fovYRad: DEFAULT_FOV_Y_RAD,
       aspect: canvas.width / canvas.height,

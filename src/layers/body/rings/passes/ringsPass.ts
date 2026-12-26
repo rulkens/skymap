@@ -1,19 +1,3 @@
-/**
- * ringsPass: the translucent planetary rings (Saturn) as a `'body'`-slab content
- * row, one draw per host body, into `foreground:0`. Gated on `SCENE_RINGS` having an
- * entry for `view.slab.frame.hostId` whose radial strip is resident and whose outer
- * diameter clears the sub-pixel floor; `enabled` and `draw` share ONE
- * `ringDrawForBody` derivation. Registered AFTER `planets` / `textured-bodies`: it
- * depth-TESTS against the planet (reversed-Z `greater`), writes no depth, blends
- * straight-alpha OVER. The ring-on-planet shadow is baked into
- * `texturedBodyRenderer`'s fragment (binding 3) from the same `SCENE_RINGS` table.
- *
- * Two radius units, on purpose: `composeBodySlabMvp` scales the unit disc to the
- * ring's OUTER radius, but `bodySlabCamLocal` is measured in PLANET radii, the frame
- * the fragment's in-front-of-planet view-ray test and `texturedBodiesPass`'s
- * Minnaert term use. Not a bug to unify.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
@@ -27,7 +11,8 @@ import { bodyTextureSlotKey } from '../../textures/load/bodyTextureSlotKey';
 import { composeBodySlabMvp } from '../../../../utils/camera/bodyCompose/composeBodySlabMvp';
 import { bodySlabCamLocal } from '../../../../utils/camera/bodyCompose/bodySlabCamLocal';
 import { sunDirLocal } from '../../../../utils/camera/bodyCompose/sunDirLocal';
-import { packRingUniforms } from '../render/packRingUniforms';
+import { drawRing } from '../render/draw/drawRing';
+import { passDef } from '../../../../services/engine/frame/passDef';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { apparentSizePx } from '../../../../utils/math/apparentSizePx';
 import { SUB_PIXEL_BODY_CULL_PX } from '../../../../services/engine/frame/subPixelBodyCullPx';
@@ -65,16 +50,33 @@ function ringDrawForBody(
   return { ring, body, pose };
 }
 
+/**
+ * the translucent planetary rings (Saturn) as a `'body'`-slab content
+ * row, one draw per host body, into `foreground:0`. Gated on `SCENE_RINGS` having an
+ * entry for `view.slab.frame.hostId` whose radial strip is resident and whose outer
+ * diameter clears the sub-pixel floor; `enabled` and `draw` share ONE
+ * `ringDrawForBody` derivation. Registered AFTER `planets` / `textured-bodies`: it
+ * depth-TESTS against the planet (reversed-Z `greater`), writes no depth, blends
+ * straight-alpha OVER. The ring-on-planet shadow is baked into
+ * `texturedBodyRenderer`'s fragment (binding 3) from the same `SCENE_RINGS` table.
+ *
+ * Two radius units, on purpose: `composeBodySlabMvp` scales the unit disc to the
+ * ring's OUTER radius, but `bodySlabCamLocal` is measured in PLANET radii, the frame
+ * the fragment's in-front-of-planet view-ray test and `texturedBodiesPass`'s
+ * Minnaert term use. Not a bug to unify.
+ */
 export function ringsPass(runtime: BodyRuntime): ContentPass {
-  return {
+  return passDef({
     name: 'rings',
 
-    enabled(state, ctx, view) {
+    drawRenderers: () => ({ ring: runtime.ringRenderer }),
+
+    enabled({ view, ctx }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       return ringDrawForBody(ctx, view.slab.frame.hostId, runtime) !== null;
     },
 
-    draw(pass, view, ctx, state) {
+    draw({ pass, view, ctx, state, renderers: { ring: ringRenderer } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const drawInputs = ringDrawForBody(ctx, view.slab.frame.hostId, runtime);
       if (drawInputs === null) return;
@@ -92,10 +94,13 @@ export function ringsPass(runtime: BodyRuntime): ContentPass {
         (body.surface.datumRadiusM * SCALE_UNITS.M_TO_KM) / ring.outerRadiusKm;
       const innerRatio = ring.innerRadiusKm / ring.outerRadiusKm;
       // Narrow here, at the GPU uniform write — composeBodySlabMvp returns f64.
-      runtime.ringRenderer.draw(
-        pass,
-        packRingUniforms(narrowMat4(mvp), sun, planetRadiusRatio, cam, innerRatio),
-      );
+      drawRing(pass, ringRenderer, {
+        mvp: narrowMat4(mvp),
+        sunDirLocal: sun,
+        planetRadiusRatio,
+        camPosLocal: cam,
+        innerRatio,
+      });
     },
-  };
+  });
 }

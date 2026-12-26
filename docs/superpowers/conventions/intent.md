@@ -1,10 +1,10 @@
 # Intent — separating what the user wants from what the system does
 
-> **Audience.** Anyone organizing, writing, or refactoring skymap state. This is
+> **Audience.** Anyone organizing, writing, or refactoring CosmoMap state. This is
 > the lens we use to decide _where a piece of state lives_ and _who is allowed to
 > change it_ — the state-shaped companion to [`simplicity.md`](simplicity.md),
 > which is value-shaped. It distils Steven Wittens' "Intent" / effect /
-> reconciliation writing (acko.net) into skymap-specific guidance.
+> reconciliation writing (acko.net) into cosmomap-specific guidance.
 >
 > **Status.** Principles doc — advisory, but the Do/Don't lines are the
 > prescriptions. The codebase is **partway** here: `state.settings` already is an
@@ -43,7 +43,7 @@ question; it decides where the state lives and who may write it.
 
 ### Intent — the source of truth you mutate
 
-Intent is what the user _wants_, captured as plain serializable data. In skymap
+Intent is what the user _wants_, captured as plain serializable data. In CosmoMap
 that is: every SettingsPanel knob, the selection/attention ladder
 (hover → select → focus), and a tour's intent. Three properties make Intent
 Intent:
@@ -72,7 +72,7 @@ to load), the scale-bar legend, the focus blend. The rule:
 
 Validation is _non-destructive and continuous_: the same Intent always yields the
 same State, and we re-run it as inputs change rather than mutating a stored result
-in place. skymap's per-frame demand re-evaluation already is this step — it just
+in place. CosmoMap's per-frame demand re-evaluation already is this step — it just
 wasn't named one.
 
 ### View and Resource
@@ -240,7 +240,7 @@ This is the manual, principles-only form of what a reconciler (or an atom/signal
 graph) tracks automatically: an explicit dependency on a resource's _identity_. It
 is also the RTK Query / entity-adapter shape — the store holds ids, versions, and
 status; a side cache holds the blobs; subscriptions fire on status transitions.
-Skymap already has the raw material: AssetSlot generation counters _are_ the
+CosmoMap already has the raw material: AssetSlot generation counters _are_ the
 descriptor; they need only projecting where selectors and React can key on them.
 
 ### Where this generalizes
@@ -306,7 +306,7 @@ The deepest expression of "derived State can never go stale" is a **reconciler**
 a runtime where derived values live in call-site-keyed caches (fibers),
 memoization is the default at every boundary, and the execution trace _is_ the
 dependency graph — so a mirror literally cannot form. Wittens' headless-React
-"Live" runtime (Use.GPU) drives WebGPU this way, and it fits skymap's shape
+"Live" runtime (Use.GPU) drives WebGPU this way, and it fits CosmoMap's shape
 precisely: a few dozen **orchestration nodes on top** (device, passes, demand,
 fades, camera) with **data-parallel millions of points underneath** that are never
 mounted as nodes.

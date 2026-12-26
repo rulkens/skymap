@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect, beforeEach } from 'vitest';
 import createSagaMiddleware from 'redux-saga';
 import { configureStore } from '@reduxjs/toolkit';
@@ -12,7 +13,7 @@ import { selectionRoute } from '../../../src/store/constants';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
 import { selectionResolverOver } from '../../support/selectionResolverOver';
 import type { GalaxyRowFixture, StructureRowFixture } from '../../support/selectionResolverOver';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const MARS = { type: 'body', id: 'mars' };
@@ -44,11 +45,11 @@ describe('watchRequestFocusSaga', () => {
     const s = configureStore({ reducer: rootReducer, middleware: (g) => g().concat(mw) });
     // The galaxyCatalog Layer's slice of the composed resolver, read LIVE so
     // the deferral cases can land the cloud mid-test.
-    const galaxies = {
+    const galaxies = fake<GalaxyRowFixture>({
       get catalogs() {
         return cloudPresent ? new Map([['sdss', makeCloud(1237668393006604288n)]]) : new Map();
       },
-    } as unknown as GalaxyRowFixture;
+    });
     const structures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
     mw.run(watchRequestFocusSaga);
     mw.setContext({ selection: selectionResolverOver(structures, galaxies) });

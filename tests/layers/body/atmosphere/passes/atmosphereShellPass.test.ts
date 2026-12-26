@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * atmosphereShellPass — the in-scatter atmosphere's `'body'`-slab content row, invoked once
  * per body-m row. Load-bearing: the slab's f64 `view.slab.vp` must reach `composeBodySlabMvp`
@@ -6,6 +7,8 @@
  * `composeBodySlabMvp` and `bodySlabCamLocal` are mocked; their math has its own tests.
  */
 
+import type { AtmosphereRenderer } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereRenderer';
+import type { AtmosphereUniformValues } from '../../../../../src/layers/body/atmosphere/@types/AtmosphereUniformValues';
 import { describe, it, expect, vi } from 'vitest';
 import { bodySlabsOf } from '../../../../helpers/frame/bodySlabsOf';
 import { mat4d } from 'wgpu-matrix';
@@ -28,9 +31,9 @@ import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRunt
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
 import type { BodyRelativePose } from '../../../../../src/@types/engine/camera/BodyRelativePose';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
-// packAtmosphereUniforms runs for real so the packed bottomRadius reveals which
+// writeUniforms runs for real so the packed bottomRadius reveals which
 // ATMOSPHERE_PARAMS row fed it.
 const MOCK_MVP = new Float64Array(16);
 const MOCK_CAM_LOCAL: Vec3 = [1.0, 2.0, 3.0];
@@ -95,7 +98,7 @@ const PASS_STUB = {
 const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2));
 
 function makeCtx(pose = STUB_POSE): FrameView {
-  return {
+  return fake<FrameView>({
     drawCamPos: [0, 0, 0],
     bodyPose: (() => pose) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
@@ -103,7 +106,7 @@ function makeCtx(pose = STUB_POSE): FrameView {
       renderTargets: { farDepthView: () => FAR_DEPTH_VIEW },
     },
     slabs: bodySlabsOf(),
-  } as unknown as FrameView;
+  });
 }
 
 const FAR_DEPTH_VIEW = { label: 'far-placeholder' } as unknown as GPUTextureView;
@@ -124,30 +127,54 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
 
 const SEEDED_BODIES = [SEEDED_EARTH, SEEDED_MARS, SEEDED_MOON];
 
-const STATE = {
+const STATE = fake<EngineState>({
   settings: { earth: { atmosphereExposure: ATMOSPHERE_PARAMS.earth!.exposure } },
-} as unknown as EngineState;
+});
 
-function makeFixture(renderer: unknown) {
-  const pass = atmosphereShellPass({ atmosphereShellRenderer: renderer } as unknown as BodyRuntime);
+const drawSpy = vi.fn<(...args: unknown[]) => void>();
+const RENDERERS = {
+  atmosphere: { resources: {} },
+} as never;
+vi.mock('../../../../../src/layers/body/atmosphere/render/draw/drawAtmosphereShell', () => ({
+  drawAtmosphereShell: (
+    pass: unknown,
+    atmosphere: unknown,
+    bodyId: unknown,
+    uniforms: AtmosphereUniformValues,
+    ...rest: unknown[]
+  ) => drawSpy(pass, atmosphere, bodyId, uniforms, ...rest),
+}));
+
+function makeFixture() {
+  const pass = atmosphereShellPass(
+    fake<BodyRuntime>({ atmosphereRenderer: fake<AtmosphereRenderer>({}) }),
+  );
   return { state: STATE, pass };
 }
 
 describe('atmosphereShellPass.enabled', () => {
   it('is true for earth’s and mars’s own body-m rows, false for the moon’s (no ATMOSPHERE_PARAMS row)', () => {
-    const { state, pass } = makeFixture({ draw: vi.fn() });
+    const { state, pass } = makeFixture();
     const ctx = makeCtx();
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('earth')))).toBe(true);
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('mars')))).toBe(true);
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('moon')))).toBe(false);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')), sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('mars')), sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('moon')), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('is false for a camera the shell encloses — that row is aerialPerspectivePass’s', () => {
     // Both draws on one body would double its in-scatter, and the proxy mesh
     // loses its near wall from inside; the two passes split on this one flag.
-    const { state, pass } = makeFixture({ draw: vi.fn() });
+    const { state, pass } = makeFixture();
     const ctx = makeCtx(INSIDE_POSE);
-    expect(pass.enabled(state, ctx, makeBodyView(asSceneBodyId('earth')))).toBe(false);
+    expect(
+      pass.enabled({ state, ctx, view: makeBodyView(asSceneBodyId('earth')), sampledDepth: null }),
+    ).toBe(false);
   });
 });
 
@@ -155,12 +182,20 @@ describe('atmosphereShellPass.draw', () => {
   it('feeds mvp/camLocal the slab f64 vp and the pose off ctx.bodyPose, never view.vp', () => {
     mvpMock.mockClear();
     camLocalMock.mockClear();
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
-    const { state, pass } = makeFixture({ draw: drawSpy });
+    drawSpy.mockClear();
+    const { state, pass } = makeFixture();
     const ctx = makeCtx();
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    pass.draw(PASS_STUB, view, ctx, state);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: RENDERERS,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -178,50 +213,85 @@ describe('atmosphereShellPass.draw', () => {
   });
 
   it('draws each row with ITS OWN ATMOSPHERE_PARAMS entry, and skips a row with no atmosphere table entry', () => {
-    const drawSpy =
-      vi.fn<(pass: GPURenderPassEncoder, bodyId: string, uniforms: Float32Array) => void>();
-    const { state, pass } = makeFixture({ draw: drawSpy });
+    drawSpy.mockClear();
+    const { state, pass } = makeFixture();
     const ctx = makeCtx();
 
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), ctx, state);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('moon')), ctx, state);
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('earth')),
+      ctx,
+      state,
+      renderers: RENDERERS,
+      sampled: {},
+      sampledDepth: null,
+    });
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: RENDERERS,
+      sampled: {},
+      sampledDepth: null,
+    });
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('moon')),
+      ctx,
+      state,
+      renderers: RENDERERS,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawSpy).toHaveBeenCalledTimes(2);
 
-    const [, earthBodyId, earthUniforms] = drawSpy.mock.calls[0]!;
-    const [, marsBodyId, marsUniforms] = drawSpy.mock.calls[1]!;
+    const [, , earthBodyId, earthUniforms] = drawSpy.mock.calls[0]! as [
+      unknown,
+      unknown,
+      string,
+      AtmosphereUniformValues,
+    ];
+    const [, , marsBodyId, marsUniforms] = drawSpy.mock.calls[1]! as [
+      unknown,
+      unknown,
+      string,
+      AtmosphereUniformValues,
+    ];
     expect(earthBodyId).toBe('earth');
     expect(marsBodyId).toBe('mars');
 
-    // Float index 19 (byte 76) is bottomRadius (packAtmosphereUniforms's byte
-    // layout) — recomputed independently per body, so a row reading the WRONG
+    // `bottomRadius` is recomputed independently per body, so a row reading the WRONG
     // ATMOSPHERE_PARAMS entry (e.g. both rows packing Earth's ratio) fails here.
     const expectedEarthBottom =
       ATMOSPHERE_PARAMS.earth!.planetRadiusKm / ATMOSPHERE_PARAMS.earth!.atmosphereTopKm;
     const expectedMarsBottom =
       ATMOSPHERE_PARAMS.mars!.planetRadiusKm / ATMOSPHERE_PARAMS.mars!.atmosphereTopKm;
-    expect(earthUniforms[19]).toBeCloseTo(expectedEarthBottom);
-    expect(marsUniforms[19]).toBeCloseTo(expectedMarsBottom);
-    expect(earthUniforms[19]).not.toBeCloseTo(marsUniforms[19]!, 3);
+    expect(earthUniforms.bottomRadius).toBeCloseTo(expectedEarthBottom);
+    expect(marsUniforms.bottomRadius).toBeCloseTo(expectedMarsBottom);
+    expect(earthUniforms.bottomRadius).not.toBeCloseTo(marsUniforms.bottomRadius!, 3);
   });
 
   it('hands the row’s sampled depth over with the frame that unprojects it, scaled to this body', () => {
     // The fragment ends every ray at this depth, in atmosphere-top units — so
     // a `kmToLocal` taken from the wrong body (or dropped) would cut the march
     // at a distance that is right in km and wrong by a factor of the radius.
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
-    const { state, pass } = makeFixture({ draw: drawSpy });
+    drawSpy.mockClear();
+    const { state, pass } = makeFixture();
     const view = makeBodyView(asSceneBodyId('mars'));
 
-    pass.draw(
-      PASS_STUB,
-      { ...view, sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab } },
-      makeCtx(),
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      sampledDepth: { view: ROW_DEPTH_VIEW, row: view.slab },
+      ctx: makeCtx(),
       state,
-    );
+      renderers: RENDERERS,
+      sampled: {},
+    });
 
-    const depth = drawSpy.mock.calls[0]![3] as AtmosphereShellDepth;
+    const depth = drawSpy.mock.calls[0]![4] as AtmosphereShellDepth;
     expect(depth.view).toBe(ROW_DEPTH_VIEW);
     expect(depth.frame).not.toBeNull();
     expect(depth.viewportPx).toBe(view.viewportPx);
@@ -230,14 +300,22 @@ describe('atmosphereShellPass.draw', () => {
 
   it('binds the far placeholder, never the real view, when no depth row resolves', () => {
     // A step with no `{ sample }` marker (a capture face) leaves `sampledDepth`
-    // undefined; pairing a null frame with the real texture would let the
+    // null; pairing a null frame with the real texture would let the
     // fragment unproject live depth through an identity matrix.
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
-    const { state, pass } = makeFixture({ draw: drawSpy });
+    drawSpy.mockClear();
+    const { state, pass } = makeFixture();
 
-    pass.draw(PASS_STUB, makeBodyView(asSceneBodyId('earth')), makeCtx(), state);
+    pass.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('earth')),
+      ctx: makeCtx(),
+      state,
+      renderers: RENDERERS,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const depth = drawSpy.mock.calls[0]![3] as AtmosphereShellDepth;
+    const depth = drawSpy.mock.calls[0]![4] as AtmosphereShellDepth;
     expect(depth.frame).toBeNull();
     expect(depth.view).toBe(FAR_DEPTH_VIEW);
   });

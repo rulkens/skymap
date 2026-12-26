@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * captureSettings — unit tests for the tour's settings-snapshot capture.
  *
@@ -24,9 +25,9 @@ import { makeSettingsFixture } from '../settings/makeSettingsFixture';
 
 /** The full fixture plus `orientation` and `tonemap`, which must never be captured. */
 function makeState() {
-  return {
+  return fake<Pick<RootState, 'settings'>>({
     settings: { ...makeSettingsFixture(), orientation: 'galactic' },
-  } as unknown as Pick<RootState, 'settings'>;
+  });
 }
 
 describe('captureSettings', () => {

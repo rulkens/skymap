@@ -1,7 +1,7 @@
 /**
  * meshFetcher — `Fetcher<MeshAsset, MeshReq>`: one `.mesh` geometry binary plus
  * the `MESH_TEXTURE_SLOTS` maps, all under `public/data/meshes/<key>-<px>.*`
- * (`req.tier` already clamped to the body's ceiling by `meshBodyRow.req`); the
+ * (`req.tier` already clamped to the body's ceiling by `meshAssetRow`'s `req`); the
  * contact mask stays untiered at `<key>_contact.webp`.
  *
  * A slot whose format is not sRGB carries numeric channels rather than a
@@ -9,7 +9,7 @@
  * is in `bodyTextureFetcher.ts`.
  */
 
-import type { Fetcher } from '../../../@types/loading/Fetcher';
+import type { Fetcher } from '../../../../packages/shared/src/@types/loading/Fetcher';
 import type { MeshReq } from '../../../@types/loading/MeshReq';
 import type { MeshAsset } from '../../../@types/data/mesh/MeshAsset';
 import type { MeshTextureField } from '../../../@types/data/mesh/MeshTextureField';
@@ -17,7 +17,10 @@ import { MESH_ASSETS } from '../../../data/bodies/meshAssets.generated';
 import { decodeMesh } from '../../../data/mesh/meshBinaryFormat';
 import { MESH_TEXTURE_SLOTS } from '../../../data/mesh/meshTextureSlots';
 import { meshTierPrefix } from '../../../utils/meshBodies/meshTierPrefix';
-import { dataUrl, fetchWithProgress } from '../fetchWithProgress';
+import {
+  dataUrl,
+  fetchWithProgress,
+} from '../../../../packages/shared/src/services/loading/fetchWithProgress';
 
 async function fetchTexture(
   url: string,

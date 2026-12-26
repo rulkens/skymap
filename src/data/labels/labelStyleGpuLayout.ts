@@ -7,7 +7,7 @@ export const LABEL_STYLE_GPU = {
   color: 0,
   outlineColor: 4,
   leaderColor: 8,
-  outlineEmFrac: 12,
+  outlineWidthCssPx: 12,
   emMpc: 13,
   emTimesRadius: 14,
   flags: 15,

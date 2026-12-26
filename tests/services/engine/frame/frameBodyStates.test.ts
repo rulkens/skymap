@@ -1,17 +1,19 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { frameBodyStates } from '../../../../src/services/engine/frame/frameBodyStates';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
-import type { SelectionRowBase } from '../../../../src/@types/engine/selection/SelectionRowBase';
+import type { DrivenSelectionRow } from '../../../../src/@types/engine/DrivenSelectionRow';
+import type { PlacedRow } from '../../../../src/@types/engine/selection/PlacedRow';
 
 const AT = CONST_J2000 + 5;
 const REF = { type: 'satellite', noradId: 25544 } as const;
-const MOVING = {
+const MOVING = fake<DrivenSelectionRow & PlacedRow>({
   type: 'satellite',
   positionMpc: [1e-5, 0, 0],
   driver: { poseId: 'transient:satellite-25544', followsSimClock: true, placedEachFrame: true },
-} as unknown as SelectionRowBase;
+});
 
 describe('frameBodyStates', () => {
   // A pointer sweep would otherwise extract every satellite it crosses, every frame.
@@ -31,8 +33,9 @@ describe('frameBodyStates', () => {
           focus: null,
           ids: { hover: null, select: null, focus: null },
         },
+        settings: { debug: { siteSeatOffsetsM: {} } },
       },
-      [{ type: 'satellite', extractRow } as unknown as SelectionKindRow],
+      [fake<SelectionKindRow>({ type: 'satellite', extractRow })],
       AT,
     );
     expect(out).toBe(deriveBodyStates(AT));

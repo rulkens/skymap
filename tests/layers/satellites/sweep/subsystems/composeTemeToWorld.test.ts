@@ -13,7 +13,7 @@ const applyT = (m: Mat3, v: readonly number[]): number[] =>
 
 // GOES 18 as CelesTrak published it on 2026-10-28: GOES-West, parked over 137.0° W. Carried through
 // the composed rotation into the world and back out through Earth's own orientation, a
-// geostationary satellite must land over that longitude of the globe Skymap draws, at any hour.
+// geostationary satellite must land over that longitude of the globe CosmoMap draws, at any hour.
 const GOES_18_SATREC = json2satrec({
   ...GOES_18,
   EPHEMERIS_TYPE: 0,
@@ -33,7 +33,7 @@ describe('composeTemeToWorld', () => {
       const world = apply(composeTemeToWorld(earth, simDays), [p.x, p.y, p.z]);
       const body = applyT(earth, world);
       const lonDeg = (Math.atan2(body[1]!, body[0]!) * 180) / Math.PI;
-      // GMST and Skymap's ERA-based spin agree to ~0.01°; the slot itself drifts ±0.1°.
+      // GMST and CosmoMap's ERA-based spin agree to ~0.01°; the slot itself drifts ±0.1°.
       expect(lonDeg).toBeCloseTo(-137.0, 0);
       expect(Math.abs(lonDeg + 137.0)).toBeLessThan(0.2);
     },

@@ -17,6 +17,8 @@ export const MOON: LayerBody = {
     label: 'Moon',
     datumRadiusM: MOON_DATUM_RADIUS_M,
     albedo: [0.35, 0.34, 0.33],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.12,
     reliefM: [
       MOON_SPHERE_RELIEF_M[0] + MOON_DATUM_OFFSET_M,
       MOON_SPHERE_RELIEF_M[1] + MOON_DATUM_OFFSET_M,

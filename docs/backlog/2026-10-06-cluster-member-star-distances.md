@@ -18,14 +18,14 @@ Sourcing: every catalogue or paper figure below carries the URL it was read from
 
 - Fetch: `tools/fetch/fetchGaia.ts:104` sets `G_MAG_LIMIT = 14.0`; the query at `:126-130` selects `source_id, ra, dec, phot_g_mean_mag, bp_rp, r_med_geo, r_med_photogeo` from `gaiadr3.gaia_source_lite` with a `LEFT OUTER JOIN external.gaiaedr3_distance USING (source_id)`. 16,844,156 rows (`fetchGaia.ts:305`; `data/raw/gaia/README.md`). 99.24 % have a Bailer-Jones row.
 - Parallax and its error are not fetched. Only the two posterior medians are; the 16th/84th percentile columns are not.
-- Distance choice: `tools/stars/resolveStarDistancePc.ts:53-58`, photogeo, then geo, then GCNS, else `null`.
-- `source_id` survives to the resolve step: `GaiaMainRow.sourceId` (`buildStars.ts:164-172`) is in scope in the loop at `buildStars.ts:308-337`, where the distance is resolved (`:310`), turned into a position (`:331`) and into an absolute magnitude (`:332`). A join by `source_id` fits at `:310`. `selectStars` then strips the id (`selectStars.ts:103-114`), so the join cannot go later.
-- No distance: the row is dropped and counted as `noBailerJones` (`buildStars.ts:315-319`). A missing G magnitude is also a drop (`:320-328`).
-- Outliers: `MAX_STAR_DISTANCE_PC = 12_000` (`buildStars.ts:116-133`). The comment records p50 about 1 kpc, p99 about 7.3 kpc, and a few LMC/SMC and bad-parallax stars stretching the box to ~98 kpc. Stars past 12 kpc are dropped, not clamped (`:397-402`), before the grid is derived. So a cluster member whose noisy distance lands past 12 kpc disappears today, and globulars beyond 12 kpc have no stars at all.
-- Order is single pass: resolve distance -> position -> `selectStars` dedup -> 12 kpc cap -> `deriveGrid` (`:419`) -> `quantizeStar` (`:422`) -> per-tier Morton sort and `buildStarOctree` (`:505-513`). Positions are final before the grid and octree exist, so moving stars at the resolve step needs no octree change.
-- Absolute magnitude is derived from the same distance (`:332`). A smeared member therefore also carries a wrong luminosity. Any re-placement must recompute `absMag` from the new distance.
-- The Rust port is the canonical real-scale builder (docs/DATA.md "Stars (Gaia DR3)"); the same resolve chain is at `tools/stars-rs/src/population.rs:317-319`, the cap at `:457`. Both builders need the change.
-- Quantization is not a limit: 12 kpc cap -> box ~24 kpc / 1024 cells is ~23 pc per leaf, with a 10-bit in-cell offset (`buildStars.ts:631`), so ~0.02 pc position resolution (computed).
+- Distance choice: `tools/stars-rs/src/input/population/assemble.rs` (the `r_med_photogeo` / `r_med_geo` chain), photogeo, then geo, then GCNS, else `null`.
+- `source_id` survives to the resolve step in `tools/stars-rs/src/input/population/assemble.rs` (`build_population`): the distance is resolved per Gaia row there, then turned into a position and an absolute magnitude. A join by `source_id` fits at the distance resolve; the Hipparcos and famous subtractions run after it, so the join cannot go later.
+- No distance: the row is dropped and counted as `no_bailer_jones`. A missing G magnitude is also a drop (`no_phot`).
+- Outliers: `MAX_STAR_DISTANCE_PC = 12_000` (`input/population/assemble.rs`). p50 is about 1 kpc, p99 about 7.3 kpc, and a few LMC/SMC and bad-parallax stars stretch the box to ~98 kpc. Stars past 12 kpc are dropped, not clamped, before the grid is derived. So a cluster member whose noisy distance lands past 12 kpc disappears today, and globulars beyond 12 kpc have no stars at all.
+- Order is single pass in `build_population`: resolve distance -> position -> dedup subtractions -> 12 kpc cap -> `derive_grid` -> `snap_population` -> octree. Positions are final before the grid and octree exist, so moving stars at the resolve step needs no octree change.
+- Absolute magnitude is derived from the same distance (`absolute_magnitude`). A smeared member therefore also carries a wrong luminosity. Any re-placement must recompute it from the new distance.
+- The Rust bake (`tools/stars-rs`, docs/DATA.md "Stars (Gaia DR3)") is the only builder, so the change lands once.
+- Quantization is not a limit: 12 kpc cap -> box ~24 kpc / 1024 cells is ~23 pc per leaf, with a 10-bit in-cell offset, so ~0.02 pc position resolution (computed).
 
 ## 2. The physics limit
 
@@ -120,7 +120,7 @@ Plummer sphere, density proportional to (1 + r^2/a^2)^(-5/2). The scale a equals
 - closed-form inverse for a uniform draw F in (0,1): u = 2 cos((arccos(1 - 2F) + 4 pi) / 3), then z = b u / sqrt(1 - u^2)
 - check values: F = 0.5 gives z = 0; F = 0.75 gives z = 0.370 b
 - truncation: redraw (or clamp) when R^2 + z^2 > r_t^2
-- determinism: F comes from a hash of `source_id`, as `supplementTaper.ts` already does for its keep decision
+- determinism: F comes from a hash of `source_id`, as `tools/stars-rs/src/input/taper.rs` already does for its keep decision
 
 (The derivation is mine, from the Plummer density; not taken from a paper.) For M13 at the centre, the spread is 3.47 / sqrt(2) = 2.5 pc.
 
@@ -160,20 +160,19 @@ Data
 Join
 
 - A `Map<bigint, {clusterId, memberprob}>` built from the member files, filtered to `memberprob` above a threshold (0.9 is the cut one recent study uses, per search snippet). About 10,000 entries at G<14, far below the 2^24 Map cap that the build comments warn about.
-- Looked up at `buildStars.ts:310`, before `resolveStarDistancePc`: a member gets D + z in place of the Bailer-Jones value. `absMag` at `:332` then follows from the new distance with no extra code.
+- Looked up in `tools/stars-rs/src/input/population/assemble.rs` (`build_population`), before the Bailer-Jones distance is taken: a member gets D + z in place of the Bailer-Jones value. `absMag` then follows from the new distance with no extra code.
 - Members with no Bailer-Jones row become placeable instead of counting as `noBailerJones`, and members currently lost to the 12 kpc cap come back. Clusters beyond 12 kpc stay excluded unless the cap is revisited.
-- Mirror in `tools/stars-rs/src/population.rs:317`. Two builders is the main maintenance cost.
 - New pure helper, e.g. `utils/.../plummerLineOfSightOffset.ts`, one function, one test.
 
 Re-bake
 
-- Full re-bake of all three star tiers: positions change, so Morton order, leaf records and interior flux aggregates change, and the content-hashed filenames (`stars-large.aa3f92db.bin` today) change with them. No Gaia re-fetch. The format and the runtime are untouched. Tier star counts may shift by a few stars because gzip size moves.
+- One tier-less bake: positions change, so Morton order, leaf records and interior flux aggregates change, and the content-hashed chunk filenames change with them. No Gaia re-fetch. The format and the runtime are untouched.
 - Grid bounds are set by the 12 kpc cap, not by cluster stars, so the grid is effectively unchanged.
 
 Tests that would pin it
 
 - Helper: for fixed R and a, the draw at F = 0.5 is 0 and at F = 0.75 is 0.370 sqrt(a^2 + R^2); the same `source_id` always gives the same z; no draw leaves the tidal sphere.
-- Build (`tests/tools/stars/buildStars.test.ts` fixture): three member rows of one cluster with Bailer-Jones distances of, say, 4, 7 and 11 kpc all land within r_t of the cluster centre; each keeps its exact unit direction; a non-member at the same sky position keeps its Bailer-Jones distance; a member's `absMag` matches its new distance.
+- Build (a `input/population/tests.rs` test): three member rows of one cluster with Bailer-Jones distances of, say, 4, 7 and 11 kpc all land within r_t of the cluster centre; each keeps its exact unit direction; a non-member at the same sky position keeps its Bailer-Jones distance; a member's `absMag` matches its new distance.
 - A real-data assertion ("every M13 member within 130 pc of the centre") needs the 2 GB raw catalogue and belongs in the build log as a counter, not in the Vitest suite.
 
 Open choices for the backlog item

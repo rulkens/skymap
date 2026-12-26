@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 /**
  * One sphere body's pick draw: its CPU-baked model-view-projection (16 f32,
@@ -13,6 +13,8 @@ import type { Vec3 } from '../../math/Vec3';
  * `pickRadiusMpc` local, which is what keeps them from drifting.
  */
 export type BodySpherePickArgs = {
+  /** Names this draw within its pick submit (say the slab index and body id): draws sharing a key share a uniform block. */
+  readonly callKey: string;
   /** Column-major MVP (16 f32), camera-relative, narrowed from f64. */
   readonly mvp: Float32Array;
   /** Camera in the body's local frame, in FLOORED-pick-radius units — the ray origin. */

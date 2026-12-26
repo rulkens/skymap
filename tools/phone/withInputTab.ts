@@ -2,7 +2,7 @@ import { delay } from '../utils/async/delay';
 import type { CdpClient } from './@types/CdpClient';
 import type { PhoneArgs } from './@types/PhoneArgs';
 import { attachPhoneTab } from './attachPhoneTab';
-import { linkUrl } from './linkUrl';
+import { appUrl } from '../utils/browser/appUrl';
 import { loadUrl } from './loadUrl';
 import { readLastTarget } from './readLastTarget';
 import { serverOrigin } from './serverOrigin';
@@ -18,7 +18,7 @@ export async function withInputTab(
   await withPhone(async (client) => {
     if (args.link !== undefined) {
       const tab = await attachPhoneTab(client, undefined);
-      await loadUrl(client, tab.sessionId, linkUrl(serverOrigin(args), args.link));
+      await loadUrl(client, tab.sessionId, appUrl(serverOrigin(args), args.link));
       await delay(args.waitMs ?? SETTLE_AFTER_OPEN_MS);
       return fn(client, tab.sessionId);
     }

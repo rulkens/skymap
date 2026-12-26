@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * Clicking a star's NAME selects the star: this fails if the caption's source code and seed index
  * drift from the table `seededStarCatalogsBySource.ts` tags picks against. The S-stars bear no
@@ -8,17 +9,17 @@ import { describe, expect, it } from 'vitest';
 
 import { starLabelSource } from '../../../../../src/layers/starCatalog/captions/present/starLabelSource';
 import { STAR_MAP_CAPTION_BAND } from '../../../../../src/layers/starCatalog/captions/data/starMapCaptionBand';
-import { SCENE_STARS } from '../../../../../src/data/bodies/sceneStars';
-import { SCENE_SUN } from '../../../../../src/data/bodies/sceneSun';
+import { SCENE_STARS } from '../../../../../src/layers/starCatalog/bodies/sceneStars';
+import { SCENE_SUN } from '../../../../../src/layers/starCatalog/bodies/sceneSun';
 import { packPickWord, unpackPick } from '../../../../../src/data/selectionEncoding';
 import { selectionResolverOver } from '../../../../support/selectionResolverOver';
 import { starRowRuntime } from '../../../../support/layerPickCodes';
 import type { StarRowFixture } from '../../../../support/selectionResolverOver';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 
-const NO_STARS_LOADED = {
-  renderer: { loadedCatalogs: () => [][Symbol.iterator]() },
-} as unknown as StarRowFixture;
+const NO_STARS_LOADED = fake<StarRowFixture>({
+  surveys: new Map(),
+});
 
 describe('starLabelSource', () => {
   it('stars describe their labels', () => {

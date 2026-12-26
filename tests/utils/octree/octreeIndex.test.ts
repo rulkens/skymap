@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import type { OctreeNodeTable } from '../../../src/@types/octree/OctreeNodeTable';
@@ -5,7 +6,7 @@ import type { OctreeGrid } from '../../../src/@types/octree/OctreeGrid';
 import { NO_CHUNK_REF } from '../../../src/data/octree/octreeFormat';
 import { octreeIndex } from '../../../src/utils/octree/octreeIndex';
 
-const GRID = { bits: 4, origin: [0, 0, 0], cellEdge: 1 } as unknown as OctreeGrid;
+const GRID = fake<OctreeGrid>({ bits: 4, origin: [0, 0, 0], cellEdge: 1 });
 
 // Rows (level, morton, childMask, chunkRef), sorted: a leaf, its childful parent (no root below),
 // a chunk root, a childless level-1 row, and the root over the first two level-1 rows.

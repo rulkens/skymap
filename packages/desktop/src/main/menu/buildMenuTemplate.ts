@@ -17,7 +17,7 @@ export function buildMenuTemplate(
   const hide: MenuItemConstructorOptions[] =
     platform === 'darwin'
       ? [
-          { label: 'Hide Skymap', role: 'hide' },
+          { label: 'Hide CosmoMap', role: 'hide' },
           { role: 'hideOthers' },
           { role: 'unhide' },
           { type: 'separator' },
@@ -38,15 +38,15 @@ export function buildMenuTemplate(
       ];
   return [
     {
-      label: 'Skymap',
+      label: 'CosmoMap',
       submenu: [
-        { label: 'About Skymap', click: actions.about },
+        { label: 'About CosmoMap', click: actions.about },
         { type: 'separator' },
         // Where both platforms look for settings; it opens the control window, which holds them.
         { label: 'Settings…', accelerator: CONTROL_SHORTCUT, click: actions.showControl },
         { type: 'separator' },
         ...hide,
-        { label: 'Quit Skymap', accelerator: 'CommandOrControl+Q', role: 'quit' },
+        { label: 'Quit CosmoMap', accelerator: 'CommandOrControl+Q', role: 'quit' },
       ],
     },
     { role: 'editMenu' },
@@ -77,11 +77,11 @@ export function buildMenuTemplate(
       label: 'Help',
       role: 'help',
       submenu: [
-        { label: 'Skymap Help', click: () => actions.help() },
+        { label: 'CosmoMap Help', click: () => actions.help() },
         { label: 'Connecting a tablet', click: () => actions.help('tablet') },
         { label: 'Troubleshooting', click: () => actions.help('troubleshooting') },
         { type: 'separator' },
-        { label: 'Skymap documentation', click: () => actions.openDocs('') },
+        { label: 'CosmoMap documentation', click: () => actions.openDocs('') },
         { label: 'Setting up a dome', click: () => actions.openDocs('guide/dome-setup/') },
         {
           label: 'Screens and domes',

@@ -103,13 +103,15 @@ const _g: ScopedVisibilityAddress = 'starCatalog:sun';
 const flowPass: ContentPass<'flow'> = {
   name: 'typeOnly',
   fade: 'flow',
-  enabled: (_state, _ctx, _view, fade) => fade > 0,
+  drawRenderers: () => ({}),
+  enabled: ({ fade }) => fade > 0,
   draw: () => {},
 };
 const surveyPass: ContentPass<'survey'> = {
   name: 'typeOnly',
   fade: 'survey',
-  enabled: (_state, _ctx, _view, fade) => fade.milliquas > 0,
+  drawRenderers: () => ({}),
+  enabled: ({ fade }) => fade.milliquas > 0,
   draw: () => {},
 };
 const _passes: readonly ContentPass[] = [flowPass, surveyPass];

@@ -6,17 +6,19 @@ import type { TexturedBodyRenderer } from '../spheres/@types/TexturedBodyRendere
 import type { PlanetRenderer } from '../spheres/@types/PlanetRenderer';
 import type { RingRenderer } from '../rings/@types/RingRenderer';
 import type { CloudShellRenderer } from '../clouds/@types/CloudShellRenderer';
-import type { AtmosphereShellRenderer } from '../atmosphere/@types/AtmosphereShellRenderer';
-import type { BodyGlintRenderer } from '../../../@types/rendering/BodyGlintRenderer';
-import type { AssetSlot } from '../../../@types/loading/AssetSlot';
+import type { AtmosphereRenderer } from '../atmosphere/@types/AtmosphereRenderer';
+import type { BodyGlintRenderer } from '../../../services/gpu/renderers/bodies/@types/BodyGlintRenderer';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { BodyTextureReq } from '../textures/@types/BodyTextureReq';
 import type { BodyTextureSlotKey } from './BodyTextureSlotKey';
 import type { SurfaceTileStream } from '../surfaceTiles/stream/@types/SurfaceTileStream';
 import type { SurfaceTilePlan } from '../surfaceTiles/plan/@types/SurfaceTilePlan';
+import type { CubeSphereMesh } from '../../../@types/math/CubeSphereMesh';
 import type { BodyFacts } from './BodyFacts';
 import type { TrailingThrottle } from '../../../@types/utils/TrailingThrottle';
 import type { CatalogPickCodes } from '../../../@types/engine/selection/CatalogPickCodes';
 import type { BodySourceId } from '../../../@types/data/body/BodySourceId';
+import type { MeshBodiesSink } from '../../../@types/engine/layer/MeshBodiesSink';
 
 /** The Layer's whole runtime. Non-null: `create` builds it before returning. */
 export type BodyRuntime = {
@@ -28,11 +30,13 @@ export type BodyRuntime = {
   readonly planetRenderer: PlanetRenderer;
   readonly ringRenderer: RingRenderer;
   readonly cloudShellRenderer: CloudShellRenderer;
-  /** Owns the aerial-perspective renderer and the sky-view LUT. */
-  readonly atmosphereShellRenderer: AtmosphereShellRenderer;
+  /** Every atmosphere pipeline and every body's LUTs: shell, sky-view, aerial perspective, probes. */
+  readonly atmosphereRenderer: AtmosphereRenderer;
   readonly bodyGlintRenderer: BodyGlintRenderer;
   /** One slot per `(bodyId, kind)` map; their commits write the renderers above. */
   readonly textureSlots: ReadonlyMap<BodyTextureSlotKey, AssetSlot<ImageBitmap, BodyTextureReq>>;
+  /** Earth's cube-sphere, built off-thread; its commit fills `earthRenderer`'s empty mesh. */
+  readonly earthMeshSlot: AssetSlot<CubeSphereMesh, void>;
   /** The all-bodies placeholder atlas, seeding every textured body before its own map lands. */
   readonly atlasSlot: AssetSlot<ImageBitmap, void>;
   /** The stream owns residency; `plan` is the last planned frame's, written only by
@@ -42,5 +46,9 @@ export type BodyRuntime = {
   readonly pickCodes: CatalogPickCodes<BodySourceId>;
   readonly publish: (patch: Partial<BodyFacts>) => void;
   readonly debugPanelOpen: () => boolean;
+  /** The `terrain-no-shadows` debug overlay, read at call time. */
+  readonly noTerrainShadows: () => boolean;
   readonly readoutGate: TrailingThrottle;
+  /** Core's one mesh renderer, which this Layer's mesh slots commit to. */
+  readonly meshBodies: MeshBodiesSink;
 };

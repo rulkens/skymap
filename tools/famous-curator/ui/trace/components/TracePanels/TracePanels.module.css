@@ -1,0 +1,7 @@
+/* A pane's own button, in its top right corner. */
+.paneButton {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+}

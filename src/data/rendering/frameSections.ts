@@ -8,6 +8,7 @@
 import type { FrameSection } from '../../@types/engine/frame/FrameSection';
 import { APP_SKY_CAPTURE_KEYS } from '../../compositions/appCubemapCaptures';
 import { COSMO, NEAR0 } from '../../services/engine/frame/slabs';
+import { EXTINCTION_TARGET_ID } from './extinctionTarget.constants';
 
 export const PRELUDE: FrameSection = {
   scope: 'once',
@@ -23,6 +24,9 @@ export const PRELUDE: FrameSection = {
     { kind: 'plan', name: 'satellites' },
     // Once for every view: a dome's faces share one atlas, so one cut spans them all.
     { kind: 'plan', name: 'surface-tiles' },
+    // Once for every view: a dome's faces share one detail region, keyed by the anchor eye.
+    { kind: 'plan', name: 'cosmic-web-density-region' },
+    { kind: 'plan', name: 'interstellar-dust-region' },
     // Every view's body slabs, so the once `sky-view` bake covers exactly what any view draws.
     { kind: 'plan', name: 'atmosphere-roster' },
     // `sky-view` re-bakes its LUT whenever camera altitude or sun direction moves, unlike
@@ -36,6 +40,10 @@ export const PRELUDE: FrameSection = {
     { kind: 'compute', name: 'star-cut' },
     // Ahead of the POST_FOREGROUND `asteroids` dots, which read the positions it writes.
     { kind: 'compute', name: 'asteroid-kepler' },
+    // Core's sun shadow layers for mesh bodies, ahead of every mesh and surface-tile draw that
+    // reads them. Once: a shadow depends on the sun, not the view. The capture lines below run
+    // in their own submits BEFORE this frame's batch, so a probe face reads last frame's layers.
+    { kind: 'compute', name: 'mesh-shadows' },
     // Sky captures run ahead of every other render step so a same-frame lensing draw
     // can sample a cubemap written this frame. Most frames the face list is empty and
     // this line emits nothing (the lens's zero-dispatch guarantee).
@@ -82,8 +90,8 @@ export const PRELUDE: FrameSection = {
       near0Passes: [],
       bodyPasses: [
         'atmosphere-probe-sky',
-        'earth',
         'surface-tiles',
+        'earth',
         'cloud-shell',
         'planets',
         'textured-bodies',
@@ -97,9 +105,12 @@ export const PRELUDE: FrameSection = {
 export const SCENE: FrameSection = {
   scope: 'perView',
   steps: [
-    // Plan row first (`checkFrameOrder`'s boot rule): this view's markers, sized and
-    // culled from its own eye, before its first GPU step (`runPlanSteps`).
+    // Plan rows first (`checkFrameOrder`'s boot rule): this view's markers, sized and
+    // culled from its own eye, and its volume-mean steps, before its first GPU step
+    // (`runPlanSteps`).
     { kind: 'plan', name: 'structure-markers' },
+    { kind: 'plan', name: 'cosmic-web-density-accumulation' },
+    { kind: 'plan', name: 'interstellar-dust-glow-accumulation' },
     // Bakes the froxel volume its apply row (below) reads, once PER VIEW: each view is
     // its own submit, so the bake lands after the previous view's apply and before this
     // view's; no once-scope PRELUDE line could give that ordering.
@@ -108,8 +119,15 @@ export const SCENE: FrameSection = {
     // `milky-way-field` on the hdr NEAR0 line. Per view for the same reason.
     { kind: 'compute', name: 'mw-field' },
     // Reduced-res density raymarch, merged into HDR by `cosmic-web-density-upsample`
-    // inside the hdr COSMO step below, so this render must precede that step.
-    { kind: 'render', target: 'cosmic-web-density', slab: COSMO, passes: ['cosmic-web-density'] },
+    // inside the hdr COSMO step below, so this render must precede that step. Retained,
+    // restarted by the accumulation planner.
+    {
+      kind: 'render',
+      target: 'cosmic-web-density',
+      slab: COSMO,
+      passes: ['cosmic-web-density'],
+      restartPlanner: 'cosmic-web-density-accumulation',
+    },
     // Twin of the density render, into a 1/5-res offscreen merged by
     // `zone-of-avoidance-upsample`.
     { kind: 'render', target: 'zoa', slab: COSMO, passes: ['zone-of-avoidance'] },
@@ -134,6 +152,14 @@ export const SCENE: FrameSection = {
         'structure-markers-cosmo',
       ],
     },
+    // The dust's extinction row (τ to fixed distance edges), ahead of the two steps whose passes
+    // sample it; a capture view never writes it, so captured stars stay undimmed.
+    {
+      kind: 'render',
+      target: EXTINCTION_TARGET_ID,
+      slab: NEAR0,
+      passes: ['interstellar-dust-extinction'],
+    },
     // Survey-star AGGREGATE glows at half res (the fill-bound half of the star pass),
     // through NEAR0. Precedes the hdr NEAR0 step so `star-upsample` can composite it.
     { kind: 'render', target: 'star-aggregates', slab: NEAR0, passes: ['star-aggregates'] },
@@ -141,6 +167,16 @@ export const SCENE: FrameSection = {
     // so cost drops by the divisor squared). Precedes the hdr NEAR0 step, where its
     // consumer `milky-way-upsample` and the dust that extincts it live.
     { kind: 'render', target: 'mw-aggregate', slab: NEAR0, passes: ['milky-way-aggregate'] },
+    // The dust glow at half res, merged into HDR by `interstellar-dust-glow-upsample` on the hdr
+    // NEAR0 line below: NEAR0, since COSMO's near plane would clip a field 1.25 kpc across.
+    // Retained, restarted by its accumulation planner.
+    {
+      kind: 'render',
+      target: 'dust-glow',
+      slab: NEAR0,
+      passes: ['interstellar-dust-glow'],
+      restartPlanner: 'interstellar-dust-glow-accumulation',
+    },
     // The streams' wide haze at half res, same reasoning; composited by
     // `stellar-streams-haze-upsample` on the hdr NEAR0 line below.
     {
@@ -168,6 +204,9 @@ export const SCENE: FrameSection = {
     // accumulated after the dust multiply escapes it, and the shell's additive Fresnel
     // glow must not be darkened.
     //
+    // `interstellar-dust-glow-upsample` follows them for the same reason (R14: no measured or
+    // modelled dust darkens the glow).
+    //
     // Other additive rows are listing choices (`star-upsample` sits by `star-catalog`
     // for timing legibility). `structure-markers-near` is not: it blends
     // premultiplied-over, so what precedes it is what it covers. `constellations` is
@@ -181,6 +220,7 @@ export const SCENE: FrameSection = {
         'milky-way-field',
         'milky-way',
         'local-bubble',
+        'interstellar-dust-glow-upsample',
         'stellar-streams-haze-upsample',
         'stellar-streams',
         'light-time-spheres',
@@ -221,7 +261,8 @@ export const SCENE: FrameSection = {
     // own) with body rows. Depth-tested opaque order is a listing choice, except:
     // `rings` writes no depth and blends OVER, so it follows every opaque sphere (the
     // far ring half is then occluded); `cloud-shell` is the same exception, placed
-    // right after the `earth` surface it depth-tests against.
+    // right after the `earth` surface it depth-tests against. `surface-tiles` leads
+    // `earth` for cost alone (see the roster).
     //
     // Mesh passes draw LAST, after the depth marker. Shells write no depth, so a late
     // mesh still depth-tests correctly and leaves its own distance in the depth the
@@ -231,10 +272,12 @@ export const SCENE: FrameSection = {
       target: 'foreground:0',
       near0Passes: ['star-spheres', 'field-star-sphere'],
       bodyPasses: [
-        'earth',
+        // Tiles BEFORE the globe: it sits at the inner bound, under every patch, so the
+        // depth test spares its shading wherever a patch already drew.
         'surface-tiles',
-        // Debug-only; right after the tiles because it writes analytic depth against
-        // the depth THEY stamped. Not in the probe roster: a cursor means nothing on a
+        'earth',
+        // Debug-only; after the surface because it writes analytic depth against
+        // the depth the tiles stamped. Not in the probe roster: a cursor means nothing on a
         // capture face.
         'terrain-pick-marker',
         'cloud-shell',
@@ -283,7 +326,7 @@ export const SCENE: FrameSection = {
       depth: { sample: 'foreground:0' },
       passes: [
         'orbit-trails',
-        'mission-trails',
+        'sampled-trails',
         'satellite-orbits',
         'satellites',
         'asteroid-orbits',
@@ -353,10 +396,7 @@ function overlays({
   readonly selectionRings: boolean;
   readonly occlusion: 'sampled-depth' | 'mask';
 }): FrameSection {
-  const occludedBy =
-    occlusion === 'mask'
-      ? { mask: { sample: 'dome-occlusion' } }
-      : { depth: { sample: 'foreground:0' } };
+  const occludedBy = occlusion === 'mask' ? {} : { depth: { sample: 'foreground:0' } };
   return {
     scope: 'once',
     steps: [

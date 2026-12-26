@@ -15,7 +15,7 @@ import { bodyFootprintRadiusM } from '../../../../utils/scene/bodyFootprintRadiu
 import { footprintRadiusMpc } from '../../../../utils/selection/footprintRadiusMpc';
 import { MISSIONS_BODY_ROWS } from '../../bodies/missionsBodyRows';
 import { CRAFT_ENTRY } from '../../sources/craft';
-import { emphasisDim } from '../../trails/utils/emphasisDim';
+import { emphasisDim } from '../utils/emphasisDim';
 import { MESH_BODY_CAPTION_PRIORITY } from '../data/meshBodyCaptionPriority';
 import { CRAFT_ORDER } from './craftOrder';
 
@@ -35,11 +35,11 @@ export function missionLabelSource(pickCode: number) {
     slab: NEAR0,
     toggle: 'missions',
     style: 'caption',
-    changes: (state) => state.settings.missions.craft,
+    changes: (state) => state.settings.timeline.lane,
     items: (state) =>
       CRAFT.map(({ body, sampled }) => ({
         body,
-        dim: sampled ? emphasisDim(state.settings.missions.craft, body.id) : 1,
+        dim: sampled ? emphasisDim(state.settings.timeline.lane, body.id) : 1,
       })),
     describe: ({ body, dim }) => {
       // A baked albedo is a whole-surface mean far below a planet's, so the caption keeps its hue

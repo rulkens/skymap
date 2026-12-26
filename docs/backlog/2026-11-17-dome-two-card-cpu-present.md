@@ -68,14 +68,14 @@ could not be opened, so crbug entries were read as search snippets only.
 | Test page, untuned | 4096 px | 10.7 |
 | Test page, tuned (3 in flight, no row copy, WebGL) | 4096 px | 34–40 |
 | Test page, tuned, 6 in flight | 4096 px | 30–37 |
-| Skymap, shown | 2205 px | 56 median (340 samples) |
-| Skymap, shown (drawn about 48) | 3528 px | 20 median (57 samples) |
+| CosmoMap, shown | 2205 px | 56 median (340 samples) |
+| CosmoMap, shown (drawn about 48) | 3528 px | 20 median (57 samples) |
 
 ## Prototype shape
 
 WebGPU draws into an `OffscreenCanvas`; each frame `copyTextureToBuffer` then `mapAsync`; a WebGL2
 context on the page canvas takes the bytes with `texSubImage2D`. Three read-backs in flight; more did not
-help. It put Skymap on every projector. It was uncommitted test code behind a temporary URL switch.
+help. It put CosmoMap on every projector. It was uncommitted test code behind a temporary URL switch.
 
 ## Why it needs design
 

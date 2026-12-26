@@ -26,8 +26,9 @@ import type { SurfaceTilePayload } from '../@types/SurfaceTilePayload';
 import type { SurfaceTileStream } from '../@types/SurfaceTileStream';
 import type { SurfaceTileStreamDeps } from '../@types/SurfaceTileStreamDeps';
 import type { Destroyable } from '../../../../../@types/rendering/Destroyable';
-import type { Vec3 } from '../../../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import type { ResidentHeightLookup } from '../@types/ResidentHeightLookup';
+import type { TerrainHorizonSample } from '../../../../../@types/camera/terrain/TerrainHorizonSample';
 import { createTileStreamSubsystem } from '../../../../../services/engine/subsystems/tileStreamSubsystem';
 import { TextureAtlas } from '../../../../../services/gpu/resources/textureAtlas';
 import { uploadBitmapToAtlas } from '../../../../../utils/gpu/uploadBitmapToAtlas';
@@ -41,6 +42,10 @@ import type { SurfaceTileSource } from '../@types/SurfaceTileSource';
 import { directionToLonLatDeg } from '../../../../../utils/geo/directionToLonLatDeg';
 import { deepestBandLevelAt } from './deepestBandLevelAt';
 import { terrainHeightM } from './terrainHeightM';
+import { resolveStandaloneRect } from '../../plan/subsystems/resolveStandaloneRect';
+import { horizonRectOf } from '../../horizon/utils/horizonRectOf';
+import { surfaceTilePointAt } from '../../format/utils/surfaceTilePointAt';
+import { deepestBandMax } from '../../plan/utils/deepestBandMax';
 import { SURFACE_TILE_CONCURRENCY } from '../../format/data/surfaceTileParams';
 import { SURFACE_TILE_LANE_SPECS } from '../data/surfaceTileLaneSpecs';
 
@@ -99,13 +104,19 @@ export function createSurfaceTileStream(deps: SurfaceTileStreamDeps): SurfaceTil
   function createLane(spec: SurfaceTileLaneSpec): SurfaceTileLane {
     const resident = new Map<string, ResidentSurfaceTile>();
     const pendingLevelOf = new Map<string, number>();
-    const stream = createTileStreamSubsystem<SurfaceTilePayload, TextureAtlas>({
+    const empty = new Set<string>();
+    // An 'empty' payload is never uploaded (`onResult` stops first), but one landing
+    // after `destroy` still reaches `release`.
+    const stream = createTileStreamSubsystem<SurfaceTilePayload | 'empty', TextureAtlas>({
       slots: new TextureAtlas(device, spec),
       requestRender,
       concurrency: SURFACE_TILE_CONCURRENCY,
-      upload: (laneAtlas, slotIdx, payload) =>
-        uploadBitmapToAtlas(laneAtlas, slotIdx, payload.bitmap),
-      release: (payload) => closeBitmap(payload.bitmap),
+      upload: (laneAtlas, slotIdx, payload) => {
+        if (payload !== 'empty') uploadBitmapToAtlas(laneAtlas, slotIdx, payload.bitmap);
+      },
+      release: (payload) => {
+        if (payload !== 'empty') closeBitmap(payload.bitmap);
+      },
     });
     // Recycled slot; drop so `residentSlot` stays a pure projection of residency.
     // A queued fetch dropped on eviction never reports back, so its pending row goes here.
@@ -113,7 +124,7 @@ export function createSurfaceTileStream(deps: SurfaceTileStreamDeps): SurfaceTil
       resident.delete(key);
       pendingLevelOf.delete(key);
     });
-    return { stream, resident, pendingLevelOf };
+    return { stream, resident, pendingLevelOf, empty };
   }
 
   /** A lane for each product the plan requests over (`derivePlannerParams`
@@ -184,6 +195,11 @@ export function createSurfaceTileStream(deps: SurfaceTileStreamDeps): SurfaceTil
         onResult: (payload) => {
           lane.pendingLevelOf.delete(key);
           if (payload === null) return;
+          // Nothing uploaded and never touched again, so LRU reclaims the slot.
+          if (payload === 'empty') {
+            lane.empty.add(key);
+            return;
+          }
           // Resolved from the key now, not carried: the slot may have been
           // recycled mid-flight. `upload` closes the bitmap either way.
           const slot = lane.stream.upload(key, payload);
@@ -224,10 +240,15 @@ export function createSurfaceTileStream(deps: SurfaceTileStreamDeps): SurfaceTil
       const lane = engaged?.lanes[tile.product];
       if (engaged === null || lane === undefined) return false;
       const key = surfaceTilePath(tile, engaged.prefix);
+      // An empty key keeps its slot, never loaded, until LRU reclaims it.
+      if (lane.empty.has(key)) return false;
       return lane.stream.slots.slotOf(key) !== undefined && !lane.stream.isLoaded(key);
     },
     hasFailed: (tile) =>
       engaged?.lanes[tile.product]?.stream.isFailed(surfaceTilePath(tile, engaged.prefix)) ?? false,
+    isEmpty: (tile) =>
+      engaged?.lanes[tile.product]?.empty.has(surfaceTilePath(tile, engaged.prefix)) ?? false,
+    isMissing: (tile) => engaged?.source.isMissing(tile) ?? false,
     inFlightCount: () => engagedLanes().reduce((sum, lane) => sum + lane.stream.inFlightCount(), 0),
     engagedBodyId: () => engaged?.bodyId ?? null,
   };
@@ -268,6 +289,34 @@ export function createSurfaceTileStream(deps: SurfaceTileStreamDeps): SurfaceTil
     const query = heightQueryAt(bodyId, dirBodyFixed, params);
     if (query === null) return 0;
     return terrainHeightM(dirBodyFixed, query.deepestLevel, query.baseLevel, query.resident);
+  }
+
+  function horizonAt(
+    bodyId: SceneBodyId,
+    dirBodyFixed: Readonly<Vec3>,
+    params: SurfaceTilePlannerParams | null,
+  ): TerrainHorizonSample | null {
+    if (engaged === null || engaged.bodyId !== bodyId || params === null) return null;
+    const lane = engaged.lanes.horizon;
+    if (lane === undefined) return null;
+    const { baseLevel, tilePx } = params;
+    const z = deepestBandLevelAt(params.bands, directionToLonLatDeg(dirBodyFixed)) ?? baseLevel;
+    const point = surfaceTilePointAt(dirBodyFixed, z, tilePx);
+    if (point === null) return null;
+    const rect = horizonRectOf(
+      resolveStandaloneRect({
+        product: 'horizon',
+        z,
+        x: point.x,
+        y: point.y,
+        maxLevel: deepestBandMax(params.requestBands.horizon),
+        baseLevel,
+        residentSlot,
+        isEmpty: residency.isEmpty,
+      }),
+    );
+    if (rect[2] === 0) return null;
+    return { atlas: lane.stream.slots.getTextureView(), rect, uv: point.uv };
   }
 
   /** Runs the real climb with an instrumented lookup rather than a second
@@ -339,6 +388,7 @@ export function createSurfaceTileStream(deps: SurfaceTileStreamDeps): SurfaceTil
     residency,
     apply,
     heightAt,
+    horizonAt,
     residentHeightLevelAt,
     getAtlasView: (product) => engaged?.lanes[product]?.stream.slots.getTextureView() ?? null,
     debugStats,

@@ -45,9 +45,9 @@ export const MISSING_CREDENTIALS_HELP = [
   '  Create them: Cloudflare dashboard → R2 → Manage API tokens →',
   '  Create token → Object Read & Write. Then store them:',
   '',
-  '    security add-generic-password -a "$USER" -s skymap-r2-account-id        -w "ACCOUNT_ID"',
-  '    security add-generic-password -a "$USER" -s skymap-r2-access-key-id     -w "KEY_ID"',
-  '    security add-generic-password -a "$USER" -s skymap-r2-secret-access-key -w "SECRET"',
+  '    security add-generic-password -a "$USER" -s cosmomap-r2-account-id        -w "ACCOUNT_ID"',
+  '    security add-generic-password -a "$USER" -s cosmomap-r2-access-key-id     -w "KEY_ID"',
+  '    security add-generic-password -a "$USER" -s cosmomap-r2-secret-access-key -w "SECRET"',
   '',
   '  and run `npm run sync-r2-secure`, which loads them from the keychain.',
 ].join('\n');

@@ -2,7 +2,7 @@ import type { Fact } from '../@types/Fact';
 import { REPO_BLOB } from './siteIdentity';
 
 const CHECKED = '2026-10-07';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 
 /**
  * What the Rendering pages of the docs say the app does, spread into FACTS.
@@ -126,8 +126,8 @@ export const DOCS_RENDERING_FACTS: readonly Fact[] = [
   {
     id: 'render-atmosphere-tables',
     about: 'app',
-    text: 'For each atmosphere the app keeps three small lookup tables. Two are computed once, as the app starts: how much sunlight survives a path through the air (256 by 64 values) and how much light has scattered more than once (32 by 32). The third, the brightness of the sky in every direction from where the camera is, is recomputed in any frame where the camera or the Sun has moved, at 192 by 108, or 64 by 36 at the small data size.',
-    source: `${REPO_BLOB}/src/layers/body/atmosphere/render/atmosphereShellRenderer.ts`,
+    text: 'For each atmosphere the app keeps three small lookup tables. Two are computed once, the first time that atmosphere is shown: how much sunlight survives a path through the air (256 by 64 values) and how much light has scattered more than once (32 by 32). The third, the brightness of the sky in every direction from where the camera is, is recomputed in any frame where the camera or the Sun has moved, at 192 by 108, or 64 by 36 at the small data size.',
+    source: `${REPO_BLOB}/src/layers/body/atmosphere/data/lutSizes.constants.ts`,
     sourceLabel: `the atmosphere tables, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -164,8 +164,8 @@ export const DOCS_RENDERING_FACTS: readonly Fact[] = [
   },
   {
     id: 'render-density-march',
-    text: 'The cosmic web glow is ray-marched: 128 steps along the line of sight through the density cube for each pixel, accumulating colour from a ramp. The denser a cell, the further along the ramp and the more opaque; the thinnest cells are fully transparent.',
-    source: `${REPO_BLOB}/src/services/gpu/shaders/scalarVolume/fragment.wesl`,
+    text: 'The cosmic web glow is ray-marched: up to 128 steps along the line of sight through the density cube for each pixel, accumulating colour from a ramp. The denser a cell, the further along the ramp and the more opaque; the thinnest cells are fully transparent.',
+    source: `${REPO_BLOB}/src/layers/cosmicWebDensity/densityCubes/data/densityMarchStepsByTier.ts`,
     sourceLabel: `the density march, ${IN_REPO}`,
     checked: CHECKED,
   },

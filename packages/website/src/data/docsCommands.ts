@@ -84,8 +84,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
-        scripts: ['build-stars-rs', 'build-stars'],
-        does: 'Write the star files at each data size: the first in Rust, which the published files come from, the second the reference build in TypeScript.',
+        scripts: ['build-stars'],
+        does: 'Write the star files, with the Rust builder.',
         manual: 'tools/stars-rs/README.md',
       },
       {
@@ -99,8 +99,19 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
-        scripts: ['build-mcpm', 'build-dust', 'build-flow-field', 'build-local-bubble'],
-        does: 'Write the density field of the cosmic web, the dust near the Sun, the CF4++ velocity field and the shell of the Local Bubble.',
+        scripts: [
+          'build-mcpm',
+          'build-2mrs',
+          'build-dust',
+          'build-flow-field',
+          'build-local-bubble',
+        ],
+        does: 'Write the two density fields of the cosmic web (SDSS and 2MRS), the dust around the Sun, the CF4++ velocity field and the shell of the Local Bubble.',
+        manual: DATA,
+      },
+      {
+        scripts: ['build-mcpm-bricks', 'build-2mrs-bricks', 'build-dust-bricks'],
+        does: 'Cut the two density fields and the dust at full resolution into the bricks the app streams in close up, from native grids that only the maintainer’s machine holds.',
         manual: DATA,
       },
       {
@@ -114,8 +125,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: 'data/raw/horizons/README.md',
       },
       {
-        scripts: ['build-spacecraft-tracks'],
-        does: 'Write the file of Voyager trails from the state vectors and the encounter windows that fetch-horizons and fetch-voyager-windows downloaded.',
+        scripts: ['build-sampled-tracks', 'build-mission-events'],
+        does: 'Write one track file per Voyager from the state vectors and the encounter windows that fetch-horizons and fetch-voyager-windows downloaded, and compile the Voyagers’ launch, flyby and milestone events. Body ids after -- write only those tracks.',
         manual: DATA,
       },
       {
@@ -132,6 +143,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         scripts: ['build-textures', 'build-surface-tiles', 'build-site-ground-heights'],
         does: 'Resize the maps of planets and moons to the three data sizes, cut Earth and Mars into tiles, and read the height of the ground under each rover and under Søndermarken.',
         manual: DATA,
+      },
+      {
+        scripts: ['bake-horizon'],
+        does: 'Bakes the terrain shadow tiles of Earth, the Moon or Mars from their height tiles, and the whole-globe shadow maps. Options: --body, --band and --workers.',
+        manual: 'tools/textures/surfaceHorizon/README.md',
       },
       {
         scripts: ['fetch-cloud-inputs'],
@@ -159,8 +175,13 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: SCENE,
       },
       {
-        scripts: ['build-fonts', 'build-env-brdf-lut', 'build-pgc-aliases'],
-        does: 'Write three small files that are committed: the label font as a distance-field atlas, a lookup table for lighting the 3D models, and the catalogue names the search knows a galaxy by.',
+        scripts: [
+          'build-fonts',
+          'build-env-brdf-lut',
+          'build-blue-noise-mask',
+          'build-pgc-aliases',
+        ],
+        does: 'Write four small files that are committed: the label font as a distance-field atlas, a lookup table for lighting the 3D models, a noise pattern that hides the step grid in the cosmic-web volume, and the catalogue names the search knows a galaxy by.',
         manual: DATA,
       },
       {
@@ -177,7 +198,12 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       {
         scripts: ['promote-mcpm-workbench'],
         does: 'Turns a density cube exported from the MCPM workbench into a field the app can show.',
-        manual: 'tools/mcpm-workbench/README.md',
+        manual: 'packages/mcpm-workbench/README.md',
+      },
+      {
+        scripts: ['convert-workbench-export'],
+        does: 'Pads a density cube exported from the MCPM workbench to the volume pyramid grid and writes its four downsampled tiers.',
+        manual: 'docs/DATA.md',
       },
       {
         scripts: ['build-data-manifest'],
@@ -247,6 +273,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: 'tools/perf/cpuPerf.ts',
       },
       {
+        scripts: ['galaxy-renderer:perf'],
+        does: 'Opens the running galaxy renderer at fixed views in a headless browser and reports the milliseconds its Milky Way model takes over a frame, and how much of that each part of the model costs.',
+        manual: 'tools/galaxy-renderer/README.md',
+      },
+      {
         scripts: ['loadtime'],
         does: 'Builds the app and loads it in a headless browser at phone size on a slow connection, and reports the seconds until each step of the loading is done.',
         manual: 'tools/loadtime/README.md',
@@ -264,7 +295,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       {
         scripts: ['mcpm-workbench:compare'],
         does: 'Compares two density cubes, one from the MCPM workbench and one from the program it was ported from, and prints how far apart they are.',
-        manual: 'tools/mcpm-workbench/README.md',
+        manual: 'packages/mcpm-workbench/README.md',
       },
     ],
   },
@@ -273,8 +304,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
     title: 'Code',
     rows: [
       {
-        scripts: ['typecheck', 'typecheck:fast'],
-        does: 'Check the types of the app, the tools and this site. The second uses the preview of the TypeScript 7 compiler and is faster; a pull request has to pass the first.',
+        scripts: ['typecheck', 'typecheck:fast', 'typecheck:dts'],
+        does: 'Check the types of the app, the tools and this site. The second uses the preview of the TypeScript 7 compiler and is faster; a pull request has to pass the first. The third, which both run first, checks the type declaration files of the project itself, which the others skip.',
         manual: CONTRIBUTING,
       },
       {
@@ -296,6 +327,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         scripts: ['move-files', 'refactor'],
         does: 'Move or rename files and rewrite every import that names them; the second also renames, extracts, inlines and deletes a symbol across the repository.',
         manual: '.claude/skills/refactor/SKILL.md',
+      },
+      {
+        scripts: ['wesl-types'],
+        does: 'Regenerate the TypeScript types of every shader’s bound struct layouts after a uniform or storage struct changes.',
+        manual: '.claude/skills/wesl-shaders/SKILL.md',
       },
     ],
   },
@@ -328,7 +364,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       },
       {
         scripts: ['site:build', 'site:check'],
-        does: 'Build the site into dist/home/, and check its types.',
+        does: 'Build the site into dist/, and check its types.',
         manual: SITE_TOOLS,
       },
       {
@@ -359,6 +395,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       {
         scripts: ['site:repeats'],
         does: 'Reads every page of the built site and fails when one sourced sentence is printed in full on more pages than the set limit.',
+        manual: SITE_TOOLS,
+      },
+      {
+        scripts: ['site:built'],
+        does: 'Builds the site, and fails when a page’s title, description, canonical address, structured data, sitemap, robots.txt or cached asset folder is wrong.',
         manual: SITE_TOOLS,
       },
       {

@@ -9,5 +9,5 @@ import type { SelectionFocus } from '../../@types/engine/layer/SelectionFocus';
 export const BODY_FOCUS: SelectionFocus = {
   arrivalSize: 0.4,
   flyInto: false,
-  ring: { radii: 1, slab: 'near0' },
+  ring: 'near0',
 };

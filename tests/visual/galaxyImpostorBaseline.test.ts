@@ -1,3 +1,4 @@
+import { fake } from '../helpers/fake';
 /**
  * Visual baseline — galaxy-impostor draw-call sequence.
  *
@@ -24,7 +25,7 @@ import { createGalaxyAtlasSubsystem } from '../../src/layers/galaxyCatalog/thumb
 import { createProceduralDiskSubsystem } from '../../src/layers/galaxyCatalog/disks/procedural/subsystems/proceduralDiskSubsystem';
 import { createTexturedDiskSubsystem } from '../../src/layers/galaxyCatalog/disks/textured/subsystems/texturedDiskSubsystem';
 import { createDiskPlannerWalk } from '../../src/layers/galaxyCatalog/lod/subsystems/diskPlannerWalk';
-import type { GalaxyCatalog } from '../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { OrbitCamera } from '../../src/@types/camera/orbitCamera/OrbitCamera';
 import { makeGalaxyCatalog } from '../fixtures/makeGalaxyCatalog';
 import { galaxyRecordsOver } from '../support/galaxyRecordsOver';
@@ -69,8 +70,8 @@ function makeCloud(count: number): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -78,8 +79,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function round6(v: number): number {
@@ -157,12 +158,13 @@ describe('galaxy-impostor visual baseline', () => {
       driveFrame(nowFake);
       await new Promise((r) => setTimeout(r, 0));
 
-      // Advance the frame clock by 50 ms — the arrival stamp quantized to
-      // Frame 1's nowMs (1_000_000), so Frame 2 sees loadFade = 50/400 =
-      // 0.125 deterministically.
+      // Frame 2: the first after the bitmaps land, so it stamps their arrival.
+      driveFrame(nowFake);
+
+      // 50 ms later, loadFade = 50/400 = 0.125 deterministically.
       nowFake += 50;
 
-      // Frame 2: bitmaps ready; disk path fires.
+      // Frame 3: bitmaps ready; disk path fires.
       driveFrame(nowFake);
       const procOut = procSys.lastOutput;
       const texOut = texSys.lastOutput;
@@ -180,7 +182,7 @@ describe('galaxy-impostor visual baseline', () => {
           },
           "texDisks": {
             "count": 8,
-            "hash": "axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.4375|u1=0.5|v0=0|v1=0.0625|x=10|y=0.007|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.375|u1=0.4375|v0=0|v1=0.0625|x=10|y=0.006|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.3125|u1=0.375|v0=0|v1=0.0625|x=10|y=0.005|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.25|u1=0.3125|v0=0|v1=0.0625|x=10|y=0.004|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.1875|u1=0.25|v0=0|v1=0.0625|x=10|y=0.003|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.125|u1=0.1875|v0=0|v1=0.0625|x=10|y=0.002|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0.0625|u1=0.125|v0=0|v1=0.0625|x=10|y=0.001|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|positionAngleDeg=45|sizeWorld=0.2|u0=0|u1=0.0625|v0=0|v1=0.0625|x=10|y=0|z=0",
+            "hash": "axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.4375|u1=0.5|v0=0|v1=0.0625|x=10|y=0.007|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.375|u1=0.4375|v0=0|v1=0.0625|x=10|y=0.006|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.3125|u1=0.375|v0=0|v1=0.0625|x=10|y=0.005|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.25|u1=0.3125|v0=0|v1=0.0625|x=10|y=0.004|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.1875|u1=0.25|v0=0|v1=0.0625|x=10|y=0.003|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.125|u1=0.1875|v0=0|v1=0.0625|x=10|y=0.002|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0.0625|u1=0.125|v0=0|v1=0.0625|x=10|y=0.001|z=0;axisRatio=0.7|fadeAlpha=0.125|hiResCrossfadeAlpha=0|hiResLayerIdx=-1|nucleusOffset=0,0|photoNorthUp=true|positionAngleDeg=45|sizeWorld=0.2|u0=0|u1=0.0625|v0=0|v1=0.0625|x=10|y=0|z=0",
           },
         }
       `);

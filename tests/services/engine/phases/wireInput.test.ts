@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * wireInput — focused test for the highest-leverage invariant of the
  * third bootstrap phase: the initial camera framing call.
@@ -13,7 +14,7 @@ import { rootReducer } from '../../../../src/store/rootReducer';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
-import { EARTH_HOME } from '../../../../src/data/selection/earthHome';
+import { APP_HOME } from '../../../../src/compositions/appHome';
 
 const homePoseSpy = vi.fn(() => ({
   frame: 'absolute' as const,
@@ -57,21 +58,23 @@ import { unixMsToJulianDays } from '../../../../src/utils/time/unixMsToJulianDay
 /** Only what the phase reads; everything else it writes. A read of any other
  *  field surfaces as a runtime undefined, not a silently-passing stub. */
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {},
     subsystems: { scheduler: { requestRender: vi.fn() } },
     booted: false,
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(): BootstrapDeps {
-  return {
+  const store = configureStore({ reducer: rootReducer });
+  return fake<BootstrapDeps>({
     canvas: { width: 800, height: 600 },
-    cb: { store: configureStore({ reducer: rootReducer }) },
-    composition: { layers: [], home: EARTH_HOME },
+    cb: { store },
+    readRoot: () => store.getState(),
+    composition: { layers: [], home: APP_HOME },
     selection: { resolvePick: () => null },
     phaseLocals: { device: {} },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 describe('wireInput', () => {
@@ -141,7 +144,7 @@ describe('wireInput', () => {
     const state = makeState();
     const deps = {
       ...makeDeps(),
-      composition: { layers: [], home: { ...EARTH_HOME, focus: null } },
+      composition: { layers: [], home: { ...APP_HOME, focus: null } },
     };
 
     await wireInput(state, deps);

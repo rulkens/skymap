@@ -17,7 +17,7 @@ function DoneStep({ skyRunning, skyDisplay }: DoneStepProps): ReactNode {
   return skyRunning ? (
     <div className={styles.root}>
       <p className={chrome.text} role="status">
-        Skymap is running {where}.
+        CosmoMap is running {where}.
       </p>
       <p className={chrome.text}>{key} brings this window back; closing it hides it.</p>
     </div>

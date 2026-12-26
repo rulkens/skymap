@@ -12,13 +12,13 @@ import type { PassState } from '../../../@types/engine/frame/PassState';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { BodySurface } from '../../../@types/scene/BodySurface';
 import type { OccluderBody } from '../../../@types/scene/OccluderBody';
-import type { Vec3 } from '../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { bodyApparentDiameterPx } from '../../../utils/scene/bodyApparentDiameterPx';
 import { innerBoundRadiusM } from '../../../utils/occlusion/innerBoundRadiusM';
 import { outerBoundRadiusM } from '../../../utils/occlusion/outerBoundRadiusM';
 import { isBodyResolved } from '../../../utils/scene/isBodyResolved';
 import { sceneBodyStates } from './sceneBodyStates';
-import { SCENE_EARTH } from '../../../data/bodies/sceneEarth';
+import { SCENE_EARTH_BODIES } from '../../../data/bodies/sceneEarthBodies';
 
 export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly OccluderBody[] {
   const occluderOf = (positionMpc: Readonly<Vec3>, surface: BodySurface): OccluderBody => ({
@@ -30,24 +30,27 @@ export function sceneOccluderBodies(state: PassState, ctx: FrameView): readonly 
   const occluders: OccluderBody[] = [];
   for (const positioned of ctx.snapshot.sceneBodies) {
     const { body, positionMpc } = positioned;
+    if ('glintTint' in body) continue; // Earth: its own loop below
     if ('surface' in body && isBodyResolved(positioned, ctx.drawCamPos, ctx.drawPxPerRad)) {
       occluders.push(occluderOf(positionMpc, body.surface));
     }
   }
 
-  // Earth is not a sorted scene body (`earthPass` draws it alone, with no glint form),
-  // yet uses its resolve size: under 3 px its disc hides under a pixel of stroke.
-  const earth = occluderOf(
-    sceneBodyStates(state, ctx).get(SCENE_EARTH.id)!.positionMpc,
-    SCENE_EARTH.surface,
-  );
-  const diameterPx = bodyApparentDiameterPx({
-    positionMpc: earth.positionMpc,
-    radiusM: earth.radiusM,
-    camPosMpc: ctx.drawCamPos,
-    pxPerRad: ctx.drawPxPerRad,
-  });
-  if (diameterPx >= SCENE_EARTH.resolvePx) occluders.push(earth);
+  // Earth is sized by its inner bound: under 3 px its disc hides under a pixel of stroke.
+  for (let i = 0; i < SCENE_EARTH_BODIES.length; i++) {
+    const earthBody = SCENE_EARTH_BODIES[i]!;
+    const earth = occluderOf(
+      sceneBodyStates(state, ctx).get(earthBody.id)!.positionMpc,
+      earthBody.surface,
+    );
+    const diameterPx = bodyApparentDiameterPx({
+      positionMpc: earth.positionMpc,
+      radiusM: earth.radiusM,
+      camPosMpc: ctx.drawCamPos,
+      pxPerRad: ctx.drawPxPerRad,
+    });
+    if (diameterPx >= earthBody.resolvePx) occluders.push(earth);
+  }
 
   return occluders;
 }

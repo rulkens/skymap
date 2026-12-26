@@ -1,3 +1,6 @@
+import { fake } from '../../../helpers/fake';
+import type { DeepPartial } from '../../../helpers/@types/DeepPartial';
+import type { RecedingFocusRow } from '../../../../src/@types/engine/selection/RecedingFocusRow';
 /**
  * runFrame — focused tests for the camera-driver resolve and the per-frame demand re-evaluation.
  *
@@ -7,6 +10,7 @@
  * `CameraPose` lands in `state.cameraRuntime.register.pose`, which the fixtures read.
  */
 
+import { uploadLabels3D } from '../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D';
 import { describe, it, expect, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { RECEDE_ALL_FOCUS_SPHERE } from '../../../../src/data/selection/recedeAllFocusSphere';
@@ -20,19 +24,22 @@ vi.mock('../../../../src/services/engine/wiring/reevaluateDemand', () => ({
 // Real WebGPU calls against `deps.device`/`deps.context` that no JSDOM stub can service; mocked so
 // the wake-fold test can drive `runFrame` through a READY frame.
 vi.mock('../../../../src/services/engine/frame/renderFrame', () => ({
-  renderFrame: vi.fn(),
+  renderFrame: vi.fn(() => false),
 }));
 vi.mock('../../../../src/services/engine/frame/drawPickDebugOverlay', () => ({
   drawPickDebugOverlay: vi.fn(),
 }));
 // Mocked so a case can make one director vote to keep animating, and read the frame view it saw.
+vi.mock('../../../../src/services/gpu/renderers/labels3d/utils/uploadLabels3D', () => ({
+  uploadLabels3D: vi.fn(() => 0),
+}));
 vi.mock('../../../../src/services/engine/frame/runLabelDirector', () => ({
   runLabelDirector: vi.fn(() => false),
 }));
 
 // resizeCanvasToDisplay reads window.devicePixelRatio (undefined in node); stubbed to a no-op false
 // since resize is incidental to the camera-driver tests. runFrame imports only that symbol.
-vi.mock('../../../../src/services/gpu/device', () => ({
+vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   resizeCanvasToDisplay: () => false,
 }));
 
@@ -58,6 +65,7 @@ import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
 import { runLabelDirector } from '../../../../src/services/engine/frame/runLabelDirector';
 import { COSMO, NEAR0 } from '../../../../src/services/engine/frame/slabs';
 import { CAMERA_DRIVERS } from '../../../../src/services/engine/camera/drivers/cameraDrivers';
+import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 import { composeControlSchemes } from '../../../../src/services/engine/camera/composeControlSchemes';
 import { seedCameraRuntime } from '../../../../src/services/engine/camera/seedCameraRuntime';
 import { reevaluateDemand } from '../../../../src/services/engine/wiring/reevaluateDemand';
@@ -74,12 +82,13 @@ import {
   ORIENTATION_FRAME_QUATERNIONS,
 } from '../../../../src/data/orientation/orientationFrames';
 import { assembleOrbitCamera } from '../../../../src/services/engine/camera/assembleOrbitCamera';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { frameUp } from '../../../../src/utils/camera/orbitPose/frameUp';
 import { computeViewProj } from '../../../../src/utils/camera/projection/computeViewProj';
 import { engineScaleChanged } from '../../../../src/state/engine/engineSlice';
 import { setSimDays } from '../../../../src/state/time/timeSlice';
 import { rootReducer } from '../../../../src/store/rootReducer';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
 import type { RunFrameDeps } from '../../../../src/@types/engine/frame/RunFrameDeps';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { VisibilityEntry } from '../../../../src/@types/engine/layer/VisibilityEntry';
@@ -125,7 +134,7 @@ const BOOT_POSE = absoluteArm({ target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1
 /** Only what a not-ready frame reads; casting through `unknown` makes a read of any unstubbed
  *  field surface as a runtime undefined rather than a silently-passing stub. */
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { renderTargets: null },
     subsystems: {
       scheduler: { requestRender: vi.fn() },
@@ -143,7 +152,7 @@ function makeState(): EngineState {
     label3DProducers: [],
     selectionRows: { focus: null },
     selection: { hover: null, select: null, focus: null },
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(store = makeStore()): RunFrameDeps {
@@ -154,7 +163,8 @@ function makeDeps(store = makeStore()): RunFrameDeps {
       clientWidth: 0,
       clientHeight: 0,
     } as unknown as HTMLCanvasElement,
-    cb: { store } as unknown as RunFrameDeps['cb'],
+    cb: fake<RunFrameDeps['cb']>({ store }),
+    readRoot: () => store.getState(),
     device: {} as unknown as GPUDevice,
     context: {} as unknown as GPUCanvasContext,
     timingService: createDisabledGpuTimingService(),
@@ -188,28 +198,41 @@ function makeCamDeps(state: EngineState, store = makeStore()): RunFrameDeps {
 /** A READY fixture: both `isEngineReady` handles are non-null, so the body runs past the label
  *  directors and the keep-ticking fold. `renderFrame`/`drawPickDebugOverlay` are mocked at module
  *  scope; `subsystems` overrides what a case drives. */
-function makeReadyState(subsystems: Record<string, unknown> = {}): EngineState {
+function makeReadyState(
+  subsystems: Record<string, unknown> = {},
+  extra: DeepPartial<EngineState> = {},
+): EngineState {
   const base = makeCamState();
-  return {
+  return fake<EngineState>({
     ...base,
     slabRows: [],
     visibilityEntries: [],
     cubemapCaptures: makeCubemapCaptureRuntimes(),
+    previousViews: new Map(),
     gpu: {
-      renderTargets: { reconcile: vi.fn() },
-      compositor: {},
-      label3DRenderer: { setLabels: vi.fn() },
+      renderTargets: { reconcile: vi.fn(), reconcileViews: vi.fn() },
+      ...STUB_COMPOSITORS,
+      label3DRenderer: {},
     },
+    assets: { fontAtlases: { slot: { current: () => ({ metricsByFont: {} }) } } },
     subsystems: {
       ...base.subsystems,
+      label3DGlyphs: { count: 0 },
       scheduler: { requestRender: vi.fn(), requestIdleFrame: vi.fn() },
       clipPlayer: { ...base.subsystems.clipPlayer, clipOpacityOf: () => 1 },
       recedingFocus: createRecedingFocusSubsystem({ requestRender: vi.fn() }),
       fades: { tick: vi.fn(), opacityOf: () => 0, isAnyAnimating: () => false },
       ...subsystems,
     },
-  } as unknown as EngineState;
+    ...extra,
+  });
 }
+
+// A focused stream's row recedes everything but itself.
+const SUBJECT_ONLY_STREAM_ROW = fake<RecedingFocusRow>({
+  type: 'stellarStream',
+  focusRegion: 'subjectOnly',
+});
 
 describe('runFrame — the input drain runs before the produce step', () => {
   it('applies this frame’s queued gesture to the pose this frame renders', () => {
@@ -624,7 +647,7 @@ describe('runFrame — sim clock (Task 8)', () => {
     };
     const deps: RunFrameDeps = {
       ...makeCamDeps(state, store),
-      controlSchemes: { skymap: { drivers: [stub] }, openspace: { drivers: [stub] } },
+      controlSchemes: { cosmomap: { drivers: [stub] }, openspace: { drivers: [stub] } },
     };
 
     runFrame(state, deps, NOW);
@@ -644,7 +667,7 @@ describe('runFrame — render-target reconcile', () => {
     const store = makeStore();
     const state = makeState();
     const reconcile = vi.fn<(s: EngineState, size: { width: number; height: number }) => void>();
-    state.gpu.renderTargets = { reconcile } as unknown as EngineState['gpu']['renderTargets'];
+    state.gpu.renderTargets = fake<RenderTargets>({ reconcile });
     const deps: RunFrameDeps = {
       ...makeDeps(store),
       canvas: {
@@ -659,6 +682,24 @@ describe('runFrame — render-target reconcile', () => {
 
     expect(reconcile).toHaveBeenCalledTimes(1);
     expect(reconcile).toHaveBeenCalledWith(state, { width: 800, height: 600 });
+  });
+});
+
+describe('runFrame — stillFrames', () => {
+  it("a view's stillFrames counts unchanged frames and resets on a resize", () => {
+    const state = makeReadyState();
+    const deps = makeCamDeps(state);
+    const stillFrames = (): number =>
+      vi.mocked(renderFrame).mock.lastCall![0].views[0]!.stillFrames;
+    const seen: number[] = [];
+    for (const nowMs of [0, 0, 0]) {
+      runFrame(state, deps, nowMs);
+      seen.push(stillFrames());
+    }
+    (deps.canvas as { width: number }).width = 120;
+    runFrame(state, deps, 0);
+    seen.push(stillFrames());
+    expect(seen).toEqual([0, 1, 2, 0]);
   });
 });
 
@@ -770,33 +811,27 @@ describe('runFrame — the label-director wake fold', () => {
     const state = makeReadyState();
     const deps = makeCamDeps(state);
     vi.mocked(runLabelDirector).mockClear().mockReturnValueOnce(true);
+    vi.mocked(uploadLabels3D).mockClear();
 
     runFrame(state, deps, 0);
 
     expect(vi.mocked(runLabelDirector).mock.calls.map((call) => call[2])).toEqual([COSMO, NEAR0]);
-    expect(state.gpu.label3DRenderer!.setLabels).toHaveBeenCalledTimes(1);
+    expect(uploadLabels3D).toHaveBeenCalledTimes(1);
     // One vote is enough to keep the loop awake: the three fold with OR.
     expect(state.subsystems.scheduler.requestRender).toHaveBeenCalled();
   });
 
   it('the outgoing focused structure keeps full emphasis through the fade-out', () => {
     const VIRGO_WORD = 42;
-    const base = makeReadyState();
     const recedingFocus = createRecedingFocusSubsystem({ requestRender: vi.fn() }, 0);
-    const state = {
-      ...base,
-      selectionKindRows: [
-        {
-          type: 'structure',
-          encodePick: (ref: { id: string }) => (ref.id === 'virgo' ? VIRGO_WORD : null),
-        },
-      ],
-      subsystems: {
-        ...base.subsystems,
-        scheduler: { requestRender: vi.fn(), requestIdleFrame: vi.fn() },
-        recedingFocus,
+    const state = makeReadyState(
+      { recedingFocus },
+      {
+        selectionKindRows: [
+          { type: 'structure', encodePick: (ref) => (ref.id === 'virgo' ? VIRGO_WORD : null) },
+        ],
       },
-    } as unknown as EngineState;
+    );
     // Virgo was focused and settled; the focus is already cleared (the fixture's
     // focus row is null), so the frames below tick its fade-out.
     recedingFocus.update(
@@ -825,19 +860,15 @@ describe('runFrame — the label-director wake fold', () => {
 
   it('a focused stream ramps the blend under its own pick word, its subjectOnly region as the recede-all sphere', () => {
     const STREAM_WORD = 7;
-    const base = makeReadyState();
     const stream = { type: 'stellarStream', slug: 'cetus-palca' };
-    const state = {
-      ...base,
-      selection: { hover: null, select: null, focus: stream },
-      selectionRows: { focus: { type: 'stellarStream', focusRegion: 'subjectOnly' } },
-      selectionKindRows: [{ type: 'stellarStream', encodePick: () => STREAM_WORD }],
-      subsystems: {
-        ...base.subsystems,
-        scheduler: { requestRender: vi.fn(), requestIdleFrame: vi.fn() },
-        recedingFocus: createRecedingFocusSubsystem({ requestRender: vi.fn() }, 0),
+    const state = makeReadyState(
+      { recedingFocus: createRecedingFocusSubsystem({ requestRender: vi.fn() }, 0) },
+      {
+        selection: { hover: null, select: null, focus: stream },
+        selectionRows: { focus: SUBJECT_ONLY_STREAM_ROW },
+        selectionKindRows: [{ type: 'stellarStream', encodePick: () => STREAM_WORD }],
       },
-    } as unknown as EngineState;
+    );
     const deps = makeCamDeps(state);
     runFrame(state, deps, 0);
     runFrame(state, deps, 500);
@@ -850,21 +881,19 @@ describe('runFrame — the label-director wake fold', () => {
 
   describe("a focused stream recedes the scene only while the streams' show entry is visible", () => {
     function focusedStreamFrame(visibilityEntries: readonly VisibilityEntry[], fade: number) {
-      const base = makeReadyState();
       const recedingFocus = createRecedingFocusSubsystem({ requestRender: vi.fn() }, 0);
-      const state = {
-        ...base,
-        visibilityEntries,
-        selection: { hover: null, select: null, focus: { type: 'stellarStream', slug: 'gd-1' } },
-        selectionRows: { focus: { type: 'stellarStream', focusRegion: 'subjectOnly' } },
-        selectionKindRows: [{ type: 'stellarStream', encodePick: () => 7 }],
-        subsystems: {
-          ...base.subsystems,
-          scheduler: { requestRender: vi.fn(), requestIdleFrame: vi.fn() },
-          fades: { ...base.subsystems.fades, opacityOf: () => fade },
+      const state = makeReadyState(
+        {
+          fades: { tick: vi.fn(), opacityOf: () => fade, isAnyAnimating: () => false },
           recedingFocus,
         },
-      } as unknown as EngineState;
+        {
+          visibilityEntries,
+          selection: { hover: null, select: null, focus: { type: 'stellarStream', slug: 'gd-1' } },
+          selectionRows: { focus: SUBJECT_ONLY_STREAM_ROW },
+          selectionKindRows: [{ type: 'stellarStream', encodePick: () => 7 }],
+        },
+      );
       const deps = makeCamDeps(state);
       runFrame(state, deps, 0);
       runFrame(state, deps, 500);
@@ -923,6 +952,7 @@ describe('runFrame — the planner keep-ticking fold', () => {
         settling: false,
         loading: false,
       });
+      return false;
     });
 
     runFrame(state, makeCamDeps(state), 0);
@@ -963,7 +993,7 @@ describe('runFrame — effective intent', () => {
       },
     };
     const drivers = [probe, ...CAMERA_DRIVERS];
-    const deps = { ...h.deps, controlSchemes: { skymap: { drivers }, openspace: { drivers } } };
+    const deps = { ...h.deps, controlSchemes: { cosmomap: { drivers }, openspace: { drivers } } };
 
     const before = h.store.getState();
     runFrame(h.state, deps, 16);

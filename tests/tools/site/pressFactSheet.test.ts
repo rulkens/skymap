@@ -17,7 +17,7 @@ describe('the press kit fact sheet', () => {
 
   it('gives the addresses and the contact a journalist needs', () => {
     const sheet = pressFactSheet(PRESS_KIT);
-    for (const needed of [CONTACT_EMAIL, REPO_URL, MAKER_SITE, 'https://skymap.rulkens.com/']) {
+    for (const needed of [CONTACT_EMAIL, REPO_URL, MAKER_SITE, 'https://cosmomap.org/']) {
       expect(sheet).toContain(needed);
     }
   });

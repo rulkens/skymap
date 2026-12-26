@@ -1,6 +1,6 @@
 /**
  * sampledDepthFor — what a `{ sample }` step hands its passes as
- * `SlabView.sampledDepth`: the source's depth view, plus the slab whose clear
+ * their `sampledDepth` prop: the source's depth view, plus the slab whose clear
  * `executeFrame`'s `lastDepthClear` last recorded for that target — or the
  * far-cleared placeholder and a `null` row when nothing has cleared it yet
  * (no foreground rows this frame, or a sampling step that runs before its

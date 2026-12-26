@@ -11,9 +11,14 @@ import { exportedDeclarations } from '../helpers/conventions/exportedDeclaration
 import { TYPE_FILES_MULTI_EXPORT } from '../helpers/conventions/typeFilesMultiExport';
 import { walkFiles } from '../helpers/conventions/walkFiles';
 
-const TYPES_DIRS = ['src', 'tools', 'packages/website/src', 'packages/desktop/src'].flatMap(
-  (root) => dirsNamed(root, '@types'),
-);
+const TYPES_DIRS = [
+  'src',
+  'packages/shared/src',
+  'tools',
+  'packages/mcpm-workbench',
+  'packages/website/src',
+  'packages/desktop/src',
+].flatMap((root) => dirsNamed(root, '@types'));
 const files = TYPES_DIRS.flatMap((dir) => walkFiles(dir, ['.ts']));
 expect(files.length).toBeGreaterThan(0);
 
@@ -31,19 +36,22 @@ function exportShapeViolation(file: string): boolean {
   );
 }
 
-describe('@types files are .d.ts', () => {
-  it.each(files)('%s', (file) => {
-    expect(file.endsWith('.d.ts')).toBe(true);
-  });
-});
-
-describe('@types files export at most one named type alias', () => {
-  it.each(files.filter((f) => !TYPE_FILES_MULTI_EXPORT.has(f)))('%s', (file) => {
-    expect(exportShapeViolation(file)).toBe(false);
+describe('@types files', () => {
+  it('are .d.ts', () => {
+    expect(files.filter((file) => !file.endsWith('.d.ts'))).toEqual([]);
   });
 
-  it.each([...TYPE_FILES_MULTI_EXPORT])('%s still exports more than one type', (file) => {
-    expect(files).toContain(file);
-    expect(exportShapeViolation(file)).toBe(true);
+  it('export at most one named type alias', () => {
+    const offenders = files
+      .filter((f) => !TYPE_FILES_MULTI_EXPORT.has(f) && exportShapeViolation(f))
+      .map((file) => `${file} exports more than one type, or one not named for the file`);
+    expect(offenders).toEqual([]);
+  });
+
+  it('every TYPE_FILES_MULTI_EXPORT entry still exists and still violates', () => {
+    const stale = [...TYPE_FILES_MULTI_EXPORT].filter(
+      (file) => !files.includes(file) || !exportShapeViolation(file),
+    );
+    expect(stale).toEqual([]);
   });
 });

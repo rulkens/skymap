@@ -1,6 +1,6 @@
 ---
-title: Domes and museums | Skymap
-description: Skymap draws the fisheye picture a dome system takes, live in a browser or as a 4K film, and builds screens for exhibits.
+title: Domes and museums | CosmoMap
+description: CosmoMap draws the fisheye picture a dome system takes, live in a browser or as a 4K film, and builds screens for exhibits.
 ---
 
 import Beside from '../../../components/shared/layout/Beside/Beside.tsx';
@@ -32,7 +32,7 @@ import { STEPS } from './domes.data';
 
 <DiscBand id="dome-earth" showDrawn={false}>
   <h1>Domes and museums</h1>
-  <p className={text.say}>Skymap draws the fisheye picture a dome system takes: live in a browser, or rendered ahead as a film.</p>
+  <p className={text.say}>CosmoMap draws the fisheye picture a dome system takes: live in a browser, or rendered ahead as a film.</p>
   <ObjLink hang href="#contact">Write to us</ObjLink>
   <p slot="note" className={text.small}>This frame was rendered {(siteShot('dome-earth').size.width * 2).toLocaleString('en-GB')} pixels across. A film frame is 4,096.<span data-turn-hint hidden> Drag across the disc to turn the sky about the zenith.</span></p>
 </DiscBand>
@@ -70,7 +70,7 @@ import { STEPS } from './domes.data';
     </div>
     <div>
       <h3>Where it runs</h3>
-      <p className={text.small}>The dome’s computer runs Skymap’s own server, which passes the messages between the phone and the dome.</p>
+      <p className={text.small}>The dome’s computer runs CosmoMap’s own server, which passes the messages between the phone and the dome.</p>
       <ObjLink hang size="small" href={sitePath('/docs/guide/dome-setup/')}>Setting up a dome</ObjLink>
     </div>
     <RemoteDemo slot="demo" sizes={narrowSizes('100vw', '36rem')} client:visible />
@@ -89,11 +89,11 @@ import { STEPS } from './domes.data';
       <h3>Data and drawing, labelled</h3>
       <p className={text.small}>Star and galaxy positions come from published <a href={sitePath('/docs/data/')}>catalogues</a>. Some of the scene is a model: nobody has photographed <a href={sitePath('/docs/science/#the-milky-way')}>the Milky Way</a> from outside, so on your dome it is drawn.</p>
       <p className={text.small}><a href={REPO_URL}>The code</a> is public under the MIT licence. Your technician can read <a href={sitePath('/docs/rendering/#the-dome')}>how the fisheye view is constructed</a> before anyone signs anything.</p>
-      <ObjLink hang size="small" href={sitePath('/science/')}>The science behind Skymap</ObjLink>
+      <ObjLink hang size="small" href={sitePath('/science/')}>The science behind CosmoMap</ObjLink>
     </div>
     <div>
       <h3>Credits and licences</h3>
-      <p className={text.small}>Some of what Skymap shows is under a non-commercial licence, which matters for a paid show. For a commission we check the terms source by source, ask the rights holders where the terms require it, and replace what may not be shown.</p>
+      <p className={text.small}>Some of what CosmoMap shows is under a non-commercial licence, which matters for a paid show. For a commission we check the terms source by source, ask the rights holders where the terms require it, and replace what may not be shown.</p>
       <LicenceTable />
       <ObjLink hang size="small" href={sitePath('/docs/credits/')}>Credits and licences</ObjLink>
     </div>

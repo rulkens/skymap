@@ -10,7 +10,7 @@ export function citationBibtex(citation: SoftwareCitation, url: string): string 
   const authors = citation.authors
     .map((author) => `${author.family}, ${author.given}`)
     .join(' and ');
-  return `@software{skymap,
+  return `@software{cosmomap,
   author    = {${authors}},
   title     = {{${citation.title}}},
   version   = {${citation.version}},

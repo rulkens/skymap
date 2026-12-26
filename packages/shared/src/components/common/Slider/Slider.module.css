@@ -1,0 +1,186 @@
+/*
+ * Slider.module.css — the compact label+value pill. `.root` is a flex row, label
+ * start and value end, painted over the fill (`inset: 0`, inline `%` width); the
+ * fill edge is the only progress cue. Tokens mirror the house range slider
+ * (`--surface-control`, `--border-control`, `--border-hover` on hover) and the
+ * fill stays a muted wash so a board of these doesn't shout. Its transition
+ * animates key nudges; `.dragging` drops it so a drag tracks the pointer.
+ */
+
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-5);
+  overflow: hidden;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--surface-control);
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  transition:
+    border-color var(--duration-color) var(--ease-standard),
+    background var(--duration-color) var(--ease-standard);
+}
+
+.root:hover {
+  border-color: var(--border-hover);
+}
+
+.root:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-control-hover);
+  pointer-events: none;
+  transition:
+    width var(--duration-base) var(--ease-standard),
+    background var(--duration-color) var(--ease-standard);
+}
+
+.root:hover .fill,
+.root:focus-visible .fill {
+  background: var(--surface-control-active);
+}
+
+/*
+ * Label and value ride above the fill. `pointer-events: none` lets a drag that
+ * starts on the text fall through to the track's pointer handlers, so the whole
+ * pill is one continuous drag surface.
+ */
+.label,
+.value {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  font-size: var(--font-size-md);
+  color: var(--color-fg-muted);
+  transition: color var(--duration-color) var(--ease-standard);
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+}
+
+.root:hover .label,
+.root:hover .value,
+.root:focus-visible .label,
+.root:focus-visible .value {
+  color: var(--color-fg);
+}
+
+/* During a drag the fill must follow the pointer with no easing lag. */
+.dragging .fill {
+  transition: background var(--duration-color) var(--ease-standard);
+}
+
+/*
+ * Edit mode: the same box becomes a text field. It wears the house form-control
+ * chrome, whose module also defines `--tool-status-bad`, so composing it is what
+ * guarantees the glow's colour exists in the main app too. A darker well, the
+ * fill gone and a caret say "type here" without changing a single dimension.
+ */
+.editing {
+  composes: control from '../shared.module.css';
+}
+
+.root.editing {
+  cursor: text;
+  border-color: var(--border-hover);
+  background: var(--surface-soft);
+  box-shadow: inset 0 1px var(--space-1) var(--shadow-card-outer);
+}
+
+.root.editing:focus-within {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.root.editing:has(.input[aria-invalid='true']) {
+  border-color: color-mix(in srgb, var(--tool-status-bad) 60%, transparent);
+  box-shadow:
+    inset 0 1px var(--space-1) var(--shadow-card-outer),
+    0 0 var(--space-3) color-mix(in srgb, var(--tool-status-bad) 45%, transparent);
+}
+
+.editing .fill {
+  visibility: hidden;
+}
+
+/* `font: inherit` carries the line height, so the box is exactly as tall as the value it replaces. */
+.input {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+  caret-color: var(--color-accent);
+  text-align: end;
+}
+
+/*
+ * Why the typed value is invalid: CompactInfoTip's surface, opened from code as a
+ * top-layer popover and anchored above the pill's end, over the number's side
+ * without covering it; flips below when there is no room above. Browsers without
+ * anchor positioning show the popover's default centred box instead.
+ */
+.reason {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-xl);
+  background: var(--surface-card-strong);
+  -webkit-backdrop-filter: blur(var(--blur-card));
+  backdrop-filter: blur(var(--blur-card));
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  color: var(--color-fg-muted);
+  pointer-events: none;
+}
+
+@supports (anchor-name: --x) {
+  .reason {
+    inset: auto;
+    bottom: anchor(top);
+    right: anchor(right);
+    margin-block-end: var(--space-2);
+    position-try-fallbacks: flip-block;
+  }
+}
+
+.disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.disabled:hover {
+  border-color: var(--border-control);
+}
+
+.disabled:hover .fill {
+  background: var(--surface-control-hover);
+}
+
+.disabled:hover .label,
+.disabled:hover .value {
+  color: var(--color-fg-muted);
+}

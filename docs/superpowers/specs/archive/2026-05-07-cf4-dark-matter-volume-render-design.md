@@ -7,11 +7,11 @@
 
 **Status:** Draft (2026-05-07) — superseded
 **Owner:** @rulkens
-**First consumer:** A toggleable "Dark Matter (CF-4)" overlay on the Skymap renderer that visualizes the local-universe DM density field as a translucent 3D volume.
+**First consumer:** A toggleable "Dark Matter (CF-4)" overlay on the CosmoMap renderer that visualizes the local-universe DM density field as a translucent 3D volume.
 
 ## Goal
 
-Add an optional rendering layer that visualizes the **Cosmicflows-4 reconstructed dark-matter density field** (Valade et al. 2024, "HAMLET" 256³ HMC reconstruction) as a translucent 3D volume around the observer. With the layer on, named cosmic-web structures — Laniakea, the Local Void, the Great Attractor, Perseus-Pisces, Coma, Shapley — become visible as glowing blobs and dark cavities sitting underneath / around the existing galaxy point cloud. With the layer off, Skymap looks exactly as it does today.
+Add an optional rendering layer that visualizes the **Cosmicflows-4 reconstructed dark-matter density field** (Valade et al. 2024, "HAMLET" 256³ HMC reconstruction) as a translucent 3D volume around the observer. With the layer on, named cosmic-web structures — Laniakea, the Local Void, the Great Attractor, Perseus-Pisces, Coma, Shapley — become visible as glowing blobs and dark cavities sitting underneath / around the existing galaxy point cloud. With the layer off, CosmoMap looks exactly as it does today.
 
 This is the first time the renderer tackles a **continuous 3D scalar field** rather than discrete points or lines. The pipeline established here is intended to be reusable for later DM-related layers (BORG-SDSS, future CF-4++ ensembles).
 
@@ -35,7 +35,7 @@ Three CF-4 density cubes are publicly available:
 | Valade et al. 2024 (HAMLET) | 256³ | 3.9 h⁻¹ Mpc | 1000 h⁻¹ Mpc | IDL `.sav` | ~32 MB |
 | CF-4++ Courtois et al. 2025 | 256³ | similar | similar | `.npz` ensemble | ~64 MB (mean+std) |
 
-We pick **Valade 2024 256³**. Rationale: voxel size matches CF-4's intrinsic information-content smoothing (~5 h⁻¹ Mpc), so the cube is "honestly" full-resolution rather than upsampled. 32 MB f16 is comfortably inside Skymap's GPU budget. The IDL `.sav` format requires a one-shot Python preprocessing step, but that cost is paid once and matches the precedent set by the existing CF-4 streamline plans (which also accept Python preprocessing for laniakea CSV ingestion).
+We pick **Valade 2024 256³**. Rationale: voxel size matches CF-4's intrinsic information-content smoothing (~5 h⁻¹ Mpc), so the cube is "honestly" full-resolution rather than upsampled. 32 MB f16 is comfortably inside CosmoMap's GPU budget. The IDL `.sav` format requires a one-shot Python preprocessing step, but that cost is paid once and matches the precedent set by the existing CF-4 streamline plans (which also accept Python preprocessing for laniakea CSV ingestion).
 
 The voxel value is **linear over-density δ = (ρ − ρ̄) / ρ̄**, range roughly `[-1, +30]` (voids near −1, cluster cores ~+30). Not log-encoded in the source file; the log mapping happens in the shader.
 
@@ -159,9 +159,9 @@ Owns:
 - A linear-filtered, clamp-to-edge sampler.
 - A small uniform buffer (`Cf4DensityUniforms`) holding:
   - `inv_view_proj` (4×4) — for reconstructing world rays from screen pixels.
-  - `model_to_cf4` (4×4) — Skymap world Mpc → CF-4 supergalactic voxel coords. Static, computed once at startup.
+  - `model_to_cf4` (4×4) — CosmoMap world Mpc → CF-4 supergalactic voxel coords. Static, computed once at startup.
   - `camera_pos_world` (vec3) — Mpc, observer frame.
-  - `box_min_world`, `box_max_world` (vec3 each) — AABB bounds in Skymap world space, used for fast ray-box intersection.
+  - `box_min_world`, `box_max_world` (vec3 each) — AABB bounds in CosmoMap world space, used for fast ray-box intersection.
   - `intensity` (f32) — driven by the UI slider, multiplies the final emission.
   - `delta_log_min`, `delta_log_max` (f32) — input range for the transfer function (default `log(1 + (-0.5)) ≈ -0.69`, `log(1 + 30) ≈ 3.43`).
   - `step_count` (u32) — ray-march sample count, default 128.
@@ -270,7 +270,7 @@ If this turns out to look wrong (e.g., the cube's far face shines through galaxi
 
 ## Coordinate transforms
 
-CF-4 uses **supergalactic Cartesian Mpc/h, observer at cube center**. Skymap uses **observer-centered Cartesian Mpc, equatorial-aligned (RA/Dec/cz-derived)**. The transform from Skymap world to CF-4 voxel is:
+CF-4 uses **supergalactic Cartesian Mpc/h, observer at cube center**. CosmoMap uses **observer-centered Cartesian Mpc, equatorial-aligned (RA/Dec/cz-derived)**. The transform from CosmoMap world to CF-4 voxel is:
 
 ```
 p_cf4_voxel = (R_sg_to_eq^T * p_world_mpc) * h / voxel_size_h_mpc + observer_voxel
@@ -371,7 +371,7 @@ Two independently shippable sub-plans, modeled on the existing `2026-05-05-cf4-*
 
 **Estimated tasks:** ~30.
 
-**Stop-anywhere demo:** Toggle "Dark Matter (CF-4)" in the settings panel. See Laniakea light up around the existing GLADE galaxies. Toggle off — scene returns to current Skymap. Slide the intensity from 0 to 2 — volume fades from invisible to dominant.
+**Stop-anywhere demo:** Toggle "Dark Matter (CF-4)" in the settings panel. See Laniakea light up around the existing GLADE galaxies. Toggle off — scene returns to current CosmoMap. Slide the intensity from 0 to 2 — volume fades from invisible to dominant.
 
 ### Dependency graph
 

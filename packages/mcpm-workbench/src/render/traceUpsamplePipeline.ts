@@ -1,0 +1,29 @@
+/**
+ * traceUpsamplePipeline — the divisor>1 upsample as data, shared by RenderGraph (the
+ * trace preview) and volpathPass (its private reduced target): group(0) is the reduced
+ * texture plus a linear sampler, nothing else.
+ */
+import type { RenderPipelineSpec } from '../../../shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import { bindGroupLayoutOf } from '../../../shared/src/services/gpu/pipelines/bindGroupLayoutOf';
+import vertexWgsl from '../../../../src/services/gpu/shaders/mcpm/vertex.wesl?static';
+import upsampleWgsl from '../../../../src/services/gpu/shaders/mcpm/traceUpsample.wesl?static';
+
+export const TRACE_UPSAMPLE_LAYOUT = bindGroupLayoutOf(upsampleWgsl, 0);
+
+export function traceUpsamplePipeline(
+  label: string,
+  targetFormat: GPUTextureFormat,
+  blend: GPUBlendState,
+): RenderPipelineSpec {
+  return {
+    label,
+    layout: [TRACE_UPSAMPLE_LAYOUT],
+    vertex: { module: vertexWgsl, entryPoint: 'vs' },
+    fragment: {
+      module: upsampleWgsl,
+      entryPoint: 'fs',
+      targets: [{ format: targetFormat, blend }],
+    },
+    primitive: { topology: 'triangle-list' },
+  };
+}

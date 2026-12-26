@@ -18,7 +18,6 @@ import {
   STAR_SEEDS,
   seedToGeneratedRows,
   seedToMetaEntries,
-  seedToRustConst,
   serializeGeneratedTable,
 } from '../../../tools/famous/buildFamousStars';
 
@@ -142,11 +141,11 @@ describe('serializeGeneratedTable', () => {
     // first at every import site.
     const text = serializeGeneratedTable(seedToGeneratedRows(FIXTURE), {
       seedKey: 'sun.seed',
-      generatedPath: 'src/data/bodies/sun.generated.ts',
+      generatedPath: 'src/layers/starCatalog/bodies/sun.generated.ts',
       exportName: 'SUN_GENERATED',
     });
 
-    expect(text).toContain('// src/data/bodies/sun.generated.ts');
+    expect(text).toContain('// src/layers/starCatalog/bodies/sun.generated.ts');
     expect(text).toContain('// Source of truth:  data/seeds/sun.seed.json');
     expect(text).toContain('export const SUN_GENERATED: readonly FamousStarRow[] = [');
   });
@@ -168,66 +167,5 @@ describe('the meta sidecar over the real seeds', () => {
     expect(entries).toHaveLength(perSeed.reduce((n, rows) => n + rows.length, 0));
     expect(entries.map((e) => e.id)).toContain('sun');
     expect(entries.map((e) => e.id)).toContain('sirius');
-  });
-});
-
-describe('seedToRustConst', () => {
-  it('emits a u64 array of the non-null gaiaDr3 ids, excluding the null entry', () => {
-    const text = seedToRustConst(FIXTURE);
-
-    expect(text).toContain('!!! GENERATED FILE — DO NOT EDIT BY HAND !!!');
-    // Sirius + Achernar carry a gaiaDr3; Proxima's is null, so the array length
-    // is 2 — nothing hardcodes 17. The length tracks the non-null seed count.
-    expect(text).toContain('pub const FAMOUS_STAR_GAIA_IDS: [u64; 2] = [');
-    // Each id is a bare u64 literal with the star id as a provenance comment.
-    expect(text).toContain('2947050466531873024, // sirius');
-    expect(text).toContain('4732214452838183424, // achernar');
-    // The null entry contributes no element — Proxima's id never appears.
-    expect(text).not.toContain('proxima-centauri');
-  });
-
-  it('emits a u32 array of the non-null hip ids', () => {
-    const text = seedToRustConst(FIXTURE);
-
-    // Sirius + Achernar carry a hip; Proxima's is null, so length is 2.
-    expect(text).toContain('pub const FAMOUS_STAR_HIP_IDS: [u32; 2] = [');
-    // Each hip is a bare u32 literal with the star id as a provenance comment.
-    expect(text).toContain('32349, // sirius');
-    expect(text).toContain('7588, // achernar');
-    // Proxima's null hip contributes nothing — it never appears in the hip array.
-    // (Its whole entry is already absent per the gaiaDr3 test above.)
-  });
-
-  it('unions hipCompanions into FAMOUS_STAR_HIP_IDS, tagged as companions', () => {
-    // A multi-component entry (the Alpha Centauri case: Gaia DR3 lacks both
-    // components, so one seed entry maps to two Hipparcos rows) contributes its
-    // canonical hip AND each companion. The union length grows by the companion
-    // count; each companion carries a "(companion)" provenance comment.
-    const withCompanion: FamousStarEntry[] = [
-      {
-        id: 'alpha-centauri',
-        commonName: 'Alpha Centauri',
-        names: ['Alpha Centauri', 'Rigil Kentaurus'],
-        constellation: 'Centaurus',
-        ra: 219.9021,
-        dec: -60.8339,
-        distancePc: 1.339,
-        magV: -0.01,
-        absMag: 4.38,
-        spectralType: 'G2V',
-        radiusSolar: 1.22,
-        temperatureK: 5804,
-        gaiaDr3: null,
-        hip: 71683,
-        hipCompanions: [71681],
-        description: 'The nearest stellar system to the Sun.',
-      },
-    ];
-    const text = seedToRustConst(withCompanion);
-
-    // One canonical hip + one companion = 2 elements.
-    expect(text).toContain('pub const FAMOUS_STAR_HIP_IDS: [u32; 2] = [');
-    expect(text).toContain('71683, // alpha-centauri');
-    expect(text).toContain('71681, // alpha-centauri (companion)');
   });
 });

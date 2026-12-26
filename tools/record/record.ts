@@ -1,5 +1,5 @@
 /**
- * record — the offline take recorder: play one skymap take (a tour, optionally
+ * record — the offline take recorder: play one cosmomap take (a tour, optionally
  * windowed to beats, or a standalone clip) under CDP virtual time in headless
  * Chromium and encode the captured frames straight to an mp4.
  *
@@ -23,8 +23,8 @@
  * it, and only then captures, so the take plays frame-perfect no matter how
  * long each frame takes to render or encode. That loop needs a CDP session,
  * a spawned ffmpeg, and the host filesystem, none of which can live in the
- * app; the app's entire contribution is the `window.__skymapRecorder` seam
- * (installed only under `?cinema`; boot and `ready` go through `window.__skymap`)
+ * app; the app's entire contribution is the `window.__cosmomapRecorder` seam
+ * (installed only under `?cinema`; boot and `ready` go through `window.__cosmomap`)
  * that this harness drives through
  * `page.evaluate`.
  *
@@ -69,7 +69,7 @@
  *
  * ### Startup choreography (order matters)
  *
- * Boot runs in REAL time: `?cinema` skips the splash, and `window.__skymap.ready`
+ * Boot runs in REAL time: `?cinema` skips the splash, and `window.__cosmomap.ready`
  * already debounces "engine ready + loads settled" over a ~1 s
  * stability window, so the harness just awaits it. Virtual time is paused
  * BEFORE the take is kicked, so its very first frame runs under the virtual
@@ -87,7 +87,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Writable } from 'node:stream';
 import { APP_TOUR_REGISTRY } from '../../src/compositions/appTours';
-import { clipRegistry } from '../../src/data/animation/clips/clipRegistry';
+import { APP_CLIP_REGISTRY } from '../../src/compositions/appClips';
 import { FOLD_SETTLE_MS } from '../../src/state/tour/foldSettleMs';
 import type { Tour } from '../../src/@types/animation/tour/Tour';
 import type { TourId } from '../../src/@types/animation/tour/TourId';
@@ -274,7 +274,7 @@ function parseArgs(argv: readonly string[]): RecordOptions {
       }
       if (arg === '--dpr') {
         // Only 1 or 2: the app clamps devicePixelRatio to 2 when sizing the
-        // canvas backing store (src/services/gpu/device.ts), so a higher dpr
+        // canvas backing store (packages/shared/src/services/gpu/device.ts), so a higher dpr
         // would shrink the viewport without adding a single rendered pixel.
         if (value !== '1' && value !== '2') {
           throw new Error(`--dpr must be 1 or 2, got '${value}'`);
@@ -460,7 +460,7 @@ async function captureTake(
   // --dpr 2 LOSES HALF THE RESOLUTION — do not restore it as the default. The
   // first `captureScreenshot` carrying `clip.scale = 2` drops the page's
   // devicePixelRatio from 2 to 1, permanently; resizeCanvasToDisplay
-  // (src/services/gpu/device.ts) follows it down, so the canvas backing store
+  // (packages/shared/src/services/gpu/device.ts) follows it down, so the canvas backing store
   // collapses 3840x2160 → 1920x1080 and every frame after the first is a
   // 1080p render upscaled into a 4K file. Measured directly: read
   // canvas.width/height before and after one such capture. The visible damage
@@ -638,8 +638,8 @@ async function captureTake(
   await page.evaluate(
     ({ take: subject }) => {
       const w = window as unknown as RecorderPageWindow;
-      const hook = w.__skymapRecorder;
-      if (hook === undefined) throw new Error('__skymapRecorder missing');
+      const hook = w.__cosmomapRecorder;
+      if (hook === undefined) throw new Error('__cosmomapRecorder missing');
       const status: TakeStatus = { done: false, error: null };
       w.__recorderTakeStatus = status;
       const started =
@@ -859,10 +859,10 @@ async function main(): Promise<void> {
     // instead of polling the never-resolving clip-end status.
     let loopNote: string | undefined;
     if (options.clipId !== undefined) {
-      const clip = (clipRegistry as Record<string, Clip>)[options.clipId];
+      const clip = (APP_CLIP_REGISTRY as Record<string, Clip>)[options.clipId];
       if (clip === undefined) {
         throw new Error(
-          `unknown clip '${options.clipId}' — known: ${Object.keys(clipRegistry).join(', ')}`,
+          `unknown clip '${options.clipId}' — known: ${Object.keys(APP_CLIP_REGISTRY).join(', ')}`,
         );
       }
       // The J2000 snapshot is the right source for the cap: only a clip's START

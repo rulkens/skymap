@@ -1,12 +1,13 @@
 import type { FontId } from '../data/FontId';
-import type { Vec4 } from '../math/Vec4';
+import type { Vec4 } from '../../../packages/shared/src/@types/math/Vec4';
 
 /** One row of `LABEL_STYLES`: how every label of a kind looks and where it sits. */
 export type LabelStyleRow = {
   readonly font: FontId;
   /** Straight RGBA. */
   readonly color: Vec4;
-  readonly outline: { readonly color: Vec4; readonly emFrac: number };
+  /** The dark edge outside the letters; its width does not follow the text's size. */
+  readonly outline: { readonly color: Vec4; readonly widthCssPx: number };
   /** The em height in world Mpc, fixed or a multiple of the subject's radius; its screen size is
    *  then clamped to `LABEL_TEXT_PX`. */
   readonly textHeight: { readonly mpc: number } | { readonly timesRadius: number };

@@ -27,6 +27,8 @@ import { GALAXY_CATALOG_IDS } from '../../../src/data/galaxyCatalog/galaxyCatalo
 import { STAR_CATALOG_IDS } from '../../../src/data/starCatalog/starCatalogIds';
 import { BODY_SOURCE_IDS } from '../../../src/data/bodies/bodySourceIds';
 import { STRUCTURE_IDS } from '../../../src/data/structure/structureIds';
+import { debugSlice } from '../../../src/state/settings/core/debugSlice';
+import { extinctionSlice } from '../../../src/state/settings/core/extinctionSlice';
 import {
   DEFAULT_ALIGN_SEC,
   DEFAULT_RAMP_SEC,
@@ -61,6 +63,7 @@ import { initialState as earthInitialState } from '../../../src/layers/body/stat
 import { initialState as flowInitialState } from '../../../src/layers/flow/state/flow/initialState';
 import { initialState as volumesInitialState } from '../../../src/layers/cosmicWebDensity/state/cosmicWebDensity/initialState';
 import { pickingInitialState } from '../../../src/state/settings/core/pickingSlice';
+import { timelineInitialState } from '../../../src/state/settings/core/timelineSlice';
 import { initialState as milkyWayInitialState } from '../../../src/layers/milkyWay/state/milkyWay/initialState';
 import { initialState as zoneOfAvoidanceInitialState } from '../../../src/layers/zoneOfAvoidance/state/zoneOfAvoidance/initialState';
 import { initialState as lightTimeInitialState } from '../../../src/layers/lightTime/state/lightTime/initialState';
@@ -71,6 +74,7 @@ import { initialState as thumbnailsInitialState } from '../../../src/layers/gala
 import { initialState as starCatalogsInitialState } from '../../../src/layers/starCatalog/state/starCatalogs/initialState';
 import { initialState as filamentsInitialState } from '../../../src/layers/cosmicWebFilaments/state/cosmicWebFilaments/initialState';
 import { initialState as localBubbleInitialState } from '../../../src/layers/localBubble/state/localBubble/initialState';
+import { initialState as interstellarDustInitialState } from '../../../src/layers/interstellarDust/state/interstellarDust/initialState';
 import { initialState as stellarStreamsInitialState } from '../../../src/layers/stellarStreams/state/stellarStreams/initialState';
 import { initialState as probeSpheresInitialState } from '../../../src/layers/probeSpheres/state/probeSpheres/initialState';
 import { initialState as satellitesInitialState } from '../../../src/layers/satellites/state/satellites/initialState';
@@ -122,6 +126,7 @@ export function makeSettingsFixture(
       threshold: DEFAULT_BLOOM_THRESHOLD,
     },
     film: DEFAULT_FILM,
+    extinction: extinctionSlice.getInitialState(),
     bias: { ...biasInitialState },
     thumbnails: { ...thumbnailsInitialState },
     milkyWay: { ...milkyWayInitialState },
@@ -132,6 +137,11 @@ export function makeSettingsFixture(
     blackHoleLensingTuning: { ...blackHoleLensingTuningInitialState },
     cosmicWebFilaments: { ...filamentsInitialState },
     localBubble: { ...localBubbleInitialState },
+    interstellarDust: {
+      ...interstellarDustInitialState,
+      glow: { ...interstellarDustInitialState.glow },
+      extinction: { ...interstellarDustInitialState.extinction },
+    },
     probeSpheres: { ...probeSpheresInitialState },
     satellites: { ...satellitesInitialState },
     satelliteTuning: { ...satelliteTuningInitialState },
@@ -165,6 +175,7 @@ export function makeSettingsFixture(
     flow: { ...flowInitialState },
     labels: { focusedOnly: false },
     picking: { ...pickingInitialState },
+    timeline: { ...timelineInitialState },
     debug: {
       overlays: Object.fromEntries(DEBUG_OVERLAY_ROWS.map((row) => [row.key, false])) as Record<
         DebugOverlayKey,
@@ -174,6 +185,9 @@ export function makeSettingsFixture(
       matteWhite: false,
       meshAmbient: 0,
       meshSelfBounce: 0,
+      meshNoShadows: false,
+      meshShadowTuning: { ...debugSlice.getInitialState().meshShadowTuning },
+      siteSeatOffsetsM: {},
       renderStrategy: 'auto',
       clipPathInspect: {
         clipId: null,

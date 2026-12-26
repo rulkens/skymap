@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../../src/services/engine/wiring/reevaluateDemand', () => ({
   reevaluateDemand: vi.fn(),
 }));
-vi.mock('../../../../src/services/gpu/device', () => ({
+vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   resizeCanvasToDisplay: () => false,
 }));
 
@@ -32,7 +32,7 @@ import { bodyArrivalDistanceMpc } from '../../../support/bodyArrivalDistanceMpc'
 import { bodyFixedEyeM } from '../../../../src/utils/camera/surfaceFrame/bodyFixedEyeM';
 import { eyeFrameOf } from '../../../../src/utils/camera/surfaceFrame/eyeFrameOf';
 import { directionToLonLatDeg } from '../../../../src/utils/geo/directionToLonLatDeg';
-import { normalize3 } from '../../../../src/utils/math/normalize3';
+import { normalize3 } from '../../../../packages/shared/src/utils/math/normalize3';
 import { BODY_LOCAL_FRAME } from '../../../../src/data/camera/bodyLocalFrame';
 import { FLY_TO_LON_LAT_TWEEN_MS } from '../../../../src/data/camera/flyToLonLatTweenMs';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
@@ -138,7 +138,7 @@ describe('flyToLonLat through the frame loop', () => {
   it('lands and holds over Earth while Earth is the followed focus', () => {
     const { h, fly } = setup();
     h.frame(5);
-    flyAndHold(h, () => fly({ lonDeg: 12, latDeg: 55, altKm: 900 }), 'earth', {
+    flyAndHold(h, () => fly({ body: 'earth', lonDeg: 12, latDeg: 55, altKm: 900 }), 'earth', {
       lonDeg: 12,
       latDeg: 55,
       altM: 900_000,
@@ -149,20 +149,25 @@ describe('flyToLonLat through the frame loop', () => {
   it('carries an explicit heading through the landing', () => {
     const { h, fly } = setup();
     h.frame(5);
-    flyAndHold(h, () => fly({ lonDeg: -70, latDeg: -20, altKm: 500, headingRad: 1.1 }), 'earth', {
-      lonDeg: -70,
-      latDeg: -20,
-      altM: 500_000,
-      headingRad: 1.1,
-    });
+    flyAndHold(
+      h,
+      () => fly({ body: 'earth', lonDeg: -70, latDeg: -20, altKm: 500, headingRad: 1.1 }),
+      'earth',
+      {
+        lonDeg: -70,
+        latDeg: -20,
+        altM: 500_000,
+        headingRad: 1.1,
+      },
+    );
   });
 
   it('keeps the current altitude and heading when they are omitted on the same body', () => {
     const { h, fly } = setup();
     h.frame(5);
-    fly({ lonDeg: 0, latDeg: 10, altKm: 1500, headingRad: 0.7 });
+    fly({ body: 'earth', lonDeg: 0, latDeg: 10, altKm: 1500, headingRad: 0.7 });
     h.frame(FLIGHT_FRAMES);
-    flyAndHold(h, () => fly({ lonDeg: 30, latDeg: 40 }), 'earth', {
+    flyAndHold(h, () => fly({ body: 'earth', lonDeg: 30, latDeg: 40 }), 'earth', {
       lonDeg: 30,
       latDeg: 40,
       altM: 1_500_000,
@@ -198,7 +203,7 @@ describe('flyToLonLat through the frame loop', () => {
     h.store.dispatch(resume({ nowMs: h.nowMs() }));
     h.frame(5);
 
-    fly({ lonDeg: 12, latDeg: 55, altKm: 6 });
+    fly({ body: 'earth', lonDeg: 12, latDeg: 55, altKm: 6 });
     h.frame(FLIGHT_FRAMES);
 
     const simDays = deriveSimDays(selectTimeState(h.store.getState()), h.nowMs());

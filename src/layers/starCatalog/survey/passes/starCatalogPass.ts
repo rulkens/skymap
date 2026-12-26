@@ -1,3 +1,13 @@
+import { passDef } from '../../../../services/engine/frame/passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
+import { extinctionInputOf } from '../../../../utils/rendering/extinctionInputOf';
+import { drawStarCut } from '../../octreeCut/render/draw/drawStarCut';
+import { drawStarPick } from '../../octreeCut/render/draw/drawStarPick';
+import { snapshotStarPickSlots } from '../utils/snapshotStarPickSlots';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
+
 /**
  * Draws the octree cut's LEAF stream (real stars) into HDR at full
  * resolution; the AGGREGATE stream (flux-mip glows) draws separately at
@@ -5,29 +15,47 @@
  * `starCatalogVisible` so the two agree. Pick is leaf-only — an aggregate
  * stands for a subtree, no single star to name.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { starCatalogVisible } from '../../octreeCut/render/starCatalogVisible';
-import { drawStarCut } from '../../octreeCut/render/drawStarCut';
-import { drawStarPick } from '../../octreeCut/render/drawStarPick';
-
 export function starCatalogPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return passDef({
     name: 'star-catalog',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'starCatalog',
 
-    enabled: (_state, _ctx, _view, fade) => starCatalogVisible(runtime, fade),
+    drawRenderers: () => ({ survey: runtime.renderer }),
 
-    draw(pass, view, ctx) {
-      drawStarCut(runtime.renderer, pass, view, ctx, 'leaf');
+    pickRenderers: () => ({ pick: runtime.pickRenderer, survey: runtime.renderer }),
+
+    enabled: ({ ctx, state, fade }) => starCatalogVisible(runtime, fade, state, ctx),
+
+    draw({ pass, view, ctx, state, renderers: { survey }, sampled }) {
+      drawStarCut(
+        pass,
+        survey,
+        runtime.surveys,
+        runtime.frameCut,
+        view,
+        ctx,
+        'leaf',
+        extinctionInputOf(sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
+      );
     },
 
-    drawPick(pass, view, ctx) {
-      const inputs = runtime.renderer.getFrameCut();
+    // The pick reads no extinction row: stars pick undimmed, through the plain pipeline.
+    drawPick({ pass, view, ctx, renderers: { pick, survey } }) {
+      const { inputs } = runtime.frameCut;
       if (inputs === null) return;
-      runtime.renderer.snapshotPickSlots();
-      drawStarPick(runtime.pickRenderer, pass, view, inputs, ctx.drawPxPerRad, ctx.snapshot.focus);
+      snapshotStarPickSlots(runtime.surveys);
+      drawStarPick(
+        pass,
+        pick,
+        survey,
+        runtime.surveys,
+        view,
+        inputs,
+        ctx.drawPxPerRad,
+        ctx.snapshot.focus,
+        runtime.pickCodes.pickCodeOf('gaiaStars'),
+      );
     },
-  };
+  });
 }

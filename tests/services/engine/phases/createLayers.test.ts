@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — focused tests for the D7 phase: the four core objects a
  * Layer's `create` receives, tuple-order construction, the facts-seeded-
@@ -8,47 +9,46 @@ import { describe, it, expect, vi } from 'vitest';
 import { createLayers } from '../../../../src/services/engine/phases/createLayers';
 import { createAppStore } from '../../../../src/store/createAppStore';
 import { factsReported, layerFactsSeeded } from '../../../../src/state/engine/engineSlice';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import type { Layer } from '../../../../src/@types/engine/layer/Layer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
 import type { LayerCoreDeps } from '../../../../src/@types/engine/layer/LayerCoreDeps';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      fadeBgl: { __tag: 'fadeBgl' },
-      sourceBgl: { __tag: 'sourceBgl' },
-      focusBgl: { __tag: 'focusBgl' },
-      focusUniform: { __tag: 'focusUniform' },
+      focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },
+    assets: {},
     subsystems: {
-      fades: { __tag: 'fades' },
+      fades: {},
       scheduler: { requestRender: vi.fn() },
     },
     layers: [],
-    selectionKindRows: [{ type: 'milkyWay', pickSources: [] } as never],
-  } as unknown as EngineState;
+    selectionKindRows: [{ type: 'milkyWay', pickSources: [] }],
+  });
 }
 
 function makeDeps(
   layers: readonly Layer<string, unknown>[],
   store: ReturnType<typeof createAppStore>['store'],
 ): BootstrapDeps {
-  return {
-    canvas: { __tag: 'canvas' } as unknown as HTMLCanvasElement,
+  return fake<BootstrapDeps>({
+    canvas: {},
     cb: { store, setSagaContext: vi.fn() },
     composition: { layers, home: { focus: null, seedSelection: false } },
     frameRef: { current: () => {} },
     handleRef: { current: null },
     allSlots: new Map(),
     phaseLocals: {
-      device: {} as GPUDevice,
-      context: {} as GPUCanvasContext,
-      format: 'bgra8unorm' as GPUTextureFormat,
+      device: {},
+      context: {},
+      format: 'bgra8unorm',
       unwatchHdrCapability: () => {},
     },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 function stubLayer(
@@ -57,7 +57,7 @@ function stubLayer(
 ): Layer<string, { name: string }> {
   return {
     name,
-    create: () => ({ name }),
+    create: async () => ({ name }),
     destroy: () => {},
     passes: () => [],
     ...opts,
@@ -69,7 +69,7 @@ describe('createLayers', () => {
     const { store } = createAppStore();
     let received: LayerCoreDeps<undefined> | undefined;
     const layer = stubLayer('stub', {
-      create: (deps) => {
+      create: async (deps) => {
         received = deps;
         return { name: 'stub' };
       },
@@ -85,8 +85,8 @@ describe('createLayers', () => {
   it('creates in tuple order and stores instances in that order', async () => {
     const { store } = createAppStore();
     const order: string[] = [];
-    const layerA = stubLayer('a', { create: () => (order.push('a'), { name: 'a' }) });
-    const layerB = stubLayer('b', { create: () => (order.push('b'), { name: 'b' }) });
+    const layerA = stubLayer('a', { create: async () => (order.push('a'), { name: 'a' }) });
+    const layerB = stubLayer('b', { create: async () => (order.push('b'), { name: 'b' }) });
     const state = makeState();
 
     await createLayers(state, makeDeps([layerA, layerB], store));
@@ -98,16 +98,16 @@ describe('createLayers', () => {
   it("a Layer's facts are seeded before its create runs, and publish merges into the seed", async () => {
     const { store } = createAppStore();
     const dispatchSpy = vi.spyOn(store, 'dispatch');
-    const layer = {
+    const layer = fake<Layer<string, unknown>>({
       name: 'stub',
       facts: { count: 0 },
-      create: (deps: LayerCoreDeps<{ count: number }>) => {
+      create: async (deps: LayerCoreDeps<{ count: number }>) => {
         deps.publish({ count: 7 });
         return { name: 'stub' };
       },
       destroy: () => {},
       passes: () => [],
-    } as unknown as Layer<string, unknown>;
+    });
     const state = makeState();
 
     await createLayers(state, makeDeps([layer], store));
@@ -125,12 +125,15 @@ describe('createLayers', () => {
     const { store } = createAppStore();
     const state = makeState();
     const body = stubLayer('body', {
-      selection: { kinds: [], rows: () => [{ type: 'body', pickSources: [1] } as never] },
+      selection: {
+        kinds: [],
+        rows: () => [fake<SelectionKindRow>({ type: 'body', pickSources: [1] })],
+      },
     });
     const galaxy = stubLayer('galaxy', {
       selection: {
         kinds: [],
-        rows: () => [{ type: 'galaxyCatalog', pickSources: [1] } as never],
+        rows: () => [fake<SelectionKindRow>({ type: 'galaxyCatalog', pickSources: [1] })],
       },
     });
 

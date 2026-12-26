@@ -13,54 +13,7 @@
 import package::lib::util::hash21;
 import package::milkyWay::ismMap::ismMapShear::ismMapShearTexels;
 import package::milkyWay::ismMap::ismMapOrientationLib::wrapIndex;
-
-struct IsmMapFluidConstants {
-  rMin: f32,
-  rMax: f32,
-  corotationRadius: f32,
-  shearStrength: f32,
-  gasRegen: f32,
-  emaRate: f32,
-  curlStrength: f32,
-  curlScale: f32,
-  impulseDuration: f32,
-  armGather: f32,
-  // Unused here — this pass composes velocity only. Consumed by
-  // ismMapFluidStep.wesl (Pass B) as a density-diffusion coefficient. Kept so
-  // the shared fields stay a byte-identical PREFIX of Pass B's longer copy
-  // (packIsmMapFluidConstants.ts is the offset authority; Pass B's trailing
-  // starsDeposit/starsDecay are deliberately absent here — a shorter struct
-  // binds validly, and the prefix contract is what the parity test pins).
-  diffusion: f32,
-  // Shear drag by the arm-forcing field at this texel — see composedVelocity
-  // below. Forcing peaks at 1 (buildGalaxyIsmMapArmForcing.ts's clamp), so full
-  // stall at a ridge crest needs armDrag >= 1.
-  armDrag: f32,
-  // Pass-B-consumed only (ismMapFluidStep.wesl's gasProfile) — kept for the
-  // shared-prefix layout, same discipline as diffusion above.
-  gasScaleLength: f32,
-  // Pass-B-consumed only — see gasScaleLength above.
-  gasFloor: f32,
-  // Directional gate on armGather below (composedVelocity) — full strength
-  // where the drift carries gas toward the ridge (upstream flank), scaled by
-  // (1 - laneBias) on the downstream flank, so the gather can't wash out the
-  // one-sided lane armDrag creates. 0 (default) is today's symmetric gather,
-  // bit-identical.
-  laneBias: f32,
-  // Signed az-texel offset of armGather's OWN forcing sample (composedVelocity
-  // below) — see the sign-convention comment there. 0 (default) samples the
-  // crest texel itself, bit-identical to today.
-  gatherOffset: f32,
-}
-
-// Same layout as ismMapFluidStep.wesl's own copy (packIsmMapFluidStepIndex.ts
-// is the offset authority) — this pass reads all three fields, Pass B now
-// only reads '.step'.
-struct IsmMapFluidStepIndex {
-  step: f32,
-  activeStart: f32,
-  activeEnd: f32,
-}
+import package::milkyWay::ismMap::ismMapFluidTypes::{IsmMapFluidConstants, IsmMapFluidStepIndex};
 
 const PI: f32 = 3.14159265358979;
 // Radial growth exponent for an active event's kernel — see
@@ -82,10 +35,9 @@ const CUTOFF_SIGMA_MULT: f32 = 4.3;
 // slop. A false positive here only costs one extra event in the shared
 // list; a false negative would visibly clip a kernel, so this errs wide.
 const TILE_CULL_MARGIN: f32 = 2.0;
-// Comfortably above the ~75-event active window the current tuning
-// produces (ISM_MAP_FLUID_MAX_EVENTS's own budget) — can only bind if
-// tuning changes to pack far more simultaneous events into one tile's
-// reach. Overflow silently drops the excess event, same "truncate, don't
+// The active window is up to 258 events; the worst tile holds 27 at defaults,
+// so this has headroom and only binds if tuning packs far more events into one
+// tile's reach. Overflow silently drops the excess event, same "truncate, don't
 // resample" contract as ISM_MAP_FLUID_MAX_EVENTS.
 const TILE_EVENT_CAP: u32 = 128u;
 
@@ -373,6 +325,21 @@ fn cs(
   }
   workgroupBarrier();
   let cullCount = min(atomicLoad(&sharedEventCount), TILE_EVENT_CAP);
+
+  // atomicAdd slot order is scheduling-dependent and composedVelocity's float
+  // sum is order-sensitive, so fix one order.
+  if (localIndex == 0u) {
+    for (var sortSlot = 1u; sortSlot < cullCount; sortSlot++) {
+      let sortKey = sharedEventIdx[sortSlot];
+      var insertSlot = sortSlot;
+      while (insertSlot > 0u && sharedEventIdx[insertSlot - 1u] > sortKey) {
+        sharedEventIdx[insertSlot] = sharedEventIdx[insertSlot - 1u];
+        insertSlot--;
+      }
+      sharedEventIdx[insertSlot] = sortKey;
+    }
+  }
+  workgroupBarrier();
 
   if (any(gid.xy >= dims)) {
     return;

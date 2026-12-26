@@ -8,13 +8,14 @@ import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityField
 import type { VolumeFieldSettings } from '../../../../@types/settings/VolumeFieldSettings';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySourceRows';
 import DebugSlider from '../../../../components/DebugPanel/DebugSlider';
+import DensityLevelsRow from './DensityLevelsRow';
 import { PaletteSelect } from '../../../../components/common/PaletteSelect/PaletteSelect';
 import styles from './DensityFieldTuningRow.module.css';
 
 const INTENSITY_MIN = 0;
 const INTENSITY_MAX = 1;
 const INTENSITY_STEP = 0.01;
-const CONTRAST_MIN = 0.25;
+const CONTRAST_MIN = 1;
 const CONTRAST_MAX = 4.0;
 const CONTRAST_STEP = 0.05;
 const TRIM_MIN = 0;
@@ -93,6 +94,10 @@ function DensityFieldTuningRow({
           onChange={(paletteId) => onChange(entry.id, { paletteId })}
         />
       </div>
+      <DensityLevelsRow
+        checked={settings.showLevels}
+        onChange={(showLevels) => onChange(entry.id, { showLevels })}
+      />
     </div>
   );
 }

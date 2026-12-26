@@ -85,14 +85,15 @@ import {
   encodeFilaments,
   FILAMENT_DATA_PREFIX,
 } from '../../src/layers/cosmicWebFilaments/filaments/data/filamentBinaryFormat';
-import { FormatVersionError } from '../../src/data/formatVersionError';
-import type { GalaxyCatalog } from '../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import { FormatVersionError } from '../../packages/shared/src/data/formatVersionError';
+import type { GalaxyCatalog } from '../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import { galaxyCatalogFluxLimit } from '../../src/layers/galaxyCatalog/records/data/galaxyCatalogFluxLimits';
 import { absoluteFromApparent } from '../../src/utils/math/absoluteFromApparent';
 import { dMaxFromAbsolute } from '../../src/utils/math/dMaxFromAbsolute';
-import { mulberry32 } from '../../src/utils/random/mulberry32';
+import { mulberry32 } from '../../packages/shared/src/utils/random/mulberry32';
 import { computeAngularWeights } from '../catalog/bias/computeAngularWeights';
 import { gaussian } from '../utils/random/gaussian';
+import type { LoadedCloud } from '../@types/catalog/LoadedCloud';
 
 /**
  * Default persistence cut in σ.  Lower = more filaments accepted as
@@ -415,7 +416,7 @@ const JITTER_SIGMA_MPC = 0.5;
 
 /**
  * Seed for the duplication+jitter PRNG.  We use a seeded generator
- * (`mulberry32` from `src/utils/random/mulberry32`) so two runs over
+ * (`mulberry32` from `packages/shared/src/utils/random/mulberry32`) so two runs over
  * the same input produce byte-identical output — important for
  * reproducibility (caching the Delaunay tessellation across `--cut`
  * sweeps assumes the same TSV) and for debugging (a flaky filament can
@@ -508,7 +509,7 @@ const ALL_SOURCE_FILES = [
  * filament-generation pipeline.
  *
  * Distance gating is *euclidean* against the world origin (Earth/Sun
- * position in skymap world coords).  Galaxies are stored in cz/H0
+ * position in cosmomap world coords).  Galaxies are stored in cz/H0
  * comoving Mpc which is a fine approximation to true distance at
  * redshifts ≪ 1; refining to a luminosity / angular-diameter
  * distance is unnecessary at this scale (cz < 14000 km/s for the
@@ -530,7 +531,6 @@ function readMergedPositions(activeSources: ReadonlySet<SourceKey>): TaggedPosit
   // and render-time Malmquist treatments consistent.
   const sourceFiles = ALL_SOURCE_FILES.filter((s) => activeSources.has(s.key));
 
-  type LoadedCloud = { cloud: GalaxyCatalog; source: GalaxyCatalogId; angular: Float32Array };
   const loaded: LoadedCloud[] = [];
   for (const { name, source } of sourceFiles) {
     // `name` is the bare, un-tiered filename (`sdss.bin`/`glade.bin` are

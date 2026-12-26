@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect, beforeEach } from 'vitest';
 import createSagaMiddleware from 'redux-saga';
 import { configureStore } from '@reduxjs/toolkit';
@@ -30,7 +31,7 @@ import { bodySelectionRow } from '../../../src/layers/body/selection/bodySelecti
 import { structureSelectionRow } from '../../../src/layers/structure/selection/structureSelectionRow';
 import { milkyWaySelectionRow } from '../../../src/layers/milkyWay/selection/milkyWaySelectionRow';
 import { starCatalogSelectionRow } from '../../../src/layers/starCatalog/selection/starCatalogSelectionRow';
-import { SCENE_STARS } from '../../../src/data/bodies/sceneStars';
+import { SCENE_STARS } from '../../../src/layers/starCatalog/bodies/sceneStars';
 import { NO_KINDS_OFF } from '../../support/noKindsOff';
 import { composeSelectionRows } from '../../../src/services/engine/selection/composeSelectionRows';
 import type { CameraPose } from '../../../src/@types/camera/pose/CameraPose';
@@ -48,9 +49,9 @@ installAppSelectionKinds();
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 /** The star Layer's row with no survey bin committed — its seeded arm needs none. */
-const NO_SURVEY_STARS = {
-  renderer: { loadedCatalogs: () => [][Symbol.iterator]() },
-} as unknown as StarRowFixture;
+const NO_SURVEY_STARS = fake<StarRowFixture>({
+  surveys: new Map(),
+});
 
 const SIRIUS_REF = {
   type: 'starCatalog' as const,

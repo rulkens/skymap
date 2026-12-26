@@ -15,7 +15,7 @@ import type { SurfaceTileRequest } from '../@types/SurfaceTileRequest';
 import type { SurfaceTileId } from '../../format/@types/SurfaceTileId';
 import type { SurfaceTileBodyId } from '../../format/@types/SurfaceTileBodyId';
 import type { SceneBodyId } from '../../../../../@types/scene/SceneBodyId';
-import type { Tier } from '../../../../../@types/data/Tier';
+import type { Tier } from '../../../../../../packages/shared/src/@types/data/Tier';
 import { IDLE_SURFACE_TILE_PLAN } from './idleSurfaceTilePlan';
 import { SCENE_CELESTIAL_BODIES } from '../../../../../data/bodies/sceneCelestialBodies';
 import { findByIdOrThrow } from '../../../../../utils/object/findByIdOrThrow';
@@ -60,6 +60,8 @@ export function planSurfaceTiles(
   // under this body's ids, and its failures would block this body's fetches.
   const own = engaged === bodyId;
   const residentSlot = own ? residency.residentSlot : () => null;
+  const isEmpty = own ? residency.isEmpty : () => false;
+  const isMissing = own ? residency.isMissing : () => false;
   // Datum, not a bound: tiles displace off the datum sphere, so the camera
   // scale and the radius the cut is planned against must be that same number.
   const { surface } = findByIdOrThrow(SCENE_CELESTIAL_BODIES, bodyId, 'planSurfaceTiles');
@@ -70,6 +72,7 @@ export function planSurfaceTiles(
     radiusM: surface.datumRadiusM,
     reliefM: surface.reliefM,
     residentSlot,
+    isEmpty,
   });
   // Both sides of engagement live here: a drive-site `if` once left stale
   // tiles drawing after the camera pulled back out.
@@ -82,6 +85,9 @@ export function planSurfaceTiles(
   let misses = 0;
   for (const request of demand.requests) {
     const { tile } = request;
+    // Stored empty, or not in its level's index: an answer, not a miss. Untouched, its slot
+    // ages out of the LRU; a missing tile's leaf climbs to an ancestor.
+    if (isEmpty(tile) || isMissing(tile)) continue;
     const landed = residentSlot(tile) !== null;
     if (!landed) misses++;
     // Before touching: a touched failed tile keeps its LRU stamp fresh forever,

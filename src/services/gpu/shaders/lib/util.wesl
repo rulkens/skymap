@@ -193,7 +193,7 @@ fn rayPlaneY0(rayOrigin: vec3<f32>, rayDir: vec3<f32>) -> f32 {
 
 // ── galactic-frame transforms ────────────────────────────────────────
 //
-// Skymap stores positions in equatorial-cartesian world space (J2000),
+// CosmoMap stores positions in equatorial-cartesian world space (J2000),
 // but a procedural galaxy shader naturally wants its disk in the
 // galactic frame — disk plane = galactic latitude 0, disk normal =
 // the North Galactic Pole. These two helpers, plus the rotation

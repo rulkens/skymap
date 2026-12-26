@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * buildDemandCtx — the demand-context builder's derived surfaces: `slotState`, the camera eye,
  * the sim instant and `selectedKinds`. `settings` is a passthrough; the `state` is minimal.
@@ -8,9 +9,9 @@ import { buildDemandCtx } from '../../../../src/services/engine/wiring/buildDema
 import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
-import type { UiState } from '../../../../src/@types/ui/UiState';
-import type { LoadState } from '../../../../src/@types/loading/LoadState';
-import type { AssetSlot } from '../../../../src/@types/loading/AssetSlot';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AssetKey } from '../../../../src/@types/loading/AssetKey';
 import { SCENE_EARTH } from '../../../../src/data/bodies/sceneEarth';
 import type { SelectionState } from '../../../../src/@types/store/SelectionState';
@@ -19,7 +20,10 @@ import { galaxyCatalogSelectionRow } from '../../../../src/layers/galaxyCatalog/
 import { galaxyRowRuntime } from '../../../support/layerPickCodes';
 
 // No catalog loaded: a `pgc-` id is claimed by prefix but resolves to nothing yet.
-const UNLOADED_GALAXY_ROW = galaxyCatalogSelectionRow(galaxyRowRuntime({ catalogs: new Map() }));
+// Widened to the registry's row type: only a method-declared row converts, not a DeepPartial'd one.
+const UNLOADED_GALAXY_ROW: SelectionKindRow = galaxyCatalogSelectionRow(
+  galaxyRowRuntime({ catalogs: new Map() }),
+);
 
 function makeState(
   opts: {
@@ -36,10 +40,9 @@ function makeState(
       : [
           [
             'famousGalaxiesMeta',
-            { state: () => ({ kind: opts.famousGalaxiesMetaState }) } as unknown as AssetSlot<
-              unknown,
-              unknown
-            >,
+            fake<AssetSlot<unknown, unknown>>({
+              state: () => ({ kind: opts.famousGalaxiesMetaState }),
+            }),
           ],
         ],
   );
@@ -49,13 +52,12 @@ function makeState(
     pitch: 0,
     distance: 100,
   };
-  return {
+  return fake<EngineState>({
     settings: {
-      marker: 'sentinel',
       galaxyCatalogs: { items: {} },
       cosmicWebDensity: { items: {} },
     },
-    ui: { paletteOpen: opts.paletteOpen ?? false } as UiState,
+    ui: { paletteOpen: opts.paletteOpen ?? false },
     terrainHeightAt: datumOnlyTerrainHeight,
     cameraRuntime: {
       register: { pose: absoluteArm(pose) },
@@ -75,7 +77,7 @@ function makeState(
       ...opts.selection,
     },
     selectionKindRows: [UNLOADED_GALAXY_ROW],
-  } as unknown as EngineState;
+  });
 }
 
 describe('buildDemandCtx', () => {

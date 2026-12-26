@@ -7,6 +7,6 @@ process.on('uncaughtException', (error) => console.error('uncaught:', error));
 process.on('unhandledRejection', (reason) => console.error('unhandled rejection:', reason));
 
 runLifecycle(process.argv.includes('--windowed')).catch((error: unknown) => {
-  dialog.showErrorBox('Skymap could not start', startErrorText(error));
+  dialog.showErrorBox('CosmoMap could not start', startErrorText(error));
   app.exit(1);
 });

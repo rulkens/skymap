@@ -10,7 +10,7 @@ import type { SourceEntry } from '../../../@types/data/SourceEntry';
  * Every contribution hook is called here, so core's composers only ever touch
  * the returned lists and closures, never the Layer object again.
  */
-export function instantiateLayer<
+export async function instantiateLayer<
   Runtime,
   Settings extends readonly Slice[],
   Sources extends readonly SourceEntry[],
@@ -18,8 +18,8 @@ export function instantiateLayer<
 >(
   layer: Layer<string, Runtime, Settings, Sources, Facts>,
   deps: LayerCoreDeps<Facts>,
-): LayerInstance {
-  const runtime = layer.create(deps);
+): Promise<LayerInstance> {
+  const runtime = await layer.create(deps);
   const guides = layer.guides?.(runtime);
   return {
     name: layer.name,
@@ -30,10 +30,11 @@ export function instantiateLayer<
     screenLabels: guides?.screenLabels ?? [],
     worldLabels: guides?.worldLabels ?? [],
     orbitTrails: guides?.orbitTrails ? [guides.orbitTrails] : [],
+    sampledTrails: guides?.sampledTrails ? [guides.sampledTrails] : [],
     selection: layer.selection?.rows(runtime) ?? [],
     search: layer.search?.(runtime),
     sourceCounts: layer.sourceCounts?.(runtime),
-    heightAt: layer.heightAt?.(runtime),
+    terrain: layer.terrain?.(runtime),
     destroy: () => layer.destroy(runtime),
   };
 }

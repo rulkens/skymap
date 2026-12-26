@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * applySceneEffect — every arm runs against a spy `dispatch`: the arms only dispatch, and
  * the show/hide writes read settings only for the section rule.
@@ -14,6 +15,7 @@ import { setOrientation } from '../../../src/state/settings/core/orientationSlic
 import { startFrameTween } from '../../../src/state/camera/cameraIntentSlice';
 import { matrixToQuaternion } from '../../../src/utils/math/matrixToQuaternion';
 import type { Mat3 } from '../../../src/@types/math/Mat3';
+import type { SelectionRefBase } from '../../../src/@types/engine/selection/SelectionRefBase';
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import type { EngineSettingsState } from '../../../src/@types/settings/EngineSettingsState';
 import type { AppStore } from '../../../src/store/types';
@@ -26,7 +28,7 @@ import { updateSelectionFocus } from '../../../src/state/selection/selectionSlic
  * A fake EngineState: the arms read only the live settings (and frameTo the camera).
  */
 function makeEngineState(settings: EngineSettingsState = INITIAL_SETTINGS): EngineState {
-  return { settings } as unknown as EngineState;
+  return fake<EngineState>({ settings });
 }
 
 /**
@@ -39,11 +41,11 @@ function makeSpyStore(): {
   dispatch: ReturnType<typeof vi.fn<(a: Action) => Action>>;
 } {
   const dispatch = vi.fn<(a: Action) => Action>((a) => a);
-  const store = {
+  const store = fake<AppStore>({
     dispatch,
     getState: () => ({ settings: INITIAL_SETTINGS }),
     subscribe: vi.fn(),
-  } as unknown as AppStore;
+  });
   return { store, dispatch };
 }
 
@@ -68,9 +70,7 @@ describe('applySceneEffect — focus', () => {
   it('dispatches updateSelectionFocus(ref) for a non-null ref', () => {
     const state = makeEngineState();
     const { store, dispatch } = makeSpyStore();
-    const ref = { kind: 'structure', id: 'virgoCluster' } as unknown as Parameters<
-      typeof updateSelectionFocus
-    >[0];
+    const ref: SelectionRefBase = { type: 'structure', id: 'virgoCluster' };
 
     applySceneEffect({ kind: 'focus', ref }, { state, store });
 
@@ -88,10 +88,10 @@ describe('applySceneEffect — frameTo', () => {
     // pole — is the crux: a frameTo firing mid-roll must compose from wherever
     // the pole is now, so the fromQuat is matrixToQuaternion(the live basis).
     const liveBasis: Mat3 = [1, 0, 0, 0, 0, 1, 0, -1, 0];
-    const state = {
+    const state: EngineState = {
       ...makeEngineState(),
-      cameraRuntime: { outputs: { upBasis: liveBasis } },
-    } as unknown as EngineState;
+      cameraRuntime: fake<EngineState['cameraRuntime']>({ outputs: { upBasis: liveBasis } }),
+    };
     const { store, dispatch } = makeSpyStore();
 
     applySceneEffect(frameTo('galactic', { over: 1 }), { state, store });

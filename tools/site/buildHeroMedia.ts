@@ -43,7 +43,7 @@ const tall = {
 };
 let stillBytes = 0;
 
-const scratch = mkdtempSync(join(tmpdir(), 'skymap-hero-'));
+const scratch = mkdtempSync(join(tmpdir(), 'cosmomap-hero-'));
 try {
   for (const stop of FLIGHT_STOPS) {
     const png = join(scratch, `${stop.id}.png`);

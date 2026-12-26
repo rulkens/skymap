@@ -68,7 +68,8 @@ describe('focusTweenDescriptor', () => {
       FRAME,
     );
     expect(d.to.target).toEqual([1, 2, 3]);
-    expect(d.to.distance).toBe(arrivalAt('galaxyCatalog', 0.02));
+    // The row's radius is the drawn one: a survey galaxy's is four times its own.
+    expect(d.to.distance).toBe(arrivalAt('galaxyCatalog', 0.08));
     expect(d.to.yaw).toBe(FROM.yaw);
     expect(d.to.pitch).toBe(FROM.pitch);
   });

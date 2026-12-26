@@ -6,7 +6,7 @@
  * ## Why a registry instead of one TS module per font?
  *
  * The bake step (`tools/buildFontAtlas.ts`) and the runtime loader
- * (`src/services/gpu/labelLayout/loadFontAtlases.ts`) both need the font
+ * (`src/services/loading/fetchers/fontAtlasesFetcher.ts`) both need the font
  * list.  Per-side constants would mean adding a font requires
  * parallel edits, getting the order right by hand, and hoping the
  * atlas envelope (size, distance range, font size) stays in sync
@@ -63,17 +63,15 @@ export const ATLAS_PX = 1024;
  * beyond `±DISTANCE_RANGE_PX / 2` clamps at the texel boundary,
  * cutting off the falloff tail.
  *
- * 32 is sized for the per-label outline + glow pass, scaled to the
- * 84 px atlas em.  The outline band samples `outlineEmFrac` (0.16 em
- * = ~13.4 px) past the contour; ±16 px of encoded range keeps ~19%
- * margin past that worst-case extent while still fitting the
- * 95-glyph charset into the 1024² atlas.
+ * 32 is sized for the label outline at the 84 px atlas em.  The outline is a
+ * fixed CSS-px width, so it spans more atlas px the smaller the text: at the
+ * `LABEL_TEXT_PX.min` of 16 it reaches 10.5 of the 16 px encoded outward.
  *
  * The ratio `DISTANCE_RANGE_PX / ATLAS_FONT_SIZE` is load-bearing:
- * shader-side SDF-units math (`widthInSdfUnits = (emFrac *
- * ATLAS_EM_PX) / DISTANCE_RANGE_PX`) bakes both constants in, so the
- * pair must scale together — and a *larger* ratio squeezes thin
- * strokes.  A hairline stroke's SDF peaks at
+ * shader-side SDF-units math (`widthInSdfUnits = atlasPx /
+ * DISTANCE_RANGE_PX`, `atlasPx` from `ATLAS_EM_PX`) bakes both constants
+ * in, so the pair must scale together — and a *larger* ratio squeezes
+ * thin strokes.  A hairline stroke's SDF peaks at
  * (strokeHalfWidth / DISTANCE_RANGE_PX) above the 0.5 fill
  * threshold; at the old 42 px em with range 16 that headroom was
  * ~0.05, and msdfgen's error at sub-2-texel features pushed sections

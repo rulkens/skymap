@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * composeSelectionRows, driven through the real selection rows via
  * `selectionResolverOver` — the composed resolver's dispatch and its
@@ -5,6 +6,14 @@
  * subject (pick, pick table, row extraction, focus id); the last describes pin
  * the composer's own dispatch behaviour that no single row's test could.
  */
+
+// No chunks: a pool index is its ordinal.
+vi.mock('../../../../src/layers/starCatalog/survey/utils/starRecordOrdinal', () => ({
+  starRecordOrdinal: (_renderer: unknown, _source: unknown, poolIndex: number) => poolIndex,
+}));
+vi.mock('../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
+  starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
+}));
 
 import { describe, it, expect, vi } from 'vitest';
 import { residencyOf } from '../../../fixtures/residencyOf';
@@ -28,8 +37,8 @@ import type { SatellitesRuntime } from '../../../../src/layers/satellites/@types
 import { NO_KINDS_OFF } from '../../../support/noKindsOff';
 import { testPickCode } from '../../../support/testPickCode';
 import { FAMOUS_GALAXY_NAMES } from '../../../../src/layers/galaxyCatalog/famousGalaxies/data/famousGalaxyNames.generated';
-import { SCENE_STARS } from '../../../../src/data/bodies/sceneStars';
-import { SCENE_S_STARS } from '../../../../src/data/bodies/sceneSStars';
+import { SCENE_STARS } from '../../../../src/layers/starCatalog/bodies/sceneStars';
+import { SCENE_S_STARS } from '../../../../src/layers/starCatalog/bodies/sceneSStars';
 import { SCENE_PLANETS } from '../../../../src/data/bodies/scenePlanets';
 import { SCENE_EARTH } from '../../../../src/data/bodies/sceneEarth';
 import { SOLAR_RADIUS_KM } from '../../../../src/data/bodies/solarRadiusKm';
@@ -38,18 +47,13 @@ import { SURFACE_STANDOFF_RADII } from '../../../../src/utils/camera/orbitCamera
 import { bodyDriverGeometry } from '../../../../src/utils/scene/bodyDriverGeometry';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { resolveStarRecord } from '../../../../src/layers/starCatalog/selection/utils/resolveStarRecord';
-import { buildStarOctree } from '../../../../tools/stars/buildStarOctree';
-import {
-  encodeSkstCatalog,
-  decodeSkstCatalog,
-} from '../../../../src/data/starCatalog/starCatalogFormat';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { makeGalaxyCatalog } from '../../../fixtures/makeGalaxyCatalog';
 
-import type { GalaxyCatalog } from '../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { StructureInfo } from '../../../../src/@types/data/structure/StructureInfo';
 import type { Octree } from '../../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../helpers/octree/starOctreeOfRows';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
 import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';
@@ -133,16 +137,10 @@ const structures: StructureRowFixture = {
 
 /** The starCatalog Layer's slice of the composed resolver — its own live read. */
 function starsFixture(catalog: Octree<StarColumns> | null): StarRowFixture {
-  return {
-    renderer: {
-      loadedCatalogs: () =>
-        (catalog ? [{ source: 'gaiaStars', octree: catalog }] : [])[Symbol.iterator](),
-      // No chunks: a pool index is its ordinal.
-      recordOrdinal: (_source: unknown, poolIndex: number) => poolIndex,
-      poolRecordIndex: (_source: unknown, ordinal: number) => ordinal,
-    },
+  return fake<StarRowFixture>({
+    surveys: new Map(catalog ? [['gaiaStars', { octree: catalog }]] : []),
     chunkStreams: new Map(),
-  } as unknown as StarRowFixture;
+  });
 }
 
 const resolver = selectionResolverOver(structures, galaxies, starsFixture(null));
@@ -294,7 +292,7 @@ describe('extractRow, composed', () => {
   });
 
   it('survey star ref resolves against the loaded catalog', async () => {
-    const catalog = await makeStarCatalog();
+    const catalog = makeStarCatalog();
     const starResolver = selectionResolverOver(structures, galaxies, starsFixture(catalog));
     const record = resolveStarRecord(catalog, residencyOf(), 1)!;
     expect(
@@ -364,15 +362,16 @@ describe('extractRow, composed', () => {
   });
 });
 
-async function makeStarCatalog(): Promise<Octree<StarColumns>> {
-  const octree = buildStarOctree(
-    [
-      { mortonIndex: 0, offset: [3, 1, 2], absMag: 5, bpRp: 0.3 },
-      { mortonIndex: 0, offset: [7, 8, 9], absMag: 4, bpRp: 0.5 },
+function makeStarCatalog(): Octree<StarColumns> {
+  return starOctreeOfRows([[0, 0, 0, 0, 2, 0]], {
+    cellEdge: 1,
+    recordCount: 2,
+    totalRecords: 2,
+    stars: [
+      { frac: [3 / 1024, 1 / 1024, 2 / 1024], absMag: 5, colourIndex: 0.3 },
+      { frac: [7 / 1024, 8 / 1024, 9 / 1024], absMag: 4, colourIndex: 0.5 },
     ],
-    { mortonBitsPerAxis: 9, cellEdgePc: 1.0, gridOrigin: [0, 0, 0] },
-  );
-  return starOctreeFromSkst(await decodeSkstCatalog(await encodeSkstCatalog(octree)));
+  });
 }
 
 // ─── resolveFocusId / focusIdOf (was resolveFocusId.test.ts) ────────────────
@@ -484,11 +483,7 @@ describe('resolveFocusId, composed', () => {
     // bin commits instead of resolving to a record nothing can extract.
     expect(resolver.resolveFocusId('star-42')).toEqual(PENDING);
 
-    const loaded = selectionResolverOver(
-      structures,
-      galaxies,
-      starsFixture(await makeStarCatalog()),
-    );
+    const loaded = selectionResolverOver(structures, galaxies, starsFixture(makeStarCatalog()));
     const ref: SelectionRefBase = { type: 'starCatalog', source: 'gaiaStars', index: 42 };
     expect(loaded.resolveFocusId('star-42')).toEqual(hit(ref));
     expect(loaded.focusIdOf(ref)).toBe('star-42');
@@ -579,10 +574,12 @@ describe('focusIdOf over the Layers the shared resolver omits', () => {
       earthSceneSelectionRow(),
       zoneOfAvoidanceSelectionRow(zoneOfAvoidancePickCode()),
       blackHoleSelectionRow(blackHolePickCode()),
-      satellitesSelectionRow({
-        propagator: { catalog: () => catalog },
-        pickCode: satellitesPickCode(),
-      } as unknown as SatellitesRuntime),
+      satellitesSelectionRow(
+        fake<SatellitesRuntime>({
+          propagator: { catalog: () => catalog },
+          pickCode: satellitesPickCode(),
+        }),
+      ),
     ],
     () => NO_KINDS_OFF,
   );
@@ -609,9 +606,9 @@ describe('composeSelectionRows — claim-then-decode contract', () => {
   function stubRow(
     type: string,
     prefix: string,
-    decode: (id: string) => unknown,
+    decode: NonNullable<SelectionKindRow['focusId']>['decode'],
   ): SelectionKindRow {
-    return {
+    return fake<SelectionKindRow>({
       type,
       pickSources: [],
       resolvePick: () => null,
@@ -621,7 +618,7 @@ describe('composeSelectionRows — claim-then-decode contract', () => {
         decode,
         encode: () => null,
       },
-    } as unknown as SelectionKindRow;
+    });
   }
 
   it('a claiming row is authoritative even when its decode is absent', () => {

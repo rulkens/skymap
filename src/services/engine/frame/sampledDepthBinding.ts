@@ -11,11 +11,11 @@ import type { SampledDepthBinding } from '../../../@types/rendering/SampledDepth
 import { sampledDepthKmFrame } from '../../../utils/camera/bodyCompose/sampledDepthKmFrame';
 
 export function sampledDepthBinding(
-  sampledDepth: SampledDepth | undefined,
+  sampledDepth: SampledDepth | null,
   bodyPose: ReadyFrameContext['bodyPose'],
   renderTargets: ReadyFrameContext['renderTargets'],
 ): SampledDepthBinding {
-  if (sampledDepth === undefined) {
+  if (sampledDepth === null) {
     return { frame: null, view: renderTargets.farDepthView() };
   }
   const frame = sampledDepthKmFrame(sampledDepth.row, bodyPose);

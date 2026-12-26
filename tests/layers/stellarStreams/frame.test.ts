@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { stellarStreamsPlanner } from '../../../src/layers/stellarStreams/frame';
@@ -21,12 +22,14 @@ const STILL: StellarStreamsSettings = {
   haze: { ...initialState.haze, flow: 0 },
 };
 
-const LOADED = { renderer: { hasData: () => true } } as unknown as StellarStreamsRuntime;
+const LOADED = fake<StellarStreamsRuntime>({ slot: { current: () => ({}) } });
 const stateOf = (settings: StellarStreamsSettings) =>
-  ({ settings: { stellarStreams: settings } }) as unknown as PassState;
+  fake<PassState>({ settings: { stellarStreams: settings } });
 
 function plan(fade: number, loaded: boolean, settings = DRIFTING) {
-  const runtime = { renderer: { hasData: () => loaded } } as unknown as StellarStreamsRuntime;
+  const runtime = fake<StellarStreamsRuntime>({
+    slot: { current: () => (loaded ? {} : null) },
+  });
   return stellarStreamsPlanner(runtime).plan(
     {} as ReadyFrameContext,
     [{} as FrameView],
@@ -60,20 +63,20 @@ describe('stellarStreams planner', () => {
   it('does not wake when switched on but near the Sun, inside the distance band', () => {
     const fades = createFadeRegistry({ requestRender: () => {} });
     fades.register({ address: 'stellarStreams' } as never, 1);
-    const engine = {
+    const engine = fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
       subsystems: { fades, clipPlayer: { clipOpacityOf: () => 1 } },
       visibilityEntries: stellarStreamsVisibility,
-    } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+    });
     const gated = gatePlannerByFade(
       stellarStreamsPlanner(LOADED) as unknown as FrameContentPlanner<void>,
       engine,
     );
     if (gated.scope !== 'once') throw new Error('scope lost');
-    const snapshot = { nowMs: 0, bodyStates: new Map() } as unknown as ReadyFrameContext;
-    const near = {
+    const snapshot = fake<ReadyFrameContext>({ nowMs: 0, bodyStates: new Map() });
+    const near = fake<FrameView>({
       drawCamPos: [2 * SCALE_UNITS.KPC_TO_MPC, 0, 0],
       snapshot,
-    } as unknown as FrameView;
+    });
     expect(gated.plan(snapshot, [near], stateOf(DRIFTING)).awake).toBe(false);
   });
 

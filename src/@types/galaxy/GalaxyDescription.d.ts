@@ -2,7 +2,7 @@
  * GalaxyDescription — what one galaxy IS, independent of how it gets drawn:
  * derived lengths, orientations, per-arm personalities and how its light
  * divides across populations. `describeGalaxy` is its only producer and owns
- * every shared RNG draw; `packGenerationUniforms` (v1) and
+ * every shared RNG draw; `generationUniformValues` (v1) and
  * `buildGalaxyFieldMixture` (v2) both read it rather than re-deriving — a
  * second draw sequence would silently misalign the field against the sprites.
  */
@@ -10,7 +10,7 @@ import type { GalaxyCategory } from './GalaxyCategory';
 import type { GalaxyFieldArmRecord } from './GalaxyFieldArmRecord';
 import type { GalaxyLightDecomposition } from './GalaxyLightDecomposition';
 import type { HiiPalette } from './HiiPalette';
-import type { Vec3 } from '../math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 
 export type GalaxyDescription = {
   readonly category: GalaxyCategory;

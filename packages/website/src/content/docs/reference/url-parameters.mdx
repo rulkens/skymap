@@ -1,6 +1,6 @@
 ---
 title: URL parameters
-description: The parameters a link to Skymap can carry, each with the form of its value, a worked example and what it does.
+description: The parameters a link to CosmoMap can carry, each with the form of its value, a worked example and what it does.
 job: "What can I put in a link, and in what form?"
 facts:
   [
@@ -45,7 +45,7 @@ export const FLAGS = DOCS_URL_PARAMS.filter((param) => param.part === 'query' &&
 export const DEV_FLAGS = DOCS_URL_PARAMS.filter((param) => param.development);
 export const TOURS = DOCS_TOUR_IDS.filter((row) => row.id !== 'demo');
 
-A link to Skymap is the app’s address with parameters added to it. [Sharing a view](/docs/guide/sharing/) is about copying one from the app; this page is for writing one by hand.
+A link to CosmoMap is the app’s address with parameters added to it. [Sharing a view](/docs/guide/sharing/) is about copying one from the app; this page is for writing one by hand.
 
 ## The parts of an address
 
@@ -268,6 +268,6 @@ A name followed by `:` and an item switches that item alone. The items of each l
 
 ## For development
 
-Four flags are for the people who build Skymap: <Codes of={DEV_FLAGS.map((param) => param.example)} />. They work in the published app, so a link you are sent may carry one. <Fact id="ref-params-query" inline /> What each does is on [Debug panel and flags](/docs/developers/debug/#flags).
+Four flags are for the people who build CosmoMap: <Codes of={DEV_FLAGS.map((param) => param.example)} />. They work in the published app, so a link you are sent may carry one. <Fact id="ref-params-query" inline /> What each does is on [Debug panel and flags](/docs/developers/debug/#flags).
 
 Such a link may also carry `clip`, which plays one flight of the camera with no captions and no steps: `clip=sondermarkenFlyout` is the pull-back from a park in Copenhagen to the edge of the observable universe. The keys for development are in the [Controls](/docs/reference/controls/#for-development) tables.

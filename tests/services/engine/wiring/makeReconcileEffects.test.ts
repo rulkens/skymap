@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * makeReconcileEffects — unit tests for the ReconcileEffects factory.
  *
@@ -43,10 +44,15 @@ import { bodySelectionRow } from '../../../../src/layers/body/selection/bodySele
 import { composeSelectionRows } from '../../../../src/services/engine/selection/composeSelectionRows';
 import { bodyPickCodes } from '../../../support/layerPickCodes';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
+import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
 const CANVAS = {} as HTMLCanvasElement;
 const BODY_ROWS = bodySelectionRow({ pickCodes: bodyPickCodes() });
+// Widened to the registry's row type: only a method-declared row converts, not a DeepPartial'd one.
+const KIND_ROWS: readonly SelectionKindRow[] = [BODY_ROWS];
+const DISPLAYED_ARM = absoluteArm({ target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 });
 const SELECTION = composeSelectionRows(
   () => [BODY_ROWS],
   () => [],
@@ -65,21 +71,21 @@ function makeState(): {
 } {
   const requestRender = vi.fn<() => void>();
 
-  const state = {
+  const state = fake<EngineState>({
     subsystems: {
       scheduler: { requestRender },
     },
     booted: false,
     selection: { hover: null, select: null, focus: MARS_REF },
-    selectionKindRows: [BODY_ROWS],
+    selectionKindRows: KIND_ROWS,
     // Stored at J2000: the instant the live clock has long left.
     selectionRows: {
       hover: null,
       select: null,
       focus: BODY_ROWS.extractRow(MARS_REF, CONST_J2000),
     },
-    cameraRuntime: { outputs: { simDays: 2461272.948547558, displayed: 'DISPLAYED_ARM' } },
-  } as unknown as EngineState;
+    cameraRuntime: { outputs: { simDays: 2461272.948547558, displayed: DISPLAYED_ARM } },
+  });
 
   return { state, requestRender };
 }
@@ -116,7 +122,7 @@ describe('makeReconcileEffects', () => {
     const live = BODY_ROWS.extractRow(MARS_REF, simDays);
     expect(liveRenderCamera).toHaveBeenCalledWith(state);
     expect(logCameraState).toHaveBeenCalledTimes(1);
-    expect(logCameraState).toHaveBeenCalledWith('LIVE_CAM', CANVAS, live, simDays, 'DISPLAYED_ARM');
+    expect(logCameraState).toHaveBeenCalledWith('LIVE_CAM', CANVAS, live, simDays, DISPLAYED_ARM);
     // Mars has moved since the stored row's instant, so a pass-through would fail above.
     expect(live).not.toEqual(state.selectionRows.focus);
   });

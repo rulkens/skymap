@@ -3,15 +3,10 @@
  * layer (scalar-volume overlay + flow field).
  *
  * Maps the unit cube `[0,1]³` (the vertex shaders' input space) to the cube's
- * footprint in skymap world space. It lives in its own module — rather than
+ * footprint in cosmomap world space. It lives in its own module — rather than
  * inside `volumeFieldRenderer` — because two renderers depend on it, and a
  * renderer importing from a sibling renderer would couple their teardown and
  * load order for no reason. Both consume this neutral helper instead.
- *
- * The parameter is the narrow `CubePlacement` structural type, not a whole
- * `ScalarCube`: a `ScalarCube` satisfies it directly (so volume call sites pass
- * the cube unchanged), and the flow renderer builds one from `FlowFieldMeta` +
- * an identity rotation. See `CubePlacement` for that rationale.
  */
 import { mat4, type Mat4 } from 'wgpu-matrix';
 import { FRAME_TO_WORLD } from '../../data/frameToWorld';

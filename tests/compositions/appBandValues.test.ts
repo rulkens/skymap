@@ -7,7 +7,7 @@ import { FOREGROUND_MAX_DISTANCE_MPC } from '../../src/data/rendering/foreground
 import { SCALE_UNITS } from '../../src/data/scaleUnits';
 import { cosmicFlows } from '../../src/compositions/exhibits/cosmicFlows/cosmicFlows';
 import { observableUniverse } from '../../src/layers/cosmicHorizon/exhibits/observableUniverse/observableUniverse';
-import { THE_EDGE_MPC } from '../../src/data/animation/tours/grandTour/theEdge';
+import { THE_EDGE_MPC } from '../../src/compositions/tours/grandTour/theEdge';
 import { deriveBodyStates } from '../../src/services/engine/frame/deriveBodyStates';
 import { CONST_J2000 } from '../../src/data/time/constJ2000';
 import { GALACTIC_CENTRE_ANCHOR } from '../../src/data/places/galacticCentre';
@@ -15,13 +15,13 @@ import { STAR_BACKDROP_DISSOLVE } from '../../src/layers/starCatalog/seededStars
 import { FAMOUS_STAR_ENTRY } from '../../src/layers/starCatalog/sources/famous-star';
 import { SUN_ENTRY } from '../../src/layers/starCatalog/sources/sun';
 import { S_STAR_ENTRY } from '../../src/layers/starCatalog/sources/s-star';
-import { normalize3 } from '../../src/utils/math/normalize3';
+import { normalize3 } from '../../packages/shared/src/utils/math/normalize3';
 import { SCENE_EARTH } from '../../src/data/bodies/sceneEarth';
 import { asSceneBodyId } from '../../src/utils/scene/asSceneBodyId';
 import { visibilityEntryOf } from '../../src/utils/visibility/visibilityEntryOf';
 import { fadeBand } from '../../src/utils/math/fadeBand';
 import { regionById } from '../../src/utils/regions/regionById';
-import type { Vec3 } from '../../src/@types/math/Vec3';
+import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 import type { FadeBand } from '../../src/@types/math/FadeBand';
 import type { VisibilityAddress } from '../../src/@types/animation/VisibilityAddress';
 

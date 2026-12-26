@@ -1,0 +1,30 @@
+.root {
+  display: inline-flex;
+  flex: none;
+}
+
+.root[data-mode='normal'] {
+  opacity: 0.45;
+}
+
+.root[data-mode='warmingUp'] {
+  color: var(--color-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.root[data-mode='frozen'] {
+  color: var(--color-accent);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Still states: colour and the label carry warming up versus frozen. */
+@media (prefers-reduced-motion: reduce) {
+  .root[data-mode='warmingUp'] {
+    animation: none;
+  }
+}

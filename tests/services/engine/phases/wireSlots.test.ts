@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * wireSlots — the demand-driven asset orchestrator phase. `bootstrap.test.ts` mocks it at module
  * scope, so this file pins: (1) returns synchronously and fires one `loading` status; (2) the demand
@@ -22,8 +23,8 @@ import { ASSET_QUEUE_CONCURRENCY } from '../../../../src/utils/concurrency/asset
 import { engineStatusChanged } from '../../../../src/state/engine/engineSlice';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
-import type { AssetSlot } from '../../../../src/@types/loading/AssetSlot';
-import type { LoadState } from '../../../../src/@types/loading/LoadState';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
 
 // Every fetcher is a no-op resolved Promise: slots whose `.load()` fires inside wireSlots
@@ -47,25 +48,9 @@ vi.mock('../../../../src/layers/structure/catalog/load/structureCatalogFetcher',
   })),
 }));
 
-// MCPM is default-on, so the demand loop fires its load at boot.  Mock the
-// fetcher so the slot resolves without networking.
-vi.mock(
-  '../../../../src/layers/cosmicWebDensity/densityCubes/load/cosmicWebDensityFetcher',
-  () => ({
-    cosmicWebDensityFetcher: vi.fn(async () => ({
-      dims: [4, 4, 4],
-      voxels: new Float32Array(64),
-      valueMin: 0,
-      valueMax: 1,
-      frame: 'supergalactic',
-      boundsKpc: { min: [0, 0, 0], max: [1, 1, 1] },
-    })),
-  }),
-);
-
 // wireSlots awaits loadDataManifest() before reevaluateDemand. Default resolves immediately; the
 // deferred-manifest test overrides it once with mockReturnValueOnce.
-vi.mock('../../../../src/services/loading/dataManifest', () => ({
+vi.mock('../../../../packages/shared/src/services/loading/dataManifest', () => ({
   loadDataManifest: vi.fn(async () => {}),
 }));
 
@@ -84,8 +69,12 @@ vi.mock('../../../../src/services/engine/subsystems/loadProgressAggregator', () 
 }));
 
 import { wireSlots } from '../../../../src/services/engine/phases/wireSlots';
-import { meshAssetRows } from '../../../../src/services/engine/wiring/meshAssetRows';
+import { meshAssetRow } from '../../../../src/services/engine/wiring/meshAssetRow';
+import { MESH_PRESENTATIONS } from '../../../../src/data/bodies/meshPresentations';
 import { galaxyCatalogAssetRows } from '../../../../src/layers/galaxyCatalog/records/load/galaxyCatalogAssetRows';
+import type { GalaxyCatalog } from '../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalogReq } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogReq';
+import type { HiResFamousReq } from '../../../../src/layers/galaxyCatalog/hiResFamous/@types/HiResFamousReq';
 import type { GalaxyCatalogRuntime } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 import { expandCompanionRows } from '../../../../src/utils/loading/expandCompanionRows';
 import { structureCatalogFetcher } from '../../../../src/layers/structure/catalog/load/structureCatalogFetcher';
@@ -95,7 +84,7 @@ import { createCosmicWebDensitySlot } from '../../../../src/layers/cosmicWebDens
 import { cosmicWebDensityAssetRows } from '../../../../src/layers/cosmicWebDensity/densityCubes/load/cosmicWebDensityAssetRows';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import type { CosmicWebDensityRuntime } from '../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
-import { loadDataManifest } from '../../../../src/services/loading/dataManifest';
+import { loadDataManifest } from '../../../../packages/shared/src/services/loading/dataManifest';
 import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
@@ -103,14 +92,17 @@ import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/dat
 /** A fake `AssetSlot` whose lifecycle the test drives: `fire(state)` notifies every subscriber
  *  synchronously. wireSlots only consumes `subscribe` (all-arrivals gate) and `load`, so no fuller
  *  state machine is modelled. */
-type FakeSlot = AssetSlot<unknown, unknown> & {
-  fire: (s: LoadState<unknown>) => void;
+type FakeSlot<T, Req> = AssetSlot<T, Req> & {
+  fire: (s: LoadState<T>) => void;
 };
 
-function makeFakeSlot(name: string): FakeSlot {
-  const subs = new Set<(s: LoadState<unknown>) => void>();
-  let current: LoadState<unknown> = { kind: 'idle' };
-  const slot: FakeSlot = {
+type PointSlot = FakeSlot<GalaxyCatalog, GalaxyCatalogReq>;
+
+// `T` and `Req` are the target field's own: `never` for a value the fake never yields.
+function makeFakeSlot<T, Req>(name: string): FakeSlot<NoInfer<T>, NoInfer<Req>> {
+  const subs = new Set<(s: LoadState<T>) => void>();
+  let current: LoadState<T> = { kind: 'idle' };
+  const slot: FakeSlot<T, Req> = {
     name,
     load: vi.fn(),
     current: () => null,
@@ -142,31 +134,35 @@ function makeFakeSlot(name: string): FakeSlot {
  * `loading` so the famous-galaxies-meta demand predicate (`slotState(Famous) !== 'idle'`)
  * reads true.  Idle galaxy catalog fakes never re-run demand — the live-boot shape.
  */
-function bootPointSlots(): Map<SourceId, ReturnType<typeof makeFakeSlot>> {
-  const famous = makeFakeSlot('famous-points');
+function makePointSlot(name: string): PointSlot {
+  return makeFakeSlot<GalaxyCatalog, GalaxyCatalogReq>(name);
+}
+
+function bootPointSlots(): Map<SourceId, PointSlot> {
+  const famous = makePointSlot('famous-points');
   famous.fire({ kind: 'loading', req: {}, attempt: 1 } as never);
-  return new Map<SourceId, ReturnType<typeof makeFakeSlot>>([
-    ['sdss', makeFakeSlot('sdss-points')],
-    ['2mrs', makeFakeSlot('2mrs-points')],
-    ['glade', makeFakeSlot('glade-points')],
+  return new Map<SourceId, PointSlot>([
+    ['sdss', makePointSlot('sdss-points')],
+    ['2mrs', makePointSlot('2mrs-points')],
+    ['glade', makePointSlot('glade-points')],
     ['famousGalaxy', famous],
   ]);
 }
 
 /** A `ready` payload shaped enough for the all-arrivals gate's `count > 0` check. */
-const readyValue = (count: number): LoadState<unknown> => ({
+const readyValue = (count: number): LoadState<GalaxyCatalog> => ({
   kind: 'ready',
   req: {},
-  value: { count },
+  value: fake<GalaxyCatalog>({ count }),
   loadedAtMs: 0,
 });
 
-/** A post-`createLayers` `EngineState` over a hand-picked subset of asset rows (core's meshes, the
+/** A post-`createLayers` `EngineState` over a hand-picked subset of asset rows (the mesh rows, the
  *  galaxy catalog on fake slots, the density cubes, the structure catalog) and the REAL settings
  *  root and visibility registry, so a new Layer, slot or setting needs no edit here. */
 function makeState(
   overrides: Partial<{
-    points: Map<SourceId, ReturnType<typeof makeFakeSlot>>;
+    points: Map<SourceId, PointSlot>;
     markerCategoryVisibility: Record<string, boolean>;
     labelCategoryVisibility: Record<string, boolean>;
   }> = {},
@@ -175,24 +171,32 @@ function makeState(
   // test does not pass stay idle.
   const points = new Map(overrides.points);
   for (const code of GALAXY_CATALOG_SOURCES) {
-    if (!points.has(code)) points.set(code, makeFakeSlot(`points-${code}`));
+    if (!points.has(code)) points.set(code, makePointSlot(`points-${code}`));
   }
-  const galaxyRuntime = {
+  const galaxyRuntime = fake<GalaxyCatalogRuntime>({
     points,
-    famousGalaxiesMeta: makeFakeSlot('famous-galaxies-meta'),
-    pgcAlias: makeFakeSlot('pgc-aliases'),
-    hiResFamous: makeFakeSlot('hi-res-famous'),
-  } as unknown as GalaxyCatalogRuntime;
-  const densityRenderer = { upload: vi.fn() } as never;
-  const densityRuntime = {
-    renderer: densityRenderer,
+    famousGalaxiesMeta: makeFakeSlot<never, GalaxyCatalogReq>('famous-galaxies-meta'),
+    pgcAlias: makeFakeSlot<never, void>('pgc-aliases'),
+    hiResFamous: makeFakeSlot<never, HiResFamousReq>('hi-res-famous'),
+  });
+  const densityRuntime = fake<CosmicWebDensityRuntime>({
+    renderer: { resources: {} },
+    jitterMaskSlot: makeFakeSlot<never, void>('jitter-mask'),
     slots: Object.fromEntries(
       COSMIC_WEB_DENSITY_SOURCE_ROWS.map((entry) => [
         entry.id,
-        createCosmicWebDensitySlot(entry, densityRenderer),
+        // MCPM is default-on, so the demand loop fires its load at boot; no networking.
+        createCosmicWebDensitySlot(entry, {
+          fetch: async () =>
+            ({
+              texture: { destroy: vi.fn() },
+              gain: 1,
+              nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] },
+            }) as never,
+        }),
       ]),
     ),
-  } as unknown as CosmicWebDensityRuntime;
+  });
   const structureRuntime = { slot: createStructureCatalogSlot() };
   const allVisible: Record<string, boolean> = {
     'galaxy-cluster': true,
@@ -210,7 +214,7 @@ function makeState(
   for (const cat of STRUCTURE_IDS) {
     structureItems[cat] = { enabled: markerVis[cat] ?? true, labelEnabled: labelVis[cat] ?? true };
   }
-  const state = {
+  const state = fake<EngineState>({
     tier: 'medium',
     ui: { paletteOpen: false },
     // The real settings root, so every demand predicate and fade seed resolves
@@ -222,7 +226,7 @@ function makeState(
       galaxyCatalogs: { ...INITIAL_SETTINGS.galaxyCatalogs, items: makeGalaxyCatalogItems() },
       // Overridable so a case can hide the categories and pin the bug-fix
       // (structureCatalog must NOT load when nothing structural is visible).
-      structures: { enabled: true, items: structureItems },
+      structures: { items: structureItems },
     },
     // Read at commit time by the mesh rows' slots; no mesh loads from this pose.
     gpu: {},
@@ -251,9 +255,11 @@ function makeState(
     },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
     selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-  } as unknown as EngineState;
+  });
   state.assetRows = expandCompanionRows([
-    ...meshAssetRows(state),
+    ...MESH_PRESENTATIONS.map((p) =>
+      meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
+    ),
     ...galaxyCatalogAssetRows(galaxyRuntime),
     ...cosmicWebDensityAssetRows(densityRuntime),
     ...structureAssetRows(structureRuntime),
@@ -264,10 +270,10 @@ function makeState(
 
 /** Only what the phase reads: the store it dispatches to and the registry it fills. */
 function makeDeps(): BootstrapDeps {
-  return {
+  return fake<BootstrapDeps>({
     cb: { store: createAppStore().store },
     allSlots: new Map(),
-  } as unknown as BootstrapDeps;
+  });
 }
 
 describe('wireSlots', () => {
@@ -279,11 +285,11 @@ describe('wireSlots', () => {
     // Progressive disclosure: wireSlots kicks off loads then returns.
     // Per-arrival `ready` emissions happen later via the subscribers it
     // registered, not by awaiting in this body.
-    const sdssSlot = makeFakeSlot('sdss-points');
-    const twoMrsSlot = makeFakeSlot('2mrs-points');
-    const gladeSlot = makeFakeSlot('glade-points');
-    const famousSlot = makeFakeSlot('famous-points');
-    const points = new Map<SourceId, ReturnType<typeof makeFakeSlot>>([
+    const sdssSlot = makePointSlot('sdss-points');
+    const twoMrsSlot = makePointSlot('2mrs-points');
+    const gladeSlot = makePointSlot('glade-points');
+    const famousSlot = makePointSlot('famous-points');
+    const points = new Map<SourceId, PointSlot>([
       ['sdss', sdssSlot],
       ['2mrs', twoMrsSlot],
       ['glade', gladeSlot],
@@ -325,11 +331,11 @@ describe('wireSlots', () => {
     vi.mocked(loadDataManifest).mockReturnValueOnce(deferred);
     vi.mocked(structureCatalogFetcher).mockClear();
 
-    const sdssSlot = makeFakeSlot('sdss-points');
-    const twoMrsSlot = makeFakeSlot('2mrs-points');
-    const gladeSlot = makeFakeSlot('glade-points');
-    const famousSlot = makeFakeSlot('famous-points');
-    const points = new Map<SourceId, ReturnType<typeof makeFakeSlot>>([
+    const sdssSlot = makePointSlot('sdss-points');
+    const twoMrsSlot = makePointSlot('2mrs-points');
+    const gladeSlot = makePointSlot('glade-points');
+    const famousSlot = makePointSlot('famous-points');
+    const points = new Map<SourceId, PointSlot>([
       ['sdss', sdssSlot],
       ['2mrs', twoMrsSlot],
       ['glade', gladeSlot],
@@ -365,7 +371,7 @@ describe('wireSlots', () => {
     // Boot parity: the cluster catalog (structures visible) and famous-galaxies-meta load at boot;
     // filaments (off) and the lazy PGC alias stay idle. Each sidecar is observed through its (mocked)
     // fetcher, cleared first because module-scoped mocks persist across tests. (mcpm-boots /
-    // polyphorm-2mrs-idle coverage lives in demandTable.test and cosmicWebDensityAssetRows.test.)
+    // mcpm-2mrs-idle coverage lives in demandTable.test and cosmicWebDensityAssetRows.test.)
     vi.mocked(structureCatalogFetcher).mockClear();
 
     const state = makeState({ points: bootPointSlots() });
@@ -407,7 +413,7 @@ describe('wireSlots', () => {
   // Seeded before any slot can commit (gates collected after seeding would seed it at 1):
   // a gated identity waits at 0 and its slot's commit is what raises it.
   it('a gated visibility identity seeds at 0 and its slot commit raises it', async () => {
-    const sdssSlot = makeFakeSlot('sdss-points');
+    const sdssSlot = makePointSlot('sdss-points');
     const state = makeState({ points: new Map([['sdss', sdssSlot]]) });
     const fades = state.subsystems.fades;
 
@@ -426,11 +432,11 @@ describe('wireSlots', () => {
   it('loadProgress emitter is constructed with a slot registry that includes every minted slot name', async () => {
     // `allSlots` is both the load-progress emitter's input and the dev panel's registry; dropping a slot
     // from it would make the loading bar and dev panel silently disagree. Pins the post-mint contents.
-    const sdssSlot = makeFakeSlot('sdss-points');
-    const twoMrsSlot = makeFakeSlot('2mrs-points');
-    const gladeSlot = makeFakeSlot('glade-points');
-    const famousSlot = makeFakeSlot('famous-points');
-    const points = new Map<SourceId, ReturnType<typeof makeFakeSlot>>([
+    const sdssSlot = makePointSlot('sdss-points');
+    const twoMrsSlot = makePointSlot('2mrs-points');
+    const gladeSlot = makePointSlot('glade-points');
+    const famousSlot = makePointSlot('famous-points');
+    const points = new Map<SourceId, PointSlot>([
       ['sdss', sdssSlot],
       ['2mrs', twoMrsSlot],
       ['glade', gladeSlot],
@@ -448,7 +454,7 @@ describe('wireSlots', () => {
     expect(capturedRegistry).toBe(deps.allSlots);
 
     // Asserted as a superset so additive changes don't break the test for the wrong reason: the Layer's
-    // slots, the structure Layer's catalog slot, and core's mesh slots.
+    // slots, the structure Layer's catalog slot, and the mesh Layers' mesh slots.
     const names = new Set(capturedRegistry.keys());
     expect(names.has('sdss-points')).toBe(true);
     expect(names.has('2mrs-points')).toBe(true);

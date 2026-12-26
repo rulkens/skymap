@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * asteroidsAssetRows — the catalog loads only while shown and near the Sun, or while the palette
  * or an asteroid selection lifts it.
@@ -15,7 +16,7 @@ import type { DemandCtx } from '../../../../../src/@types/loading/DemandCtx';
 import type { EngineSettingsState } from '../../../../../src/@types/settings/EngineSettingsState';
 import type { AsteroidsRuntime } from '../../../../../src/layers/asteroids/@types/AsteroidsRuntime';
 import type { UiState } from '../../../../../src/@types/ui/UiState';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 // Slots are carried, never called here.
 const [CATALOG] = asteroidsAssetRows({} as AsteroidsRuntime);
@@ -33,9 +34,9 @@ function verdict(
   { enabled = true, paletteOpen = false, selected = false } = {},
 ) {
   const ctx: DemandCtx = {
-    settings: {
+    settings: fake<Readonly<EngineSettingsState>>({
       asteroids: { ...initialState, enabled },
-    } as unknown as Readonly<EngineSettingsState>,
+    }),
     ui: { paletteOpen } as Readonly<UiState>,
     slotState: () => 'idle',
     cameraPosMpc,

@@ -2,8 +2,8 @@
 
 **Why.** The remote's relay exists only inside Vite's dev and preview servers, so a dome that wants a
 phone remote has to clone the repo, install Node and git, and keep a terminal open
-(`packages/website/src/content/docs/guide/dome-setup.mdx`, "Run Skymap for a phone remote"). The
-published site has no relay, so `skymap.rulkens.com/?dome&remote` pairs nothing. Found while writing that
+(`packages/website/src/content/docs/guide/dome-setup.mdx`, "Run CosmoMap for a phone remote"). The
+published site has no relay, so `cosmomap.org/app/?dome&remote` pairs nothing. Found while writing that
 docs page, 2026-11-03.
 
 **Current state.**

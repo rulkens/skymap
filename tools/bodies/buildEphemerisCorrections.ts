@@ -10,7 +10,7 @@
  * runtime order (ΔM, Kepler, position); throws above 1,000 km. Reads `data/raw/horizons/<centre>/`.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import { format, resolveConfig } from 'prettier';
 
@@ -21,16 +21,16 @@ import { keplerianPositionMpc } from '../../src/utils/orbit/keplerianPositionMpc
 import { propagateElements } from '../../src/utils/orbit/propagateElements';
 import type { OrbitalElements } from '../../src/@types/scene/OrbitalElements';
 import type { CorrectionSeries } from '../../src/@types/scene/CorrectionSeries';
-import type { Vec3 } from '../../src/@types/math/Vec3';
+import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 import type { FittedBody } from './@types/FittedBody';
 import type { HorizonsBody } from './@types/HorizonsBody';
 import { FITTED_BODIES } from './fittedBodies';
 import { HORIZONS_BODIES } from './horizonsBodies';
 import { fitSinusoidSeries } from '../utils/math/fitSinusoidSeries';
 import { meanAnomalyCorrectionTarget } from '../utils/math/meanAnomalyCorrectionTarget';
-import { rawDataPath } from '../utils/io/rawDataRegistry';
+import { horizonsCsvPath } from '../utils/io/horizonsCsvPath';
 
-const GENERATED_PATH = 'src/data/bodies/ephemerisCorrections.generated.ts';
+const GENERATED_PATH = 'src/layers/body/bodies/ephemerisCorrections.generated.ts';
 const GENERATED_BANNER =
   `// ${GENERATED_PATH}\n` +
   '// !!! GENERATED FILE — DO NOT EDIT BY HAND !!!\n' +
@@ -57,7 +57,7 @@ function fetchRowById(id: string): HorizonsBody {
 }
 
 function readSeries(body: HorizonsBody) {
-  const csvPath = join(rawDataPath('horizons'), body.centre, `${body.target}.csv`);
+  const csvPath = horizonsCsvPath(body);
   const lines = readFileSync(csvPath, 'utf8').trim().split('\n').slice(1);
   const cols = [0, 1, 2, 3].map(() => new Float64Array(lines.length));
   lines.forEach((line, i) => line.split(',').forEach((v, c) => (cols[c]![i] = Number(v))));
@@ -172,7 +172,7 @@ async function main(): Promise<void> {
   }
   const source =
     GENERATED_BANNER +
-    "import type { EphemerisCorrection } from '../../@types/scene/EphemerisCorrection';\n\n" +
+    "import type { EphemerisCorrection } from '../../../@types/scene/EphemerisCorrection';\n\n" +
     'export const EPHEMERIS_CORRECTIONS: Readonly<Record<string, EphemerisCorrection>> = {\n' +
     `${rows.join('\n')}\n};\n`;
   const outPath = resolve(GENERATED_PATH);

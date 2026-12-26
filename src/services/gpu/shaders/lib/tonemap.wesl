@@ -2,7 +2,7 @@
 //
 // What tone mapping is, and why we need it
 // ----------------------------------------
-// Skymap renders into an rgba16float HDR target so that bright cluster
+// CosmoMap renders into an rgba16float HDR target so that bright cluster
 // cores, dim filaments, and everything in between can coexist as honest
 // linear-light floats well above 1.0.  The swap chain, however, is an
 // 8-bit sRGB surface that physically cannot display values >1.0 — every

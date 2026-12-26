@@ -92,7 +92,7 @@ Report: docs/superpowers/conventions/ui-ux.md self-check, two screenshots per st
 
 - **Dark only.** Background `--color-bg`, `color-scheme: dark`. A raised surface is lighter than what
   is under it; text is never pure white. [HIG-dark]
-- **No colour, size or space without a token.** App and site share `src/styles/tokens.css`; the site
+- **No colour, size or space without a token.** App and site share `packages/shared/src/styles/tokens.css`; the site
   adds `--site-*` in `packages/website/src/styles/site.css`. A raw hex, rgba or px gap in a component
   is a finding; a token at another alpha is `color-mix(in srgb, var(--token) N%, transparent)`. Every gap comes from a scale: the app's px `--space-*`, the site's rem `--site-space-*`
   (3xs to 3xl); a length off the scale is geometry (a picture's size, an overlap, a tap area, an `em`). [GOVUK-spacing]
@@ -137,7 +137,7 @@ The first six are the owner's rulings; the rest come from the sources, where the
 - **No counts that go stale.** "The catalogs", not "three catalogs", unless the number is computed. [owner]
 - **No dates in titles** unless the date is what the reader is looking for. [owner]
 - **Tables hold phrases, not sentences.** No full stop in a cell. [owner]
-- **The product name is `Skymap` in running text**, also at the start of a sentence; lower-case `skymap` stays only in the logo, a one-word headline, and code (URLs, paths, identifiers). [owner, 2026-10-16]
+- **The product name is `CosmoMap` in running text**, also at the start of a sentence; lower-case `cosmomap` stays only in the logo, a one-word headline, and code (URLs, paths, identifiers). [owner, 2026-10-16]
 - **A button says what it does**, verb first: "Save note", not "OK". A link names its destination,
   never "click here" or "learn more". [HIG-writing, NN-ok, WCAG 2.4.4, Google-style]
 - **Sentence case** for headings, labels and buttons; no final full stop on a heading. One

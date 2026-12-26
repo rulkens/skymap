@@ -13,7 +13,7 @@
 // 'dot(center, center)' term (~900 Gpc²) precise in fp32.
 
 import package::horizonShell::io::Uniforms;
-import package::horizonShell::io::VsOut;
+import package::lib::ndcQuad::NdcQuadOut;
 import package::lib::fresnel::fresnelRim;
 
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
@@ -24,7 +24,7 @@ const SHELL_COLOR: vec3<f32> = vec3<f32>(0.35, 0.55, 0.80);
 const INTENSITY: f32 = 0.25;
 
 @fragment
-fn fs(input: VsOut) -> @location(0) vec4<f32> {
+fn fs(input: NdcQuadOut) -> @location(0) vec4<f32> {
   // World-space view ray for this pixel, from the camera basis + frustum.
   let rayDir = normalize(
     uniforms.rayAxis

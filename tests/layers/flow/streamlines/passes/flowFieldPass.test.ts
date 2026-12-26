@@ -1,9 +1,11 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * flowFieldPass tests — the enabled() gate (the runtime slot's committed state) and
  * the draw delegation to the runtime's own renderer at the handed value. No real
  * GPUDevice — every GPU-typed value is a cast stub.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { drawFlowRibbons } from '../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons';
 import { flowFieldPass } from '../../../../../src/layers/flow/streamlines/passes/flowFieldPass';
 import { makeCosmoSlab } from '../../../../fixtures/makeCosmoSlab';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
@@ -13,7 +15,7 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Mat4 } from 'wgpu-matrix';
 
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -37,7 +39,7 @@ function makeCtx(): FrameView {
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
 function makeView(): SlabView {
@@ -51,20 +53,23 @@ function makeView(): SlabView {
 }
 
 function makeState(): EngineState {
-  return { settings: { flow: { enabled: true } } } as unknown as EngineState;
+  return fake<EngineState>({ settings: { flow: { enabled: true } } });
 }
 
-function makeRuntime(
-  over: { loaded?: boolean; draw?: (...args: unknown[]) => void } = {},
-): FlowRuntime {
+vi.mock('../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons', () => ({
+  drawFlowRibbons: vi.fn(),
+}));
+
+function makeRuntime(over: { loaded?: boolean } = {}): FlowRuntime {
   const ready = over.loaded ?? true;
-  return {
+  return fake<FlowRuntime>({
     slot: {
       committed: () =>
         ready ? { kind: 'ready', req: undefined, value: undefined, loadedAtMs: 0 } : null,
     },
-    renderer: { draw: over.draw ?? vi.fn() },
-  } as unknown as FlowRuntime;
+    renderer: {},
+    sim: {},
+  });
 }
 
 const PASS_STUB = {
@@ -76,28 +81,56 @@ const PASS_STUB = {
 describe('flowFieldPass.enabled', () => {
   it('returns false when the cube is not loaded, even at full value', () => {
     const pass = flowFieldPass(makeRuntime({ loaded: false }));
-    expect(pass.enabled(makeState(), makeCtx(), makeView(), 1)).toBe(false);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(),
+        view: makeView(),
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('returns true once the cube is loaded', () => {
     const pass = flowFieldPass(makeRuntime({ loaded: true }));
-    expect(pass.enabled(makeState(), makeCtx(), makeView(), 1)).toBe(true);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(),
+        view: makeView(),
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });
 
 describe('flowFieldPass.draw', () => {
-  it('delegates to the runtime renderer.draw with the pass, vp, viewport, settings.flow, and handed value', () => {
-    const drawSpy = vi.fn();
-    const pass = flowFieldPass(makeRuntime({ draw: drawSpy }));
+  it('draws the ribbons with the runtime renderer and sim, vp, viewport, settings.flow, and handed value', () => {
+    const runtime = makeRuntime();
+    const pass = flowFieldPass(runtime);
     const state = makeState();
     const view = makeView();
-    pass.draw(PASS_STUB, view, makeCtx(), state, 0.42);
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    const call = drawSpy.mock.calls[0]!;
-    expect(call[0]).toBe(PASS_STUB);
-    expect(call[1]).toBe(view.vp);
-    expect(call[2]).toEqual(view.viewportPx);
-    expect(call[3]).toBe(state.settings.flow);
-    expect(call[4]).toBe(0.42);
+    const renderer = {};
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(),
+      state,
+      renderers: { flow: renderer } as never,
+      fade: 0.42,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(drawFlowRibbons).toHaveBeenCalledWith(
+      PASS_STUB,
+      renderer,
+      runtime.sim,
+      view.vp,
+      view.viewportPx,
+      state.settings.flow,
+      0.42,
+    );
   });
 });

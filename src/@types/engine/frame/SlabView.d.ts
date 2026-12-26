@@ -17,11 +17,9 @@
  */
 
 import type { PickWindow } from './PickWindow';
-import type { SampledDepth } from './SampledDepth';
-import type { SampledMask } from './SampledMask';
 import type { Slab } from './Slab';
-import type { Vec2 } from '../../math/Vec2';
-import type { Vec3 } from '../../math/Vec3';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 export type SlabView = {
   /** The resolved slab — near/far, frame, precision — for the rare layer that cares. */
@@ -34,8 +32,4 @@ export type SlabView = {
   readonly viewportPx: Vec2;
   /** The canvas rectangle this view rasterises; the whole canvas outside pick(). */
   readonly window: PickWindow;
-  /** Present only on a `{ sample }` step. */
-  readonly sampledDepth?: SampledDepth;
-  /** Present only on a `mask: { sample }` step. */
-  readonly sampledMask?: SampledMask;
 };

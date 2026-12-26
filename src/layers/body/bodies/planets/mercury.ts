@@ -11,6 +11,8 @@ export const MERCURY: LayerBody = {
     label: 'Mercury',
     datumRadiusM: 2440000,
     albedo: [0.3, 0.29, 0.27],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.142,
   }),
   position: {
     kind: 'orbit',

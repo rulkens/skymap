@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('../../../src/data/bodies/seededStarCatalogs', () => ({
+vi.mock('../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs', () => ({
   SEEDED_STAR_CATALOGS: {
     famousStar: [{ id: '12', label: 'Twelve' }],
     sun: [],
@@ -18,8 +18,8 @@ vi.mock('../../../src/data/bodies/seededStarCatalogs', () => ({
 import { create } from '../../../src/layers/starCatalog/create';
 
 describe('starCatalog create', () => {
-  it('throws on a seed id a star- link would read as a survey index', () => {
+  it('rejects a seed id a star- link would read as a survey index', async () => {
     // The assert runs before the first device touch, so a bare stub suffices.
-    expect(() => create({} as never)).toThrow('"12"');
+    await expect(create({} as never)).rejects.toThrow('"12"');
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Tests for the render scheduler — the tiny coalescing rAF wrapper that
- * powers Skymap's render-on-demand loop.
+ * powers CosmoMap's render-on-demand loop.
  *
  * The scheduler is intentionally trivial (one boolean + one rAF token);
  * the value of these tests is in pinning down the *contract* so future

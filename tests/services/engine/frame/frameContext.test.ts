@@ -1,3 +1,9 @@
+import { fake } from '../../../helpers/fake';
+import type { DeepPartial } from '../../../helpers/@types/DeepPartial';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
+import type { CompositorRenderer } from '../../../../src/@types/rendering/CompositorRenderer';
+import type { DrivenSelectionRow } from '../../../../src/@types/engine/DrivenSelectionRow';
+import type { PlacedRow } from '../../../../src/@types/engine/selection/PlacedRow';
 /**
  * frameContext — the per-FRAME derived snapshot: one camera, one body-state sample, one clock.
  * `ctx.cam` is the caller-passed `OrbitCamera`; view-shaped assertions (`vp`, `slabs`,
@@ -38,10 +44,10 @@ import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBo
 import { toBodyArm } from '../../../../src/services/engine/camera/arms/body/poseFrameConversion';
 import { bodyRelativePose } from '../../../../src/services/engine/camera/bodyFrame/bodyRelativePose';
 import { cameraBasisWorld } from '../../../../src/utils/camera/orbitPose/cameraBasisWorld';
-import { normalize3 } from '../../../../src/utils/math/normalize3';
+import { normalize3 } from '../../../../packages/shared/src/utils/math/normalize3';
 import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { symmetricFrustum } from '../../../../src/utils/camera/frustum/symmetricFrustum';
 import { APP_VISIBILITY_REGISTRY } from '../../../../src/compositions/appVisibility';
 import type { FadeIdentity } from '../../../../src/@types/animation/FadeIdentity';
@@ -49,8 +55,7 @@ import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/dat
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../src/data/rendering/foregroundMaxDistance';
-import { SEEDED_STAR_CATALOGS } from '../../../../src/data/bodies/seededStarCatalogs';
-import type { SelectionRowBase } from '../../../../src/@types/engine/selection/SelectionRowBase';
+import { SEEDED_STAR_CATALOGS } from '../../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs';
 
 const RESTING_POSE: CameraPose = { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 100 };
 const PROJECTION: CameraProjection = { fovYRad: 1, aspect: 16 / 9, near: 0.1, far: 10000 };
@@ -64,27 +69,25 @@ const BASIS: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 function makeState(
   overrides: {
     booted?: boolean;
-    galaxyPointRenderer?: unknown;
-    renderTargets?: unknown;
-    galaxyPickRenderer?: unknown;
-    compositor?: unknown;
-    texturedDisks?: unknown;
+    renderTargets?: RenderTargets | null;
+    compositor?: CompositorRenderer | null;
+    extra?: DeepPartial<EngineState>;
   } = {},
 ): EngineState {
-  const galaxyPointRenderer =
-    overrides.galaxyPointRenderer === undefined ? ({} as unknown) : overrides.galaxyPointRenderer;
   const renderTargets =
-    overrides.renderTargets === undefined ? ({} as unknown) : overrides.renderTargets;
-  const galaxyPickRenderer =
-    overrides.galaxyPickRenderer === undefined ? ({} as unknown) : overrides.galaxyPickRenderer;
-  const compositor = overrides.compositor === undefined ? ({} as unknown) : overrides.compositor;
-  const texturedDisks =
-    overrides.texturedDisks === undefined ? ({} as unknown) : overrides.texturedDisks;
-  return {
+    overrides.renderTargets === undefined ? fake<RenderTargets>({}) : overrides.renderTargets;
+  const compositor =
+    overrides.compositor === undefined ? fake<CompositorRenderer>({}) : overrides.compositor;
+  return fake<EngineState>({
     booted: overrides.booted ?? true,
-    gpu: { galaxyPointRenderer, renderTargets, galaxyPickRenderer, compositor },
+    gpu: {
+      renderTargets,
+      compositorTonemap: compositor,
+      compositorFilm: compositor,
+      compositorOver: compositor,
+      compositorCopy: compositor,
+    },
     terrainHeightAt: datumOnlyTerrainHeight,
-    subsystems: { texturedDisks },
     // No focused pivot: the input's `altitudeMpc` is the raw cam.distance.
     selectionRows: { hover: null, select: null, focus: null },
     // No seeded bodies or covered stars: every fixture stays a 2-row (NEAR0+COSMO) slab table.
@@ -94,7 +97,8 @@ function makeState(
       bodies: { items: {} },
     },
     picking: { pickInFlight: false },
-  } as unknown as EngineState;
+    ...overrides.extra,
+  });
 }
 
 function frameInput(
@@ -219,7 +223,7 @@ describe('deriveFrameContext — the placed selection', () => {
     const poseId = 'transient:satellite-25544';
     const ref = { type: 'satellite', noradId: 25544 } as const;
     const positionMpc: Vec3 = [1e-5, 2e-5, 3e-5];
-    const row = {
+    const row = fake<DrivenSelectionRow & PlacedRow>({
       type: 'satellite',
       positionMpc,
       driver: {
@@ -229,15 +233,16 @@ describe('deriveFrameContext — the placed selection', () => {
         boundingRadiusM: 50,
         groundRadiusM: null,
       },
-    } as unknown as SelectionRowBase;
-    const state = {
-      ...makeState(),
-      selectionRows: { hover: null, select: null, focus: row },
-      selectionKindRows: [
-        { type: 'satellite', extractRow: () => row } as unknown as SelectionKindRow,
-      ],
-      cameraRuntime: { outputs: { displayed: absoluteArm(RESTING_POSE), projection: PROJECTION } },
-    } as unknown as EngineState;
+    });
+    const state = makeState({
+      extra: {
+        selectionRows: { hover: null, select: null, focus: row },
+        selectionKindRows: [fake<SelectionKindRow>({ type: 'satellite', extractRow: () => row })],
+        cameraRuntime: {
+          outputs: { displayed: absoluteArm(RESTING_POSE), projection: PROJECTION },
+        },
+      },
+    });
     const bodyStates = frameBodyStates(
       {
         selection: {
@@ -247,6 +252,7 @@ describe('deriveFrameContext — the placed selection', () => {
           pending: { select: null, focus: null },
         },
         selectionRows: state.selectionRows,
+        settings: { debug: { siteSeatOffsetsM: {} } },
       },
       state.selectionKindRows,
       CONST_J2000,
@@ -396,20 +402,20 @@ describe('deriveFrameContext — scene-body admission', () => {
     starClip = 1,
     eyeFromHomeMpc = SCALE_UNITS.AU_TO_MPC,
   ): readonly string[] {
-    const state = {
-      ...makeState(),
-      visibilityEntries: APP_VISIBILITY_REGISTRY,
-      subsystems: {
-        texturedDisks: {},
-        fades: {
-          opacityOf: (id: FadeIdentity) =>
-            id.address === 'starCatalog' && id.item === 'sun' ? sunFade : 1,
-        },
-        clipPlayer: {
-          clipOpacityOf: (address: string) => (address === 'starCatalog' ? starClip : 1),
+    const state = makeState({
+      extra: {
+        visibilityEntries: APP_VISIBILITY_REGISTRY,
+        subsystems: {
+          fades: {
+            opacityOf: (id: FadeIdentity) =>
+              id.address === 'starCatalog' && id.item === 'sun' ? sunFade : 1,
+          },
+          clipPlayer: {
+            clipOpacityOf: (address: string) => (address === 'starCatalog' ? starClip : 1),
+          },
         },
       },
-    } as unknown as EngineState;
+    });
     const pose: CameraPose = { ...RESTING_POSE, distance: eyeFromHomeMpc };
     const snapshot = deriveFrameContext(state, frameInput(pose));
     if (!snapshot.isReady) throw new Error('fixture not ready');

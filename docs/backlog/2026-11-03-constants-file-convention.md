@@ -13,6 +13,8 @@ batch moves.
   a module-wide bag of unrelated constants is not allowed.
 - The `data/` role folder stays (ADR 0014); the suffix is added to it, not instead of it.
 - Scope: `src/` and `tools/`. The website keeps its own rule (`componentFilePurity.test.ts`).
+- Meanwhile the MCPM workbench names one-constant files `<camelCase>.constant.ts` (owner, 2026-11-26,
+  `tests/conventions/constantFileName.test.ts`); they fold into the same change.
 
 ## Ratchet
 
@@ -30,3 +32,9 @@ start allow-listed, and the list only shrinks: each moves to the `utils/` beside
   the same PR.
 - `move-files` renames each file; merging two constant files into one is a hand edit plus importer
   repoints through `npm run refactor`.
+
+## Progress
+
+The `data/` files #1232 touched (156 under `src/`, plus `tools/scene-workbench/src/render/data/outlineOverlayLayout`)
+are renamed to `.constants.ts`, none merged. `tests/conventions/constantsFileSuffix.test.ts` guards `src/**/data/`;
+its allow-list holds the repo-wide rest and only shrinks. The `tools/` files and the function-in-`data/` ratchet stay open.

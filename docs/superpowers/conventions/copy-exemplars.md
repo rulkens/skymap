@@ -10,7 +10,7 @@ Sources: the website review overlay's marks in `.superpowers/site/review/*.json`
 ## Kept (and why)
 
 1. **About page, opening paragraph** (`about.json`)
-   > Skymap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. Catalogued
+   > CosmoMap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. Catalogued
    > stars, galaxies and quasars sit where published surveys put them. You fly the camera from a park in Copenhagen to
    > the edge of the observable universe in one continuous scene. It runs in a current browser, with no account and
    > nothing to install. The sources are named, and the site says which parts are measured, which are derived and which
@@ -20,7 +20,7 @@ Sources: the website review overlay's marks in `.superpowers/site/review/*.json`
    where it comes from. No adjective does the selling.
 
 2. **Classroom page, intro** (`classroom.json`), kept with a note
-   > Distances in space are hard to feel from a page. In Skymap your pupils fly across them, from the Moon to the
+   > Distances in space are hard to feel from a page. In CosmoMap your pupils fly across them, from the Moon to the
    > galaxies, at true scale.
 
    Why: "should be a one line". The idea is right; two sentences are one too many.
@@ -44,7 +44,7 @@ Cut by the owner himself:
 6. "Each link opens what its line says." (`docs-guide-sharing.json`). Why (inferred): talks about the text itself.
 7. The whole "Worked examples" block on the sharing page (`docs-guide-sharing.json`): eight sample links with a line
    each. Why (inferred): a list of examples where the reader wanted the rule; the reference page already has the links.
-8. "Skymap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. These pages
+8. "CosmoMap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. These pages
    document what it does, the data it is built from and how it draws that data." (`docs.json`). Why (inferred): the
    first sentence repeats the about page; the second announces the pages instead of being them.
 9. "Tour controls / next, previous, pause and leave, by button or by key" (`features.json`, a term and its line).
@@ -55,7 +55,7 @@ Cut by the owner himself:
 Proposed by a review agent on `/docs/start/scene/` and left marked "cut" by the owner (`docs-start-scene.json`; the
 reason is the agent's, so weigh these below his own marks):
 
-11. "Everything skymap draws, from a park in Copenhagen to the edge of the observable universe, nearest first, and
+11. "Everything CosmoMap draws, from a park in Copenhagen to the edge of the observable universe, nearest first, and
     whether it is measured, derived or drawn." Why: announces the page; the title and the table already say it.
 12. "The last column gives the main class. Most things combine the three, and each section says which part is which."
     Why: explains how to read the page; the page shows it.
@@ -97,12 +97,52 @@ Newest first. One entry per line the owner chose from, in this shape:
 
 A "none, because…" answer goes in the same shape with `Picked: none` and his reason under Why.
 
+- 2026-12-03 · site source note · polyphorm description (after the 2MRS field moved to our own MCPM workbench)
+  - Picked: kept the current text, "The program and the method behind the two density fields of the cosmic web."
+  - Passed over: "The method behind both density fields of the cosmic web, and the program it was first built into." (recommended), "The program the cosmic web method was first built into.", "The Monte Carlo Physarum Machine, the method behind both density fields, and the first program to run it."
+  - Why: none given
+- 2026-12-03 · site source note · polyphorm shows
+  - Picked: kept the current text, "“Cosmic Web (2MRS)” switch under Cosmic web density. Off at first."
+  - Passed over: "“Cosmic Web (SDSS)” and “Cosmic Web (2MRS)” switches under Cosmic web density." (recommended), "“Cosmic Web (2MRS)” switch under Cosmic web density, a field CosmoMap computes with the same method. Off at first."
+  - Why: none given
+- 2026-12-03 · exhibit · cosmicWeb Software source link
+  - Picked: kept "Software · Polyphorm · GitHub" (recommended)
+  - Passed over: role relabelled "First software", a second Software row for the MCPM workbench
+  - Why: none given
+- 2026-11-26 · exhibit · qq8 label
+  - Picked: "The flyby of 2026 QQ8" (register: plain; the judge's top)
+  - Passed over: "Asteroid 2026 QQ8", "2026 QQ8 passes Earth"
+  - Why: none given
+- 2026-11-26 · exhibit · qq8 lede
+  - Picked: "Asteroid 2026 QQ8 spent 225 days held by Earth's gravity. The line around Earth is its path, the circle the Moon's orbit." (register: on screen; the judge ranked it third, the only one that tells the two lines apart)
+  - Passed over: "The line around Earth is the path of 2026 QQ8. For most of 2026, Earth's gravity held it." (the judge's top), "Astronomers first saw 2026 QQ8 on 19 August 2026, near its closest pass. The line around Earth is the path worked out from their measurements."
+  - Why: none given
+- 2026-11-26 · exhibit · qq8 capture section
+  - Picked: "Captured for 225 days / From 26 April to 7 December 2026, the rock moved too slowly to escape Earth's gravity. Measured from the line between Earth and the Sun, it went three quarters of the way round us. Less than one full turn makes it a flyby." (register: plain; the judge's top)
+  - Passed over: "Traced back and forward / Bryce Bolin's team used 71 positions of the rock…" (how we know), "Close to Earth's year / The rock goes round the Sun every 359 days…" (plain)
+  - Why: none given
+- 2026-11-26 · exhibit · qq8 timeline events
+  - Picked: "Approach", "Captured", "Closest pass", "Capture ends" (register: plain; the judge's top for each)
+  - Passed over: "Heading for Earth", "Still free"; "Too slow to escape", "Held by Earth"; "Closest to Earth", "1.4 Moon distances"; "Free again", "Leaves Earth's hold"
+  - Why: none given
+- 2026-11-26 · exhibit · qq8 size section
+  - Picked: "Size from brightness / Telescopes see the rock only as a point of light. Bryce Bolin's team worked out its size from how bright it is. It is 1.4 to 2.5 metres across, depending on how much light its surface reflects." (register: how we know; the judge ranked it second)
+  - Passed over: "Two to five cars / 2026 QQ8 weighs 3 to 8 tonnes, as much as two to five family cars. It is 1.4 to 2.5 metres across." (human scale, the judge's top), "About 1.6 metres / 2026 QQ8 is 1.4 to 2.5 metres across. It weighs 3 to 8 tonnes…"
+  - Why: none given
+- 2026-11-26 · exhibit · qq8 origin section
+  - Picked: "Moon or asteroid belt? / 2026 QQ8 may be a piece of the Moon or a rock from the asteroid belt. The colours measured in November 2026 fit both." (register: plain; the judge ranked it third)
+  - Passed over: "Colours from three telescopes / Bryce Bolin's team measured the rock's colours with three large telescopes in November 2026…" (how we know, the judge's top), "From the Moon? / The circle around Earth is the Moon's orbit. The rock may be a piece of the Moon itself…"
+  - Why: none given
+- 2026-11-26 · palette · qq8 blurb
+  - Picked: "A small asteroid held by Earth's gravity from April to December 2026." (register: plain; the judge's top)
+  - Passed over: "The small rock that travelled with Earth for 225 days in 2026."
+  - Why: none given
 - 2026-11-13 · app meta · title (index.html title, og, twitter)
-  - Picked: "Skymap: the mapped universe at true scale, in your browser" (register: plain, the site's own title)
-  - Passed over: "Skymap: fly from Earth to the cosmic web at true scale", "Skymap: the mapped universe at true scale"
+  - Picked: "CosmoMap: the mapped universe at true scale, in your browser" (register: plain, the site's own title)
+  - Passed over: "CosmoMap: fly from Earth to the cosmic web at true scale", "CosmoMap: the mapped universe at true scale"
   - Why: none given
 - 2026-11-13 · app meta · description (meta, og, twitter, JSON-LD)
-  - Picked: "Skymap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser." (register: plain; the judge ranked it third)
+  - Picked: "CosmoMap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser." (register: plain; the judge ranked it third)
   - Passed over: "Fly from a Copenhagen park to the cosmic web in one continuous scene built from star and galaxy catalogues. Free, no account, in a current browser." (the site's own, the judge's top), "Catalogued stars and galaxies sit where published surveys put them. Fly from Earth to the cosmic web at true scale. Free, no account, in a current browser."
   - Why: none given
 - 2026-11-10 · exhibit · cosmicFlows lede

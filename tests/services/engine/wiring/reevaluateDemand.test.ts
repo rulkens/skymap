@@ -1,6 +1,7 @@
+import { fake } from '../../../helpers/fake';
 /**
  * reevaluateDemand — the guarded demand-evaluation loop, via `evaluateRows(state, rows)` with stub
- * rows and slots. A demanded row with an idle slot triggers `slot.load(row.req(tier))`; an undemanded
+ * rows and slots. A demanded row with an idle slot triggers `slot.load(row.req(ctx))`; an undemanded
  * row does not load; a loading/ready slot is left alone (the idle-guard against a re-fetch storm); a
  * non-idle slot whose request drifted reloads in place, never releases; a throwing predicate is caught
  * and does not stop later rows. Each stub row carries its stub slot, also indexed in
@@ -10,7 +11,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { evaluateRows } from '../../../../src/services/engine/wiring/reevaluateDemand';
 import { galaxyCatalogRequest } from '../../../../src/layers/galaxyCatalog/records/load/galaxyCatalogRequest';
-import { createAssetSlot } from '../../../../src/services/loading/AssetSlot';
+import { createAssetSlot } from '../../../../packages/shared/src/services/loading/AssetSlot';
 import { clampTier } from '../../../../src/utils/math/clampTier';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { PriorityQueue } from '../../../../src/utils/concurrency/priorityQueue';
@@ -19,29 +20,34 @@ import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { AssetWiringRow } from '../../../../src/@types/loading/AssetWiringRow';
-import type { AssetSlot } from '../../../../src/@types/loading/AssetSlot';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AssetDemand } from '../../../../src/@types/loading/AssetDemand';
+import type { DeclaredDemand } from '../../../../src/@types/loading/DeclaredDemand';
 import type { AssetDemandVerdict } from '../../../../src/@types/loading/AssetDemandVerdict';
-import type { LoadState } from '../../../../src/@types/loading/LoadState';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
-import type { Tier } from '../../../../src/@types/data/Tier';
+import type { Tier } from '../../../../packages/shared/src/@types/data/Tier';
 import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 
 type DemandFn = () => boolean;
 
-/** The loop is under test, not the declarations: a stub row carries its verdict as functions, which
- *  this stand-in for the evaluator reads. Real declarations meet the real evaluator elsewhere. */
-type StubDemand = { stub: { demand: DemandFn; release?: DemandFn } };
+/** The loop is under test, not the declarations: a stub row's verdict is looked up by its demand
+ *  object, which this stand-in for the evaluator reads. Real declarations meet the real evaluator
+ *  elsewhere. */
+const VERDICTS = new WeakMap<object, { demand: DemandFn; release?: DemandFn }>();
 
 vi.mock('../../../../src/services/engine/wiring/evaluateAssetDemand', () => ({
-  evaluateAssetDemand: (row: { demand: StubDemand }): AssetDemandVerdict => ({
-    demand: row.demand.stub.demand(),
-    release: row.demand.stub.release?.() ?? false,
-  }),
+  evaluateAssetDemand: (row: { demand: object }): AssetDemandVerdict => {
+    const verdict = VERDICTS.get(row.demand)!;
+    return { demand: verdict.demand(), release: verdict.release?.() ?? false };
+  },
 }));
 
-const stubDemand = (demand: DemandFn, release?: DemandFn): AssetDemand =>
-  ({ stub: { demand, release } }) as unknown as AssetDemand;
+const stubDemand = (demand: DemandFn, release?: DemandFn): AssetDemand => {
+  const stub = fake<DeclaredDemand>({});
+  VERDICTS.set(stub, { demand, release });
+  return stub;
+};
 
 type StubSlot = AssetSlot<unknown, unknown> & {
   load: ReturnType<typeof vi.fn>;
@@ -85,12 +91,13 @@ function stubSlot(
  *  `expect(slot.load)` into a silent failure. */
 function makeState(
   points: Map<SourceId, AssetSlot<unknown, unknown>>,
-  assetQueue: unknown = new PriorityQueue<void>(ASSET_QUEUE_CONCURRENCY),
+  assetQueue: PriorityQueue<void> | ReturnType<typeof stubQueue> = new PriorityQueue<void>(
+    ASSET_QUEUE_CONCURRENCY,
+  ),
 ): EngineState {
-  return {
+  return fake<EngineState>({
     tier: 'medium',
     settings: {},
-    requests: new Set(),
     subsystems: { assetQueue },
     terrainHeightAt: datumOnlyTerrainHeight,
     cameraRuntime: {
@@ -105,7 +112,7 @@ function makeState(
     slotsByKey: points,
     visibilityEntries: [],
     selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-  } as unknown as EngineState;
+  });
 }
 
 function row(
@@ -114,7 +121,7 @@ function row(
   demand: DemandFn,
   opts: { release?: DemandFn; req?: AssetWiringRow['req'] } = {},
 ): AssetWiringRow {
-  const req = opts.req ?? ((tier) => ({ source: key, tier }));
+  const req = opts.req ?? (({ tier }) => ({ source: key, tier }));
   // `priority` is required on the row type but irrelevant to the edges under
   // test here (fetch order is the queue's concern), so every stub row shares 0.
   return { key, slot, req, demand: stubDemand(demand, opts.release), priority: 0 };
@@ -329,6 +336,31 @@ describe('evaluateRows — drift edge', () => {
     expect(slot.release).not.toHaveBeenCalled();
   });
 
+  it('a row whose req reads a settings value reloads in place when that value changes, and not otherwise', () => {
+    const slot = stubSlot('ready', { quality: 1 });
+    let last: unknown = { quality: 1 };
+    slot.lastRequest = () => last;
+    slot.load.mockImplementation((req: unknown) => {
+      last = req;
+    });
+    const state = makeState(new Map([['sdss', slot]]));
+    const settings = state.settings as unknown as { quality: number };
+    settings.quality = 1;
+    const rows = [
+      row(slot, 'sdss', () => true, {
+        req: ({ settings: s }) => ({ quality: (s as unknown as { quality: number }).quality }),
+      }),
+    ];
+    evaluateRows(state, rows);
+    expect(slot.load).not.toHaveBeenCalled();
+    settings.quality = 2;
+    evaluateRows(state, rows);
+    expect(slot.load).toHaveBeenCalledTimes(1);
+    expect(slot.load).toHaveBeenCalledWith({ quality: 2 });
+    evaluateRows(state, rows);
+    expect(slot.load).toHaveBeenCalledTimes(1);
+  });
+
   it('an errored slot whose request drifted is re-loaded', () => {
     // A slot that gave up at the old request is not stuck: the new request is a
     // different fetch, so the edge is not gated on `ready`.
@@ -400,7 +432,7 @@ describe('evaluateRows — drift edge', () => {
     const state = makeState(new Map([['sdss', slot]]), queue);
     const rows = [
       row(slot, 'sdss', () => true, {
-        req: (tier) => galaxyCatalogRequest('sdss', tier),
+        req: ({ tier }) => galaxyCatalogRequest('sdss', tier),
       }),
     ];
 
@@ -433,7 +465,7 @@ describe('evaluateRows — body textures at a stale tier', () => {
   const earthRow = (slot: AssetSlot<unknown, unknown>): AssetWiringRow => ({
     key: 'earth:surface',
     slot,
-    req: (tier) => ({ bodyId: 'earth', kind: 'surface', tier: clampTier(tier, 'large') }),
+    req: ({ tier }) => ({ bodyId: 'earth', kind: 'surface', tier: clampTier(tier, 'large') }),
     demand: stubDemand(() => true),
     priority: 0,
   });
@@ -441,16 +473,15 @@ describe('evaluateRows — body textures at a stale tier', () => {
   const uranusRow = (slot: AssetSlot<unknown, unknown>): AssetWiringRow => ({
     key: 'uranus:surface',
     slot,
-    req: (tier) => ({ bodyId: 'uranus', kind: 'surface', tier: clampTier(tier, 'small') }),
+    req: ({ tier }) => ({ bodyId: 'uranus', kind: 'surface', tier: clampTier(tier, 'small') }),
     demand: stubDemand(() => true),
     priority: 0,
   });
 
   function makeBodyState(key: string, slot: AssetSlot<unknown, unknown>, tier: Tier): EngineState {
-    return {
+    return fake<EngineState>({
       tier,
       settings: {},
-      requests: new Set(),
       subsystems: { assetQueue: new PriorityQueue<void>(ASSET_QUEUE_CONCURRENCY) },
       terrainHeightAt: datumOnlyTerrainHeight,
       cameraRuntime: {
@@ -465,7 +496,7 @@ describe('evaluateRows — body textures at a stale tier', () => {
       slotsByKey: new Map([[key, slot]]),
       visibilityEntries: [],
       selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-    } as unknown as EngineState;
+    });
   }
 
   it('reloads a ready slot in place when its tier no longer matches the current one', () => {
