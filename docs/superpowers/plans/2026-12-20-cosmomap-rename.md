@@ -67,7 +67,7 @@ app to translate a `#focus=…` address, for old links and for those shared afte
 - [x] Owner tried staging (2026-12-26).
 - [ ] Owner: `http://cosmomap.org` answers 200 instead of redirecting, and WebGPU needs https. Turn on Always Use
       HTTPS, or add a redirect rule `http://*` → `https://${1}`.
-- [ ] Owner: upload the press kit (`data/site/cosmomap-press-kit.zip` answers 404 on `data.cosmomap.org`).
+- [x] Owner: upload the press kit to `data.cosmomap.org` (2026-12-26).
 - [ ] Nearly finished PRs land first. Every other branch merges `main` afterwards and resolves the rename.
 
 ### The day (no other merge to `main` until step 5 is checked)
