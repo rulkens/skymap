@@ -2,8 +2,8 @@
 
 > Fly from Earth's surface to the edge of the observable universe in one true-scale WebGPU scene, built from real survey data.
 
-[![CI](https://github.com/rulkens/skymap/actions/workflows/ci.yml/badge.svg)](https://github.com/rulkens/skymap/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/rulkens/skymap)](LICENSE)
+[![CI](https://github.com/rulkens/cosmomap/actions/workflows/ci.yml/badge.svg)](https://github.com/rulkens/cosmomap/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/rulkens/cosmomap)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20037028-1f87b3?logo=zenodo&logoColor=white)](https://doi.org/10.5281/zenodo.20037028)
