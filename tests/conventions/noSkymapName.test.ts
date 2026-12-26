@@ -28,7 +28,7 @@ const OUTREACH = 'docs/superpowers/plans/2026-05-05-outreach-and-promotion';
 const ALLOWED: Allowed[] = [
   {
     token: 'skymap-data',
-    why: 'the R2 bucket keeps its name until cut step 3 (Task 10 wiring)',
+    why: 'the R2 bucket keeps its name; visitors only see data.cosmomap.org',
     files: [
       '.env.production',
       'package.json',
@@ -40,12 +40,12 @@ const ALLOWED: Allowed[] = [
   },
   {
     token: 'skymap.rulkens',
-    why: 'the old app host and its workers.dev previews stay served and CORS-allowed until cut step 4',
+    why: 'the old app host and its workers.dev previews stay served and CORS-allowed until cut step 9',
     files: ['docs/DEPLOY.md', 'tools/deploy/r2Cors.json'],
   },
   {
     token: '`skymap` Worker',
-    why: 'the old Worker keeps deploying main until the cut and then serves the hash redirector',
+    why: 'the old Worker keeps deploying main until the cut, then stays frozen as the way back',
     files: ['docs/DEPLOY.md', 'docs/backlog/2026-12-21-path-deep-links.md'],
   },
   {

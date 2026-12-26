@@ -13,11 +13,11 @@ share the link.
 - Each named object with a text of its own has a page a search engine or AI assistant can read: title, description,
   canonical address, the text itself, sitemap entry.
 - Back, Forward and Share keep working.
-- Links people already shared on `skymap.rulkens.com` land on the right place after the cut.
+- Links people already shared on the old site land on the right place after the cut.
 
 **Not in scope:** the loading screen, which stays as it is (owner, 2026-12-26); new object names or copy; renaming ids
 inside the app; per-object preview images; article pages per object (decide from Search Console after the cut); the
-`skymap` Worker's last deploy itself (the cut's plan does that; this design supplies its page).
+old Worker's last deploy itself (the cut's plan does that; this design supplies its page).
 
 **Would make it a failure:** a `/app/…` link that answers 404; an address that names an object
 the screen doesn't show; two spellings of the link format to keep in step.
@@ -204,7 +204,7 @@ WebGPU message goes.
 ## 7. Old links
 
 - The new app does not read `#focus=…`.
-- `skymap.rulkens.com` gets one last page at the cut. It turns the hash into a path and calls
+- The old host gets one last page at the cut. It turns the hash into a path and calls
   `location.replace`: `#focus=body-mars&t=…` → `https://cosmomap.org/app/body-mars/?t=…`.
 - It needs no name list, because full ids open too. The app then shortens the address.
 - Exhibit, tour or clip wins over focus, as in the app today.
