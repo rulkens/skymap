@@ -3202,7 +3202,7 @@ and where they come from".
   the terms of its entry here.
 - **Use:** Ours (MIT); Per item
 - **Attribution:** As each entry states.
-- **Upstream:** <https://github.com/rulkens/skymap>
+- **Upstream:** <https://github.com/rulkens/cosmomap>
 - **Enters CosmoMap:** `.env.production` (`VITE_DATA_BASE_URL`); `docs/DEPLOY.md`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: the repository itself.

@@ -200,8 +200,8 @@ function Splash({
             </a>
             <br />
             Code at{' '}
-            <a href="https://github.com/rulkens/skymap" target="_blank" rel="noopener noreferrer">
-              github.com/rulkens/skymap
+            <a href="https://github.com/rulkens/cosmomap" target="_blank" rel="noopener noreferrer">
+              github.com/rulkens/cosmomap
             </a>
           </p>
         </div>

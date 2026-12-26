@@ -47,7 +47,7 @@ locally (it's resumable and the README still documents the fallback).
 - [ ] Verify citekey parity: diff between `paper.md` keys and `paper.bib` entries should be empty
 - [ ] Commit: `git add paper/paper.md paper/paper.bib`
 - [ ] Submit at https://joss.theoj.org/papers/new once Task 0's DOI is locked in
-- [ ] Verify: `gh issue list --repo rulkens/skymap --search "JOSS in:title"` shows pre-review issue within 24 h
+- [ ] Verify: `gh issue list --repo rulkens/cosmomap --search "JOSS in:title"` shows pre-review issue within 24 h
 
 ## Task 4: Public posts — re-scoped (opportunistic, no calendar)
 

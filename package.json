@@ -8,10 +8,10 @@
   "homepage": "https://cosmomap.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rulkens/skymap.git"
+    "url": "https://github.com/rulkens/cosmomap.git"
   },
   "bugs": {
-    "url": "https://github.com/rulkens/skymap/issues"
+    "url": "https://github.com/rulkens/cosmomap/issues"
   },
   "keywords": [
     "webgpu",
