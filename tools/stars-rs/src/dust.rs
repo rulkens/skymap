@@ -1,7 +1,8 @@
 //! The Sun-side dust column, a port of `tools/volumes/dust/{readDustBricks,dustColumnTau}.ts`
 //! and `tools/utils/math/eqToGal.ts`, with the extinction coefficients the population step
-//! dereddens by. The test pins column and coefficients to the TS values through the checked-in
-//! fixture `tests/fixtures/dust-column/` (written by `dustColumnTau.rustFixture.test.ts`).
+//! dereddens by. The column is pinned to the TS reader through the checked-in fixture
+//! `tests/fixtures/dust-column/` (written by `dustColumnTau.rustFixture.test.ts`); the
+//! coefficients are this crate's alone and pinned below.
 
 use flate2::read::GzDecoder;
 use rayon::prelude::*;
@@ -16,10 +17,16 @@ const BRICK_EDGE: usize = 48;
 const DUST_COLUMN_STEP_PC: f64 = 1.0;
 const ZGR23_TO_AV: f64 = 2.8;
 
-// tools/stars/data/{gaia,hipparcos}ExtinctionPerAv.ts and EXTINCTION_BUILD_RV.
+/// Gaia A_G/A_0 and E(BP−RP)/A_0, the zero-colour low-extinction limit of Babusiaux et al. 2018
+/// (A&A 616, A10, Table 1: k_G 0.9761, k_BP 1.1517, k_RP 0.6104), fitted with Fitzpatrick & Massa
+/// 2007 and A_0 = 3.1 E(B−V). The bake takes A_0 = A_V = τ_V.
 pub const GAIA_G_PER_AV: f64 = 0.9761;
 pub const GAIA_BP_RP_PER_AV: f64 = 1.1517 - 0.6104;
+/// Hipparcos A_Hp/A_0, derived (not published) as Babusiaux et al. derived k_G: Bessell & Murphy
+/// 2012 Hp passband x a Castelli-Kurucz 9750 K log g 4 star x Fitzpatrick & Massa 2007, R_V 3.1.
+/// Read it as ±0.01.
 pub const HIPPARCOS_HP_PER_AV: f64 = 1.1;
+/// The R_V those coefficients assume; `EXTINCTION_BUILD_RV` in `src/data/rendering/` is the app's copy.
 pub const EXTINCTION_BUILD_RV: f64 = 3.1;
 
 /// A galactic dust field's r8 level-0 codes, every brick inflated (empty ones share one block).
@@ -205,15 +212,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn column_and_coefficients_match_the_ts_fixture() {
+    fn coefficients_are_the_published_values() {
+        assert_eq!(GAIA_G_PER_AV, 0.9761);
+        assert_eq!(GAIA_BP_RP_PER_AV, 1.1517 - 0.6104);
+        assert_eq!(HIPPARCOS_HP_PER_AV, 1.1);
+        assert_eq!(EXTINCTION_BUILD_RV, 3.1);
+    }
+
+    #[test]
+    fn column_matches_the_ts_fixture() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/dust-column");
         let expected: serde_json::Value =
             serde_json::from_slice(&std::fs::read(dir.join("expected.json")).unwrap()).unwrap();
-        let k = &expected["coefficients"];
-        assert_eq!(k["gaiaG"], GAIA_G_PER_AV);
-        assert_eq!(k["gaiaBpRp"], GAIA_BP_RP_PER_AV);
-        assert_eq!(k["hipparcosHp"], HIPPARCOS_HP_PER_AV);
-        assert_eq!(k["rv"], EXTINCTION_BUILD_RV);
 
         let dust = read_dust_bricks(&dir, "dust-fixture");
         for point in expected["points"].as_array().unwrap() {

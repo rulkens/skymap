@@ -312,9 +312,9 @@ The controller runs this, not an implementer. Nothing is committed: the result g
 
 No new tests.
 
-- [ ] Delete and edit. `grep -rn "tools/stars/\(build\|deredden\|select\|merge\|resolve\|supplement\)\|tools/octree\|build-stars-rs" --exclude-dir=node_modules .` → only `docs/superpowers/**/completed/` hits.
-- [ ] `cargo test` and `npm run typecheck` and `npm test` → green.
-- [ ] Commit: `refactor(stars): stars-rs is the only star builder; the TS builder and v1 path are deleted`.
+- [x] Delete and edit. `grep -rn "tools/stars/\(build\|deredden\|select\|merge\|resolve\|supplement\)\|tools/octree\|build-stars-rs" --exclude-dir=node_modules .` → only `docs/superpowers/**/completed/` hits.
+- [x] `cargo test` and `npm run typecheck` and `npm test` → green.
+- [x] Commit: `refactor(stars): stars-rs is the only star builder; the TS builder and v1 path are deleted`.
 
 ### Task 12: extra dedup on, re-bake, sync
 

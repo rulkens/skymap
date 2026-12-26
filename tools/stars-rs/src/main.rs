@@ -21,17 +21,12 @@ mod format;
 mod js_json;
 mod js_math;
 mod morton;
-// The v1 SKST tier path, no longer called; Task 11 of the v2-port plan deletes it.
-#[allow(dead_code)]
-mod octree;
 mod octree_format;
 mod parse;
 mod population;
 mod seeded_input;
 mod stratify;
 mod taper;
-#[allow(dead_code)]
-mod tiers;
 mod write_catalog;
 
 use build::{build, PRODUCTION};

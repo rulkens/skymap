@@ -1,5 +1,5 @@
 //! Raw-input parsers — ports of the CSV/`.dat` readers in
-//! `tools/stars/buildStars.ts` and `tools/parsers/hipparcos2.ts`.
+//! the retired TS `buildStars.ts` and `tools/parsers/hipparcos2.ts`.
 //!
 //! The TS build streams the paged Gaia CSVs through `readline` because Node
 //! cannot hold a 1.8 GB string; here each ~7 MB page is read whole and parsed

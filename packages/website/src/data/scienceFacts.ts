@@ -90,7 +90,7 @@ export const SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'sci-star-distance',
     text: 'Star distances are the Bailer-Jones estimates, statistical distances built on Gaia parallax (the yearly shift of a star against the background as Earth orbits the Sun). We take the estimate that also uses colour and brightness first, the parallax-only one second, and the Gaia Catalogue of Nearby Stars last. We never use one divided by parallax.',
-    source: `${REPO_BLOB}/tools/stars/resolveStarDistancePc.ts`,
+    source: `${REPO_BLOB}/tools/stars-rs/src/population.rs`,
     sourceLabel: `the star-distance rule, ${IN_REPO}`,
     checked: CHECKED,
   },

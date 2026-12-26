@@ -1,4 +1,4 @@
-//! Capacity-bounded, nesting chunking — port of `tools/octree/chunkOctree.ts`. From the top
+//! Capacity-bounded, nesting chunking — port of the retired TS `chunkOctree.ts`. From the top
 //! down, a row with children whose strict descendants fit both bounds roots a chunk; its row
 //! stays above (own records + blob) and every row below moves into the chunk. Passes repeat over
 //! the rows left above until that top object, the index, fits too. Then, from the last pass down,

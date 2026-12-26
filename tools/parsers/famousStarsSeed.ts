@@ -4,7 +4,7 @@
  * The seed file is the single source of truth for every named star skymap
  * draws.  One build tool reads it (`buildFamousStars.ts`) to emit the committed
  * generated render/search table plus the InfoCard meta sidecar, and the Gaia
- * dedup (`buildStars.ts`) reads the same file to subtract curated stars from the
+ * dedup (`famous_dedup_ids` in `tools/stars-rs`) reads the same file to subtract curated stars from the
  * Gaia bin.  Centralising parsing + validation here means a single typo in the
  * JSON surfaces as one clear error, not scattered crashes across those consumers.
  *

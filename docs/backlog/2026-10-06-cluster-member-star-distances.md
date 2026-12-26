@@ -18,7 +18,7 @@ Sourcing: every catalogue or paper figure below carries the URL it was read from
 
 - Fetch: `tools/fetch/fetchGaia.ts:104` sets `G_MAG_LIMIT = 14.0`; the query at `:126-130` selects `source_id, ra, dec, phot_g_mean_mag, bp_rp, r_med_geo, r_med_photogeo` from `gaiadr3.gaia_source_lite` with a `LEFT OUTER JOIN external.gaiaedr3_distance USING (source_id)`. 16,844,156 rows (`fetchGaia.ts:305`; `data/raw/gaia/README.md`). 99.24 % have a Bailer-Jones row.
 - Parallax and its error are not fetched. Only the two posterior medians are; the 16th/84th percentile columns are not.
-- Distance choice: `tools/stars/resolveStarDistancePc.ts:53-58`, photogeo, then geo, then GCNS, else `null`.
+- Distance choice: `tools/stars-rs/src/population.rs` (the `r_med_photogeo` / `r_med_geo` chain), photogeo, then geo, then GCNS, else `null`.
 - `source_id` survives to the resolve step: `GaiaMainRow.sourceId` (`buildStars.ts:164-172`) is in scope in the loop at `buildStars.ts:308-337`, where the distance is resolved (`:310`), turned into a position (`:331`) and into an absolute magnitude (`:332`). A join by `source_id` fits at `:310`. `selectStars` then strips the id (`selectStars.ts:103-114`), so the join cannot go later.
 - No distance: the row is dropped and counted as `noBailerJones` (`buildStars.ts:315-319`). A missing G magnitude is also a drop (`:320-328`).
 - Outliers: `MAX_STAR_DISTANCE_PC = 12_000` (`buildStars.ts:116-133`). The comment records p50 about 1 kpc, p99 about 7.3 kpc, and a few LMC/SMC and bad-parallax stars stretching the box to ~98 kpc. Stars past 12 kpc are dropped, not clamped (`:397-402`), before the grid is derived. So a cluster member whose noisy distance lands past 12 kpc disappears today, and globulars beyond 12 kpc have no stars at all.
@@ -173,7 +173,7 @@ Re-bake
 Tests that would pin it
 
 - Helper: for fixed R and a, the draw at F = 0.5 is 0 and at F = 0.75 is 0.370 sqrt(a^2 + R^2); the same `source_id` always gives the same z; no draw leaves the tidal sphere.
-- Build (`tests/tools/stars/buildStars.test.ts` fixture): three member rows of one cluster with Bailer-Jones distances of, say, 4, 7 and 11 kpc all land within r_t of the cluster centre; each keeps its exact unit direction; a non-member at the same sky position keeps its Bailer-Jones distance; a member's `absMag` matches its new distance.
+- Build (a `population.rs` test): three member rows of one cluster with Bailer-Jones distances of, say, 4, 7 and 11 kpc all land within r_t of the cluster centre; each keeps its exact unit direction; a non-member at the same sky position keeps its Bailer-Jones distance; a member's `absMag` matches its new distance.
 - A real-data assertion ("every M13 member within 130 pc of the centre") needs the 2 GB raw catalogue and belongs in the build log as a counter, not in the Vitest suite.
 
 Open choices for the backlog item

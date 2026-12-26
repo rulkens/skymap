@@ -1,4 +1,4 @@
-//! Frames one v2 octree object (index or chunk) — port of `tools/octree/encodeOctreeObject.ts`:
+//! Frames one v2 octree object (index or chunk) — port of the retired TS `encodeOctreeObject.ts` (now `tests/helpers/octree/`):
 //! magic, version, header length, JSON padded with spaces to 8, the node table, then each
 //! column aligned to 8 with zero gaps. Columns arrive already quantised and packed.
 

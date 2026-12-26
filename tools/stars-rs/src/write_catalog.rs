@@ -1,4 +1,4 @@
-//! Quantises and encodes every object — port of `tools/octree/writeOctreeCatalog.ts`. An object's
+//! Quantises and encodes every object — port of the retired TS `writeOctreeCatalog.ts`. An object's
 //! header names its child chunks' hashes, so children encode before parents (descending id, since
 //! ids run breadth-first) and the index comes last: written in this order, a crash mid-bake never
 //! leaves an object naming a chunk that is not on disk. Header JSON keeps the TS key order and

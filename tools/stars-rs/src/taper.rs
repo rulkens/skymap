@@ -1,6 +1,6 @@
 //! taper — thin the GCNS supplement's outer edge so the local star map fades
 //! into the survey background instead of ending at a hard shell. Port of
-//! `tools/stars/supplementTaper.ts` (+ `tools/utils/random/splitmix64.ts`).
+//! the retired TS `supplementTaper.ts` (+ `tools/utils/random/splitmix64.ts`).
 //!
 //! ── The problem this fixes ─────────────────────────────────────────────────
 //!

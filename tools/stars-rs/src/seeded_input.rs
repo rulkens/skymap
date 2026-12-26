@@ -1,4 +1,4 @@
-//! Seeded records — port of `randomOctreeRecords` (`tests/fixtures/makeOctreeBuildInput.ts`) over
+//! Seeded records — port of the retired TS `randomOctreeRecords` over
 //! `mulberry32` (`packages/shared/src/utils/random/mulberry32.ts`), call for call, so a Rust test
 //! or fixture builds the same input as its TS twin. absMag and colour come back raw (as the TS
 //! `Float32Array`s hold them); a caller that wants the bake's LUT snap applies it.

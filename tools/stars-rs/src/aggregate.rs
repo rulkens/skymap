@@ -1,6 +1,6 @@
-//! A row's subtree totals and the records they produce — ports `tools/octree/aggregateRules.ts`
+//! A row's subtree totals and the records they produce — ports the retired TS `aggregateRules.ts`
 //! (per `columnAggregate.ts`: offset → fluxCentroid, absMag → fluxMeanMagnitude, colourIndex →
-//! fluxWeightedMean) and the flux helpers of `tools/stars/mergeFluxAggregate.ts`.
+//! fluxWeightedMean) and the flux helpers of `mergeFluxAggregate.ts` (git history).
 //! Sums are f64 and add in the TS order, children by octant then own records: an f64 reordering
 //! moves quantised bytes. Each output value is cast to f32 where TS stores it in a Float32Array.
 

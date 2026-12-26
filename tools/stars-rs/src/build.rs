@@ -18,7 +18,7 @@ pub struct BuildParams {
     pub stratify: Stratify,
 }
 
-/// `CHUNK_CAPACITY` / `CHUNK_NODE_CAPACITY` in tools/octree/buildOctreeCatalog.ts.
+/// `CHUNK_CAPACITY` / `CHUNK_NODE_CAPACITY` in the retired TS `buildOctreeCatalog.ts`.
 pub const PRODUCTION: BuildParams = BuildParams {
     chunk_capacity: 32_768,
     chunk_node_cap: 2_048,

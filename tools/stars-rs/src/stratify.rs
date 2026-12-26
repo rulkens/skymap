@@ -1,4 +1,4 @@
-//! Brightness stratification — port of `tools/octree/stratifyOctree.ts` and `levelForMagnitude.ts`.
+//! Brightness stratification — port of the retired TS `stratifyOctree.ts` and `levelForMagnitude.ts` (git history).
 //! A record lives at the level its magnitude earns, in the node whose box holds it; every
 //! ancestor up to the root is a row; a row with children carries one blob record standing for
 //! all its strict descendants (`aggregate.rs`). Rows sort by (level, morton), the root last;
@@ -23,7 +23,7 @@ pub(crate) struct Stratify {
     pub ref_unit: f64,
 }
 
-/// `GAIA_STRATIFY` in tools/stars/buildStars.ts; `thr` must equal the app's `refineThreshold`.
+/// `GAIA_STRATIFY` in the retired TS `buildStars.ts`; `thr` must equal the app's `refineThreshold`.
 pub(crate) const GAIA_STRATIFY: Stratify = Stratify {
     thr: 0.16,
     m_lim: 10.0,

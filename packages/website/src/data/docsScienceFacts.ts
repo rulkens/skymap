@@ -64,7 +64,7 @@ export const DOCS_SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'method-star-magnitude',
     text: 'A star’s absolute magnitude M comes from its apparent magnitude m in Gaia’s G band and the distance d we adopted. For the stars taken from Hipparcos, m is the Hipparcos magnitude and the colour is its B − V turned into BP − RP. Dust between the star and us is left uncorrected.',
-    source: `${REPO_BLOB}/tools/stars/buildStars.ts`,
+    source: `${REPO_BLOB}/tools/stars-rs/src/population.rs`,
     sourceLabel: `the star build, ${IN_REPO}`,
     checked: CHECKED,
   },

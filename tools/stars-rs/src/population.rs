@@ -1,4 +1,4 @@
-//! Population assembly — the fused port of `buildStars.ts`'s resolve/place
+//! Population assembly — the fused port of the retired TS `buildStars.ts`'s resolve/place
 //! stage plus `selectStars.ts`'s set formula, `countClamps`, `deriveGrid`,
 //! and `quantizeStar`.
 //!
@@ -30,10 +30,9 @@
 
 use crate::format::{
     abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, color_idx_to_bp_rp, lut_index_to_abs_mag,
-    pack_star_record, Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
+    Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
 };
 use crate::dust::{EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV};
-use crate::morton::morton_encode3;
 use crate::parse::{GaiaMainRow, GcnsRow, Hip2Row};
 use crate::taper::keep_star;
 use rayon::prelude::*;
@@ -66,7 +65,7 @@ pub const GAP_MATCH_MAX_GAIA_MAG: f64 = 6.0;
 
 /// Maximum heliocentric distance a star may sit at and still join the built
 /// population; farther stars are dropped before the grid is derived. Mirror of
-/// the TS `MAX_STAR_DISTANCE_PC` (buildStars.ts) — see that constant's docstring
+/// the TS `MAX_STAR_DISTANCE_PC` (retired `buildStars.ts`) — see that constant's docstring
 /// for the measured evidence: the population is sharply peaked at the Sun
 /// (p99.9 ≈ 11 kpc) but LMC/SMC members + bad-parallax junk stretch the bounding
 /// box to ~98 kpc, bloating every fixed-`2^bits` leaf cell 4–8×. Positions are
@@ -233,7 +232,7 @@ fn positional_gap_subtraction(
 /// its cross-matched Gaia id.
 ///
 /// `tau_v` is the Sun-side dust column (A_V, mag) to an equatorial position in pc. Every Gaia,
-/// GCNS and Hipparcos star sheds it before its absolute magnitude, as `buildStars.ts` does, so
+/// GCNS and Hipparcos star sheds it before its absolute magnitude, as the retired `buildStars.ts` did, so
 /// the runtime extinction is the only dimming it sees. `app_mag` stays observed: it ranks the
 /// tier cut and matches constellation vertices against catalog magnitudes.
 pub fn build_population(
@@ -552,7 +551,7 @@ pub struct OctreeInput {
     pub colour: Vec<f32>,
 }
 
-/// A magnitude snapped to its LUT bin centre, as the f32 the bake columns hold (buildStars.ts):
+/// A magnitude snapped to its LUT bin centre, as the f32 the bake columns hold (retired `buildStars.ts`):
 /// a blob's flux must sum what its records will draw, and a star past the LUT floor draws there.
 pub(crate) fn snap_abs_mag(abs_mag: f64) -> f32 {
     lut_index_to_abs_mag(abs_mag_to_lut_index(abs_mag)) as f32
@@ -580,125 +579,6 @@ pub fn snap_population(stars: &[Star], grid: &Grid) -> OctreeInput {
         abs_mag: stars.iter().map(|s| snap_abs_mag(s.abs_mag)).collect(),
         colour: stars.iter().map(|s| snap_colour(s.bp_rp)).collect(),
     }
-}
-
-/// One quantized star, carrying everything a tier probe needs: the packed
-/// 6-byte record, the Morton leaf cell, the selection sort rank, and the
-/// precomputed flux terms for the aggregate mip (flux and flux-weighted
-/// position/colour in leaf-cell grid units — computed once here instead of
-/// once per probe × 25 probes).
-pub struct QuantStar {
-    pub morton: u32,
-    /// Bit 31 = is-main; low 31 bits = rank (population index for
-    /// supplements, brightness rank for mains). Sorting by
-    /// `(morton, rank_field)` reproduces the TS per-probe stable sort of
-    /// `[supplement…, brightest-k mains]` for every k at once — filtering a
-    /// presorted array preserves relative order, which is exactly what a
-    /// stable sort of the filtered subset would produce.
-    pub rank_field: u32,
-    pub record: u64,
-    pub flux: f64,
-    pub fx: f64,
-    pub fy: f64,
-    pub fz: f64,
-    pub fc: f64,
-}
-
-pub const MAIN_BIT: u32 = 1 << 31;
-
-#[allow(dead_code)] // v1 tier path, deleted with it (Task 11)
-pub struct Quantized {
-    /// All stars, sorted by (morton, supplement-before-main, rank).
-    pub sorted: Vec<QuantStar>,
-    /// Apparent magnitudes of main stars in brightness-rank order — rank r's
-    /// appMag; `gCutMag` for a tier of k mains is `main_app_mags[k-1]`.
-    pub main_app_mags: Vec<f64>,
-    pub supplement_count: u32,
-    pub grid: Grid,
-}
-
-/// Quantize every population star once and produce the selection-order sort
-/// (see `QuantStar::rank_field`). Port of `quantizeStar` + the brightness
-/// partition/sort in `buildStarCatalog`.
-#[allow(dead_code)]
-pub fn quantize_population(stars: &[Star], grid: Grid) -> Quantized {
-    let cells = 1i64 << grid.morton_bits_per_axis;
-
-    // Brightness ranks: stable parallel sort of main-star indices by appMag.
-    // Stability matters — TS TimSort keeps population order on ties, and the
-    // tie order decides which star sits at a tier's truncation boundary.
-    let mut main_idx: Vec<u32> = (0..stars.len() as u32)
-        .filter(|&i| !stars[i as usize].is_supplement)
-        .collect();
-    main_idx.par_sort_by(|&a, &b| {
-        stars[a as usize]
-            .app_mag
-            .partial_cmp(&stars[b as usize].app_mag)
-            .expect("NaN appMag would make the TS sort unspecified — refuse loudly")
-    });
-    let main_app_mags: Vec<f64> = main_idx.iter().map(|&i| stars[i as usize].app_mag).collect();
-    let mut rank_of: Vec<u32> = vec![0; stars.len()];
-    for (rank, &i) in main_idx.iter().enumerate() {
-        rank_of[i as usize] = rank as u32 | MAIN_BIT;
-    }
-    let mut supp_rank = 0u32;
-    for (i, s) in stars.iter().enumerate() {
-        if s.is_supplement {
-            rank_of[i] = supp_rank; // population order among supplements
-            supp_rank += 1;
-        }
-    }
-
-    let mut sorted: Vec<QuantStar> = stars
-        .par_iter()
-        .enumerate()
-        .map(|(i, s)| {
-            // Port of `quantizeStar`: cell = clamped floor(rel), offset =
-            // clamped floor((rel − cell) · 1024).
-            let mut cell = [0u32; 3];
-            let mut offset = [0u32; 3];
-            let mut grid_pos = [0f64; 3];
-            for a in 0..3 {
-                let rel = (s.position[a] - grid.origin[a]) / grid.cell_edge_pc;
-                let c = (rel.floor() as i64).clamp(0, cells - 1);
-                let o = (((rel - c as f64) * 1024.0).floor() as i64).clamp(0, 1023);
-                cell[a] = c as u32;
-                offset[a] = o as u32;
-                // Leaf-cell grid units for the flux centroid, exactly the TS
-                // frame: cell + offset/1024.
-                grid_pos[a] = c as f64 + o as f64 / 1024.0;
-            }
-            // Flux the RECORD represents — dequantized stored index, not the raw
-            // magnitude — so an aggregate sums exactly what its refined leaves
-            // deposit (flux conservation across LOD; see octree.rs / the TS
-            // buildStarOctree leaf construction).
-            let abs_mag_idx = abs_mag_to_lut_index(s.abs_mag);
-            let flux = 10f64.powf(-0.4 * lut_index_to_abs_mag(abs_mag_idx));
-            QuantStar {
-                morton: morton_encode3(cell[0], cell[1], cell[2]),
-                rank_field: rank_of[i],
-                record: pack_star_record(
-                    offset[0],
-                    offset[1],
-                    offset[2],
-                    abs_mag_idx,
-                    bp_rp_to_color_idx(s.bp_rp),
-                ),
-                flux,
-                fx: flux * grid_pos[0],
-                fy: flux * grid_pos[1],
-                fz: flux * grid_pos[2],
-                fc: flux * s.bp_rp,
-            }
-        })
-        .collect();
-
-    // (morton, rank_field) is unique per star (ranks are unique within each
-    // class and the class bit separates them), so an unstable parallel sort
-    // is still fully deterministic.
-    sorted.par_sort_unstable_by_key(|q| ((q.morton as u64) << 32) | q.rank_field as u64);
-
-    Quantized { sorted, main_app_mags, supplement_count: supp_rank, grid }
 }
 
 #[cfg(test)]
