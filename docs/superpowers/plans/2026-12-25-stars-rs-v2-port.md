@@ -287,10 +287,10 @@ The controller runs this, not an implementer. Nothing is committed: the result g
 
 **New test:** `the star fixture's stratify threshold is the app's refine threshold` (in `tests/data/octree/`). It reads the `chunked` index header and asserts `header.stratify.thr === initialState.refineThreshold` (`src/layers/starCatalog/state/starCatalogs/initialState.ts:11`).
 
-- [ ] `npm run move-files -- --dry …` for both moves, then for real.
-- [ ] Rewrite the tests. None of them imports `tools/octree` or `tools/stars` any more.
-- [ ] `npx vitest run` on the 7 files and the new test → green.
-- [ ] Commit: `test(octree): app tests read Rust-baked fixtures`.
+- [x] `npm run move-files -- --dry …` for both moves, then for real.
+- [x] Rewrite the tests. None of them imports `tools/octree` or `tools/stars` any more.
+- [x] `npx vitest run` on the 7 files and the new test → green.
+- [x] Commit: `test(octree): app tests read Rust-baked fixtures`.
 
 ### Task 11: delete the TS builder, the TS octree writer and the Rust v1 path
 

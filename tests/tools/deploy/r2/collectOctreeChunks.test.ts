@@ -9,21 +9,13 @@ import { join, relative } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { STAR_COLUMN_SCHEMA } from '../../../../src/data/octree/starOctreeFamily';
+import { OCTREE_INDEX_MAGIC } from '../../../../src/data/octree/octreeFormat';
+import type { OctreeIndexHeader } from '../../../../src/@types/octree/OctreeIndexHeader';
 import { collectOctreeChunks } from '../../../../tools/deploy/r2/collectOctreeChunks';
-import { chunkOctree } from '../../../../tools/octree/chunkOctree';
-import { stratifyOctree } from '../../../../tools/octree/stratifyOctree';
-import { writeOctreeCatalog } from '../../../../tools/octree/writeOctreeCatalog';
 import { contentHash8 } from '../../../../tools/utils/data/contentHash8';
-import {
-  makeOctreeBuildInput,
-  randomOctreeRecords,
-  TEST_STRATIFY,
-} from '../../../fixtures/makeOctreeBuildInput';
+import { readOctreeFileHeader } from '../../../../tools/utils/io/readOctreeFileHeader';
+import { starOctreeFixturePath } from '../../../helpers/octree/starOctreeFixturePath';
 
-const GRID = { bits: 6, origin: [0, 0, 0] as [number, number, number], cellEdge: 10 };
-const CAPACITY = 300;
-const N = 2000;
 
 const STARS = { family: 'star', name: 'stars' } as const;
 
@@ -41,22 +33,11 @@ describe('collectOctreeChunks', () => {
   it('lists exactly the chunks the headers name at every depth, under the stars/ dir', () => {
     const dataDir = tempDataDir();
     const epochDir = join(dataDir, 'star-catalog/v2');
-    const header = writeOctreeCatalog(
-      // A 40-row bound nests chunks two deep, so some are named only by another chunk.
-      chunkOctree(
-        stratifyOctree(makeOctreeBuildInput(randomOctreeRecords(N, 5, 640, [4, 14]), GRID)),
-        CAPACITY,
-        40,
-      ),
-      {
-        family: 'star',
-        grid: GRID,
-        stratify: TEST_STRATIFY,
-        schema: STAR_COLUMN_SCHEMA,
-        stats: { starCount: N },
-      },
-      epochDir,
-      'stars',
+    // The `chunked` fixture nests chunks three deep, so some are named only by another chunk.
+    fs.cpSync(starOctreeFixturePath('chunked'), epochDir, { recursive: true });
+    const header = readOctreeFileHeader<OctreeIndexHeader>(
+      join(epochDir, 'stars.bin'),
+      OCTREE_INDEX_MAGIC,
     );
     const baked = fs.readdirSync(join(epochDir, 'stars'));
     const hashed = `stars.${contentHash8(fs.readFileSync(join(epochDir, 'stars.bin')))}.bin`;

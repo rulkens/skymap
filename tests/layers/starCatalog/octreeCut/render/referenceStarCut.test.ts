@@ -8,6 +8,9 @@
  *
  * `refineThreshold` is the edge/distance ratio at which a box refines.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, it, expect } from 'vitest';
 
 import { referenceStarCut } from '../../../../helpers/starCatalog/referenceStarCut';
@@ -31,11 +34,8 @@ import {
   writeOctreeCutUniforms,
 } from '../../../../../src/services/gpu/octree/octreeCutLayout';
 import { NO_CHUNK_REF } from '../../../../../src/data/octree/octreeFormat';
-import { stratifyOctree } from '../../../../../tools/octree/stratifyOctree';
-import {
-  makeOctreeBuildInput,
-  randomOctreeRecords,
-} from '../../../../fixtures/makeOctreeBuildInput';
+import { decodeOctreeIndex } from '../../../../../src/data/octree/decodeOctreeIndex';
+import { starOctreeFixturePath } from '../../../../helpers/octree/starOctreeFixturePath';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
 import type { OctreeChunk } from '../../../../../src/@types/octree/OctreeChunk';
 import type { OctreeGrid } from '../../../../../src/@types/octree/OctreeGrid';
@@ -246,6 +246,12 @@ function table(rows: readonly Row[]): OctreeNodeTable {
   return t;
 }
 
+/** The stratified node table of an index-only fixture (`ref200`, `ref2000`: one root, no chunks). */
+function fixtureNodes(set: 'ref200' | 'ref2000'): OctreeNodeTable {
+  const bytes = readFileSync(join(starOctreeFixturePath(set), 'stars.bin'));
+  return decodeOctreeIndex(new Uint8Array(bytes).buffer).nodes;
+}
+
 function octreeOf(
   nodes: OctreeNodeTable,
   grid: OctreeGrid,
@@ -320,9 +326,7 @@ const instancesOf = (pool: Uint32Array, r: Cut) =>
 describe('referenceStarCut over own records and blobs', () => {
   it('refineDelta equals the instance count a refine adds, against a brute-force cut', () => {
     const grid: OctreeGrid = { bits: 6, origin: [0, 0, 0], cellEdge: 10 };
-    const tree = stratifyOctree(
-      makeOctreeBuildInput(randomOctreeRecords(200, 7, 640, [-6, 14]), grid),
-    );
+    const tree = { nodes: fixtureNodes('ref200') };
     const octree = octreeOf(tree.nodes, grid);
     const pool = packOctreeCutNodes(octree, 0);
     const n = tree.nodes.count;
@@ -358,9 +362,7 @@ describe('referenceStarCut over own records and blobs', () => {
   it('a folded subtree draws as points with its anchor, conserving every record', () => {
     const grid: OctreeGrid = { bits: 6, origin: [0, 0, 0], cellEdge: 10 };
     const stars = 2000;
-    const tree = stratifyOctree(
-      makeOctreeBuildInput(randomOctreeRecords(stars, 11, 640, [-6, 14]), grid),
-    );
+    const tree = { nodes: fixtureNodes('ref2000') };
     const octree = octreeOf(tree.nodes, grid);
     const pool = packOctreeCutNodes(octree);
     const word = (i: number, w: number) => pool[i * CUT_NODE_WORDS + w]!;

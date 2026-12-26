@@ -15,11 +15,11 @@ import type { OctreeIndexHeader } from '../../src/@types/octree/OctreeIndexHeade
 import type { OctreeNodeTable } from '../../src/@types/octree/OctreeNodeTable';
 import type { OctreeCatalogMeta } from '../@types/octree/OctreeCatalogMeta';
 import type { OctreeObjects } from '../@types/octree/OctreeObjects';
-import type { OctreeRawColumn } from '../@types/octree/OctreeRawColumn';
+import type { OctreeRawColumn } from '../../tests/helpers/octree/@types/OctreeRawColumn';
 import { octreeChunkFileName, OFFSET_FRACTION_LEVELS } from '../../src/data/octree/octreeFormat';
 import { f32ToF16Bits } from '../../packages/shared/src/utils/math/f32ToF16Bits';
 import { contentHash8 } from '../utils/data/contentHash8';
-import { encodeOctreeObject } from './encodeOctreeObject';
+import { encodeOctreeObject } from '../../tests/helpers/octree/encodeOctreeObject';
 
 const INTEGER_STORES = {
   u8: { array: Uint8Array, min: 0, max: 0xff },

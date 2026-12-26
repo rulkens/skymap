@@ -1,10 +1,10 @@
-import type { ColumnId } from '../../src/@types/octree/ColumnId';
-import type { ColumnSchema } from '../../src/@types/octree/ColumnSchema';
-import type { OctreeChunkHeader } from '../../src/@types/octree/OctreeChunkHeader';
-import type { OctreeIndexHeader } from '../../src/@types/octree/OctreeIndexHeader';
-import type { OctreeNodeTable } from '../../src/@types/octree/OctreeNodeTable';
-import type { OctreeRawColumn } from '../@types/octree/OctreeRawColumn';
-import { roundUpToMultiple } from '../../src/utils/math/roundUpToMultiple';
+import type { ColumnId } from '../../../src/@types/octree/ColumnId';
+import type { ColumnSchema } from '../../../src/@types/octree/ColumnSchema';
+import type { OctreeChunkHeader } from '../../../src/@types/octree/OctreeChunkHeader';
+import type { OctreeIndexHeader } from '../../../src/@types/octree/OctreeIndexHeader';
+import type { OctreeNodeTable } from '../../../src/@types/octree/OctreeNodeTable';
+import type { OctreeRawColumn } from './@types/OctreeRawColumn';
+import { roundUpToMultiple } from '../../../src/utils/math/roundUpToMultiple';
 import {
   COLUMN_STORE_BYTES,
   NODE_BLOB_COUNT_OFFSET,
@@ -26,7 +26,7 @@ import {
   PACKED_VECTOR_COMPONENTS,
   U16X3_Y_BYTE_OFFSET,
   U16X3_Z_BYTE_OFFSET,
-} from '../../src/data/octree/octreeFormat';
+} from '../../../src/data/octree/octreeFormat';
 
 /** Frames one index or chunk object; `raw` holds one already-quantised array per schema column. */
 export function encodeOctreeObject(
