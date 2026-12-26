@@ -16,7 +16,7 @@
 - Move and rename files with `npm run move-files -- <from> <to>` (`--dry` first), never `git mv` plus hand-edited imports.
 - TS owns the reader constants (`src/data/octree/octreeFormat.ts`, `columnIds.ts`, `starOctreeFamily.ts`, the LUT). Rust copies them, and each copy names its TS source in one comment line.
 - Byte identity rules for every Rust port task:
-  - JS `Math.round(x)` becomes `(x + 0.5).floor()`.
+  - JS `Math.round(x)` becomes `js_round` (V8's exact form: `ceil`, minus 1 if `ceil − 0.5 > x`); `(x + 0.5).floor()` rounds wrongly at 0.49999999999999994 and 2^52+1.
   - Values that pass through `Float32Array` in TS go through `as f32` in Rust at the same point.
   - JSON number text matches `JSON.stringify` (integral floats print without `.0`), and keys keep the TS order.
   - No fast-math.
@@ -299,7 +299,7 @@ The controller runs this, not an implementer. Nothing is committed: the result g
   - `tools/stars/` except `bakeStars.ts`: `buildStars.ts`, `dereddenGaia.ts`, `dereddenHipparcos.ts`, `mergeFluxAggregate.ts`, `resolveStarDistancePc.ts`, `selectStars.ts`, `supplementTaper.ts`, `data/`
   - `tools/octree/`, the rest of `tools/@types/octree/`, `tests/fixtures/makeOctreeBuildInput.ts`
   - `tests/tools/stars/`, `tests/tools/octree/`
-  - in Rust: `tiers.rs`, `compare.rs`, `octree.rs`, the SKST half of `format.rs` (keep the LUT functions), `quantize_population`, the over-budget STOP (`main.rs:217-223`), and the `flate2` dependency
+  - in Rust: `tiers.rs`, `compare.rs`, `octree.rs`, the SKST half of `format.rs` (keep the LUT functions), `quantize_population`, and the `flate2` dependency
 - Modify:
   - `tests/tools/volumes/dust/dustColumnTau.rustFixture.test.ts:8-9` and `tests/fixtures/dust-column/expected.json`: drop the coefficient half. `dust.rs` tests pin `GAIA_EXTINCTION_PER_AV` / `HIPPARCOS_EXTINCTION_PER_AV` directly, with values copied from `tools/stars/data/*` before deleting.
   - `tests/helpers/conventions/docAboveDeclarationDebt.ts:1838-1840`, `inlineTypeFiles.ts:227-231`

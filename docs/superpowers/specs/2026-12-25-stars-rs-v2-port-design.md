@@ -76,7 +76,7 @@ The v1 code goes: `tiers.rs`, `compare.rs`, `octree.rs`, the SKST half of `forma
 ### Byte-identity traps (each one a test or a note in code)
 
 - The snapped absMag and colour round to f32 before level, flux and columns. The output columns are f32 before quantisation.
-- JS `Math.round` rounds half toward +∞, so Rust uses `(x + 0.5).floor()`.
+- JS `Math.round` rounds half toward +∞. Rust uses V8's exact form (`js_round`), not `(x + 0.5).floor()`, whose sum itself rounds at 0.49999999999999994 and 2^52+1.
 - Header JSON is hashed into the file names, so Rust writes `JSON.stringify` number text (`10`, not `10.0`; JS exponent thresholds) and keeps the TS key order.
 - V8 and libm differ on `pow`, `log10`, `log2`, `sin` and `cos`. Own-record flux and level take only 128 snapped inputs each, so a table is an option.
 - Population order is Gaia, then GCNS-only, then Hipparcos (the stratify tie-break).
