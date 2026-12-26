@@ -170,7 +170,7 @@ const sunId = [...SEEDED_STAR_CATALOGS_BY_SOURCE.values()].find((row) => row.id 
 
 const planets = [
   ...orbiting.filter(({ round }) => round === sunId).map(({ body }) => body),
-  // A body on a sampled track (2026 QQ8) has no orbit row; its track is Sun-centred.
+  // A body on a sampled track has no orbit row; its track is Sun-centred.
   ...SCENE_PLANETS.filter((body) => !orbitOf.has(body.id)),
 ].map((body) =>
   focusRow({

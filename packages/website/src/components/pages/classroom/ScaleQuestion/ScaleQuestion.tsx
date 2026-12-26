@@ -23,9 +23,9 @@ function ScaleQuestion() {
       data-opening
     >
       <div className={styles.words}>
-        <h1>Use Skymap in the classroom</h1>
+        <h1>Use CosmoMap in the classroom</h1>
         <p className={styles.say}>
-          Give your class a question and a link. The link opens Skymap, where pupils look up the
+          Give your class a question and a link. The link opens CosmoMap, where pupils look up the
           answer, at true scale, in a browser.
         </p>
       </div>

@@ -1,0 +1,66 @@
+/*
+ * global.css — the app's page rules (full-viewport reset, canvas).
+ * Design tokens and font faces live in tokens.css so the website can share
+ * them without inheriting `overflow: hidden` on the body.
+ */
+@import './tokens.css';
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Page reset.  Migrated from index.html's inline <style> block.  The reset
+ * is intentionally tiny: cosmomap takes over the full viewport with a single
+ * canvas + React overlay tree, so most "reset every margin in HTML5" rules
+ * would be mass to maintain for elements we never render.
+ * ─────────────────────────────────────────────────────────────────────── */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--color-bg);
+  /*
+   * `overflow: hidden` keeps the canvas full-bleed on high-DPI iPad-Safari
+   * which would otherwise produce a 1 px elastic-scroll gutter.  Keep it.
+   */
+  overflow: hidden;
+}
+
+/*
+ * Single canvas owned by the WebGPU engine.  The id was `c` historically
+ * (terse, set in index.html); React's `<canvas ref>` now controls
+ * everything inside, but the global rule keeps the canvas full-viewport
+ * even before React mounts (so the page doesn't briefly show a smaller
+ * default-sized canvas during boot).
+ *
+ * `dvh`, not `vh`: mobile `100vh` assumes a hidden address bar, which never
+ * hides here (the page doesn't scroll), so the canvas ran below the screen
+ * and the view centre sat low, out of line with the `dvh`-sized dock.
+ *
+ * `touch-action: none` is load-bearing on mobile.  Without it, the
+ * browser claims any drag gesture after the first ~10 px of movement
+ * for its native pan / pinch-zoom — at which point it fires a
+ * `pointercancel` and stops delivering `pointermove` events.  Symptom
+ * on Android Brave / Chrome / Safari: a drag moves the camera one
+ * step and then freezes.  With `touch-action: none`, the orbit
+ * controls own every touch on the canvas surface and the gesture is
+ * continuous.  The browser's native pinch-to-zoom on the page is
+ * disabled inside the canvas (which is what we want — the WebGPU view
+ * has its own zoom via wheel / pinch in orbit code).
+ */
+#c {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+}
+
+/* Dome rig draws a fisheye disc, which only reads correctly on a square
+   backing store — `resizeCanvasToDisplay` follows this box, not the 100vw
+   above. Opacity just under 1 bars Chrome from promoting the canvas to its
+   own hardware overlay layer — a field test for the Wisdome rig, where two
+   projectors on a second GPU showed the UI but not the render. */
+#c[data-view-rig='dome'] {
+  width: min(100vw, 100vh);
+  height: min(100vw, 100vh);
+  margin-inline: auto;
+  opacity: 0.99;
+}

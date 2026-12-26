@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
     />
-    <title>Skymap test grid</title>
+    <title>CosmoMap test grid</title>
     <style>
       html,
       body {
@@ -76,7 +76,7 @@
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         const label = document.createElement('p');
         const size = document.createElement('small');
-        label.textContent = `Skymap · display ${params.get('display') ?? '?'}`;
+        label.textContent = `CosmoMap · display ${params.get('display') ?? '?'}`;
         label.append(size);
         document.body.append(svg, label);
         const line = (x1, y1, x2, y2, width, alpha) =>

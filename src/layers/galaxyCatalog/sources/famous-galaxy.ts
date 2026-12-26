@@ -12,11 +12,8 @@ export const FAMOUS_GALAXY_ENTRY = {
   shortLabel: 'Galaxy',
   plural: 'Famous Galaxies',
   maxDistMpc: 200, // covers the curated set: M31 → NGC 4889
-  // Famous entries don't carry per-row photometry — the source galaxy catalog
-  // already measured it. The SDSS-mirroring labels are cosmetic so the
-  // InfoCard renders generic "(g)" tags without a new branch; the
-  // stored mag values are NaN, which FullCard renders as "N/A".
-  bandLabels: { u: 'u', g: 'g', r: 'r', i: 'i', z: 'z' },
+  // `buildFamous` stores HyperLEDA's total B, V and K magnitudes in the g, r and i slots.
+  bandLabels: { u: '—', g: 'B', r: 'V', i: 'K', z: '—' },
   // Mirror SDSS so the colour ramp maps g−r cleanly; kPerZ = 0 since
   // these entries are all very nearby (z < 0.05).
   colourSpec: { slotA: 'u', slotB: 'g', rangeMin: 0.5, rangeMax: 2.0, kPerZ: 0.0 },

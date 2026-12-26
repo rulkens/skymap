@@ -1,20 +1,10 @@
-import type { Vec2 } from '../../../../@types/math/Vec2';
-import type { Vec3 } from '../../../../@types/math/Vec3';
-import type { StellarStreamMeta } from '../../catalog/@types/StellarStreamMeta';
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { StellarStreamsRibbonPickDef } from './StellarStreamsRibbonPickDef';
 
-export type StellarStreamsRibbonPickRenderer = {
-  /** Builds the ribbon segments from the meta's centrelines. */
-  upload(meta: readonly StellarStreamMeta[]): void;
-  /** Frees the segment buffer; `draw` stamps nothing after. */
-  clear(): void;
-  /** Stamps every stream's ribbon into the NEAR0 pick target, or only `focusedStream`'s (−1 = all). */
-  draw(
-    pass: GPURenderPassEncoder,
-    rebasedVp: Float32Array,
-    viewportPx: Readonly<Vec2>,
-    pxPerRad: number,
-    eye: Readonly<Vec3>,
-    focusedStream: number,
-  ): void;
-  destroy(): void;
-};
+/**
+ * The streams' pick: static ribbons along each stream's centreline, one instanced quad per
+ * segment, stamped into the NEAR0 pick target (r32uint, no blend, depth-tested). It draws with
+ * `drawStellarStreamsRibbons` and takes the meta through `uploadStellarStreamRibbons` /
+ * `clearStellarStreamRibbons`.
+ */
+export type StellarStreamsRibbonPickRenderer = Renderer<StellarStreamsRibbonPickDef>;

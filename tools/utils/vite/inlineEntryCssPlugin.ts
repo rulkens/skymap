@@ -1,5 +1,5 @@
 /**
- * Build-only Vite plugin: inlines index.html's stylesheet links as `<style>`.
+ * Build-only Vite plugin: inlines app/index.html's stylesheet links as `<style>`.
  * A linked stylesheet blocks the first paint, and on a slow connection it
  * shares bandwidth with every preloaded script chunk — so the boot shell in
  * index.html, which needs none of it, waited on it. Inlined, the first paint
@@ -12,11 +12,11 @@ const STYLESHEET_LINK = /<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/
 
 export function inlineEntryCssPlugin(): Plugin {
   return {
-    name: 'skymap:inline-entry-css',
+    name: 'cosmomap:inline-entry-css',
     apply: 'build',
     enforce: 'post',
     generateBundle(_, bundle) {
-      const html = bundle['index.html'];
+      const html = bundle['app/index.html'];
       if (html?.type !== 'asset' || typeof html.source !== 'string') return;
       html.source = html.source.replace(STYLESHEET_LINK, (tag, file: string) => {
         const css = bundle[file];

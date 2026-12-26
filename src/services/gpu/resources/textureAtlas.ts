@@ -9,7 +9,7 @@
  * slot LRU and the slot-index rule live in `SlotPool`, which this composes.
  */
 
-import type { Vec4 } from '../../../@types/math/Vec4';
+import type { Vec4 } from '../../../../packages/shared/src/@types/math/Vec4';
 import type { SlotEvictHandler } from '../../../@types/cache/SlotEvictHandler';
 import type { SlotStore } from '../../../@types/cache/SlotStore';
 import type { TextureAtlasConfig } from '../../../@types/rendering/TextureAtlasConfig';
@@ -23,6 +23,7 @@ export class TextureAtlas implements SlotStore {
   private readonly slotsPerRow: number;
   private readonly pool: SlotPool;
   private readonly texture: GPUTexture;
+  private view: GPUTextureView | null = null;
 
   constructor(device: GPUDevice, config: TextureAtlasConfig) {
     this.device = device;
@@ -30,7 +31,7 @@ export class TextureAtlas implements SlotStore {
     this.slotSide = config.slotSide;
     this.label = config.label;
     this.slotsPerRow = this.atlasSide / this.slotSide;
-    this.pool = new SlotPool(this.slotsPerRow * this.slotsPerRow, config.reservedSlots);
+    this.pool = new SlotPool(this.slotsPerRow * this.slotsPerRow);
     this.texture = device.createTexture({
       label: this.label,
       size: [this.atlasSide, this.atlasSide, 1],
@@ -80,9 +81,11 @@ export class TextureAtlas implements SlotStore {
     );
   }
 
-  /** A fresh view per call (cheap), so callers never track view lifetime. */
+  /** One view for the atlas's life (the texture never changes), so a reader can cache a bind
+   *  group on its identity. */
   getTextureView(): GPUTextureView {
-    return this.texture.createView({ label: `${this.label}-view` });
+    this.view ??= this.texture.createView({ label: `${this.label}-view` });
+    return this.view;
   }
 
   /** WebGPU frees a texture only on `destroy()`, never on GC. */

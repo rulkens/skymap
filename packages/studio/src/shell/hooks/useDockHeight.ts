@@ -1,4 +1,3 @@
-/** The dock's height as a clamped share of the viewport, remembered per viewer (a failed read or write just forgets). */
 import { useEffect, useState } from 'react';
 
 import { clampDockFraction } from '../utils/clampDockFraction';
@@ -6,6 +5,7 @@ import { DEFAULT_DOCK_FRACTION } from '../data/dockLimits';
 import { DOCK_HEIGHT_ROW } from './useDockHeight.constants';
 import { readPersisted } from '../../../../../src/utils/storage/readPersisted';
 
+/** The dock's height as a clamped share of the viewport, remembered per viewer (a failed read or write just forgets). */
 export function useDockHeight(): readonly [number, (fraction: number) => void] {
   const [fraction, setFraction] = useState(() =>
     clampDockFraction(readPersisted(DOCK_HEIGHT_ROW) ?? DEFAULT_DOCK_FRACTION),

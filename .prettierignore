@@ -25,3 +25,5 @@ packages/website/src/content/pages
 
 # Generators own these files' layout.
 *.generated.ts
+.vitest-cache
+src/@types/weslStructs.generated.d.ts

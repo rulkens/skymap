@@ -12,7 +12,7 @@
 
 .intro .word {
   margin: 0 0 0.08em -0.04em;
-  font-size: min(clamp(4.5rem, 22vw, 8rem), 27vw);
+  font-size: min(clamp(4rem, 19vw, 7rem), 23vw);
   line-height: 1;
 }
 
@@ -69,7 +69,7 @@
 
   /* Never wider than the window, whatever the reader's text size. */
   :root[data-flight-live] .intro .word {
-    font-size: min(clamp(4.5rem, 24vw, 7rem), 27vw);
+    font-size: min(clamp(4rem, 21vw, 6.5rem), 23vw);
   }
 }
 

@@ -7,7 +7,7 @@ describe('tabulateDataRequests', () => {
     const rows = tabulateDataRequests([
       { url: 'https://10.0.0.2:4443/data/stars/a.bin', status: 200, bytes: 1000 },
       { url: 'https://10.0.0.2:4443/data/stars/b.bin?v=2', status: 200, bytes: 500 },
-      { url: 'https://skymap-data.rulkens.com/data/stars/c.bin', failed: 'net::ERR_FAILED' },
+      { url: 'https://data.cosmomap.org/data/stars/c.bin', failed: 'net::ERR_FAILED' },
       { url: 'https://10.0.0.2:4443/data/stars/d.bin', status: 404, bytes: 10 },
       {
         url: 'https://10.0.0.2:4443/data/stars/e.bin',
@@ -20,7 +20,7 @@ describe('tabulateDataRequests', () => {
     expect(rows).toEqual([
       { dir: 'https://10.0.0.2:4443/data/stars/', outcome: '200', count: 2, bytes: 1500 },
       {
-        dir: 'https://skymap-data.rulkens.com/data/stars/',
+        dir: 'https://data.cosmomap.org/data/stars/',
         outcome: 'FAILED net::ERR_FAILED',
         count: 1,
         bytes: 0,
@@ -37,5 +37,26 @@ describe('tabulateDataRequests', () => {
       { url: 'https://10.0.0.2:4443/api?next=/data/x.bin', status: 200, bytes: 9 },
     ]);
     expect(rows).toEqual([]);
+  });
+
+  it("with scope 'all' keeps every request and spans each row's first start to last end", () => {
+    const rows = tabulateDataRequests(
+      [
+        { url: 'https://h/assets/a.js', status: 200, bytes: 4, startMs: 300, endMs: 400 },
+        { url: 'https://h/assets/b.js', status: 200, bytes: 6, startMs: 100, endMs: 900 },
+        { url: 'https://h/assets/c.js', status: 200, bytes: 1 },
+      ],
+      'all',
+    );
+    expect(rows).toEqual([
+      {
+        dir: 'https://h/assets/',
+        outcome: '200',
+        count: 3,
+        bytes: 11,
+        firstStartMs: 100,
+        lastEndMs: 900,
+      },
+    ]);
   });
 });

@@ -12,6 +12,11 @@ import package::bodies::surfaceTile::surfaceLighting::tileNight;
 import package::lib::pbr::pbrDirect;
 import package::lib::pbr::MIN_ROUGHNESS;
 import package::lib::surfaceLight::composeSurfaceLight;
+import package::lib::horizonLookup::horizonVisibility;
+import package::lib::horizonLookup::localSunAngles;
+import package::lib::meshShadow::MeshShadowCasters;
+import package::lib::meshShadow::MeshShadowFilter;
+import package::lib::meshShadow::meshShadowVisibility;
 import package::lib::nightLights::nightLights;
 import package::lib::util::raySphere;
 import package::lib::math::PI;
@@ -27,6 +32,12 @@ import package::lib::math::TAU;
 @group(0) @binding(9) var cloudTexture: texture_2d<f32>;
 // Night tiles (z7 and shallower), drawn like the albedo atlas through 'atlasSampler'.
 @group(0) @binding(10) var nightAtlas: texture_2d<f32>;
+// Horizon angles per post, read by lib/horizonLookup.wesl (a zero rect skips it).
+@group(0) @binding(11) var horizonAtlas: texture_2d<f32>;
+// The site bodies' sun shadows on this ground (lib/meshShadow.wesl; count 0 reads lit).
+@group(1) @binding(0) var<uniform> meshCasters: MeshShadowCasters;
+@group(1) @binding(1) var meshShadowMap: texture_depth_2d_array;
+@group(1) @binding(2) var meshShadowSampler: sampler_comparison;
 
 // Inverse of 'equirectUvToDirection'. Duplicated from earth/fragment.wesl
 // rather than imported: it lives inline there, not in 'lib/'.
@@ -69,7 +80,22 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
   let shadowCoverage = textureSample(cloudTexture, baseSampler, shadowUv).r;
   let direct = directBase * (1.0 - shadowCoverage * uniforms.cloudShadowStrength);
 
-  let colour = composeSurfaceLight(direct * uniforms.sunIrradiance, uniforms.ambientLight * baseAlbedo, 1.0, 1.0);
+  // The datum normal, not the shaded one: the bake measured angles from the sphere's up.
+  let sunAngles = localSunAngles(geometricNormal, sunDir);
+  let horizon = horizonVisibility(
+    horizonAtlas, in.horizonRect, in.uv, sunAngles.x, sunAngles.y, uniforms.sunAngularRadiusRad,
+  );
+  // Eye-relative metres, precise at a rover's scale (never 'normalLocal': 0.25 m steps at Mars radius).
+  let eyeRelPosM = -in.viewDirLocal * uniforms.radiusM;
+  var meshSun = 1.0;
+  let meshFilter = MeshShadowFilter(meshCasters.depthBiasTexels, meshCasters.filterRadiusTexels, meshCasters.filterSide);
+  for (var caster = 0; caster < meshCasters.count; caster++) {
+    let lightClip = meshCasters.lightFromEye[caster] * vec4<f32>(eyeRelPosM, 1.0);
+    meshSun *= meshShadowVisibility(meshShadowMap, meshShadowSampler, meshCasters.slots[caster], lightClip.xyz, meshFilter);
+  }
+  let colour = composeSurfaceLight(
+    direct * uniforms.sunIrradiance, uniforms.ambientLight * baseAlbedo, horizon.x * meshSun, horizon.y,
+  );
 
   // Both samples are unconditional: 'textureSample' needs uniform control
   // flow, and a zero-scale rect (no night tile resident) picks the global one.

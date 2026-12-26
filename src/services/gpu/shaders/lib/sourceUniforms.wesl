@@ -47,7 +47,7 @@ struct SourceUniforms {
   // bulk galaxy catalogs where the curve was originally tuned.
   falloffHalfMpc: f32,
 
-  // Remaining pad slot — kept named so a future field can repurpose
-  // it without alignment churn.
-  _pad2: u32,
+  // Close-up sprite radius against the record's padded footprint ('footprintScale');
+  // far off it is the padded one. The crossfade and flux falloff stay padded.
+  glowScale: f32,
 };

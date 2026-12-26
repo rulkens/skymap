@@ -21,10 +21,13 @@
  * Map so the palette's famous-only search still works. This also
  * makes retry policy honest — a 5xx flake retries, a 404 gives up.
  */
-import type { Fetcher } from '../../../../@types/loading/Fetcher';
+import type { Fetcher } from '../../../../../packages/shared/src/@types/loading/Fetcher';
 import type { PgcAliasJsonShape } from '../@types/PgcAliasJsonShape';
 import type { PgcAliasMap } from '../@types/PgcAliasMap';
-import { dataUrl, HttpError } from '../../../../services/loading/fetchWithProgress';
+import {
+  dataUrl,
+  HttpError,
+} from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
 
 /**
  * Parse the `pgc_aliases.json` content into a runtime-shaped Map.

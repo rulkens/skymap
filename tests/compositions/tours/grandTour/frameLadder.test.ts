@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * grandTour frame ladder — the EFFECTIVE `settings.orientation` the tour runs
  * each beat under, not the raw `frameTo` literals.
@@ -89,10 +90,10 @@ function makeStore() {
  */
 function fireFrameToCues(store: ReturnType<typeof makeStore>, clip: ClipData | undefined): void {
   if (clip === undefined) return;
-  const state = {
+  const state = fake<EngineState>({
     settings: store.getState().settings,
     cameraRuntime: { outputs: { upBasis: [1, 0, 0, 0, 1, 0, 0, 0, 1] } },
-  } as unknown as EngineState;
+  });
   for (const effect of collectFrameToEffects(clip.timeline)) {
     applySceneEffect(effect, { state, store });
   }

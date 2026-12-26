@@ -27,7 +27,7 @@ function ObjLink({
   children,
   ...rest
 }: ObjLinkProps) {
-  const drawing = icon ?? linkIcon(rest.href, import.meta.env.BASE_URL);
+  const drawing = icon ?? linkIcon(rest.href);
   return (
     <a className={objLinkClass({ size, hang, className })} {...rest}>
       {drawing && <Icon name={drawing} />}

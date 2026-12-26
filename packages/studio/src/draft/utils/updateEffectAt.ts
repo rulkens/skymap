@@ -1,13 +1,13 @@
+import type { ClipData } from '../../../../../src/@types/animation/ClipData';
+import type { Effect } from '../../../../../src/@types/animation/Effect';
+import type { EffectPath } from '../../../../../src/@types/animation/EffectPath';
+
 /**
  * A copy of the clip with the effect at `path` replaced by `update(effect)`. Only the spine from the
  * root to the target is new; every other subtree keeps its identity, so undo snapshots share
  * structure and memoised selectors over untouched rows stay hit. A path that names nothing throws:
  * paths come from the draft itself, so a miss is a caller bug.
  */
-import type { ClipData } from '../../../../../src/@types/animation/ClipData';
-import type { Effect } from '../../../../../src/@types/animation/Effect';
-import type { EffectPath } from '../../../../../src/@types/animation/EffectPath';
-
 export function updateEffectAt(
   data: ClipData,
   path: EffectPath,

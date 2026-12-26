@@ -11,14 +11,14 @@ const built = new Set([
   '_astro/site.css',
 ]);
 const ctx: SiteLinkContext = {
-  base: '/home/',
+  app: '/app/',
   hasBuilt: (rel) => built.has(rel),
   hasPublic: (rel) => rel === 'favicon.svg' || rel === 'images/featured/m31.webp',
   idsOf: (rel) => new Set(rel === 'index.html' ? ['main', 'places'] : []),
   appProblem: appViewProblem,
   notYetBuilt: ['/classroom/', '/docs/credits/'],
 };
-const check = (href: string, page = '/home/') => resolveSiteLink(page, href, ctx).kind;
+const check = (href: string, page = '/') => resolveSiteLink(page, href, ctx).kind;
 
 describe('resolveSiteLink', () => {
   it('skips what is not ours to check', () => {
@@ -27,21 +27,21 @@ describe('resolveSiteLink', () => {
     expect(check('mailto:a@b.c')).toBe('skip');
   });
 
-  it('resolves base-prefixed pages and files, with or without a trailing slash', () => {
-    expect(check('/home/docs/')).toBe('ok');
-    expect(check('/home/docs')).toBe('ok');
-    expect(check('/home/_astro/site.css')).toBe('ok');
-    expect(check('/home/nope/')).toBe('broken');
+  it('resolves built pages and files, with or without a trailing slash', () => {
+    expect(check('/docs/')).toBe('ok');
+    expect(check('/docs')).toBe('ok');
+    expect(check('/_astro/site.css')).toBe('ok');
+    expect(check('/nope/')).toBe('broken');
   });
 
   it('resolves relative links against the page that holds them', () => {
-    expect(check('../_astro/site.css', '/home/docs/')).toBe('ok');
-    expect(check('credits/', '/home/docs/')).toBe('stale-pending');
+    expect(check('../_astro/site.css', '/docs/')).toBe('ok');
+    expect(check('credits/', '/docs/')).toBe('stale-pending');
   });
 
-  it('sends root-absolute paths outside the base to the app and public/', () => {
-    expect(check('/')).toBe('ok');
-    expect(check('/#focus=body-earth')).toBe('ok');
+  it('sends the app path to the app and the shared statics to public/', () => {
+    expect(check('/app/')).toBe('ok');
+    expect(check('/app/#focus=body-earth')).toBe('ok');
     expect(check('/favicon.svg')).toBe('ok');
     expect(check('/images/featured/m31.webp')).toBe('ok');
     expect(check('/images/featured/missing.webp')).toBe('broken');
@@ -51,7 +51,7 @@ describe('resolveSiteLink', () => {
     expect(check('#main')).toBe('ok');
     expect(check('#nope')).toBe('broken');
     expect(check('#top')).toBe('ok');
-    expect(check('/home/#places')).toBe('ok');
+    expect(check('/#places')).toBe('ok');
   });
 
   // The app's own parser and tables, not a stand-in: a renamed body or exhibit must fail a link that names it.
@@ -65,7 +65,7 @@ describe('resolveSiteLink', () => {
       'pose=s,perseverance,0.5,0.3,50',
       't=2026-10-05T19:00:00Z&amp;pose=a,0,0,0,2.1,0.35,260,0',
     ])
-      expect(check(`/?dome#${hash}`), hash).toBe('ok');
+      expect(check(`/app/?dome#${hash}`), hash).toBe('ok');
     for (const hash of [
       'focus=body-saturnn',
       'focus=Body-saturn',
@@ -75,12 +75,12 @@ describe('resolveSiteLink', () => {
       'clip=noSuchClip',
       'pose=a,0,0',
     ])
-      expect(check(`/#${hash}`), hash).toBe('broken');
+      expect(check(`/app/#${hash}`), hash).toBe('broken');
   });
 
   it('reports planned pages, and fails once one exists', () => {
-    expect(check('/home/classroom/')).toBe('pending');
-    expect(check('/home/docs/credits/')).toBe('stale-pending');
+    expect(check('/classroom/')).toBe('pending');
+    expect(check('/docs/credits/')).toBe('stale-pending');
   });
 });
 

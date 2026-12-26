@@ -4,7 +4,7 @@
  * The shared catalog walk ('diskPlannerWalk.ts') owns the loop, the stride
  * cursor, and the per-row geometry (camDist, px); this subsystem owns
  * everything LOD-1-specific: the apparent-size + finite-orientation gate,
- * the per-source sticky map, the famous-WebP crossfade-out, the
+ * the per-source sticky map, the glow's crossfade-out under a picture, the
  * back-to-front sort, and the 'ProceduralDiskInstance[]' output array.
  * 'beginFrame(input)' returns the DiskRowVisitor the walk drives; the
  * visitor's endFrame stashes the sorted result on 'lastOutput'.
@@ -25,6 +25,7 @@ import { cartesianToRaDec } from '../../../../../utils/math/cartesianToRaDec';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
 import { galaxySbAmp } from '../../../appearance/utils/galaxySbAmp';
 import { diskQuadExtentMpc } from '../../../lod/utils/diskQuadExtentMpc';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
 import { purgeStrideWindow } from '../../../lod/utils/purgeStrideWindow';
 import { byDistanceToCamera } from '../../../lod/utils/byDistanceToCamera';
 import { galaxyCacheKey } from '../../../lod/utils/galaxyCacheKey';
@@ -48,12 +49,15 @@ import type { ProceduralDiskFrameOutput } from '../@types/ProceduralDiskFrameOut
 
 export type ProceduralDiskDeps = {
   /**
-   * Optional. Drives the famous-WebP crossfade-out: when a famous galaxy's
-   * curated WebP is loaded in the atlas, that instance's `procFadeOut` ramps
-   * down. Omit it (e.g. in tests) and `procFadeOut` stays 1.0 throughout.
+   * Optional. Drives the glow's crossfade-out: when a galaxy's picture is loaded
+   * in the atlas, that instance's `procFadeOut` ramps down. Omit it (e.g. in
+   * tests) and `procFadeOut` stays 1.0 throughout.
    */
   readonly atlas?: TileStreamSubsystem<ImageBitmap, SlotStore>;
 };
+
+/** Survey photos are often faint, so some glow stays under them; famous pictures replace it. */
+const SURVEY_GLOW_UNDER_PHOTO = 0.35;
 
 export function createProceduralDiskSubsystem(
   deps: ProceduralDiskDeps = {},
@@ -117,7 +121,7 @@ export function createProceduralDiskSubsystem(
 
         const ordinal = ordinalBase + i;
         const dKpcRow = block.diameterKpc[i]!;
-        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow);
+        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow) * footprintScale(source);
         const ar = block.axisRatio[i]!;
         const pa = block.positionAngleDeg[i]!;
 
@@ -168,21 +172,19 @@ export function createProceduralDiskSubsystem(
           pick,
         );
         if (emitted) {
-          // Famous-WebP crossfade-OUT: once a famous galaxy's curated WebP
-          // loads, ramp the procedural alpha down across the textured-disk
-          // fade-IN band so the two passes hand off in lockstep. Everything
-          // else keeps procFadeOut at 1.0.
+          // Once a galaxy's picture is in the atlas, ramp the glow down across the textured
+          // disk's fade-in band. A pending or failed fetch is never loaded, so keeps all of it.
           let final = emitted;
-          if (atlas && source === 'famousGalaxy') {
+          if (atlas) {
             const [ra, dec] = cartesianToRaDec(x, y, z);
-            const key = galaxyCacheKey(ra, dec);
-            if (atlas.isLoaded(key)) {
+            if (atlas.isLoaded(galaxyCacheKey(ra, dec))) {
               const fadeIn = smoothstep(
                 APPARENT_SIZE_THRESHOLD_PX,
                 APPARENT_SIZE_THRESHOLD_PX + FADE_BAND_PX,
                 px,
               );
-              final = { ...emitted, procFadeOut: 1 - fadeIn };
+              const kept = source === 'famousGalaxy' ? 0 : SURVEY_GLOW_UNDER_PHOTO;
+              final = { ...emitted, procFadeOut: 1 - (1 - kept) * fadeIn };
             }
           }
           stickyProcDisks.set(ordinal, final);

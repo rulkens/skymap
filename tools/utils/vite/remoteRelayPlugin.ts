@@ -30,7 +30,7 @@ function wire(server: ViteDevServer | PreviewServer, options: CommonServerOption
 
 export function remoteRelayPlugin(): Plugin {
   return {
-    name: 'skymap:remote-relay',
+    name: 'cosmomap:remote-relay',
     configureServer: (server) => wire(server, server.config.server),
     configurePreviewServer: (server) => wire(server, server.config.preview),
   };

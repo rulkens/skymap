@@ -1,8 +1,8 @@
-/** A block's direct children in order, consecutive children of one Name and icon folded into one member. */
 import { rowFace } from './rowFace';
 import type { Effect } from '../../../../../src/@types/animation/Effect';
 import type { RowMember } from '../../@types/rows/RowMember';
 
+/** A block's direct children in order, consecutive children of one Name and icon folded into one member. */
 export function groupMembers(children: readonly Effect[]): RowMember[] {
   const members: RowMember[] = [];
   for (const child of children) {

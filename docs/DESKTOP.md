@@ -1,6 +1,6 @@
 # Desktop app — developer guide
 
-`packages/desktop/` is an Electron app that runs Skymap on one computer with no internet after a
+`packages/desktop/` is an Electron app that runs CosmoMap on one computer with no internet after a
 first download. Two installs use it: a kiosk (flat screen) and a dome (fisheye disc for a
 planetarium projector). Phones and tablets drive the sky over the local network. The design is in
 [`superpowers/specs/completed/2026-09-19-desktop-offline-app-design.md`](superpowers/specs/completed/2026-09-19-desktop-offline-app-design.md)
@@ -49,7 +49,7 @@ table; it never rejects and always ends the syncing status), `createDailySchedul
 | Control           | `main/windows/openControlWindow.ts`, `src/control/` | 960 x 760 React page from `file://`, sandboxed, talks to main only through the preload bridge. Close hides it.                                                                                   |
 | Test grid         | `main/sky/showTestGrid.ts`, `assets/test-grid.html` | Not a window: a child view laid over the sky window (dome grid with FRONT at the bottom; on a kiosk a frame, 10% grid, circle and centre cross with the display number and pixel size). `createSkyWindows` holds it; its on/off state is in `ControlState`, so the menu tick and the page agree, and a mode change drops it in main. |
 | About             | `main/windows/openAboutWindow.ts`           | 600 x 660 child of the control window, loading `?view=about` from the same page and preload. One branded window on both platforms.                                                               |
-| Sky curtain       | `main/sky/addOverlay.ts`, `assets/sky-curtain.html` | A black child view (after 0.6 s a slowly turning starfield, "Loading the universe" in the Splash's type and a rotating joke line) that fades in over every sky load and out once `window.__skymap.ready` resolves, or after 10 s.                                                                           |
+| Sky curtain       | `main/sky/addOverlay.ts`, `assets/sky-curtain.html` | A black child view (after 0.6 s a slowly turning starfield, "Loading the universe" in the Splash's type and a rotating joke line) that fades in over every sky load and out once `window.__CosmoMap.ready` resolves, or after 10 s.                                                                           |
 
 - The control page is shown only when a person is needed: first run, no complete data, a stored
   display that is missing, or the shortcut. It is never shown before its first paint.
@@ -87,14 +87,14 @@ table; it never rejects and always ends the syncing status), `createDailySchedul
   OS's idle timer would otherwise blank a dome and, at sleep, take the server and the tablets down.
 - With one screen the control window floats above the sky (`screen-saver` level) and
   `CommandOrControl+,` (`data/controlShortcut.ts`, owner ruling 2026-11-06: the systems' settings
-  key) brings it back: Skymap › Settings… carries it, and the sky reads it itself
+  key) brings it back: CosmoMap › Settings… carries it, and the sky reads it itself
   (`utils/isControlKey.ts`), since a full-screen sky has no menu. It is not a global shortcut, which
-  would take Cmd+, from every other app while Skymap runs.
+  would take Cmd+, from every other app while CosmoMap runs.
 - **Leaving full screen.** `preload/skyPreload.cts` (no API for the page) sends `sky:escape` for an
   Escape press the page left unused: the app's own handlers (palette, popover, splash) call
   `preventDefault`, so a new Escape use in the app must too, or it also drops full screen. Main then
   makes the sky a 75% window on its display, which display changes leave alone. The window has no
-  title bar, only its buttons over the page (hidden in full screen): close quits Skymap, the green
+  title bar, only its buttons over the page (hidden in full screen): close quits CosmoMap, the green
   button (or Windows' maximize) fills the screen again (owner ruling). The same preload draws a
   hairline along the top edge, and a press in the top 28 px on bare sky (not on one of the page's
   controls, the search bar or the buttons) never reaches the sky: main moves the window with the
@@ -155,7 +155,7 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
   after every run, a failed one too. A complete set with a policy other than `atLaunch` loads the
   sky without syncing first (`bootPlan`).
 - **Dev.** `resolveDataRoot` returns the repo's `public/data` for an unpackaged run, or
-  `SKYMAP_DATA_DIR` if set. Both are `dev`: no sync, no prune, no daily timer, Update now ignored.
+  `COSMOMAP_DATA_DIR` if set. Both are `dev`: no sync, no prune, no daily timer, Update now ignored.
 - **Pointer-last.** The mirror is only safe because R2 uploads a pointer after every file it names
   and never changes what a pointer names. An asset family that breaks that breaks the kiosk.
 
@@ -168,7 +168,7 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
   mirror's bookkeeping files and `.part` downloads are 404. Responses are `no-cache` so Restart sky
   sees a replaced manifest. A single-span `Range` gets a 206: the surface tiles are packs the app
   reads one tile at a time, and it skips a pack whose server answers 200.
-- `main/certificates/ensureCa.ts`: a per-install EC CA (20 years, name `Skymap local CA <hex>`,
+- `main/certificates/ensureCa.ts`: a per-install EC CA (20 years, name `CosmoMap local CA <hex>`,
   `pathLenConstraint 0`), read once per launch so `/ca.crt` and the leaf always agree. It has no
   name constraints (`selfsigned` drops the extension), so a tablet that trusts it trusts it for
   every site: the CA key in `<userData>/certs/` is as sensitive as a password.
@@ -233,7 +233,7 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
   every file write is atomic.
 - `main/menu/installAppMenu.ts` with `buildMenuTemplate`: macOS has one menu bar, and it carries the
   menu only while the control window, About, or a sky Escape turned into a window has focus, so a
-  visitor's keyboard on a full-screen sky has no Cmd+Q, Cmd+H or Cmd+W. Skymap › Settings…
+  visitor's keyboard on a full-screen sky has no Cmd+Q, Cmd+H or Cmd+W. CosmoMap › Settings…
   (Cmd+, or Ctrl+,) opens the control window. Windows hangs it on the control window, hidden until Alt. In `--windowed`
   the menu is always there with Reload and Toggle DevTools. The test grid item is ticked by its id,
   not by rebuilding the menu.
@@ -254,22 +254,22 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
 - `scripts/buildBrandAssets.ts` (`npm run brand -w packages/desktop`) builds the brand page
   (`src/brand/`, mode `brand`) and shoots it with Playwright's Chromium into `resources/`: `icon.icns`,
   `icon.ico`, `icon.png`, `volume.icns` (the mounted dmg's drive icon, `dmg.icon`), the dmg background
-  at 1x and 2x, and the NSIS header and sidebar bitmaps. The icons draw the Skymap mark from
-  `packages/website/src/utils/skymapIcon.ts`, the favicon's source too; slots of 32 px and under get
+  at 1x and 2x, and the NSIS header and sidebar bitmaps. The icons draw the CosmoMap mark from
+  `packages/website/src/utils/cosmoMapIcon.ts`, the favicon's source too; slots of 32 px and under get
   its heavier small drawing (`?drawing=small`). The encoders are in `scripts/utils/`. `resources/` is
   gitignored, so a changed mark is a source change. It needs `npx playwright install chromium`.
 - The dmg background's twilight band sits under Finder's icon labels, which are black in light mode
   and white in dark mode whatever the dmg says: its luminance (about 0.18) gives both about 4.6:1.
   Re-measure both after changing the band or `dmg.contents`.
 - `electron-builder.yml`: mac `dmg` (arm64, the host's arch), win `nsis` x64, artifact names
-  `Skymap-<version>-mac.dmg` and `Skymap-<version>-win-setup.exe`, the version from the package's
+  `CosmoMap-<version>-mac.dmg` and `CosmoMap-<version>-win-setup.exe`, the version from the package's
   `package.json`. The web build rides as `extraResources` at `resources/dist`, outside the asar
   so the server can stream it, with `dist/data/**` filtered out (it would add 2.7 GB).
   `publish: null`: no auto-update channel.
 - `installer/installer.nsh` is the nsis include: branding colours, the firewall rule
   (`netsh advfirewall`, TCP 47823 and 47824, private and domain profiles, added on install and removed on
   uninstall), and the uninstaller's unticked "Downloaded sky data" box, which deletes
-  `%APPDATA%\Skymap\data` only when ticked and never on an update. The exe and rule names come
+  `%APPDATA%\CosmoMap\data` only when ticked and never on an update. The exe and rule names come
   from electron-builder (`${PRODUCT_FILENAME}`, `${PRODUCT_NAME}`); the port is hard-coded there.
   Electron names `userData` from `package.json`'s `productName` alone (electron-builder does not
   copy the yml's in), so the two are kept equal. `packages/desktop/tests/electronBuilderConfig.test.ts`
@@ -279,7 +279,7 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
 - Release: `npm run dist -w packages/desktop` (web build in desktop mode, brand, build,
   electron-builder for both targets, into `packages/desktop/release/`). Both installers are
   unsigned, about 340 MB each. The script stamps each build: the bundle version (CFBundleVersion,
-  `yyyymmdd.HHMM`) and the dmg's volume name (`Skymap 06Nov-1954`), so macOS never mistakes one 0.5.0
+  `yyyymmdd.HHMM`) and the dmg's volume name (`CosmoMap 06Nov-1954`), so macOS never mistakes one 0.5.0
   build or mounted volume for another; main carries `DESKTOP_BUILT_AT`, which About shows. The Windows one is cross-built on macOS and has not yet run on a
   Windows computer (owner ruling 2026-11-06: ship it marked untried); the checks it still needs are
   in the backlog item "Windows hardware smoke".
@@ -287,17 +287,17 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
 ## Dev runs
 
 - `npm run desktop` builds the main process and control page, then runs `scripts/runDev.ts`, which opens
-  the app `--windowed`. On macOS it runs a copy of Electron.app renamed Skymap (cached in
-  `node_modules/.cache/skymap-desktop-dev/`), because the menu bar, Dock and firewall prompt take the bundle's name.
-  It reads `public/data` (or `SKYMAP_DATA_DIR`) and serves the repo's root `dist/`, so run
+  the app `--windowed`. On macOS it runs a copy of Electron.app renamed CosmoMap (cached in
+  `node_modules/.cache/cosmomap-desktop-dev/`), because the menu bar, Dock and firewall prompt take the bundle's name.
+  It reads `public/data` (or `COSMOMAP_DATA_DIR`) and serves the repo's root `dist/`, so run
   `vite build --mode desktop` at the root first.
 - `--windowed` gives the sky a normal 1280 x 720 window with DevTools and the full menu.
-- In a worktree without `public/data`, point `SKYMAP_DATA_DIR` at a checkout that has it.
-- A dev run uses the installed app's `userData` (`Skymap`): on a machine with both, they share
+- In a worktree without `public/data`, point `COSMOMAP_DATA_DIR` at a checkout that has it.
+- A dev run uses the installed app's `userData` (`CosmoMap`): on a machine with both, they share
   the settings, the CA and the room code, though a dev run never touches the mirror. For a clean
   slate, pass `--user-data-dir=<scratch dir>` after `electron .`.
 - Manual checks that no test covers: install on Windows (firewall rule, uninstaller box, "Launch
-  Skymap"), boot with networking off, WebGPU on D3D12, a tablet pairing after trusting `/ca.crt`,
+  CosmoMap"), boot with networking off, WebGPU on D3D12, a tablet pairing after trusting `/ca.crt`,
   a projector switched on after boot, the dome grid landing front-down, the dmg's Finder labels in
   light and dark mode, and the black wait at show start (up to 10 s while tiles load).
 
@@ -329,8 +329,10 @@ Code: `src/main/sync/`, with `tools/deploy/r2/buildOfflineInventory.ts` on the p
 - **Module scripts are blocked on `file://`.** The control page is an IIFE with a plain `defer`
   script (`plainScript` plugin in `vite.config.ts`). A `type="module"` tag renders nothing.
 - **Fonts for `file://`.** `tokens.css` names its faces at `/fonts/`, which on `file://` is the
-  disk root. The `bundledFonts` plugin rebases them so Vite bundles the files beside the page. A
-  new asset type on the page also needs adding to its CSP meta.
+  disk root. The `bundledFonts` plugin rebases them so Vite bundles the files beside the page. It
+  keys on and rebases from `packages/shared/src/styles/tokens.css`, so moving that file breaks
+  it; `tests/bundledFonts.test.ts` fails if it does. A new asset type on the page also needs
+  adding to its CSP meta.
 - **Port 47823 and the single instance.** The port is fixed so bookmarks and trusted origins
   survive. A second Electron on the machine fails to listen. An Electron left behind by a crashed
   dev run or a test harness keeps the port and the lock; find it with `lsof -i :47823` and kill

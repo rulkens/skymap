@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * zoneOfAvoidanceUpsamplePass tests — the consumer half of the reduced-res
  * band: the hdr-target layer that composites the reduced-res `zoa` offscreen
@@ -5,6 +6,13 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { UpsampleDef } from '../../../../../src/@types/rendering/UpsampleDef';
 import type { Mat4 } from 'wgpu-matrix';
 
 import { zoneOfAvoidanceUpsamplePass } from '../../../../../src/layers/zoneOfAvoidance/shell/passes/zoneOfAvoidanceUpsamplePass';
@@ -30,7 +38,7 @@ const ZOA_VIEW = { __id: 'zoa-view' } as unknown as GPUTextureView;
 function makeCtx(): FrameView {
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -43,25 +51,30 @@ function makeCtx(): FrameView {
     slabs: [cosmoSlab, cosmoSlab],
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, INSIDE_CAM_DIST] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
-function makeRuntime(upsampleDraw?: ReturnType<typeof vi.fn>): ZoneOfAvoidanceRuntime {
-  return {
-    upsample: { draw: upsampleDraw ?? vi.fn(), destroy: vi.fn() },
-  } as unknown as ZoneOfAvoidanceRuntime;
+function makeRuntime(): ZoneOfAvoidanceRuntime {
+  return fake<ZoneOfAvoidanceRuntime>({ upsample: { label: 'upsample' } });
 }
 
 describe('zoneOfAvoidanceUpsamplePass.draw', () => {
   it('composites the zoa offscreen into HDR', () => {
-    const upsampleDraw = vi.fn();
-    const pass = zoneOfAvoidanceUpsamplePass(makeRuntime(upsampleDraw));
+    const upsample = fake<Ready<UpsampleDef>>({ label: 'ready-upsample' });
+    const pass = zoneOfAvoidanceUpsamplePass(makeRuntime());
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
-    pass.draw(PASS_STUB, view, ctx, {} as EngineState, 1);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state: {} as EngineState,
+      renderers: { upsample },
+      fade: 1,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    expect(upsampleDraw).toHaveBeenCalledTimes(1);
-    expect(upsampleDraw.mock.calls[0]![0]).toBe(PASS_STUB);
-    expect(upsampleDraw.mock.calls[0]![1]).toBe(ZOA_VIEW);
+    expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, upsample, ZOA_VIEW);
   });
 });

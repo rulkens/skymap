@@ -1,8 +1,3 @@
-/**
- * A row's Duration column. Cues that fade (`show`, `hide`, `fade`) show their `over` although the
- * compiler does not await it; a perpetual `osc` and a fork of one say `end`; a looping spin `∞`.
- * Everything else is the awaited window from the compiler's span, and `–` while it has none.
- */
 import { formatQuantity } from '../../utils/format/formatQuantity';
 import { effectAt } from '../../draft/utils/effectAt';
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
@@ -10,6 +5,11 @@ import type { Effect } from '../../../../../src/@types/animation/Effect';
 import type { EffectPath } from '../../../../../src/@types/animation/EffectPath';
 import type { EffectSpan } from '../../../../../src/@types/animation/EffectSpan';
 
+/**
+ * A row's Duration column. Cues that fade (`show`, `hide`, `fade`) show their `over` although the
+ * compiler does not await it; a perpetual `osc` and a fork of one say `end`; a looping spin `∞`.
+ * Everything else is the awaited window from the compiler's span, and `–` while it has none.
+ */
 export function rowDurationText(
   effect: Effect,
   path: EffectPath,

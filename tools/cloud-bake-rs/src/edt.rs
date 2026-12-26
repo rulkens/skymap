@@ -102,8 +102,8 @@ fn edt_sq(m: &[bool], h: usize, w: usize, want_idx: bool) -> (Vec<f32>, Vec<u32>
     } else {
         out.par_chunks_mut(w).enumerate().for_each(|(r, o)| {
             let mut f = vec![0f32; w];
-            for c in 0..w {
-                f[c] = get(r, c).0;
+            for (c, fc) in f.iter_mut().enumerate() {
+                *fc = get(r, c).0;
             }
             let (mut v, mut z, mut a) = (vec![0usize; w], vec![0f64; w + 1], vec![0u32; w]);
             envelope(&f, o, &mut a, &mut v, &mut z);

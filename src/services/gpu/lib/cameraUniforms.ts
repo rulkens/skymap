@@ -1,3 +1,6 @@
+import type { Mat4 } from 'wgpu-matrix';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
+
 /**
  * cameraUniforms — the TS twin of `shaders/lib/camera.wesl`'s
  * `CameraUniforms` struct: one definition of the 80-byte camera prefix
@@ -21,7 +24,7 @@
  * ## What the helper deliberately does NOT do
  *
  * - It does not allocate.  Callers pass either a fresh
- *   `new Float32Array(CAMERA_UNIFORM_BYTES / 4)` (pure-prefix renderers)
+ *   `new Float32Array(CameraUniforms.uniform.size / 4)` (pure-prefix renderers)
  *   or a reused per-frame scratch view over a larger struct
  *   (filaments' 96 B, the volume field's 256 B, ...).  Owning the
  *   allocation here would force the larger-struct renderers to copy.
@@ -44,30 +47,11 @@
  * The 80-byte total is what pure-prefix renderers size their uniform
  * buffer to, and what larger-struct renderers' tails start after.
  *
- * (This file exports a const AND a function — the one-symbol-per-file
- * rule is a `utils/` and `@types/` rule; the gpu-wide shared-primitives
- * `lib/` (a sibling to `renderers/` and `passes/`) groups one byte-layout's
- * constants with its writer, like `camera.wesl` groups the struct with its
- * helpers.)
+ * ## The function
  *
- * @module
- */
-
-import type { Mat4 } from 'wgpu-matrix';
-import type { Vec2 } from '../../../@types/math/Vec2';
-
-/**
- * Byte size of the shared `CameraUniforms` prefix:
- * viewProj (64) + viewportPx (8) + pxPerRad (4) + one pad f32 (4) = 80.
- * Pure-prefix renderers use it as their whole uniform-buffer size;
- * larger-struct renderers' own byte tables start at this offset.
- */
-export const CAMERA_UNIFORM_BYTES = 80;
-
-/**
  * Write the CameraUniforms prefix into `target`: viewProj at floats
  * 0..15, viewportPx at 16..17, pxPerRad at 18.  Float 19 (the named pad)
- * is left untouched — see the module header for why, and for why this
+ * is left untouched — see above for why, and for why this
  * neither allocates nor uploads.
  *
  * `viewProj` is `Float32Array | Mat4` because renderer draw signatures

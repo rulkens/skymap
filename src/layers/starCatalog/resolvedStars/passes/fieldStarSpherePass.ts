@@ -1,16 +1,8 @@
-/**
- * fieldStarSpherePass — the true-scale sphere for the ONE Gaia star the camera
- * is resolving (its sprite dissolves in-shader as the sphere resolves).
- * Presence is PROXIMITY, never selection: `enabled` stores the nearest
- * resolvable star, under a hysteresis band (ON at `STAR_RESOLVE_PX`, OFF below
- * `OFF_FRACTION` of it); `draw`/`drawPick` read it. The f64 slab VP goes through
- * `composeBodyMvp`; the pick radius floors at `minPickRadiusMpc` and stamps the
- * point pick's packed id (`poolRecordIndex`).
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawStar } from '../render/draw/drawStar';
 import type { Octree } from '../../../../@types/octree/Octree';
-import type { Vec3 } from '../../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
 import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
 import { SCALE_UNITS } from '../../../../data/scaleUnits';
@@ -25,6 +17,9 @@ import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
 import { nearestResolvableStar } from '../utils/nearestResolvableStar';
 import { octreeResidency } from '../../../../services/octree/octreeResidency';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
+import { loadedStarCatalogs } from '../../survey/utils/loadedStarCatalogs';
+import { snapshotStarPickSlots } from '../../survey/utils/snapshotStarPickSlots';
+import { starPoolRecordIndex } from '../../survey/utils/starPoolRecordIndex';
 import type { StarColumns } from '../../survey/@types/StarColumns';
 
 /** The star this layer currently draws a sphere for — the presence memory. */
@@ -38,9 +33,9 @@ const presentByCatalog = new WeakMap<Octree<StarColumns>, PresentStar | null>();
 
 /** The sole loaded star catalog (first committed Gaia catalog), or null. */
 function currentCatalog(
-  runtime: Pick<StarCatalogRuntime, 'renderer'>,
+  runtime: Pick<StarCatalogRuntime, 'surveys'>,
 ): { source: StarCatalogId; octree: Octree<StarColumns> } | null {
-  for (const loaded of runtime.renderer.loadedCatalogs()) return loaded;
+  for (const loaded of loadedStarCatalogs(runtime.surveys)) return loaded;
   return null;
 }
 
@@ -94,12 +89,25 @@ function nextPresent(
   return null;
 }
 
+/**
+ * the true-scale sphere for the ONE Gaia star the camera
+ * is resolving (its sprite dissolves in-shader as the sphere resolves).
+ * Presence is PROXIMITY, never selection: `enabled` stores the nearest
+ * resolvable star, under a hysteresis band (ON at `STAR_RESOLVE_PX`, OFF below
+ * `OFF_FRACTION` of it); `draw`/`drawPick` read it. The f64 slab VP goes through
+ * `composeBodyMvp`; the pick radius floors at `minPickRadiusMpc` and stamps the
+ * point pick's packed id (`poolRecordIndex`).
+ */
 export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return passDef({
     name: 'field-star-sphere',
     fade: 'starCatalog',
 
-    enabled(_state, ctx, _view, fade) {
+    drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
+
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
+
+    enabled({ ctx, fade }) {
       // The presence query needs the live catalog; null (no catalog committed
       // yet), or one handed 0, disables before any distance math.
       const loaded = currentCatalog(runtime);
@@ -126,7 +134,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       return next !== null;
     },
 
-    draw(pass, view, _ctx, _state, fade) {
+    draw({ pass, view, renderers: { starRenderer }, fade }) {
       const loaded = currentCatalog(runtime);
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);
@@ -144,7 +152,7 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
       );
       // Narrow here, at the GPU draw call — composeBodyMvp returns f64.
       const opacity = fade[loaded.source];
-      runtime.starRenderer.draw(pass, narrowMat4(mvp), starTintFromBpRp(present.bpRp), opacity);
+      drawStar(pass, starRenderer, narrowMat4(mvp), starTintFromBpRp(present.bpRp), opacity);
     },
 
     // Pick aspect — stamps the present star's identity into the NEAR0 r32uint pick
@@ -156,16 +164,14 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
     // fragment packs — so the sphere pick resolves to the SAME star; a star whose
     // chunk has left the pool stamps nothing. Both pick pipelines depth-test +
     // depth-write the shared NEAR0 depth, so the near sphere wins nearest-first.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
+    drawPick({ pass, view, ctx, renderers: { picks: pickRenderer } }) {
       const loaded = currentCatalog(runtime);
       if (loaded === null) return;
       const present = presentByCatalog.get(loaded.octree);
       if (!present) return;
-      const poolIndex = runtime.renderer.poolRecordIndex(loaded.source, present.ordinal);
+      const poolIndex = starPoolRecordIndex(runtime.surveys, loaded.source, present.ordinal);
       if (poolIndex === null) return;
-      runtime.renderer.snapshotPickSlots();
+      snapshotStarPickSlots(runtime.surveys);
 
       drawFlooredSpherePick(pickRenderer, pass, {
         vp: view.slab.vp,
@@ -175,7 +181,8 @@ export function fieldStarSpherePass(runtime: StarCatalogRuntime): ContentPass<'s
         drawPxPerRad: ctx.drawPxPerRad,
         orientation: IDENTITY_MAT3,
         packedId: packPickWord(runtime.pickCodes.pickCodeOf(loaded.source), poolIndex),
+        callKey: `field-star-${view.slab.index}`,
       });
     },
-  };
+  });
 }

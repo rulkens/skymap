@@ -35,6 +35,7 @@ import { fadeIdentityKey } from '../../../utils/visibility/fadeIdentityKey';
 import { resolveVisibilityOpacity } from '../presentation/resolveVisibilityOpacity';
 import { viewBandOf } from '../presentation/viewBandOf';
 import type { PositionedId } from '../../../@types/scene/PositionedId';
+import { SCENE_EARTH_BODIES } from '../../../data/bodies/sceneEarthBodies';
 import { SCENE_PLANETS } from '../../../data/bodies/scenePlanets';
 import { SCENE_MESH_BODIES } from '../../../data/bodies/sceneMeshBodies';
 import { isPlanetBody } from '../../../utils/scene/isPlanetBody';
@@ -116,6 +117,7 @@ export function deriveFrameContext(
     if (!(coverage.get(body.id)?.coveredBy ?? []).every(isAboveZero)) return;
     sceneBodies.push({ body, positionMpc: bodyStates.get(body.id)!.positionMpc });
   };
+  for (const body of SCENE_EARTH_BODIES) admit(body);
   for (const body of SCENE_PLANETS) if (bodyPresent(body.id, simDays)) admit(body);
   for (const body of meshBodies) admit(body);
   // A covered planet or mesh body was offered above; its coverage only gates it.

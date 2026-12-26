@@ -9,7 +9,7 @@ import type { ControlSchemeId } from '../../@types/engine/camera/ControlSchemeId
 import type { FrictionGroup } from '../../@types/camera/input/FrictionGroup';
 
 // A Record, so a new scheme id fails to compile here until it is accepted.
-const SCHEME_IDS: Readonly<Record<ControlSchemeId, true>> = { skymap: true, openspace: true };
+const SCHEME_IDS: Readonly<Record<ControlSchemeId, true>> = { cosmomap: true, openspace: true };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

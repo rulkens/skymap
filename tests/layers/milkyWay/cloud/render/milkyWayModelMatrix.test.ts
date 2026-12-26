@@ -11,6 +11,8 @@
  *   2. The matrix's own placement: local +x → `GAL_X_EQ`, +y → `GAL_Z_EQ`
  *      (NGP), +z → `+GAL_Y_EQ` — a deliberate det −1 reflection that diverges
  *      from the registry's `−GAL_Y_EQ`; translation is the MW's world centre.
+ *   3. What the generator's data looks like once placed, against the sky: bar,
+ *      arm winding and warp are chiral, so each is checked through the matrix.
  *
  * Path resolves from `process.cwd()`, not `__dirname` (Vite/Vitest ESM).
  */
@@ -19,8 +21,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { Mat3 } from '../../../../../src/@types/math/Mat3';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../src/data/milkyWay/galacticCenter';
+import { MILKY_WAY_GALAXY_PARAMS } from '../../../../../src/data/milkyWay/milkyWayGalaxyParams';
 import {
   GAL_X_EQ,
   GAL_Y_EQ,
@@ -29,6 +32,9 @@ import {
 } from '../../../../../src/data/orientation/orientationFrames';
 import { MILKY_WAY_MODEL_SCALE } from '../../../../../src/data/milkyWay/milkyWayModelScale';
 import { milkyWayModelMatrix } from '../../../../../src/layers/milkyWay/cloud/render/milkyWayModelMatrix';
+import { armRidgeCurvePoint } from '../../../../../src/layers/milkyWay/field/arms/utils/armRidgeCurvePoint';
+import { warpHeight } from '../../../../../src/layers/milkyWay/field/mixture/utils/warpHeight';
+import { describeGalaxy } from '../../../../../src/services/engine/galaxyGenerator/shared/describeGalaxy';
 
 /**
  * Scrape the three galactic basis vectors from `util.wesl`. Each is declared
@@ -138,5 +144,63 @@ describe('milkyWayModelMatrix', () => {
     expect(m[7]).toBe(0);
     expect(m[11]).toBe(0);
     expect(m[15]).toBe(1);
+  });
+});
+
+describe('the placed Milky Way against the sky', () => {
+  const geometry = describeGalaxy(MILKY_WAY_GALAXY_PARAMS);
+  const m = milkyWayModelMatrix();
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  /** A model-space point in galactic axes, Sun-centred: [to GC, to l=90, to NGP], Mpc. */
+  const galactic = ([x, y, z]: Vec3): Vec3 => {
+    const world: Vec3 = [0, 1, 2].map(
+      (i) => m[i]! * x + m[i + 4]! * y + m[i + 8]! * z + m[i + 12]!,
+    ) as Vec3;
+    return [dot(world, GAL_X_EQ), dot(world, GAL_Y_EQ), dot(world, GAL_Z_EQ)];
+  };
+  const centre = galactic([0, 0, 0]);
+
+  it('puts the Sun at the world origin, on the model -x axis', () => {
+    const sunRadius = Math.hypot(...MILKY_WAY_CENTER_WORLD) / MILKY_WAY_MODEL_SCALE;
+    // Sgr A* sits 0.07 deg off (l, b) = (0, 0), hence about 10 pc of slack.
+    for (const c of galactic([-sunRadius, 0, 0])) expect(c).toBeCloseTo(0, 4);
+    expect(centre[0]).toBeGreaterThan(0);
+  });
+
+  it('points the near end of the bar to positive longitude, 27 deg off the Sun-centre line', () => {
+    const { barTiltRad, barLength } = geometry;
+    const ends = [1, -1].map((end) =>
+      galactic([end * barLength * Math.cos(barTiltRad), 0, end * barLength * Math.sin(barTiltRad)]),
+    );
+    const [near] = ends.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    expect(near![1]).toBeGreaterThan(0);
+    const offLineRad = Math.atan2(near![1], centre[0] - near![0]);
+    expect((offLineRad * 180) / Math.PI).toBeCloseTo(27, 0);
+  });
+
+  it('trails its arms under rotation that is clockwise seen from the NGP', () => {
+    for (const arm of geometry.arms) {
+      for (const logR of [0.2, 0.6, 1.0]) {
+        const [inner, outer] = [logR, logR + 0.05].map((r) => {
+          const p = galactic(armRidgeCurvePoint(r, geometry, arm));
+          return Math.atan2(p[1] - centre[1], p[0] - centre[0]);
+        });
+        // Trailing: outer parts lag, so they sit counterclockwise of inner ones.
+        expect(Math.sin(outer! - inner!)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('warps the outer disc north toward l=90', () => {
+    const radius = geometry.outerRadius;
+    const azimuth = Math.PI / 2 + geometry.warpTwist;
+    const p = galactic([
+      radius * Math.cos(azimuth),
+      warpHeight(radius, azimuth, geometry),
+      radius * Math.sin(azimuth),
+    ]);
+    expect(p[1]).toBeGreaterThan(0);
+    expect(p[2]).toBeGreaterThan(0);
   });
 });

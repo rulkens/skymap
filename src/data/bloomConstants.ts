@@ -2,8 +2,8 @@
  * Bloom pyramid depth — the single home for how many mip levels the
  * screen-space bloom pass owns (`bloom0..bloom4`). Three subsystems derive
  * from it and must agree: the `renderTargets` rows allocating the mip
- * textures, the per-level texel-size uniform arrays in `bloomPyramid`, and
- * `runBloom`'s downsample/upsample pass loops.
+ * textures, the per-level uniform slots in `bloomUniformSlots`, and
+ * `encodeBloom`'s downsample/upsample pass loops.
  */
 export const BLOOM_LEVELS = 5;
 
@@ -18,8 +18,8 @@ export const BLOOM_LEVELS = 5;
 export const bloomScale = (level: number): number => 2 ** (level + 1);
 
 /**
- * Every fold kind, and the source of the `FoldKind` union; `bloomPyramid`
- * allocates one fold uniform buffer per entry.
+ * Every fold kind, and the source of the `FoldKind` union; `bloomUniformSlots`
+ * gives each entry its own fold uniform slot.
  */
 export const FOLD_KINDS = ['bloom', 'streak', 'veil'] as const;
 

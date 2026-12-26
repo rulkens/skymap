@@ -1,8 +1,7 @@
-/** CameraIcon: a video camera. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** a video camera. */
 function CameraIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

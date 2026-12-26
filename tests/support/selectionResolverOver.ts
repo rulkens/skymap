@@ -24,7 +24,7 @@ export type StructureRowFixture = Pick<StructureStore, 'byId' | 'byCategory'>;
 export type GalaxyRowFixture = Pick<GalaxyCatalogRuntime, 'catalogs'>;
 
 /** What the starCatalog Layer's selection row reads; the real runtime satisfies it. */
-export type StarRowFixture = Pick<StarCatalogRuntime, 'renderer' | 'chunkStreams'>;
+export type StarRowFixture = Pick<StarCatalogRuntime, 'surveys' | 'chunkStreams'>;
 
 /**
  * A composed `SelectionResolver` over fixed fixtures — the one-line fixture a

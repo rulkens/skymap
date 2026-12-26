@@ -1,7 +1,7 @@
 # Citation File Format — see https://citation-file-format.github.io
 cff-version: 1.2.0
-message: 'If you use Skymap in a publication, talk, or derived work, please cite it using the metadata below.'
-title: 'skymap: Interactive WebGPU explorer for galaxy catalogs'
+message: 'If you use CosmoMap in a publication, talk, or derived work, please cite it using the metadata below.'
+title: 'CosmoMap: Interactive WebGPU explorer for galaxy catalogs'
 type: software
 authors:
   - family-names: Rulkens

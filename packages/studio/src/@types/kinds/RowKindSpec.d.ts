@@ -1,4 +1,3 @@
-/** Everything the studio knows about one row kind, as data plus pure functions of its subject. */
 import type { Effect } from '../../../../../src/@types/animation/Effect';
 import type { ChannelFamily } from '../rows/ChannelFamily';
 import type { RowLabel } from '../rows/RowLabel';
@@ -6,6 +5,7 @@ import type { FieldSpec } from './FieldSpec';
 import type { GlyphId } from './GlyphId';
 import type { MarkShape } from './MarkShape';
 
+/** Everything the studio knows about one row kind, as data plus pure functions of its subject. */
 export type RowKindSpec<T> = {
   /** Omitted when the glyph depends on the channel (set, spin, rate, osc): the model takes its family's. */
   readonly glyph?: GlyphId | ((subject: T) => GlyphId);

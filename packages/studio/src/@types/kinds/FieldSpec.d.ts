@@ -1,7 +1,7 @@
-/** One inspector field of a row kind: which subject param it reads and writes, and with what control. */
 import type { FieldControl } from './FieldControl';
 import type { KeysOfUnion } from './KeysOfUnion';
 
+/** One inspector field of a row kind: which subject param it reads and writes, and with what control. */
 export type FieldSpec<T> = {
   /** Stable within the kind. */
   readonly key: string;

@@ -76,6 +76,8 @@ Carlo noise; neither API has float atomics). Exact bit-parity is unreachable any
 (Dawn-native vs browser Tint, scheduling differences), so validation is statistical:
 trace histograms + energy curve, not byte-identical output.
 
+> Reversed 2026-12-10: the grid adds are now exact CAS adds on the 32-bit word (see `gridWords.wesl`).
+
 ## Q4: Grid resolution target
 
 **The question:** The fork runs 712×1200×728 r32float grids (~7.5 GB total) — beyond a

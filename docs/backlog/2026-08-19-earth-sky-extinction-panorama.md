@@ -38,7 +38,7 @@ radially loses nothing and keeps the full 14′ angular resolution.
    stars are in FRONT of almost all dust — sampling by star distance needs
    the radial dimension though; consider a small set of cumulative-depth
    panorama layers, e.g. 3–4 shells.)
-2. Builder home: `tools/volumes/` beside `buildDustVolume.ts` (same fetch),
+2. Builder home: `tools/volumes/` (beside `extractDustCube.py`, same fetch),
    output format (plain KTX/PNG-in-images vs a tiny new binary).
 3. Interaction with the atmosphere pass at daytime (extinction only matters
    for the night sky).

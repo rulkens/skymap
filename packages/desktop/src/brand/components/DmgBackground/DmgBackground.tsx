@@ -30,7 +30,7 @@ function DmgBackground(): ReactNode {
         <path d="M 143 9 L 153 16 L 142 21" stroke="var(--color-accent-link-strong)" />
       </svg>
       <svg className={styles.applications} aria-hidden="true" />
-      <p className={styles.hint}>Drag Skymap to Applications</p>
+      <p className={styles.hint}>Drag CosmoMap to Applications</p>
     </div>
   );
 }

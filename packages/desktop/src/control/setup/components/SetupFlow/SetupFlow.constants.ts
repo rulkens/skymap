@@ -14,7 +14,7 @@ export const STEP_LEADS: Partial<Record<SetupStep, string>> = {
   mode: 'Choose how the sky is drawn. You can change it later in the controls.',
   display: 'Pick the screen the sky fills. It shows a test grid until you move on.',
   tablet: 'A phone or tablet on the same network can drive the sky.',
-  daily: 'How Skymap starts and when it fetches new data.',
+  daily: 'How CosmoMap starts and when it fetches new data.',
 };
 
 // Controls where Enter already means something; elsewhere in a step it takes the primary action.

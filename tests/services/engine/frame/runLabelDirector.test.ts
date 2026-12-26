@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { packPickWord } from '../../../../src/data/selectionEncoding';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
@@ -49,19 +50,22 @@ function harness(descriptions: readonly LabelDescription[]) {
       describe: (d: LabelDescription) => d,
     }) as never,
   );
-  const state = {
-    subsystems: { labelDirectors: [director] },
-    gpu: { fontAtlases: { metricsByFont: LETTER_A_METRICS }, labelRendererNear: null },
+  const state = fake<EngineState>({
+    subsystems: {
+      labelDirectors: [director],
+    },
+    assets: { fontAtlases: { slot: { current: () => ({ metricsByFont: LETTER_A_METRICS }) } } },
+    gpu: { labelRendererNear: null },
     viewRig: 'mono',
     selectionKindRows: [{ type: 'body', encodePick: () => JUPITER_PICK }],
     selection: { focus: null, hover: null, select: null },
     settings: { labels: { focusedOnly: false } },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
-  } as unknown as EngineState;
+  });
   let nowMs = 0;
   const run = (): boolean => {
     nowMs += 1000;
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: new Map(),
         meshBodies: [],
@@ -70,7 +74,7 @@ function harness(descriptions: readonly LabelDescription[]) {
         focusBlend: 0,
         focusPickId: null,
       },
-    } as unknown as FrameView;
+    });
     return runLabelDirector(state, ctx, NEAR0);
   };
   return { director, state, run };

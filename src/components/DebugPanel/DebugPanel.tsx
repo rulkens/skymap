@@ -6,11 +6,11 @@
 
 import { memo } from 'react';
 import type { RefObject } from 'react';
-import type { AssetSlot } from '../../@types/loading/AssetSlot';
+import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 import type { GpuTimingService } from '../../@types/gpu/timing/GpuTimingService';
 import type { FrameStats } from '../../@types/engine/FrameStats';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
-import { APP_COMPOSITION } from '../../compositions/app';
+import type { Layer } from '../../@types/engine/layer/Layer';
 import { layerUiContents } from '../../utils/layer/layerUiContents';
 import AssetLoadingSection from './AssetLoadingSection';
 import { FrameStatsRow } from './FrameStatsRow';
@@ -18,6 +18,8 @@ import { GpuTimingsSection } from './GpuTimingsSection';
 import MemorySectionContainer from '../containers/MemorySectionContainer';
 import FocusMovesTuningSectionContainer from '../containers/FocusMovesTuningSectionContainer';
 import FilmTuningSectionContainer from '../containers/FilmTuningSectionContainer';
+import MeshShadowsSectionContainer from '../containers/MeshShadowsSectionContainer';
+import SurfaceSitesSectionContainer from '../containers/SurfaceSitesSectionContainer';
 import CameraStateSectionContainer from '../containers/CameraStateSectionContainer';
 import RenderTogglesSectionContainer from '../containers/RenderTogglesSectionContainer';
 import DebugOverlaysSectionContainer from '../containers/DebugOverlaysSectionContainer';
@@ -26,6 +28,8 @@ import ClipPathInspectorSectionContainer from '../containers/ClipPathInspectorSe
 import styles from './DebugPanel.module.css';
 
 export type DebugPanelProps = {
+  /** The composed Layers whose `debug` sections render after the render toggles. */
+  layers: readonly Layer<string, unknown>[];
   slots: ReadonlyMap<string, AssetSlot<unknown, unknown>>;
   timingService: GpuTimingService;
   /** Always-on CPU-side fps + JS-body-ms getter, polled by `FrameStatsRow` (no GPU query). */
@@ -39,6 +43,7 @@ export type DebugPanelProps = {
 };
 
 function DebugPanel({
+  layers,
   slots,
   timingService,
   frameStats,
@@ -48,19 +53,21 @@ function DebugPanel({
 }: DebugPanelProps) {
   return (
     <div className={styles.root}>
-      <div className={styles.title}>Skymap Debug</div>
+      <div className={styles.title}>CosmoMap Debug</div>
       <AssetLoadingSection slots={slots} assetPriorities={assetPriorities} />
       <FrameStatsRow frameStats={frameStats} />
       <GpuTimingsSection service={timingService} />
       <MemorySectionContainer engineHandleRef={engineHandleRef} />
       <CameraStateSectionContainer engineHandleRef={engineHandleRef} />
       <RenderTogglesSectionContainer passNames={passNames} />
-      {layerUiContents(APP_COMPOSITION.layers, 'debug').map((Section, index) => (
+      {layerUiContents(layers, 'debug').map((Section, index) => (
         <Section key={index} />
       ))}
       <DebugOverlaysSectionContainer />
       <FocusMovesTuningSectionContainer />
       <FilmTuningSectionContainer />
+      <MeshShadowsSectionContainer />
+      <SurfaceSitesSectionContainer />
       <ClipTriggersSectionContainer />
       <ClipPathInspectorSectionContainer />
     </div>

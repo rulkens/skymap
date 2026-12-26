@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A transient object the user focused: core places it each frame (`placeLiveSelection`), and the
  * camera poses from it and follows it as the clock moves, through the same runFrame loop a body
@@ -8,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../../../src/services/engine/wiring/reevaluateDemand', () => ({
   reevaluateDemand: vi.fn(),
 }));
-vi.mock('../../../../src/services/gpu/device', () => ({
+vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   resizeCanvasToDisplay: () => false,
 }));
 
@@ -27,7 +28,7 @@ import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 import type { TransientBodyId } from '../../../../src/@types/scene/TransientBodyId';
 import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { installAppSelectionKinds } from '../../../support/installAppSelectionKinds';
 import type { SelectionRefBase } from '../../../../src/@types/engine/selection/SelectionRefBase';
 import type { StarCatalogSelectionRow } from '../../../../src/layers/starCatalog/selection/@types/StarCatalogSelectionRow';
@@ -75,10 +76,10 @@ describe('following a transient object', () => {
   it('poses from it and keeps it as the target while the clock moves it', () => {
     const h = makeCameraSimHarness();
     h.state.selectionKindRows = [
-      {
+      fake<SelectionKindRow>({
         type: 'starCatalog',
         extractRow: (_ref: unknown, simDays: number) => rowAt(simDays),
-      } as unknown as SelectionKindRow,
+      }),
     ];
     h.store.dispatch(updateSelectionFocus(REF, 'cut'));
     h.store.dispatch(setSelectionRow({ slot: 'focus', row: rowAt(CONST_J2000), id: null }));

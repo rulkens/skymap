@@ -38,8 +38,8 @@ import package::atmosphere::scattering::sampleTransmittanceToTop;
 import package::atmosphere::scattering::skyViewLutParamsToUv;
 
 // The sampled row's km-scaled frame ('sampledDepthKmFrame'), the viewport, and the
-// 1/topRadiusKm landing the km distance in local units. Byte offsets mirrored in
-// 'atmosphereShellRenderer.ts', pinned by a parity test.
+// 1/topRadiusKm landing the km distance in local units. Layout read through 'structs' in
+// 'atmosphereStructLayouts.ts', so no mirror to keep.
 struct ShellDepthFrame {
   invMvp: mat4x4<f32>,
   camPosKm: vec3<f32>,

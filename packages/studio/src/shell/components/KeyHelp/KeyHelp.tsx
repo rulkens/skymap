@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import Kbd from '../../../primitives/components/Kbd/Kbd';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import CloseIcon from '../../../../../../src/components/icons/CloseIcon/CloseIcon';
 import { STUDIO_KEYS } from '../../data/studioKeys';
 import { KEY_GROUPS } from './KeyHelp.constants';

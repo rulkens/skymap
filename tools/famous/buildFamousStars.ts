@@ -5,20 +5,13 @@
  *      fields, importable synchronously, kept out of the bundle's prose;
  *   2. `public/data/famous_stars_meta.json` (gitignored): physical properties and
  *      descriptions, fetched lazily when an InfoCard opens;
- *   3. `tools/stars-rs/src/famous_ids.generated.rs`: the Gaia/Hipparcos dedup ids
- *      (the Rust builder has no serde dependency, so it cannot parse the seed).
  * npm script: `build-famous-stars`.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  parseFamousStarsSeed,
-  selectDedupEntries,
-  selectHipEntries,
-  type FamousStarEntry,
-} from '../parsers/famousStarsSeed';
+import { parseFamousStarsSeed, type FamousStarEntry } from '../parsers/famousStarsSeed';
 import type { FamousStarRow } from '../../src/layers/starCatalog/@types/FamousStarRow';
 import type { FamousStarMetaEntry } from '../../src/layers/starCatalog/card/@types/FamousStarMetaEntry';
 import { RAW_DATA, rawDataPath } from '../utils/io/rawDataRegistry';
@@ -132,43 +125,6 @@ export function serializeGeneratedTable(
   );
 }
 
-const RUST_GENERATED_BANNER =
-  '// tools/stars-rs/src/famous_ids.generated.rs\n' +
-  '// !!! GENERATED FILE — DO NOT EDIT BY HAND !!!\n' +
-  '// Regenerate with:  npm run build-famous-stars\n' +
-  '// Source of truth:  data/seeds/famous_stars.seed.json\n' +
-  '//\n' +
-  '// Two dedup key arrays derived from every seed entry, subtracted from the\n' +
-  '// native star bin so a catalogued star never doubles a scene body:\n' +
-  '//   FAMOUS_STAR_GAIA_IDS — the non-null gaiaDr3 values (Gaia DR3 source_ids).\n' +
-  '//   FAMOUS_STAR_HIP_IDS  — the non-null hip values (Hipparcos numbers), which\n' +
-  '//     catch the saturated bright stars Gaia DR3 lacks a row for.\n' +
-  "// include!()-d into population.rs so the consts land in that module's\n" +
-  '// namespace, exactly where the hand-maintained array used to live.\n';
-
-/**
- * Emit the `.rs` text: a `[u64; N]` of non-null `gaiaDr3` ids then a `[u32; M]` of
- * `hip` ids, in seed order, tagged with the star id. Which entries contribute lives in
- * `selectDedupEntries` / `selectHipEntries`; this owns only the Rust-text encoding.
- */
-export function seedToRustConst(entries: readonly FamousStarEntry[]): string {
-  const gaiaMatched = selectDedupEntries(entries);
-  const gaiaRows = gaiaMatched.map((e) => `    ${e.gaiaDr3}, // ${e.id}`).join('\n');
-  // Each `hipCompanions` id rides directly after its entry's canonical hip, so one entry can
-  // contribute several ids (Alpha Centauri: Gaia DR3 lacks both bright components).
-  const hipMatched = selectHipEntries(entries);
-  const hipLines = hipMatched.flatMap((e) => [
-    `    ${e.hip}, // ${e.id}`,
-    ...(e.hipCompanions ?? []).map((c) => `    ${c}, // ${e.id} (companion)`),
-  ]);
-  const hipRows = hipLines.join('\n');
-  return (
-    RUST_GENERATED_BANNER +
-    `pub const FAMOUS_STAR_GAIA_IDS: [u64; ${gaiaMatched.length}] = [\n${gaiaRows}\n];\n` +
-    `pub const FAMOUS_STAR_HIP_IDS: [u32; ${hipLines.length}] = [\n${hipRows}\n];\n`
-  );
-}
-
 function main(): void {
   const allEntries: FamousStarEntry[] = [];
 
@@ -181,10 +137,6 @@ function main(): void {
     );
     process.stderr.write(`wrote ${entries.length} rows to ${seed.generatedPath}\n`);
   }
-
-  const rustPath = resolve('tools/stars-rs/src/famous_ids.generated.rs');
-  writeFileSync(rustPath, seedToRustConst(allEntries));
-  process.stderr.write(`wrote famous_ids.generated.rs\n`);
 
   const metaPath = resolve('public/data/famous_stars_meta.json');
   writeMetaSidecar(seedToMetaEntries(allEntries), metaPath);

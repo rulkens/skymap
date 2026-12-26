@@ -7,7 +7,7 @@
 
 import { useCallback, useLayoutEffect, useState } from 'react';
 
-const STORAGE_KEY = 'skymap.remote.redLight';
+const STORAGE_KEY = 'cosmomap.remote.redLight';
 
 const readPreference = (): boolean => {
   try {

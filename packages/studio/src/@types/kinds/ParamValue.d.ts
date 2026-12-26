@@ -1,5 +1,5 @@
 import type { SettingsAction } from '../../../../../src/compositions/@types/SettingsAction';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../shared/src/@types/math/Vec3';
 import type { SelectionRefBase } from '../../../../../src/@types/engine/selection/SelectionRefBase';
 import type { SplineConfig } from '../../../../../src/@types/animation/SplineConfig';
 import type { PassByConfig } from '../../../../../src/@types/animation/PassByConfig';

@@ -34,4 +34,4 @@ Bin-content policy, not a bug fix: either
 
 Option 1 also lets the corresponding `constellation_overrides` entries be
 deleted (the resolver would find the real stars). Regenerating the star data after any
-change: `npm run build-stars` (TypeScript, 16 GB heap) + `sync-r2-secure` (the chunk bulk group) from the MAIN worktree; the Rust build writes only the v1 SKST tiers.
+change: `npm run build-stars` (the Rust bake) + `sync-r2-secure` (the chunk bulk group) from the MAIN worktree.

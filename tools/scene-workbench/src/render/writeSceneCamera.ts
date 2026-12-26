@@ -1,3 +1,10 @@
+import { mat4 } from 'wgpu-matrix';
+
+import type { CameraProjection } from '../../@types/CameraProjection';
+import type { CameraProjectionRow } from '../../@types/CameraProjectionRow';
+import { CAMERA_PROJECTIONS } from './cameraProjections';
+import type { SceneCameraView } from './sceneCameraView';
+
 /**
  * The per-frame uniform every scene pass reads — 192 bytes, the layout
  * `shaders/lib/sceneCamera.wesl` mirrors field for field (pinned by
@@ -8,18 +15,7 @@
  * of depth — the shader multiplies it by the clip `w`. `view` is the same look-at
  * `viewProj` is built from, handed over unprojected for camera-space covariance.
  */
-import { mat4 } from 'wgpu-matrix';
-
-import type { CameraProjection } from '../../@types/CameraProjection';
-import type { CameraProjectionRow } from '../../@types/CameraProjectionRow';
-import { CAMERA_PROJECTIONS } from './cameraProjections';
-import type { SceneCameraView } from './sceneCameraView';
-
 export const SCENE_CAMERA_BYTES = 192;
-
-const viewScratch = new Float32Array(16);
-const projScratch = new Float32Array(16);
-const viewProjScratch = new Float32Array(16);
 
 /** Fill `out` (>= `SCENE_CAMERA_BYTES / 4` floats) with the `SceneCamera` for `view`. */
 export function writeSceneCamera(
@@ -32,9 +28,9 @@ export function writeSceneCamera(
   const [width, height] = view.viewportPx;
   // TS can't correlate the kind with the row it selects; the table's type proves it.
   const row = CAMERA_PROJECTIONS[view.projection.kind] as CameraProjectionRow<CameraProjection>;
-  const proj = row.matrix(view.projection, width / height, projScratch);
-  const look = mat4.lookAt(view.eyeM, view.targetM, view.upM, viewScratch);
-  const viewProj = mat4.multiply(proj, look, viewProjScratch);
+  const proj = row.matrix(view.projection, width / height, new Float32Array(16));
+  const look = mat4.lookAt(view.eyeM, view.targetM, view.upM, new Float32Array(16));
+  const viewProj = mat4.multiply(proj, look, new Float32Array(16));
 
   out.set(viewProj, 0);
   out.set(view.rightM, 16);

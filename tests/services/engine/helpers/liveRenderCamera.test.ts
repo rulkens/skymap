@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * liveRenderCamera — verifies the epoch-divergence fix's other half: the
  * assembled camera comes from the DISPLAYED pose `runFrame` actually drew, and
@@ -25,7 +26,7 @@ const DISPLAYED: CameraPose = { target: [1, 2, 3], yaw: 0, pitch: Math.PI / 2, d
 const REGISTERED: CameraPose = { target: [90, 90, 90], yaw: 0, pitch: 0, distance: 1 };
 
 function makeState(overrides?: { booted?: boolean }): EngineState {
-  return {
+  return fake<EngineState>({
     booted: overrides?.booted ?? true,
     settings: { orientation: 'equatorial' },
     terrainHeightAt: datumOnlyTerrainHeight,
@@ -38,7 +39,7 @@ function makeState(overrides?: { booted?: boolean }): EngineState {
         simDays: CONST_J2000,
       },
     },
-  } as unknown as EngineState;
+  });
 }
 
 describe('liveRenderCamera', () => {

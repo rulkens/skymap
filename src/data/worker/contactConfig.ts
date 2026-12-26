@@ -1,7 +1,6 @@
 /**
  * The contact endpoint's fixed numbers. The path is root-absolute and outside
- * the site and the app (`/home/…` now, the root later; the app's own routes
- * are `/info/…`-style), so it keeps working when the site moves.
+ * the site's pages and the app's `/app/`.
  */
 export const CONTACT_PATH = '/api/contact';
 

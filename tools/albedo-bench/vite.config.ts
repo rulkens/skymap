@@ -1,7 +1,7 @@
 /**
  * Albedo Bench — Vite dev server config.
  *
- * A sibling dev tool (like `tools/famous-curator`), not part of the skymap
+ * A sibling dev tool (like `tools/famous-curator`), not part of the cosmomap
  * runtime bundle; its API plugin shares the dev server's process.
  */
 import { defineConfig } from 'vite';

@@ -1,8 +1,3 @@
-/**
- * ROW_KINDS: the one registry of what the studio knows about each row kind (A5). The mapped type over
- * every `Effect['kind']` plus the two pseudo-rows makes a missing kind a compile error. Adding a kind
- * is one entry in a family file. A waypoint is Pass, or Settle (label and glyph) when it is the last of its path.
- */
 import { cameraKinds } from './cameraKinds';
 import { sceneKinds } from './sceneKinds';
 import { createStructureKinds } from './structureKinds';
@@ -11,6 +6,11 @@ import { overField } from '../utils/fields/overField';
 import { formatMpc } from '../../utils/format/formatMpc';
 import type { RowKindRegistry } from '../../@types/kinds/RowKindRegistry';
 
+/**
+ * the one registry of what the studio knows about each row kind (A5). The mapped type over
+ * every `Effect['kind']` plus the two pseudo-rows makes a missing kind a compile error. Adding a kind
+ * is one entry in a family file. A waypoint is Pass, or Settle (label and glyph) when it is the last of its path.
+ */
 export const ROW_KINDS: RowKindRegistry = {
   ...cameraKinds,
   ...subjectKinds,

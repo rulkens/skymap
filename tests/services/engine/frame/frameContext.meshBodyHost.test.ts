@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A mesh body owns no slab row — it rides its host's (`drawMeshBodiesOnRow`). So the
  * host's roster gate decides whether the mesh body is drawn at all, and from a
@@ -20,7 +21,7 @@ import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../src/data/rendering/fore
 import { assembleOrbitCamera } from '../../../../src/services/engine/camera/assembleOrbitCamera';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
-import { normalize3 } from '../../../../src/utils/math/normalize3';
+import { normalize3 } from '../../../../packages/shared/src/utils/math/normalize3';
 import { BODY_SLAB_ROWS } from '../../../../src/layers/body/slabs/present/bodySlabRows';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
@@ -28,24 +29,22 @@ import type { CameraPose } from '../../../../src/@types/camera/pose/CameraPose';
 import type { CameraProjection } from '../../../../src/@types/camera/projection/CameraProjection';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { Mat3 } from '../../../../src/@types/math/Mat3';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
+import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 
 const PROJECTION: CameraProjection = { fovYRad: 1, aspect: 16 / 9, near: 0.1, far: 10000 };
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const EYE_STANDOFF_M = 2;
 
-const STATE = {
+const STATE = fake<EngineState>({
   booted: true,
   gpu: {
-    galaxyPointRenderer: {},
-    galaxyPickRenderer: {},
     renderTargets: {},
-    compositor: {},
+    ...STUB_COMPOSITORS,
   },
   terrainHeightAt: datumOnlyTerrainHeight,
-  subsystems: { texturedDisks: {} },
   selectionRows: { hover: null, select: null, focus: null },
   slabRows: BODY_SLAB_ROWS,
   visibilityEntries: [],
@@ -53,7 +52,7 @@ const STATE = {
     bodies: { items: {} },
   },
   picking: { pickInFlight: false },
-} as unknown as EngineState;
+});
 
 describe('deriveFrameContext — a host carrying an on-screen mesh body', () => {
   it('keeps Earth in the slab table with the petunias filling the view and Earth behind the eye', () => {

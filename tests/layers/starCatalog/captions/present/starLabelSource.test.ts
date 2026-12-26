@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * Clicking a star's NAME selects the star: this fails if the caption's source code and seed index
  * drift from the table `seededStarCatalogsBySource.ts` tags picks against. The S-stars bear no
@@ -16,9 +17,9 @@ import { starRowRuntime } from '../../../../support/layerPickCodes';
 import type { StarRowFixture } from '../../../../support/selectionResolverOver';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 
-const NO_STARS_LOADED = {
-  renderer: { loadedCatalogs: () => [][Symbol.iterator]() },
-} as unknown as StarRowFixture;
+const NO_STARS_LOADED = fake<StarRowFixture>({
+  surveys: new Map(),
+});
 
 describe('starLabelSource', () => {
   it('stars describe their labels', () => {

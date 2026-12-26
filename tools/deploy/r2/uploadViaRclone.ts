@@ -36,7 +36,7 @@ export function uploadViaRclone(
   creds: RcloneCredentials,
 ): void {
   const { localRoot, keyRoot, refuseOverwrite } = group.transport;
-  const listDir = mkdtempSync(join(tmpdir(), 'skymap-rclone-'));
+  const listDir = mkdtempSync(join(tmpdir(), 'cosmomap-rclone-'));
   const listPath = join(listDir, 'files-from.txt');
   try {
     const relatives = group.files.map((f) => relative(localRoot, f.localPath));

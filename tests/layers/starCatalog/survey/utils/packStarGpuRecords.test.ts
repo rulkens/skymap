@@ -19,7 +19,7 @@ import {
   lutIndexToAbsMag,
   STAR_ABSMAG_LEVELS,
   STAR_COLORIDX_LEVELS,
-} from '../../../../../src/data/starCatalog/starCatalogFormat';
+} from '../../../../../src/data/starCatalog/starPhotometryLut';
 import { OFFSET_FRACTION_LEVELS } from '../../../../../src/data/octree/octreeFormat';
 
 const vertex = readFileSync(

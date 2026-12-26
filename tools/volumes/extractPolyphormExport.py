@@ -3,13 +3,19 @@
 extractPolyphormExport.py — convert one Polyphorm MCPM export folder's raw
 trace.bin (headerless f16, C-order z*W*H + y*W + x) into block-mean
 -downsampled `.npy` + `polyphy-trace` v1 sidecar `.json` tiers for
-tools/volumes/buildRhizomeVolume.ts. Cascades d4 = block-mean(d2, 2), d8 =
+tools/volumes/buildVolumePyramid.ts (the sidecars also suit
+buildRhizomeVolume.ts). Cascades d4 = block-mean(d2, 2), d8 =
 block-mean(d4, 2) instead of downsampling from source at each factor —
 exact, since block-mean over equal-sized partitions is associative.
 
+Kept but unused: no field row in volumePyramidFields.ts reads its output today (the
+2MRS field is baked from an MCPM workbench run via convertWorkbenchExport.ts). It stays
+because a native Polyphorm export may be wanted again; its tiers have the shape the
+builders read, so a field row with `npy: { dir: 'polyphorm.dir', stem }` is all it takes.
+
 Usage:
     python3 tools/volumes/extractPolyphormExport.py <export-dir> <out-prefix>
-    # writes <out-prefix>_d8.npy/.json, _d4.npy/.json, _d2.npy/.json
+    # writes <out-prefix>_d1.npy/.json (native), _d2, _d4, _d8
 """
 import json
 import os
@@ -66,10 +72,11 @@ def write_tier(
     center_w, center_h, center_d = meta["center_whd_mpc"]
     Dd, Hd, Wd = small.shape
 
+    # No p99 for the native tier: a percentile copies the 3.5 GB grid.
+    p99 = "" if factor == 1 else f", p99={np.percentile(small, 99):.4g}"
     print(
         f"trace stats (d{factor}, shape=(D,H,W)=({Dd},{Hd},{Wd})): "
-        f"min={small.min():.4g}, max={small.max():.4g}, mean={small.mean():.4g}, "
-        f"p99={np.percentile(small, 99):.4g}"
+        f"min={small.min():.4g}, max={small.max():.4g}, mean={small.mean():.4g}{p99}"
     )
 
     # buildRhizomeVolume/packLogTraceVoxels expect C-order (X, Y, Z) with X
@@ -143,7 +150,14 @@ def main() -> None:
     # extractMcpmCube.py's upcast) — go to f32 before averaging.
     current = raw.astype(np.float32)
     del raw
+    # The native peak is buildVolumePyramid's encoding scale (its field row's nativePeak), which no
+    # tier can recover.
+    print(
+        f"native stats (shape=(D,H,W)=({D},{H},{W})): "
+        f"min={current.min():.6g}, max={current.max():.6g}, mean={current.mean():.4g}"
+    )
 
+    write_tier(current, 1, meta, export_dir, out_prefix)
     cumulative = 1
     for step in CASCADE_STEPS:
         current = block_mean(current, step)

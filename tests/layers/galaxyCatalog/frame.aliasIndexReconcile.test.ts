@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The Layer's `galaxyCatalogPlanner` alias-index reconcile: rebuilds and
  * republishes the command palette's PGC alias index only when the pgcAlias
@@ -10,7 +11,7 @@ import { galaxyCatalogPlanner } from '../../../src/layers/galaxyCatalog/frame';
 import { makeGalaxyCatalogFade } from '../../fixtures/makeGalaxyCatalogFade';
 import { makeGalaxyCatalogItems } from '../../fixtures/makeGalaxyCatalogItems';
 import type { GalaxyCatalogId } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogRuntime } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFrameContext';
@@ -18,17 +19,17 @@ import { galaxyPlannerViewOf } from '../../helpers/frame/galaxyPlannerViewOf';
 import { galaxyRecordsOver } from '../../support/galaxyRecordsOver';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
 
-const SNAPSHOT = { nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
 const FADE = makeGalaxyCatalogFade();
 const VIEWS = [galaxyPlannerViewOf()];
 
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     bias: { mode: 0, absMagLimit: -19 },
     galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1, items: makeGalaxyCatalogItems() },
   },
   selectionRows: { select: null },
-} as unknown as PassState;
+});
 
 function makeRuntime(opts: {
   committed: () => { value: ReadonlyMap<bigint, readonly string[]> } | null;
@@ -38,7 +39,7 @@ function makeRuntime(opts: {
   const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>([
     ['glade', makeGalaxyCatalog(1, { objIDs: new BigUint64Array([100n]) })],
   ]);
-  const runtime = {
+  const runtime = fake<GalaxyCatalogRuntime>({
     catalogs,
     get records() {
       return galaxyRecordsOver(catalogs);
@@ -48,7 +49,7 @@ function makeRuntime(opts: {
     },
     pgcAlias: { committed: opts.committed },
     publish,
-  } as unknown as GalaxyCatalogRuntime;
+  });
   return { runtime, publish };
 }
 
@@ -108,7 +109,7 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
       ]),
     };
     const publish = vi.fn();
-    const runtime = {
+    const runtime = fake<GalaxyCatalogRuntime>({
       catalogs,
       get records() {
         return galaxyRecordsOver(catalogs);
@@ -118,7 +119,7 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
       },
       pgcAlias: { committed: () => committed },
       publish,
-    } as unknown as GalaxyCatalogRuntime;
+    });
     const tick = galaxyCatalogPlanner(runtime);
 
     tick.plan(SNAPSHOT, VIEWS, STATE, FADE);

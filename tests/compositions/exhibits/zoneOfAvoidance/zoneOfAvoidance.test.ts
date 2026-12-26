@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * The zone-of-avoidance stop's copy talks only about the band and the galaxies behind it, so any
  * other kind a click reaches opens a card the copy never mentions. Every composed kind gets one
@@ -21,11 +22,11 @@ const rows = types.map((type, code) =>
     ? earthSceneSelectionRow()
     : type === 'probeSphere'
       ? probeSphereSelectionRow()
-      : ({
+      : fake<SelectionKindRow>({
           type,
           pickSources: [code],
           resolvePick: () => ({ type }),
-        } as unknown as SelectionKindRow),
+        }),
 );
 
 describe('zoneOfAvoidance exhibit', () => {

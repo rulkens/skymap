@@ -21,7 +21,7 @@ function DocsMap({ groups, search }: DocsMapProps) {
       <header className={styles.opening} data-opening>
         <h1>Docs</h1>
         <p className={styles.say}>
-          Skymap is a free, open-source web app that draws the mapped universe in three dimensions
+          CosmoMap is a free, open-source web app that draws the mapped universe in three dimensions
           at true scale. These pages document what it does, the data it is built from and how it
           draws that data.
         </p>

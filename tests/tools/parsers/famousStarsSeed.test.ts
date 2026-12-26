@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   parseFamousStarsSeed,
-  selectHipEntries,
   validateFamousStarEntry,
   type FamousStarEntry,
 } from '../../../tools/parsers/famousStarsSeed';
@@ -102,17 +101,6 @@ describe('famousStarsSeed', () => {
   it("accepts the Sun's magV -26.74", () => {
     const e = baseEntry({ id: 'sun', magV: -26.74, absMag: 4.83, gaiaDr3: null });
     expect(validateFamousStarEntry(e).magV).toBe(-26.74);
-  });
-
-  it('selectHipEntries drops null-hip entries and narrows the type', () => {
-    const entries = [
-      baseEntry({ id: 'sirius', hip: 100 }),
-      baseEntry({ id: 'sun', gaiaDr3: null, hip: null }),
-    ];
-    const kept = selectHipEntries(entries);
-    expect(kept.map((e) => e.id)).toEqual(['sirius']);
-    // The narrowed element reads `hip` as a plain number, no non-null assertion.
-    expect(kept[0]!.hip + 1).toBe(101);
   });
 });
 

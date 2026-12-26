@@ -20,14 +20,8 @@ import package::lib::camera::CameraUniforms;
 
 // ── Uniforms layout (CameraUniforms-prefixed) ──────────────────────
 //
-// The first 80 bytes are the shared 'CameraUniforms' prefix from
-// 'lib/camera.wesl' (viewProj at offset 0, viewportPx at offset 64, two
-// reserved pad f32s at 72/76). The two f32 slots at offsets 80 and 84 hold this
-// renderer's scalars; offsets 88..95 are an 8-byte pad carrying the vec3 tint at
-// offset 96 to its required 16-byte boundary. 'lineColor' occupies 96..107 and a
-// final 4-byte pad rounds the struct to 112 bytes (a 16-byte multiple). The
-// CPU-side 'writeCameraPrefix' + two scalar writes + one colour write mirror
-// this exactly (see 'constellationRenderer.ts' UNIFORM_BYTES).
+// The shared 'CameraUniforms' prefix from 'lib/camera.wesl', then this renderer's
+// scalars and the vec3 tint.
 
 struct Uniforms {
   cam : CameraUniforms,
@@ -55,15 +49,6 @@ struct Uniforms {
 // (the segment's two endpoints + their apparent magnitudes). One instance per
 // constellation line segment; 6 vertices per instance (two triangles forming
 // the screen-aligned thick rectangle).
-//
-// Byte layout of the per-instance stride (pinned; the CPU packer in
-// 'constellationRenderer.ts' must match offset-for-offset):
-//
-//   offset  0 : aWorld  vec3<f32>  endpoint A, heliocentric equatorial Mpc
-//   offset 12 : aAppMag f32        endpoint A apparent magnitude
-//   offset 16 : bWorld  vec3<f32>  endpoint B, Mpc
-//   offset 28 : bAppMag f32        endpoint B apparent magnitude
-//   stride 32 bytes (8 f32).
 //
 // The artifact ships endpoints in PARSECS; the renderer scales them to Mpc at
 // upload (ConstellationsArtifact: 'the renderer scales them into world units'),

@@ -1,4 +1,4 @@
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import CloseIcon from '../../../../../../src/components/icons/CloseIcon/CloseIcon';
 import s from './NarrowNotice.module.css';
 

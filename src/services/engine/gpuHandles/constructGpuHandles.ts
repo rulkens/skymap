@@ -4,17 +4,19 @@ import type { GpuHandleConstructDeps } from '../../../@types/engine/handles/GpuH
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 
 /**
- * Walks `rows` in array order, writing each result onto `state.gpu` first,
- * so a later row's `construct` can read an earlier row's value there directly.
+ * Constructs every row concurrently, then writes the results onto `state.gpu` in
+ * row order. Rows never read each other's value from `state.gpu` (only `deps.*`
+ * prerequisites built before the walk), so concurrency is safe.
  */
-export function constructGpuHandles(
+export async function constructGpuHandles(
   rows: readonly GpuHandleRow[],
   state: EngineState,
   deps: GpuHandleConstructDeps,
-): void {
-  for (const row of rows) {
+): Promise<void> {
+  const built = await Promise.all(rows.map((row) => row.construct(state, deps)));
+  rows.forEach((row, i) => {
     // Correlation lives at the row literal (GpuHandleRow distributes over
     // GpuHandleKey); tsc can't carry it through the loop var's union type.
-    (state.gpu as Record<GpuHandleKey, unknown>)[row.key] = row.construct(state, deps);
-  }
+    (state.gpu as Record<GpuHandleKey, unknown>)[row.key] = built[i];
+  });
 }

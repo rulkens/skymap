@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { stellarStreamsFocus } from '../../../../../src/layers/stellarStreams/streaks/present/stellarStreamsFocus';
@@ -9,7 +10,7 @@ import { STREAM_META } from '../../fixtures/streamMeta';
 const STREAM_CODE = 9;
 const GD_1_INDEX = 1;
 const ctxOf = (focusPickId: number | null, focusBlend: number) =>
-  ({ snapshot: { focusPickId, focusBlend } }) as unknown as FrameView;
+  fake<FrameView>({ snapshot: { focusPickId, focusBlend } });
 const streamWord = (index: number) => packPickWord(STREAM_CODE, index);
 
 describe('stellarStreamsFocus', () => {

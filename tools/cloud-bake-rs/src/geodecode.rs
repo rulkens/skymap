@@ -142,11 +142,10 @@ impl Decoder {
         let (h, w) = (a.h, a.w);
         let mut memo: HashMap<u32, f32> = HashMap::new();
         let mut t = vec![f32::NAN; h * w];
-        for i in 0..h * w {
-            let c = &a.px[i * 4..i * 4 + 4];
+        for (c, ti) in a.px.as_chunks::<4>().0.iter().zip(t.iter_mut()) {
             if c[3] > 0 {
                 let k = ((c[0] as u32) << 16) | ((c[1] as u32) << 8) | c[2] as u32;
-                t[i] = match self.exact.get(&k) {
+                *ti = match self.exact.get(&k) {
                     Some(&v) => v,
                     None => *memo.entry(k).or_insert_with(|| self.nearest(k)),
                 };
@@ -190,7 +189,9 @@ impl Decoder {
     /// EUMETView grey -> temperature through the frozen LUT `key` (NaN where transparent).
     fn lut_t(&self, key: &str, a: &Rgba) -> Vec<f32> {
         let lut = &self.luts[key];
-        a.px.chunks_exact(4)
+        a.px.as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| {
                 if c[3] > 0 {
                     lut[c[0] as usize]
@@ -222,9 +223,8 @@ impl Decoder {
             .flat_map(|&y| cols.iter().map(move |&x| view_angle(v, y, x)))
             .collect();
         if matches!(v.decode, Decode::GibsColourMap) {
-            for i in 0..h * w {
-                let c = &mut a.px[i * 4..i * 4 + 4];
-                if ang[i] > 75.0 && c[0] == 255 && c[1] == 255 && c[2] == 255 {
+            for (c, &angle) in a.px.as_chunks_mut::<4>().0.iter_mut().zip(&ang) {
+                if angle > 75.0 && c[0] == 255 && c[1] == 255 && c[2] == 255 {
                     c[3] = 0;
                 }
             }

@@ -49,9 +49,7 @@ const DESKTOP_MODULE_DIRS = readdirSync(DESKTOP_MAIN_DIR, { withFileTypes: true 
 
 // Files that still inline helpers, with their current count. `slabs.ts` is the
 // slab vocabulary itself — a genuine multi-symbol module whose split is its own
-// piece of work, not a stray-helper row to trim in passing. `drawOrbitConics`'s
-// row is its cross-frame `staging` scratch — grown on demand from the trail
-// count, owned by that helper alone, so it has nowhere else to live.
+// piece of work, not a stray-helper row to trim in passing.
 const ALLOWED: Readonly<Record<string, number>> = {
   'frame/checkFrameOrder': 2,
   'frame/deriveBodyStates': 2,
@@ -59,15 +57,11 @@ const ALLOWED: Readonly<Record<string, number>> = {
   'frame/expandFrameOrder': 5,
   'frame/pickProgram': 5,
   'frame/projectFramePose': 1,
-  'frame/runBloom': 1,
   'frame/runFrame': 1,
-  'frame/sceneOccluderSpheres': 1,
   'frame/slabs': 18,
   'frame/visibleSlabBodies': 2,
-  'frame/drawOrbitConics': 1,
-  'layers/body/glints/passes/bodyGlintsPass': 2,
+  'layers/body/glints/passes/bodyGlintsPass': 1,
   'layers/body/clouds/passes/cloudShellPass': 1,
-  'layers/body/spheres/passes/planetsPass': 1,
   'layers/body/rings/passes/ringsPass': 1,
   'layers/body/spheres/passes/texturedBodiesPass': 2,
   'layers/milkyWay/cloud/passes/milkyWayPass': 1,
@@ -127,6 +121,7 @@ const SWEPT_DIRS = [
   ['frame', FRAME_DIR] as const,
   ['frame/timing', FRAME_DIR + 'timing/'] as const,
   ['frame/passes', FRAME_DIR + 'passes/'] as const,
+  ['frame/computes', FRAME_DIR + 'computes/'] as const,
   ['frame/readouts', FRAME_DIR + 'readouts/'] as const,
   ...LAYER_PASS_DIRS,
   ...DESKTOP_MODULE_DIRS,

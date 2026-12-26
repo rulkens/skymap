@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * `requestView` over a real store with the clock pinned. Standing at Copenhagen, a fixed target
  * placed at a stated azimuth and altitude must end the head turn there; anything underfoot flies.
@@ -38,7 +39,7 @@ import type { GalaxyRowFixture, StructureRowFixture } from '../../support/select
 import type { SkySpot } from '../../../src/@types/camera/pose/SkySpot';
 import type { SelectionResolver } from '../../../src/@types/engine/selection/SelectionResolver';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { PositionedId } from '../../../src/@types/scene/PositionedId';
 import type { RootState } from '../../../src/store/types';
 
@@ -93,7 +94,7 @@ function build() {
   });
   store.dispatch(setSimDays({ simDays: SIM_DAYS, nowMs: 0 }));
   store.dispatch(pause({ nowMs: 0 }));
-  const galaxies = { catalogs: new Map() } as unknown as GalaxyRowFixture;
+  const galaxies = fake<GalaxyRowFixture>({ catalogs: new Map() });
   const structures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
   const ctx = {
     bodies: BODIES,

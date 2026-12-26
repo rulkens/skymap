@@ -11,10 +11,11 @@ import { readCanvas } from './readCanvas';
 import { withTimeout } from '../async/withTimeout';
 import { labelDeclutterActions } from '../capture/labelDeclutterActions';
 import { SHOT_JPEG_QUALITY } from './SHOT_JPEG_QUALITY';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 import type { ShotLink } from '../../shot/@types/ShotLink';
 import type { ShotOptions } from '../../shot/@types/ShotOptions';
 import type { ShotOutcome } from '../../shot/@types/ShotOutcome';
+import { appUrl } from '../browser/appUrl';
 
 const TIMED_OUT = Symbol('timedOut');
 /** Bounds the browser calls outside the settle race; Playwright never times them out. */
@@ -56,7 +57,7 @@ export async function shootLink(
     const params = new URLSearchParams(link.search);
     if (opts.hideUi && !params.has('cinema')) params.set('cinema', '');
     const search = params.toString().replace(/=(&|$)/g, '$1');
-    const url = `${base}/${search === '' ? '' : `?${search}`}#${link.hash}`;
+    const url = appUrl(base, { search, hash: link.hash });
 
     let booted = false;
     const boot = (async (): Promise<string | null> => {
@@ -69,7 +70,7 @@ export async function shootLink(
           await dispatchActions(page, labelDeclutterActions());
         }
         // Waits out label fades too, which a single frame after the dispatch would still show.
-        await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.settled());
+        await page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap!.settled());
         // A reload boots from the rewritten hash, so it would be another view.
         if (await wasReloaded(page)) throw new Error('the page reloaded after it booted');
         return null;
@@ -88,7 +89,7 @@ export async function shootLink(
     const unsettled = !timedOut
       ? []
       : await withTimeout(
-          page.evaluate(() => (window as unknown as SkymapWindow).__skymap?.unsettled() ?? []),
+          page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap?.unsettled() ?? []),
           BROWSER_CALL_TIMEOUT_MS,
           'asking what is unsettled',
         ).catch(() => []);
@@ -102,7 +103,13 @@ export async function shootLink(
           readCanvas(page, opts.format),
           BROWSER_CALL_TIMEOUT_MS,
           'reading the canvas',
-        ).catch(() => undefined);
+        ).catch((err: unknown) => {
+          console.warn(
+            `shot: canvas readback failed (${err instanceof Error ? err.message : err}); ` +
+              'taking a page screenshot instead',
+          );
+          return undefined;
+        });
       }
       image ??= await page.screenshot({
         type: opts.format,

@@ -1,3 +1,4 @@
+import { fake } from '../fake';
 /**
  * makeCameraSimHarness — the shared runFrame-sim fixture: one Redux store,
  * one EngineState (gpu stubbed so `deriveFrameContext`'s ready gate bails
@@ -52,7 +53,7 @@ import type { FramedCameraPose } from '../../../src/@types/camera/pose/FramedCam
 import type { HeldIntent } from '../../../src/@types/input/HeldIntent';
 import type { UnitPoint } from '../../../src/@types/input/UnitPoint';
 import type { RunFrameDeps } from '../../../src/@types/engine/frame/RunFrameDeps';
-import type { Vec2 } from '../../../src/@types/math/Vec2';
+import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import { datumOnlyTerrainHeight } from '../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 import { asSceneBodyId } from '../../../src/utils/scene/asSceneBodyId';
 import { bodyRowAt } from '../../../src/utils/scene/bodyRowAt';
@@ -94,9 +95,9 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
   const radiusM = (id: SimBodyId): number =>
     SCENE_CELESTIAL_BODIES.find((b) => b.id === id)!.surface.datumRadiusM;
 
-  const state = {
+  const state = fake<EngineState>({
     settings: { orientation: DEFAULT_ORIENTATION },
-    gpu: { galaxyPointRenderer: null, renderTargets: null },
+    gpu: { renderTargets: null },
     subsystems: {
       scheduler: { requestRender: () => {}, requestIdleFrame: () => {} },
       clipPlayer: { tick: (clipEpoch: CameraEpochs['clip']) => ({ clipEpoch }) },
@@ -114,7 +115,7 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     get selectionRows() {
       return store.getState().selectionRows;
     },
-  } as unknown as EngineState;
+  });
   // As `engine.ts` registers it, so a saga reading the live camera sees this harness's.
   sagaMiddleware.setContext({
     cameraRuntime: () => ({
@@ -132,7 +133,7 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     });
   }
 
-  const deps = {
+  const deps = fake<RunFrameDeps>({
     canvas: {
       width: canvasSize,
       height: canvasSize,
@@ -140,11 +141,12 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
       clientHeight: canvasSize,
     },
     cb: { store },
+    readRoot: () => store.getState(),
     device: {},
     context: {},
     timingService: {},
     controlSchemes: composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)),
-  } as unknown as RunFrameDeps;
+  });
 
   /** Commit `framed` to the store and re-seed the runtime from it. */
   const seedPose = (framed: FramedCameraPose): void => {

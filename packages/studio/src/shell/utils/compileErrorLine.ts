@@ -1,14 +1,14 @@
-/**
- * One compact line for a failed compile: `Distance · 2 writers · 4–10 s`. The names and the time
- * range come from the culprit rows (the ones the model marked with an error), the reason from the
- * compiler; a culprit the spans never reached has no time and adds none.
- */
 import { COMPILE_REASON_TEXT } from '../../data/compileReasonText';
 import { formatNameList } from '../../utils/format/formatNameList';
 import { formatNumber } from '../../utils/format/formatNumber';
 import type { ClipCompileErrorInfo } from '../../@types/rows/ClipCompileErrorInfo';
 import type { TimelineRow } from '../../@types/rows/TimelineRow';
 
+/**
+ * One compact line for a failed compile: `Distance · 2 writers · 4–10 s`. The names and the time
+ * range come from the culprit rows (the ones the model marked with an error), the reason from the
+ * compiler; a culprit the spans never reached has no time and adds none.
+ */
 export function compileErrorLine(
   error: ClipCompileErrorInfo,
   rows: readonly TimelineRow[],

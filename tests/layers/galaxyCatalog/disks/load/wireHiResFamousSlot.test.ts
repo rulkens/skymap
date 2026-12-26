@@ -11,8 +11,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HI_RES_LAYER_COUNT } from '../../../../../src/layers/galaxyCatalog/hiResFamous/data/hiResLayerCount';
 import { HI_RES_LAYER_SIDE_BY_TIER } from '../../../../../src/layers/galaxyCatalog/hiResFamous/data/hiResLayerSideByTier';
-import type { Tier } from '../../../../../src/@types/data/Tier';
-import type { TexturedDiskRenderer } from '../../../../../src/layers/galaxyCatalog/disks/textured/@types/TexturedDiskRenderer';
+import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
+import type { TexturedDiskViews } from '../../../../../src/layers/galaxyCatalog/disks/textured/@types/TexturedDiskViews';
 
 const reqFor = (tier: Tier) => ({ layerSide: HI_RES_LAYER_SIDE_BY_TIER[tier] });
 
@@ -46,20 +46,25 @@ vi.mock(
   }),
 );
 
+vi.mock(
+  '../../../../../src/layers/galaxyCatalog/disks/textured/utils/bindTexturedDiskHiRes',
+  () => ({
+    bindTexturedDiskHiRes: vi.fn((_r: unknown, v: GPUTextureView) =>
+      shared.calls.push(`bind ${(v as unknown as { __view: string }).__view}`),
+    ),
+  }),
+);
+
 // Imported AFTER the mocks so the module under test resolves the stubs.
 import { wireHiResFamousSlot } from '../../../../../src/layers/galaxyCatalog/disks/load/wireHiResFamousSlot';
 import { createHiResFamousTexture } from '../../../../../src/layers/galaxyCatalog/hiResFamous/load/hiResFamousTexture';
 
 function makeSlot() {
-  const texturedDiskRenderer: Pick<TexturedDiskRenderer, 'bindHiResArray'> = {
-    bindHiResArray: vi.fn((v: GPUTextureView) =>
-      shared.calls.push(`bind ${(v as unknown as { __view: string }).__view}`),
-    ),
-  };
+  const texturedDiskViews = { atlas: null, hiRes: null } as TexturedDiskViews;
   return wireHiResFamousSlot({
     device: {} as GPUDevice,
     requestRender: vi.fn(),
-    texturedDiskRenderer,
+    texturedDiskViews,
     texturedDisks: {
       setHiResFamous: vi.fn((s: { __id?: string } | undefined) =>
         shared.calls.push(`setHiResFamous ${s?.__id}`),

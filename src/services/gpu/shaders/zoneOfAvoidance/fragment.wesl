@@ -6,14 +6,14 @@
 // target. 'fragmentPick.wesl' is the pick tail over the same march.
 
 import package::zoneOfAvoidance::io::Uniforms;
-import package::zoneOfAvoidance::io::VsOut;
+import package::lib::ndcQuad::NdcQuadOut;
 import package::zoneOfAvoidance::band::bandDensityMask;
 import package::lib::fadeUniforms::applyFade;
 
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
 
 @fragment
-fn fs(input: VsOut) -> @location(0) vec4<f32> {
+fn fs(input: NdcQuadOut) -> @location(0) vec4<f32> {
   let densityMask = bandDensityMask(uniforms, input.ndc, input.clipPos.xy);
   let alpha = applyFade(uniforms.intensity * densityMask, uniforms.fadeAlpha);
   if (alpha <= 0.0) {

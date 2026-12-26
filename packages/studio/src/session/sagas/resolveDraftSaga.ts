@@ -1,9 +1,3 @@
-/**
- * resolveDraftSaga — keeps the slice's resolution cache on the current draft revision: on open and
- * on every edit, start switch, undo and redo, wait for the draft's foci, resolve it against the
- * pinned preview and land it tagged with its revision (A6), and name its Focus steps. The latest
- * revision wins: a newer one cancels work still waiting. The calls are the ones `clipBodySaga` makes before playing a clip.
- */
 import { all, call, cancel, fork, getContext, put, select, take } from 'typed-redux-saga';
 import type { Task } from 'redux-saga';
 
@@ -49,6 +43,12 @@ function* reviseSaga(selection: SagaContext['selection']): Generator {
   yield* all([call(resolveRevisionSaga, selection), call(nameFocusRefsSaga, selection)]);
 }
 
+/**
+ * keeps the slice's resolution cache on the current draft revision: on open and
+ * on every edit, start switch, undo and redo, wait for the draft's foci, resolve it against the
+ * pinned preview and land it tagged with its revision (A6), and name its Focus steps. The latest
+ * revision wins: a newer one cancels work still waiting. The calls are the ones `clipBodySaga` makes before playing a clip.
+ */
 export function* resolveDraftSaga(): Generator {
   const selection = yield* getContext<SagaContext['selection']>('selection');
   let pending: Task = yield* fork(reviseSaga, selection);

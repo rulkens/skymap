@@ -26,7 +26,7 @@ export const cameraControlsSlice = createSlice({
       controls.scheme = action.payload;
     },
     toggleControlScheme: (controls) => {
-      controls.scheme = controls.scheme === 'skymap' ? 'openspace' : 'skymap';
+      controls.scheme = controls.scheme === 'cosmomap' ? 'openspace' : 'cosmomap';
     },
     setNavFriction: (controls, action: PayloadAction<number>) => {
       controls.friction = action.payload;

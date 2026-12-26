@@ -1,13 +1,13 @@
-/**
- * Click-to-seek and drag-to-scrub on the ruler. The pointer time snaps to a cue within SNAP_PX
- * (snapTime); Alt turns snapping off, Shift scrubs at a tenth of the pointer speed (and does not snap).
- */
 import { useRef, type PointerEvent } from 'react';
 
 import { snapTime } from '../../utils/ruler/snapTime';
 import { FINE_FACTOR } from './Ruler.constants';
 import type { TimeWindow } from '../../../@types/session/TimeWindow';
 
+/**
+ * Click-to-seek and drag-to-scrub on the ruler. The pointer time snaps to a cue within SNAP_PX
+ * (snapTime); Alt turns snapping off, Shift scrubs at a tenth of the pointer speed (and does not snap).
+ */
 export function useRulerScrub(
   window: TimeWindow,
   cueSecs: readonly number[],

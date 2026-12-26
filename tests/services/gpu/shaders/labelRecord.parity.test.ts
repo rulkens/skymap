@@ -13,25 +13,16 @@ import {
   LABEL_STYLE_GPU,
   LABEL_STYLE_GPU_WORDS,
 } from '../../../../src/data/labels/labelStyleGpuLayout';
-import {
-  LABEL_RECORD_UNIFORM_BYTES,
-  LABEL_RECORD_UNIFORM_OFFSETS,
-} from '../../../../src/data/labels/labelRecordUniformLayout';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { OUTPUT_PROJECTION_BYTES } from '../../../../src/services/gpu/lib/outputProjectionUniform';
-import { layoutWgslStruct } from '../../../../tools/utils/wgsl/layoutWgslStruct';
-import { parseWgslStructFields } from '../../../../tools/utils/wgsl/parseWgslStructFields';
 import { readShaderSource } from '../../../../tools/utils/wgsl/readShaderSource';
-import { wgslPrimitiveLayout } from '../../../../tools/utils/wgsl/wgslPrimitiveLayout';
+import VERTEX from '../../../../src/services/gpu/shaders/labels/vertex.wesl?static';
+import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
 const IO = 'src/services/gpu/shaders/labels/io.wesl';
 
-function layoutOf(struct: string) {
-  return layoutWgslStruct(parseWgslStructFields(readShaderSource(IO), struct), (type) =>
-    type === 'OutputProjection'
-      ? { size: OUTPUT_PROJECTION_BYTES, align: 16 }
-      : wgslPrimitiveLayout(type)!,
-  );
+/** Each field's word offset, from the layout the GPU compiles. */
+function wordsOf(layout: { fields: Readonly<Record<string, { offset: number }>> }) {
+  return Object.fromEntries(Object.entries(layout.fields).map(([n, f]) => [n, f.offset / 4]));
 }
 
 function wgslU32(name: string): number {
@@ -41,39 +32,17 @@ function wgslU32(name: string): number {
   return Number(match![1]);
 }
 
-function wgslF32(file: string, name: string): number {
-  const match = new RegExp(`const\\s+${name}\\s*:\\s*f32\\s*=\\s*([0-9.e+-]+);`).exec(
-    readShaderSource(`src/services/gpu/shaders/labels/${file}`),
-  );
-  return Number(match![1]);
-}
-
 describe('labels/io.wesl LabelRecord parity', () => {
   it('record layout matches io.wesl LabelRecord', () => {
-    const { offsets, layout } = layoutWgslStruct(
-      parseWgslStructFields(
-        readShaderSource('src/services/gpu/shaders/labels/io.wesl'),
-        'LabelRecord',
-      ),
-      (type) => wgslPrimitiveLayout(type)!,
-    );
-    const words = Object.fromEntries([...offsets].map(([name, bytes]) => [name, bytes / 4]));
-    expect(words).toEqual(LABEL_RECORD);
+    const layout = VERTEX.structs.LabelRecord.storage;
+    expect(wordsOf(layout)).toEqual(LABEL_RECORD);
     expect(layout.size).toBe(LABEL_RECORD_WORDS * 4);
   });
 
   it('style rows lay out as io.wesl LabelStyle', () => {
-    const { offsets, layout } = layoutOf('LabelStyle');
-    const words = Object.fromEntries([...offsets].map(([name, bytes]) => [name, bytes / 4]));
-    expect(words).toEqual(LABEL_STYLE_GPU);
+    const layout = VERTEX.structs.LabelStyle.storage;
+    expect(wordsOf(layout)).toEqual(LABEL_STYLE_GPU);
     expect(layout.size).toBe(LABEL_STYLE_GPU_WORDS * 4);
-  });
-
-  it('record uniforms lay out as io.wesl RecordUniforms', () => {
-    const { offsets, layout } = layoutOf('RecordUniforms');
-    const { output, ...rest } = LABEL_RECORD_UNIFORM_OFFSETS;
-    expect(Object.fromEntries(offsets)).toEqual({ out: output, ...rest });
-    expect(layout.size).toBe(LABEL_RECORD_UNIFORM_BYTES);
   });
 
   it('flag constants match the TS flags', () => {
@@ -86,6 +55,7 @@ describe('labels/io.wesl LabelRecord parity', () => {
 
   it('shader constants match their TS homes', () => {
     const mpcToKm = SCALE_UNITS.MPC_TO_M * SCALE_UNITS.M_TO_KM;
-    expect(wgslF32('vertexOcclude.wesl', 'MPC_TO_KM') / mpcToKm).toBeCloseTo(1, 12);
+    const occlude = readShaderSource('src/services/gpu/shaders/labels/vertexOcclude.wesl');
+    expect(weslF32Constant(occlude, 'MPC_TO_KM') / mpcToKm).toBeCloseTo(1, 12);
   });
 });

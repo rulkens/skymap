@@ -41,11 +41,12 @@ import { resolve } from 'node:path';
 import {
   decodeScalarField,
   SCALAR_FIELD_DATA_PREFIX,
-} from '../../src/data/volume/scalarFieldFormat';
+} from '../../packages/shared/src/data/volume/scalarFieldFormat';
+import { VOLUME_UNIT_TO_MPC } from '../../packages/shared/src/data/volume/volumeUnitToMpc';
 import { f16BitsToFloat } from '../utils/math/f16BitsToFloat';
-import { raDecDistToEqCart } from '../../src/utils/math/raDecDistToEqCart';
+import { raDecDistToEqCart } from '../../packages/shared/src/utils/math/raDecDistToEqCart';
 import { eqToSg } from '../utils/math/eqToSg';
-import type { Vec3 } from '../../src/@types/math/Vec3';
+import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 import { resolveDataFile } from '../utils/data/resolveDataFile';
 
 /**
@@ -190,10 +191,11 @@ function main(): void {
   const decoded = decodeScalarField(
     buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
   );
+  const toMpc = VOLUME_UNIT_TO_MPC[decoded.unit];
   const cube: FlowCube = {
     n: decoded.dims[0],
-    origin: decoded.origin,
-    voxelSizeMpc: decoded.voxelSize,
+    origin: decoded.origin.map((o) => o * toMpc) as Vec3,
+    voxelSizeMpc: decoded.voxelSize * toMpc,
     voxels: decoded.voxels,
   };
   console.log(

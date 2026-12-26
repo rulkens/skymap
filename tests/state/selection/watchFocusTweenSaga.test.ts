@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect, beforeEach } from 'vitest';
 import createSagaMiddleware from 'redux-saga';
 import { configureStore } from '@reduxjs/toolkit';
@@ -48,9 +49,9 @@ installAppSelectionKinds();
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 /** The star Layer's row with no survey bin committed — its seeded arm needs none. */
-const NO_SURVEY_STARS = {
-  renderer: { loadedCatalogs: () => [][Symbol.iterator]() },
-} as unknown as StarRowFixture;
+const NO_SURVEY_STARS = fake<StarRowFixture>({
+  surveys: new Map(),
+});
 
 const SIRIUS_REF = {
   type: 'starCatalog' as const,

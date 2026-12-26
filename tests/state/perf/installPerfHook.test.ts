@@ -1,6 +1,7 @@
+import { fake } from '../../helpers/fake';
 // @vitest-environment jsdom
 /**
- * installPerfHook — the `window.__skymapPerf` seam the Playwright perf harness
+ * installPerfHook — the `window.__cosmomapPerf` seam the Playwright perf harness
  * drives through.
  *
  * These are gate tests only: the `?perf` no-op branch and the installed-shape
@@ -25,7 +26,7 @@ import { engineStatusChanged } from '../../../src/state/engine/engineSlice';
 import { arrived } from '../../../src/state/arrival/arrivalSlice';
 import { READY_STABLE_MS } from '../../../src/state/lifecycle/whenStablyReady';
 import type { EngineHandle } from '../../../src/@types/engine/EngineHandle';
-import type { SkymapPerfHook } from '../../../src/state/perf/@types/SkymapPerfHook';
+import type { CosmoMapPerfHook } from '../../../src/state/perf/@types/CosmoMapPerfHook';
 import type { PerfWindow } from '../../../src/state/perf/@types/PerfWindow';
 import type { GpuTimingFrame } from '../../../src/@types/gpu/timing/GpuTimingFrame';
 import type { FramedCameraPose } from '../../../src/@types/camera/pose/FramedCameraPose';
@@ -35,7 +36,7 @@ vi.mock('../../../src/utils/url/isPerfMode', () => ({
   isPerfMode: vi.fn<() => boolean>(() => false),
 }));
 
-const getHook = (): SkymapPerfHook | undefined => (window as PerfWindow).__skymapPerf;
+const getHook = (): CosmoMapPerfHook | undefined => (window as PerfWindow).__cosmomapPerf;
 
 function buildStore() {
   return configureStore({ reducer: rootReducer });
@@ -50,15 +51,15 @@ function fakeEngine(): EngineHandle {
     enabled: true,
     subscribe: vi.fn<(listener: (frame: GpuTimingFrame) => void) => () => void>(() => () => {}),
   };
-  return {
+  return fake<EngineHandle>({
     nextFrame: () => Promise.resolve(),
     debug: { timingService, requestRender: vi.fn() },
-  } as unknown as EngineHandle;
+  });
 }
 
 describe('installPerfHook', () => {
   beforeEach(() => {
-    delete (window as PerfWindow).__skymapPerf;
+    delete (window as PerfWindow).__cosmomapPerf;
   });
 
   afterEach(() => {
@@ -143,9 +144,9 @@ describe('installPerfHook', () => {
     const subscribe = vi.fn<(listener: (frame: GpuTimingFrame) => void) => () => void>(
       () => () => {},
     );
-    const engine = {
+    const engine = fake<EngineHandle>({
       debug: { timingService: { enabled: false, subscribe }, requestRender: vi.fn() },
-    } as unknown as EngineHandle;
+    });
 
     installPerfHook(buildStore(), engine);
     const hook = getHook();
@@ -164,7 +165,7 @@ describe('installPerfHook', () => {
     // slot whose `ms` marks its push order, so warmup vs. measured frames are
     // distinguishable in the resolved samples.
     let listener: ((frame: GpuTimingFrame) => void) | undefined;
-    const engine = {
+    const engine = fake<EngineHandle>({
       debug: {
         timingService: {
           enabled: true,
@@ -177,7 +178,7 @@ describe('installPerfHook', () => {
         },
         requestRender: vi.fn(),
       },
-    } as unknown as EngineHandle;
+    });
 
     installPerfHook(buildStore(), engine);
     const hook = getHook();
@@ -230,7 +231,7 @@ describe('installPerfHook', () => {
     // a silent hang inside `page.evaluate`, which is how this defect presented.
     let listener: ((frame: GpuTimingFrame) => void) | undefined;
     const requestRender = vi.fn();
-    const engine = {
+    const engine = fake<EngineHandle>({
       debug: {
         timingService: {
           enabled: true,
@@ -243,7 +244,7 @@ describe('installPerfHook', () => {
         },
         requestRender,
       },
-    } as unknown as EngineHandle;
+    });
 
     installPerfHook(buildStore(), engine);
 

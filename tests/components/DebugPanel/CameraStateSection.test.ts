@@ -76,7 +76,7 @@ describe('CameraStateSection', () => {
   });
 
   it('copies the same share URL the l-key logs, independent of the copy-all feedback', async () => {
-    vi.stubGlobal('location', { origin: 'https://skymap.test', pathname: '/', search: '' });
+    vi.stubGlobal('location', { origin: 'https://cosmomap.test', pathname: '/', search: '' });
     const writeText = vi.fn((_text: string) => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
@@ -84,7 +84,7 @@ describe('CameraStateSection', () => {
     fireEvent.click(getByText('copy URL'));
 
     const url = writeText.mock.calls[0]![0] as string;
-    expect(url.startsWith('https://skymap.test/#')).toBe(true);
+    expect(url.startsWith('https://cosmomap.test/#')).toBe(true);
     expect(url).toContain(`pose=${encodeFramedPose(SNAP.framed)}`);
     // The click resolves the clipboard promise on a microtask; findByText waits for it.
     expect(await findByText('copied ✓')).toBeTruthy();

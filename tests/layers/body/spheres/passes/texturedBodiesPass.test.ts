@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * texturedBodiesPass — the `textured` branch of the body partition, one `'body'`-slab row per body.
  * Pinned: the f64 seam (MVP from `view.slab.vp`, NOT the f32 `view.vp`; pose off `ctx.bodyPose`); the
@@ -8,13 +9,17 @@
  */
 
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { texturedBodiesPass } from '../../../../../src/layers/body/spheres/passes/texturedBodiesPass';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { SCENE_RINGS } from '../../../../../src/data/bodies/sceneRings';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 import { LIMB_DARKENING_PARAMS } from '../../../../../src/layers/body/spheres/data/limbDarkeningParams';
+import {
+  NO_HORIZON_RECT,
+  WHOLE_GLOBE_HORIZON_RECT,
+} from '../../../../../src/data/gpu/horizonRects';
 import { sunDirLocal } from '../../../../../src/utils/camera/bodyCompose/sunDirLocal';
 import { bodySlabCamAltitudeSq } from '../../../../../src/layers/body/slabs/present/bodySlabCamAltitudeSq';
 import { innerBoundRadiusM } from '../../../../../src/utils/occlusion/innerBoundRadiusM';
@@ -23,6 +28,7 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
+import type { TexturedBodyRenderer } from '../../../../../src/layers/body/spheres/@types/TexturedBodyRenderer';
 import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import { seededBodyStates } from '../../../../helpers/frame/seededBodyStates';
@@ -30,8 +36,8 @@ import { sceneBodyStates } from '../../../../../src/services/engine/frame/sceneB
 import type { PlanetBody } from '../../../../../src/@types/scene/PlanetBody';
 import type { BodyState } from '../../../../../src/@types/scene/BodyState';
 import type { BodyRelativePose } from '../../../../../src/@types/engine/camera/BodyRelativePose';
-import type { TextureKind } from '../../../../../src/@types/data/TextureKind';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { TexturedBodyUniformValues } from '../../../../../src/layers/body/spheres/@types/TexturedBodyUniformValues';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 const MOCK_MVP = new Float64Array(16);
 const MOCK_CAM_LOCAL: Vec3 = [0.1, 0.2, 0.3];
@@ -44,11 +50,23 @@ vi.mock('../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal', () => ({
 import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp';
 import { bodySlabCamLocal } from '../../../../../src/utils/camera/bodyCompose/bodySlabCamLocal';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 type SeededPlanet = PlanetBody & Pick<BodyState, 'positionMpc' | 'orientation'>;
 // Production reads the static scene tables, so `makeCtx` pins the snapshot to the fixture bodies.
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
   sceneBodyStates: vi.fn(),
+}));
+
+// drawTexturedBody is its own function (tested with the renderer); here a spy stands in for it.
+const { drawSpy } = vi.hoisted(() => ({
+  drawSpy:
+    vi.fn<(pass: GPURenderPassEncoder, id: string, uniforms: TexturedBodyUniformValues) => void>(),
+}));
+beforeEach(() => drawSpy.mockClear());
+vi.mock('../../../../../src/layers/body/spheres/render/draw/drawTexturedBody', () => ({
+  drawTexturedBody: (pass: unknown, _body: unknown, ...rest: unknown[]) =>
+    (drawSpy as (...a: unknown[]) => void)(pass, ...rest),
 }));
 
 const mvpMock = composeBodySlabMvp as unknown as ReturnType<typeof vi.fn>;
@@ -93,12 +111,12 @@ const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 3 / 2));
 
 function makeCtx(planets: readonly SeededPlanet[]): FrameView {
   vi.mocked(sceneBodyStates).mockReturnValue(seededBodyStates(0, planets));
-  return {
+  return fake<FrameView>({
     snapshot: { meshBodies: [], sceneBodies: positionedBodiesOf(planets) },
     drawCamPos: [0, 0, 0],
     bodyPose: (() => STUB_POSE) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {
@@ -114,38 +132,62 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
   };
 }
 
-/** A `texturedBodyRenderer` spy whose `hasMap('surface')` reports resident for exactly the given ids. */
-function makeRendererSpy(residentIds: readonly string[] = []) {
-  return {
-    draw: vi.fn<(pass: GPURenderPassEncoder, id: string, uniforms: Float32Array) => void>(),
-    hasMap: vi.fn(
-      (id: string, kind: TextureKind) => kind === 'surface' && residentIds.includes(id),
-    ),
-  };
-}
+const TEXTURED_RENDERER = fake<TexturedBodyRenderer>({});
 
-function makeFixture(renderer: unknown, bodies: readonly SeededPlanet[]) {
-  const state = { gpu: {} } as unknown as EngineState;
-  const textured = texturedBodiesPass({ texturedBodyRenderer: renderer } as unknown as BodyRuntime);
+/** `surfaceIds` / `horizonIds`: the bodies whose `surface` / `horizon` slot is committed. */
+function makeFixture(
+  bodies: readonly SeededPlanet[],
+  surfaceIds: readonly string[] = [],
+  horizonIds: readonly string[] = [],
+) {
+  const state = fake<EngineState>({ gpu: {} });
+  const textured = texturedBodiesPass(
+    fake<BodyRuntime>({
+      texturedBodyRenderer: TEXTURED_RENDERER,
+      ...residentMapsRuntime([
+        ...surfaceIds.map((id) => `${id}:surface`),
+        ...horizonIds.map((id) => `${id}:horizon`),
+      ]),
+    }),
+  );
   return { state, bodies, textured };
 }
 
 describe('texturedBodiesPass.enabled', () => {
   it('is false for a registry body that is NOT resident (it is flat, drawn by planetsPass)', () => {
-    const { state, bodies, textured } = makeFixture(makeRendererSpy([]), [bodyAt('mars', 3390000)]);
-    expect(textured.enabled(state, makeCtx(bodies), makeBodyView(asSceneBodyId('mars')))).toBe(
-      false,
-    );
+    const { state, bodies, textured } = makeFixture([bodyAt('mars', 3390000)]);
+    expect(
+      textured.enabled({
+        state,
+        ctx: makeCtx(bodies),
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('is true for a resident row, false for a different body`s row', () => {
-    const { state, bodies, textured } = makeFixture(makeRendererSpy(['mars']), [
-      bodyAt('mars', 3390000),
-      bodyAt('jupiter', 69911000),
-    ]);
+    const { state, bodies, textured } = makeFixture(
+      [bodyAt('mars', 3390000), bodyAt('jupiter', 69911000)],
+      ['mars'],
+    );
     const ctx = makeCtx(bodies);
-    expect(textured.enabled(state, ctx, makeBodyView(asSceneBodyId('mars')))).toBe(true);
-    expect(textured.enabled(state, ctx, makeBodyView(asSceneBodyId('jupiter')))).toBe(false);
+    expect(
+      textured.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('mars')),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      textured.enabled({
+        state,
+        ctx,
+        view: makeBodyView(asSceneBodyId('jupiter')),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -154,11 +196,19 @@ describe('texturedBodiesPass.draw', () => {
     mvpMock.mockClear();
     camLocalMock.mockClear();
     const mars = bodyAt('mars', 3390000, MARS_RELIEF_M);
-    const { state, bodies, textured } = makeFixture(makeRendererSpy(['mars']), [mars]);
+    const { state, bodies, textured } = makeFixture([mars], ['mars']);
     const ctx = makeCtx(bodies);
     const view = makeBodyView(asSceneBodyId('mars'));
 
-    textured.draw(PASS_STUB, view, ctx, state);
+    textured.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { texturedBody: TEXTURED_RENDERER } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -178,81 +228,172 @@ describe('texturedBodiesPass.draw', () => {
   it('draws only the row matching its own body, never a neighbour`s', () => {
     const mars = bodyAt('mars', 3390000);
     const jupiter = bodyAt('jupiter', 69911000);
-    const renderer = makeRendererSpy(['mars', 'jupiter']);
-    const { state, bodies, textured } = makeFixture(renderer, [mars, jupiter]);
+    const { state, bodies, textured } = makeFixture([mars, jupiter], ['mars', 'jupiter']);
     const ctx = makeCtx(bodies);
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    expect(renderer.draw.mock.calls[0]![1]).toBe('mars');
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+    expect(drawSpy.mock.calls[0]![1]).toBe('mars');
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('jupiter')), ctx, state);
-    expect(renderer.draw).toHaveBeenCalledTimes(2);
-    expect(renderer.draw.mock.calls[1]![1]).toBe('jupiter');
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('jupiter')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(drawSpy).toHaveBeenCalledTimes(2);
+    expect(drawSpy.mock.calls[1]![1]).toBe('jupiter');
   });
 
-  it('packs a length-44 uniform record with sunDirLocal@16..18 and Minnaert params@22..23', () => {
+  it('hands drawTexturedBody the sun, Minnaert params, camera and depth pair', () => {
     const mars = bodyAt('mars', 3390000, MARS_RELIEF_M);
     const marsRadiusM = innerBoundRadiusM(mars.surface);
     const jupiter = bodyAt('jupiter', 69911000); // has a LIMB_DARKENING_PARAMS row
-    const renderer = makeRendererSpy(['mars', 'jupiter']);
-    const { state, bodies, textured } = makeFixture(renderer, [mars, jupiter]);
+    const { state, bodies, textured } = makeFixture([mars, jupiter], ['mars', 'jupiter']);
     const ctx = makeCtx(bodies);
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('jupiter')), ctx, state);
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('jupiter')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const u0 = renderer.draw.mock.calls[0]![2];
-    expect(u0).toBeInstanceOf(Float32Array);
-    expect(u0).toHaveLength(44);
+    const u0 = drawSpy.mock.calls[0]![2];
     const expectedSun = sunDirLocal(mars.positionMpc, RENDER_ORIGIN_MPC, mars.orientation);
-    expect(u0[16]).toBeCloseTo(expectedSun[0]);
-    expect(u0[17]).toBeCloseTo(expectedSun[1]);
-    expect(u0[18]).toBeCloseTo(expectedSun[2]);
-    // Mars has no LIMB_DARKENING_PARAMS row ⇒ identity.
-    expect(u0[22]).toBe(0);
-    expect(u0[23]).toBe(1);
+    expect(u0.sunDirLocal[0]).toBeCloseTo(expectedSun[0]);
+    expect(u0.sunDirLocal[1]).toBeCloseTo(expectedSun[1]);
+    expect(u0.sunDirLocal[2]).toBeCloseTo(expectedSun[2]);
+    // Mars has no LIMB_DARKENING_PARAMS row => identity.
+    expect(u0.limbStrength).toBe(0);
+    expect(u0.limbExponent).toBe(1);
 
-    const u1 = renderer.draw.mock.calls[1]![2];
-    expect(u1[22]).toBeCloseTo(LIMB_DARKENING_PARAMS.jupiter!.strength);
-    expect(u1[23]).toBeCloseTo(LIMB_DARKENING_PARAMS.jupiter!.exponent);
+    const u1 = drawSpy.mock.calls[1]![2];
+    expect(u1.limbStrength).toBeCloseTo(LIMB_DARKENING_PARAMS.jupiter!.strength);
+    expect(u1.limbExponent).toBeCloseTo(LIMB_DARKENING_PARAMS.jupiter!.exponent);
 
-    // camPosLocal (mocked) at floats 24..26.
-    expect(u0[24]).toBe(Math.fround(MOCK_CAM_LOCAL[0]));
-    expect(u0[25]).toBe(Math.fround(MOCK_CAM_LOCAL[1]));
-    expect(u0[26]).toBe(Math.fround(MOCK_CAM_LOCAL[2]));
+    // camPosLocal is mocked.
+    expect(Array.from(u0.camPosLocal)).toEqual(MOCK_CAM_LOCAL);
 
     // The contact-range depth pair. Neither util is mocked, so these assert the
     // ARGUMENTS: the altitude term reads the pose's eyeRelBodyM at the body's
-    // own radius, and the eye-relative vp is `view.slab.vp` (the f64 one —
+    // own radius, and the eye-relative vp is `view.slab.vp` (the f64 one,
     // `view.vp` is all zeros here) scaled by that radius, translation untouched.
-    expect(u0[27]).toBe(Math.fround(bodySlabCamAltitudeSq(STUB_POSE.eyeRelBodyM, marsRadiusM)));
-    expect(u0[28]).toBe(Math.fround(0.5 * marsRadiusM));
-    expect(u0[31]).toBe(Math.fround(3.5 * marsRadiusM));
-    expect([u0[40], u0[41], u0[42], u0[43]]).toEqual([12.5, 13.5, 14.5, 15.5]);
+    expect(u0.camAltitudeSq).toBe(bodySlabCamAltitudeSq(STUB_POSE.eyeRelBodyM, marsRadiusM));
+    expect(u0.vpCamRelLocal[0]).toBe(Math.fround(0.5 * marsRadiusM));
+    expect(u0.vpCamRelLocal[3]).toBe(Math.fround(3.5 * marsRadiusM));
+    expect(Array.from(u0.vpCamRelLocal).slice(12)).toEqual([12.5, 13.5, 14.5, 15.5]);
+  });
+
+  it("'terrain-no-shadows' zeroes the horizon rect of a globe that has a horizon map", () => {
+    const { bodies, textured } = makeFixture([bodyAt('mars', 3390000)], ['mars'], ['mars']);
+    const ctx = makeCtx(bodies);
+    const overlays: Record<string, boolean> = { 'terrain-no-shadows': false };
+    const state = fake<EngineState>({
+      gpu: {},
+      settings: { surfaceTileDebug: { overlays } },
+    });
+
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    overlays['terrain-no-shadows'] = true;
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+
+    const rectOf = (call: number) => Array.from(drawSpy.mock.calls[call]![2].horizonRect);
+    expect(rectOf(0)).toEqual([...WHOLE_GLOBE_HORIZON_RECT]);
+    expect(rectOf(1)).toEqual([...NO_HORIZON_RECT]);
   });
 
   it('packs Saturn`s SCENE_RINGS radii as ring ratios and zeros for a ringless body', () => {
     const saturn = bodyAt('saturn', 58232000);
     const mars = bodyAt('mars', 3390000);
-    const renderer = makeRendererSpy(['saturn', 'mars']);
-    const { state, bodies, textured } = makeFixture(renderer, [saturn, mars]);
+    const { state, bodies, textured } = makeFixture([saturn, mars], ['saturn', 'mars']);
     const ctx = makeCtx(bodies);
 
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('saturn')), ctx, state);
-    textured.draw(PASS_STUB, makeBodyView(asSceneBodyId('mars')), ctx, state);
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('saturn')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    textured.draw({
+      pass: PASS_STUB,
+      view: makeBodyView(asSceneBodyId('mars')),
+      ctx,
+      state,
+      renderers: {
+        texturedBody: TEXTURED_RENDERER,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const ring = SCENE_RINGS.find((r) => r.bodyId === 'saturn')!;
-    const saturnU = renderer.draw.mock.calls[0]![2];
-    expect(saturnU[20]).toBeCloseTo(
+    const saturnU = drawSpy.mock.calls[0]![2];
+    expect(saturnU.ringInnerRatio).toBeCloseTo(
       ring.innerRadiusKm / (saturn.surface.datumRadiusM * SCALE_UNITS.M_TO_KM),
     );
-    expect(saturnU[21]).toBeCloseTo(
+    expect(saturnU.ringOuterRatio).toBeCloseTo(
       ring.outerRadiusKm / (saturn.surface.datumRadiusM * SCALE_UNITS.M_TO_KM),
     );
 
-    const marsU = renderer.draw.mock.calls[1]![2];
-    expect(marsU[20]).toBe(0);
-    expect(marsU[21]).toBe(0);
+    const marsU = drawSpy.mock.calls[1]![2];
+    expect(marsU.ringInnerRatio).toBe(0);
+    expect(marsU.ringOuterRatio).toBe(0);
   });
 });

@@ -1,19 +1,13 @@
-/**
- * Engine — the imperative WebGPU core. It owns the device and the camera, reads
- * input from the `input` slice, and knows nothing about React: every observable piece of state
- * (lifecycle, scale, counts, load progress, selection) is dispatched straight to the
- * Redux store, and `EngineCallbacks` carries only the injected `store` +
- * `setSagaContext` — no event-callback clusters. Leaf helpers and cohesive
- * subsystems live in sibling modules; the async bootstrap runs as the `phases/`
- * sequence. The public handle and the `frameRef` / `handleRef`
- * boxes stay inline because those phases write them through the `{current}` pattern.
- */
-
 import type { EngineCallbacks } from '../../@types/engine/EngineCallbacks';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
 import type { EngineComposition } from '../../@types/engine/EngineComposition';
 import type { Layer } from '../../@types/engine/layer/Layer';
 import type { EngineState } from '../../@types/engine/state/EngineState';
+import type { EngineGpuHandles } from '../../@types/engine/handles/EngineGpuHandles';
+import { sampledTracksAssetRow } from '../bodies/sampledTracksAssetRow';
+import { envBrdfAssetRow } from './wiring/envBrdfAssetRow';
+import { fontAtlasesAssetRow } from './wiring/fontAtlasesAssetRow';
+import type { RootState } from '../../store/types';
 
 import { seedCameraRuntime } from './camera/seedCameraRuntime';
 import { NEAR_CLIP_MPC, FAR_CLIP_MPC } from './camera/framing/cameraFraming';
@@ -31,6 +25,8 @@ import { createRecedingFocusSubsystem } from './subsystems/recedingFocusSubsyste
 import { createClipPlayer } from './subsystems/clipPlayer';
 import { createClipPathInspector } from './subsystems/clipPathInspector';
 import { datumOnlyTerrainHeight } from '../../utils/camera/terrain/datumOnlyTerrainHeight';
+import { createMeshShadowLedger } from '../../utils/meshBodies/createMeshShadowLedger';
+import { noTerrainHorizon } from '../../utils/camera/terrain/noTerrainHorizon';
 import { FRAME_ORDER } from './frame/frameOrder';
 import { FRAME_ORDER_PASS_NAMES } from './frame/frameOrderPassNames';
 import { computeTimingSlotName } from './frame/timing/computeTimingSlotName';
@@ -44,8 +40,9 @@ import { cameraDebugSnapshotOf } from './camera/debug/cameraDebugSnapshotOf';
 import { readOrientDeltas } from './camera/orientation/orientDeltas';
 import { deriveSimDays } from '../../utils/time/deriveSimDays';
 import { selectTimeState } from '../../state/time/selectors';
+import { selectDesiredSwapFormat } from '../../state/engine/selectors';
 import { engineStatusChanged } from '../../state/engine/engineSlice';
-import type { AssetSlot } from '../../@types/loading/AssetSlot';
+import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 
 import { runBootstrapPhases } from './phases/bootstrap';
 import type { BootstrapDeps } from '../../@types/engine/BootstrapDeps';
@@ -62,9 +59,18 @@ import { assetPriorityBySlotName } from './wiring/assetPriorityBySlotName';
 import { createPlayClip } from './animation/playClip';
 import { createClipPathInspectSeam } from './animation/computeClipPath';
 import { composeSelectionRows } from './selection/composeSelectionRows';
-import { hasUrlGate } from '../../utils/url/hasUrlGate';
+import { hasUrlGate } from '../../../packages/shared/src/utils/url/hasUrlGate';
 
 /**
+ * Engine — the imperative WebGPU core. It owns the device and the camera, reads
+ * input from the `input` slice, and knows nothing about React: every observable piece of state
+ * (lifecycle, scale, counts, load progress, selection) is dispatched straight to the
+ * Redux store, and `EngineCallbacks` carries only the injected `store` +
+ * `setSagaContext` — no event-callback clusters. Leaf helpers and cohesive
+ * subsystems live in sibling modules; the async bootstrap runs as the `phases/`
+ * sequence. The public handle and the `frameRef` / `handleRef`
+ * boxes stay inline because those phases write them through the `{current}` pattern.
+ *
  * Start the WebGPU engine on `canvas`. Returns a handle synchronously; async setup
  * (GPU init, data loading) progresses in the background and reaches the UI through
  * `engineStatusChanged` dispatches — including failures, so this never throws.
@@ -89,11 +95,15 @@ export function createEngine(
   // keeps `settled()` pending: a throwing frame draws nothing, so a shot would be blank.
   const frameStats = { fps: 0, cpuMs: 0, lastStartMs: 0, threw: false };
 
+  // The engine's only read of the root (enforced by `engineRootRead.test.ts`): one seam, so a
+  // later overlay on the read (a playing clip's scene) reaches every engine reader at once.
+  const readRoot = (): RootState => cb.store.getState();
+
   // Seeded with placeholders; wireInput re-seeds once the initial OrbitCamera
   // exists. The register seeds from the camera slice's initial `base` — the
   // single home for the pre-bootstrap placeholder pose, arm tag included.
   const cameraRuntime = seedCameraRuntime({
-    state: cb.store.getState(),
+    state: readRoot(),
     projection: { fovYRad: 0, aspect: 1, near: NEAR_CLIP_MPC, far: FAR_CLIP_MPC },
   });
 
@@ -121,76 +131,83 @@ export function createEngine(
     ]),
   ) as CubemapCaptureRuntimes;
 
-  const store = cb.store;
+  const gpu: EngineGpuHandles = {
+    // Null until the async bootstrap constructs each; released in `destroy()`. See
+    // `@types/EngineGpuHandles.d.ts` for the lifecycle.
+    pickProgram: null,
+    focusUniform: null,
+    renderTargets: null,
+    compositorTonemap: null,
+    compositorFilm: null,
+    compositorOver: null,
+    compositorCopy: null,
+    memory: null,
+    // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
+    // format change without re-threading bootstrap deps.
+    uiCtx: null,
+    labelRendererCosmo: null,
+    labelRendererNear: null,
+    labelPickRendererCosmo: null,
+    labelPickRendererNear: null,
+    debugLineRenderer: null,
+    letterboxRenderer: null,
+    selectionRingRenderer: null,
+    label3DRenderer: null,
+    // Every bloom content layer's enable gate is exactly `bloomPyramid !== null`,
+    // so a null handle silently drops the whole bloom sub-program.
+    bloomPyramid: null,
+    bloomFilm: null,
+    pickDebugOverlay: null,
+    // Lit triangle-mesh bodies attached to a host body's slab;
+    // the Layers' mesh slots reach it through `LayerCoreDeps.meshBodies`.
+    meshBodyRenderer: null,
+    cubeFaceBlitRenderer: null,
+    domeResampleRenderer: null,
+    occlusionMaskRenderer: null,
+    bodyPickRenderer: null,
+    orbitTrailRenderer: null,
+    orbitTrailImpostorRenderer: null,
+    sampledTrailRenderer: null,
+    // The one exception to the null rule: always non-null, a no-op stub until
+    // initGpu swaps in the device-aware service. Consumers gate on `.enabled`.
+    timingService: createDisabledGpuTimingService(),
+  };
 
   const state: EngineState = {
-    // These getters delegate straight to the store: sagas and sub-handle
+    // These getters delegate straight to the root: sagas and sub-handle
     // setters own the writes, per-frame readers reach the authoritative object
     // here, and there is no engine-side mirror to drift.
     get settings() {
-      return store.getState().settings;
+      return readRoot().settings;
+    },
+    get desiredSwapFormat() {
+      return selectDesiredSwapFormat(readRoot());
     },
     get tier() {
-      return store.getState().tier;
+      return readRoot().tier;
     },
     get selection() {
-      return store.getState().selection;
+      return readRoot().selection;
     },
     get selectionRows() {
-      return store.getState().selectionRows;
+      return readRoot().selectionRows;
     },
     get ui() {
-      return store.getState().ui;
+      return readRoot().ui;
     },
     picking: {
       // Pick-throttle state only; hover/select live on the Redux `selection` slice.
       pickInFlight: false,
     },
-    gpu: {
-      // Null until the async bootstrap constructs each; released in `destroy()`. See
-      // `@types/EngineGpuHandles.d.ts` for the lifecycle.
-      pickProgram: null,
-      // Canonical bind-group layouts shared by every renderer's createPipelineLayout
-      // (the layout:'auto' trap: services/gpu/bindGroupLayouts/fadeUniforms.ts).
-      fadeBgl: null,
-      sourceBgl: null,
-      focusBgl: null,
-      focusUniform: null,
-      renderTargets: null,
-      compositor: null,
-      envBrdfLut: null,
-      memory: null,
-      // Read by buildSwapRenderers to rebuild the swap-format renderers on a later
-      // format change without re-threading bootstrap deps.
-      fontAtlases: null,
-      uiCtx: null,
-      labelRendererCosmo: null,
-      labelRendererNear: null,
-      labelPickRendererCosmo: null,
-      labelPickRendererNear: null,
-      debugLineRenderer: null,
-      letterboxRenderer: null,
-      selectionRingRenderer: null,
-      label3DRenderer: null,
-      // Every bloom content layer's enable gate is exactly `bloomPyramid !== null`,
-      // so a null handle silently drops the whole bloom sub-program.
-      bloomPyramid: null,
-      pickDebugOverlay: null,
-      // Lit triangle-mesh bodies attached to a host body's slab;
-      // the Layers' mesh slots reach it through `LayerCoreDeps.meshBodies`.
-      meshBodyRenderer: null,
-      cubeFaceBlitRenderer: null,
-      domeResampleRenderer: null,
-      occlusionMaskRenderer: null,
-      bodyPickRenderer: null,
-      orbitTrailRenderer: null,
-      sampledTrailRenderer: null,
-      // The one exception to the null rule: always non-null, a no-op stub until
-      // initGpu swaps in the device-aware service. Consumers gate on `.enabled`.
-      timingService: createDisabledGpuTimingService(),
+    gpu,
+    assets: {
+      fontAtlases: fontAtlasesAssetRow(),
+      envBrdf: envBrdfAssetRow(gpu),
+      sampledTracks: sampledTracksAssetRow(gpu),
     },
     subsystems: {
       labelDirectors: LABEL_DIRECTORS.map(createLabelDirectorState),
+      label3DGlyphs: { count: 0 },
 
       recedingFocus: createRecedingFocusSubsystem({
         requestRender: () => state.subsystems.scheduler.requestRender(),
@@ -239,6 +256,7 @@ export function createEngine(
     booted: false,
     fadesAnimating: false,
     layersLoading: false,
+    pipelinesPending: false,
     drawPxPerRad: 0,
     cameraRuntime,
     cubemapCaptures,
@@ -270,6 +288,8 @@ export function createEngine(
     orbitTrailGroups: [],
     sampledTrailGroups: [],
     terrainHeightAt: datumOnlyTerrainHeight,
+    terrainHorizonAt: noTerrainHorizon,
+    meshShadows: createMeshShadowLedger(),
   };
 
   // React doesn't own this attribute, so it survives re-renders; `global.css`'s
@@ -302,6 +322,7 @@ export function createEngine(
   const bootstrapDeps: BootstrapDeps = {
     canvas,
     cb,
+    readRoot,
     composition,
     frameRef,
     handleRef,
@@ -311,7 +332,7 @@ export function createEngine(
 
   // The single clip-run seam the saga context exposes.
   const playClip = createPlayClip({
-    store,
+    store: cb.store,
     clipPlayer: state.subsystems.clipPlayer,
     getLivePose: () => liveClipStartPose(state),
   });
@@ -391,11 +412,7 @@ export function createEngine(
     // — so `focusUniform` is destroyed last, after the pick renderer that captured
     // its bind group at construction.
     destroyGpuHandles(GPU_HANDLE_ROWS, state);
-    state.gpu.fontAtlases = null;
     state.gpu.uiCtx = null;
-    // The LUT does own one, and it is no row, so nothing else releases it.
-    state.gpu.envBrdfLut?.destroy();
-    state.gpu.envBrdfLut = null;
     state.gpu.memory = null;
     state.gpu.timingService.destroy();
     state.gpu.timingService = createDisabledGpuTimingService();
@@ -405,7 +422,7 @@ export function createEngine(
 
   const unsettled = (): string[] => [
     ...(frameStats.threw ? ['last frame threw'] : []),
-    ...viewUnsettledReasons(state, store.getState().camera.intent),
+    ...viewUnsettledReasons(state, readRoot().camera.intent),
   ];
 
   // The engine's only public surface: imperative operations only — store writes go
@@ -455,7 +472,7 @@ export function createEngine(
       // `liveWorldPose` + `deriveBodyStates` at `outputs.simDays`. `liveSimDays`
       // alone resolves fresh — it is what the epoch-mismatch check compares against.
       cameraDebug: () => {
-        const rootState = store.getState();
+        const rootState = readRoot();
         const time = selectTimeState(rootState);
         const { register, gesture, tilt, outputs } = state.cameraRuntime;
         const bodyStates = deriveBodyStates(outputs.simDays);

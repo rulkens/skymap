@@ -10,7 +10,7 @@
 // patch. Pre-multiplied alpha (OVER blend) matches the rest of the UI
 // overlay stack (debugLines, labels, structureMarker).
 
-import package::pickDebugOverlay::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::selectionEncoding::PICK_SENTINEL_OFFSET;
 import package::lib::selectionEncoding::SELECTION_SOURCE_SHIFT;
 import package::lib::selectionEncoding::SELECTION_LOCAL_IDX_MASK;
@@ -22,7 +22,7 @@ import package::lib::util::hueToRgb;
 @group(0) @binding(1) var<uniform> dimCode: u32;
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   // Integer textureDimensions returns the same width/height the JS side
   // allocated.  Multiply by UV to get the per-pixel texel coordinate.
   let dims = vec2<f32>(textureDimensions(pickTex));

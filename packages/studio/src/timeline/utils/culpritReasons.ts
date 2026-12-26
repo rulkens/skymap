@@ -1,9 +1,9 @@
-/** Reason per draft path (as `a.b.c`) of the effects a failed compile names, each trimmed to the draft. */
 import { trimToDraftPath } from './trimToDraftPath';
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
 import type { ClipCompileReason } from '../../../../../src/@types/animation/ClipCompileReason';
 import type { TimelineCompile } from '../../@types/rows/TimelineCompile';
 
+/** Reason per draft path (as `a.b.c`) of the effects a failed compile names, each trimmed to the draft. */
 export function culpritReasons(
   draft: ClipData,
   compile: TimelineCompile | null,

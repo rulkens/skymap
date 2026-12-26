@@ -41,7 +41,7 @@ async function main(): Promise<void> {
     const zipPath = join(work, 'Sgr_stream_simulations.zip');
     console.log(`fetchVasiliev2021: GET ${ZIP_URL}`);
     // Zenodo answers Node's default `User-Agent: node` with a 403.
-    const response = await fetch(ZIP_URL, { headers: { 'User-Agent': 'skymap-fetch' } });
+    const response = await fetch(ZIP_URL, { headers: { 'User-Agent': 'cosmomap-fetch' } });
     if (!response.ok) {
       throw new Error(`fetchVasiliev2021: ${response.status} ${response.statusText}`);
     }

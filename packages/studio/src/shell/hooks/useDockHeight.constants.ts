@@ -6,7 +6,7 @@ import type { PersistedValue } from '../../../../../src/@types/state/PersistedVa
  * state, so `select` is never called (the dock writes the value itself); it only satisfies the type.
  */
 export const DOCK_HEIGHT_ROW: PersistedValue<number> = {
-  key: 'skymap.studio.dockHeight',
+  key: 'cosmomap.studio.dockHeight',
   select: () => DEFAULT_DOCK_FRACTION,
   parse: (raw) => {
     const value = Number(raw);

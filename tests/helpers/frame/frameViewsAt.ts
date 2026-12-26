@@ -1,3 +1,27 @@
+import { fake } from '../fake';
+import type { EngineState } from '../../../src/@types/engine/state/EngineState';
+import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
+import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
+import type { Mat3 } from '../../../src/@types/math/Mat3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
+import type { ViewFrustum } from '../../../src/@types/camera/projection/ViewFrustum';
+import { deriveFrameContext } from '../../../src/services/engine/frame/frameContext';
+import { deriveView } from '../../../src/services/engine/frame/deriveView';
+import { assembleOrbitCamera } from '../../../src/services/engine/camera/assembleOrbitCamera';
+import { absoluteArm } from '../../../src/utils/camera/arms/absoluteArm';
+import { symmetricFrustum } from '../../../src/utils/camera/frustum/symmetricFrustum';
+import { cross3 } from '../../../packages/shared/src/utils/math/cross3';
+import { normalize3 } from '../../../packages/shared/src/utils/math/normalize3';
+import { mat3FromColumns } from '../../../src/utils/math/mat3FromColumns';
+import { BODY_SLAB_ROWS } from '../../../src/layers/body/slabs/present/bodySlabRows';
+import { datumOnlyTerrainHeight } from '../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
+import { CONST_J2000 } from '../../../src/data/time/constJ2000';
+import { STUB_COMPOSITORS } from './stubCompositors';
+
+const FOV_Y_RAD = 1;
+const SIZE_PX = { width: 1920, height: 1080 };
+const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
 /**
  * Real views of a real frame — the shipped scene bodies at `simDays`, the eye at
  * `eyeMpc` looking along `forward` — one per rig `rotation` (the canvas view
@@ -5,29 +29,6 @@
  * so a test can put the eye anywhere and still pick which side of a
  * `cam.distance` gate it sits on.
  */
-
-import type { EngineState } from '../../../src/@types/engine/state/EngineState';
-import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
-import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
-import type { Mat3 } from '../../../src/@types/math/Mat3';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
-import type { ViewFrustum } from '../../../src/@types/camera/projection/ViewFrustum';
-import { deriveFrameContext } from '../../../src/services/engine/frame/frameContext';
-import { deriveView } from '../../../src/services/engine/frame/deriveView';
-import { assembleOrbitCamera } from '../../../src/services/engine/camera/assembleOrbitCamera';
-import { absoluteArm } from '../../../src/utils/camera/arms/absoluteArm';
-import { symmetricFrustum } from '../../../src/utils/camera/frustum/symmetricFrustum';
-import { cross3 } from '../../../src/utils/math/cross3';
-import { normalize3 } from '../../../src/utils/math/normalize3';
-import { mat3FromColumns } from '../../../src/utils/math/mat3FromColumns';
-import { BODY_SLAB_ROWS } from '../../../src/layers/body/slabs/present/bodySlabRows';
-import { datumOnlyTerrainHeight } from '../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
-import { CONST_J2000 } from '../../../src/data/time/constJ2000';
-
-const FOV_Y_RAD = 1;
-const SIZE_PX = { width: 1920, height: 1080 };
-const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-
 export function frameViewsAt(input: {
   readonly eyeMpc: Readonly<Vec3>;
   readonly forward: Readonly<Vec3>;
@@ -64,17 +65,19 @@ export function frameViewsAt(input: {
     far: 1e4,
   };
   const cam = assembleOrbitCamera(pose, projection, basis, basis);
-  const state = {
+  const state = fake<EngineState>({
     booted: true,
-    gpu: { galaxyPointRenderer: {}, renderTargets: {}, galaxyPickRenderer: {}, compositor: {} },
+    gpu: {
+      renderTargets: {},
+      ...STUB_COMPOSITORS,
+    },
     terrainHeightAt: datumOnlyTerrainHeight,
-    subsystems: { texturedDisks: {} },
     selectionRows: { hover: null, select: null, focus: null },
     slabRows: BODY_SLAB_ROWS,
     visibilityEntries: [],
     settings: { bodies: { items: {} } },
     picking: { pickInFlight: false },
-  } as unknown as EngineState;
+  });
   const snapshot = deriveFrameContext(state, {
     cam,
     arm: absoluteArm(pose),

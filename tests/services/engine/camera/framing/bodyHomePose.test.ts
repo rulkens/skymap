@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * bodyHomePose — the home pose must land the eye on Earth's sunlit side, offset
  * from the pure-sunward axis by the terminator constant as a true 3D phase
@@ -19,7 +20,7 @@ import { deriveBodyStates } from '../../../../../src/services/engine/frame/deriv
 import { updatePosition } from '../../../../../src/utils/camera/orbitCamera/updatePosition';
 import { ORIENTATION_FRAMES } from '../../../../../src/data/orientation/orientationFrames';
 import { CONST_J2000 } from '../../../../../src/data/time/constJ2000';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
@@ -75,14 +76,14 @@ describe('bodyHomePose', () => {
   // Decode a pose the way the render path does — eye = target + distance·dir
   // through `poseBasis` — and return the camera's aim (target→...→ −dir, unit).
   const decodeAim = (p: ReturnType<typeof bodyHomePose>): Vec3 => {
-    const cam = {
+    const cam = fake<OrbitCamera>({
       yaw: p.yaw,
       pitch: p.pitch,
       distance: 1,
       target: [0, 0, 0] as Vec3,
       poseBasis: ORIENTATION_FRAMES.ecliptic,
       position: [0, 0, 0] as Vec3,
-    } as unknown as OrbitCamera;
+    });
     updatePosition(cam);
     // target is the origin and distance 1, so position IS dir (target→eye); the
     // camera looks back along −dir, so the aim is −position.

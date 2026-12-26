@@ -1,9 +1,3 @@
-/**
- * The timeline model (A6): a pure function of the authored draft, the compiler's per-effect spans
- * and the collapsed row ids. Structure, names, values and families come from the draft and
- * ROW_KINDS; every time comes from `compile.spans` by path, never recomputed. A fork is its own
- * row with its child beneath it; a flyPath's waypoints are child rows windowed by its `knotSecs`.
- */
 import { rowKey } from '../../draft/utils/rowKey';
 import { waypointSubject } from '../../draft/utils/waypointSubject';
 import { formatQuantity } from '../../utils/format/formatQuantity';
@@ -23,6 +17,12 @@ import type { Timeline } from '../../@types/rows/Timeline';
 import type { TimelineCompile } from '../../@types/rows/TimelineCompile';
 import type { TimelineRow } from '../../@types/rows/TimelineRow';
 
+/**
+ * The timeline model (A6): a pure function of the authored draft, the compiler's per-effect spans
+ * and the collapsed row ids. Structure, names, values and families come from the draft and
+ * ROW_KINDS; every time comes from `compile.spans` by path, never recomputed. A fork is its own
+ * row with its child beneath it; a flyPath's waypoints are child rows windowed by its `knotSecs`.
+ */
 export function buildTimeline(
   draft: ClipData,
   compile: TimelineCompile | null,

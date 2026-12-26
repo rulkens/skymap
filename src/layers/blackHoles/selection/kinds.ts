@@ -16,7 +16,7 @@ export const blackHolesSelectionKinds: readonly SelectionKindFacts<
       arrivalSize: 1 / (30.4 * Math.tan(Math.PI / 6)),
       flyInto: false,
       // The footprint is r_s, so the ring hugs the horizon.
-      ring: { radii: 1, slab: 'near0' },
+      ring: 'near0',
     },
     mayHaveLabel: () => true,
     toFocusable: ({ driver: _driver, ...info }) => ({

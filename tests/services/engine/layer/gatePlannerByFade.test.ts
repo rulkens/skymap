@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A once-scope planner gets the band at the anchor view (`views[0]`) only when it sets
  * `hasDistanceBand`; a perView planner always reads its own view's. Losing the band plans work
@@ -20,28 +21,24 @@ import type { VisibilityEntry } from '../../../../src/@types/engine/layer/Visibi
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
 // Band 0 beyond 1 Mpc; the views sit at 2.
-const BANDED: VisibilityEntry = { key: 'probe', bands: { near: { out: [0, 1] } } };
-const SNAPSHOT = { nowMs: 0, bodyStates: new Map() } as unknown as ReadyFrameContext;
-const viewAt = (d: number) =>
-  ({ drawCamPos: [d, 0, 0], snapshot: SNAPSHOT }) as unknown as FrameView;
+const BANDED: VisibilityEntry = { key: 'asteroids', bands: { near: { out: [0, 1] } } };
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0, bodyStates: new Map() });
+const viewAt = (d: number) => fake<FrameView>({ drawCamPos: [d, 0, 0], snapshot: SNAPSHOT });
 const S = {} as PassState;
 const RESULT = { data: null, awake: false };
 
 function makeState(entries: readonly VisibilityEntry[] = [BANDED]) {
   const fades = createFadeRegistry({ requestRender: () => {} });
-  fades.register({ address: 'probe' } as never, 1);
-  return {
+  fades.register({ address: 'asteroids' } as never, 1);
+  return fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: { fades, clipPlayer: { clipOpacityOf: () => 1 } },
     visibilityEntries: entries,
-  } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+  });
 }
 
 function onceValue(planner: object, state: ReturnType<typeof makeState>, view: FrameView) {
   const plan = vi.fn((..._args: unknown[]) => RESULT);
-  const gated = gatePlannerByFade(
-    { ...planner, plan } as unknown as FrameContentPlanner<null>,
-    state,
-  );
+  const gated = gatePlannerByFade(fake<FrameContentPlanner<null>>({ ...planner, plan }), state);
   if (gated.scope !== 'once') throw new Error('scope lost');
   gated.plan(SNAPSHOT, [view], S);
   return plan.mock.calls[0]![3];
@@ -49,12 +46,12 @@ function onceValue(planner: object, state: ReturnType<typeof makeState>, view: F
 
 describe('gatePlannerByFade', () => {
   it('a once-scope planner with hasDistanceBand gets the band at views[0]', () => {
-    const planner = { name: 'p', scope: 'once', fade: 'probe', hasDistanceBand: true };
+    const planner = { name: 'p', scope: 'once', fade: 'asteroids', hasDistanceBand: true };
     expect(onceValue(planner, makeState(), viewAt(2))).toBe(0);
   });
 
   it('a once-scope planner without hasDistanceBand gets the band-free value', () => {
-    const planner = { name: 'p', scope: 'once', fade: 'probe' };
+    const planner = { name: 'p', scope: 'once', fade: 'asteroids' };
     expect(onceValue(planner, makeState(), viewAt(2))).toBe(1);
   });
 
@@ -69,12 +66,12 @@ describe('gatePlannerByFade', () => {
 
   it('the per-view gate hands prev through ahead of the view band', () => {
     const plan = vi.fn((..._args: unknown[]) => RESULT);
-    const planner = {
+    const planner = fake<FrameContentPlanner<{ readonly sentinel: string }>>({
       name: 'p',
       scope: 'perView',
-      fade: 'probe',
+      fade: 'asteroids',
       plan,
-    } as unknown as FrameContentPlanner<{ readonly sentinel: string }>;
+    });
     const gated = gatePlannerByFade(planner, makeState());
     if (gated.scope !== 'perView') throw new Error('scope lost');
     const view = viewAt(2);

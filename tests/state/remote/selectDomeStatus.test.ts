@@ -24,7 +24,7 @@ const NO_ROWS: readonly ToggleRow[] = [];
 
 describe('selectDomeStatus', () => {
   it('reports the camera scheme', () => {
-    expect(selectDomeStatus(stateAfter(), NO_ROWS, NO_ROWS, 0).controls.scheme).toBe('skymap');
+    expect(selectDomeStatus(stateAfter(), NO_ROWS, NO_ROWS, 0).controls.scheme).toBe('cosmomap');
     const state = stateAfter(setControlScheme('openspace'));
     expect(selectDomeStatus(state, NO_ROWS, NO_ROWS, 0).controls.scheme).toBe('openspace');
   });

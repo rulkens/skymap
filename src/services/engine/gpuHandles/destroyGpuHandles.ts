@@ -1,6 +1,7 @@
 import type { GpuHandleRow } from '../../../@types/engine/handles/GpuHandleRow';
 import type { GpuHandleKey } from '../../../@types/engine/handles/GpuHandleKey';
 import type { Disposable } from '../../../@types/engine/handles/Disposable';
+import { disposeHandle } from './disposeHandle';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 
 /**
@@ -12,10 +13,10 @@ export function destroyGpuHandles(rows: readonly GpuHandleRow[], state: EngineSt
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!; // i stays in [0, rows.length - 1] by the loop guard
     // Same correlated-union gap as constructGpuHandles (see its cast
-    // comment); Disposable narrows just enough to call destroy().
+    // comment); Disposable narrows just enough to dispose it.
     const handle = (state.gpu as Record<GpuHandleKey, Disposable | null>)[row.key];
     if (handle !== null) {
-      handle.destroy();
+      disposeHandle(handle);
       (state.gpu as Record<GpuHandleKey, unknown>)[row.key] = null;
     }
   }

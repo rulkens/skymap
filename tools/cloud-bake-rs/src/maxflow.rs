@@ -419,8 +419,8 @@ mod tests {
             let minimal = (0..1u32 << n)
                 .filter(|&s| (cost(s) - best).abs() < 1e-9)
                 .fold(u32::MAX, |a, s| a & s);
-            for p in 0..n {
-                assert_eq!(seg[p], minimal >> p & 1 == 1, "node {p}");
+            for (p, &sp) in seg.iter().enumerate() {
+                assert_eq!(sp, minimal >> p & 1 == 1, "node {p}");
             }
         }
     }

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FieldView } from '../../../../../../src/layers/milkyWay/field/@types/FieldView';
-import type { Vec3 } from '../../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
 import { deriveFieldFrameLanes } from '../../../../../../src/layers/milkyWay/field/host/utils/deriveFieldFrameLanes';
 import { FIELD_CALIBRATION } from '../../../../../../src/layers/milkyWay/field/data/fieldCalibration';
 
@@ -25,7 +25,9 @@ const lanes = (
   deriveFieldFrameLanes({
     camera: camera([0, 0, 30]),
     exposure: 1,
+    fade: 1,
     dustReachR: 5,
+    youngDiscFade: 1,
     render: { ...FIELD_CALIBRATION.render, ...render },
     ...over,
   });
@@ -46,5 +48,10 @@ describe('deriveFieldFrameLanes', () => {
     const far = lanes({ camera: camera([0, 0, 200]) }, grain);
     expect(close.starGrainFeatureScale).toBeCloseTo(2, 5);
     expect(far.starGrainFeatureScale).toBeCloseTo(15, 5);
+  });
+
+  it("takes the young tier's disc fade from the plan, whatever this view's eye", () => {
+    // An eye in the disc would fade to 0 if the lane were recomputed here.
+    expect(lanes({ camera: camera([0, 0.1, 5]), youngDiscFade: 0.3 }).youngDiscFade).toBe(0.3);
   });
 });

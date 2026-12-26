@@ -110,10 +110,13 @@ pub struct OrbitMeta {
     pub window: (f64, f64),
 }
 
+/// One slot of `SlotPieces`: its timestamp name and the downloaded pieces.
+type Slot = (String, Vec<(PathBuf, usize, usize)>);
+
 /// The granule slots grouped into orbits: slots 6 minutes apart belong together. Pieces that never
 /// downloaded are dropped, and a slot left with none is dropped with them.
 pub fn orbit_groups(slots: &SlotPieces) -> Vec<OrbitMeta> {
-    let slots: Vec<&(String, Vec<(PathBuf, usize, usize)>)> = slots
+    let slots: Vec<&Slot> = slots
         .iter()
         .filter(|(_, ps)| ps.iter().any(|p| p.0.exists()))
         .collect();

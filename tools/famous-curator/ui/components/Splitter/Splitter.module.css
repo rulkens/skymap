@@ -1,0 +1,13 @@
+/* `touch-action: none` keeps a trackpad drag from scrolling instead. */
+.root {
+  cursor: col-resize;
+  background: var(--border-control);
+  user-select: none;
+  touch-action: none;
+  transition: background 100ms ease;
+}
+
+.root:hover,
+.root:active {
+  background: var(--color-accent);
+}

@@ -1,9 +1,9 @@
-job: "What is Skymap, who makes it, how do I reach them, and where is the press kit?"
+job: "What is CosmoMap, who makes it, how do I reach them, and where is the press kit?"
 sections:
   - heading: "About me"
-    job: "Who makes Skymap?"
+    job: "Who makes CosmoMap?"
   - heading: "On a dome"
-    job: "Can Skymap be shown on a dome?"
+    job: "Can CosmoMap be shown on a dome?"
   - heading: "Get in touch"
     job: "How do I reach the maker?"
     parts:
@@ -12,7 +12,7 @@ sections:
       - heading: "For a fault, a correction or a question"
         job: "Where do I report a fault, a correction or a question?"
   - heading: "Open source"
-    job: "Is Skymap open source, and is it still maintained?"
+    job: "Is CosmoMap open source, and is it still maintained?"
   - heading: "Press kit"
     job: "Where do I get the logo, pictures and facts for an article, and what credit do I print?"
   - heading: "Colophon"

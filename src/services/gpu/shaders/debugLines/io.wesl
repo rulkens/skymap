@@ -4,19 +4,12 @@
 //
 // One instance per segment. The unit-quad uv picks the endpoint (uv.x) and
 // the side (uv.y, ±half-width along the screen-space perpendicular). The one
-// binding is the shared CameraUniforms prefix; per-line state rides the
+// binding is the shared CameraOnlyUniforms (lib/camera.wesl); per-line state rides the
 // instance attributes (`lib/debugLineInstanceLayout.ts`, 48 bytes):
 //
 //   [0..15]  fromAndWidth  vec4<f32>  (from.xyz world Mpc, full pixel width)
 //   [16..27] to            vec3<f32>  (world Mpc; bytes 28..31 are padding)
 //   [32..47] color         vec4<f32>  (rgba premultiplied)
-
-import package::lib::camera::CameraUniforms;
-
-struct Uniforms {
-  // 80-byte universal camera prefix; the CPU writer zeroes its pad.
-  cam: CameraUniforms,
-};
 
 struct VsIn {
   @location(0) uv: vec2<f32>,

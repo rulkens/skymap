@@ -1,40 +1,10 @@
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { ConstellationDef } from './ConstellationDef';
+
 /**
- * Public surface of the constellation stick-figure renderer. A thin sibling of
- * `FilamentRenderer` — same instanced-quad thick-line technique, additive HDR
- * target, and per-frame fade opacity — but fed by the CPU-resident
- * `ConstellationsArtifact` (line segments between real stars) rather than a
- * binary point/segment cloud.
- *
- * `upload` caches the ABSOLUTE-position instance data ONCE from the artifact
- * (the segment set is static — a tier-agnostic `constellations.json`),
- * converting each endpoint's parsecs to world Mpc. `draw` re-expresses that data
- * camera-relative (`pos − camPos`) into the instance buffer each frame and
- * pairs it with the caller's f64-rebased view-projection — the `starPointsPass`
- * precision seam. `hasData` gates the pass's draw (the slot commit uploads).
+ * The 88 stick figures as instanced thick lines (one quad per segment; WebGPU line-list is
+ * 1 px wide by spec). It draws with `drawConstellations` and takes the artifact through
+ * `uploadConstellations` / `clearConstellations`. Whether data is loaded is the asset slot's
+ * fact, not the renderer's.
  */
-
-import type { Vec2 } from '../../../../@types/math/Vec2';
-import type { Vec3 } from '../../../../@types/math/Vec3';
-import type { ConstellationsArtifact } from './ConstellationsArtifact';
-
-export type ConstellationRenderer = {
-  readonly label: string;
-  /** Cache the absolute-position instance data from the artifact's segments (once). */
-  upload(artifact: ConstellationsArtifact): void;
-  /** True once a drawable segment set is committed — the pass's draw gate. */
-  hasData(): boolean;
-  /** Frees the instance buffer `upload` built; `hasData()` is false until the next upload. */
-  clear(): void;
-  draw(
-    pass: GPURenderPassEncoder,
-    viewProj: Float32Array,
-    viewportPx: Vec2,
-    pxPerRad: number,
-    halfWidthPx: number,
-    intensity: number,
-    fadeOpacity: number,
-    camPos: Vec3,
-    lineColor: Vec3,
-  ): void;
-  destroy(): void;
-};
+export type ConstellationRenderer = Renderer<ConstellationDef>;

@@ -26,11 +26,11 @@ const find = (list: MenuItemConstructorOptions[], label: string) =>
 
 describe('buildMenuTemplate', () => {
   it('has the Hide items on macOS only', () => {
-    const skymap = (platform: NodeJS.Platform) =>
-      names(items(buildMenuTemplate(platform, false, actions()), 'Skymap'));
-    expect(skymap('darwin')).toEqual(expect.arrayContaining(['Hide Skymap', 'hideOthers']));
-    expect(skymap('win32')).not.toContain('Hide Skymap');
-    expect(skymap('win32')).not.toContain('hideOthers');
+    const cosmomap = (platform: NodeJS.Platform) =>
+      names(items(buildMenuTemplate(platform, false, actions()), 'CosmoMap'));
+    expect(cosmomap('darwin')).toEqual(expect.arrayContaining(['Hide CosmoMap', 'hideOthers']));
+    expect(cosmomap('win32')).not.toContain('Hide CosmoMap');
+    expect(cosmomap('win32')).not.toContain('hideOthers');
   });
 
   it('offers Reload and DevTools in --windowed dev runs only', () => {
@@ -63,7 +63,7 @@ describe('buildMenuTemplate', () => {
   it("opens the control window on the systems' settings key, from Settings… only", () => {
     const a = actions();
     const template = buildMenuTemplate('darwin', false, a);
-    const settings = find(items(template, 'Skymap'), 'Settings…');
+    const settings = find(items(template, 'CosmoMap'), 'Settings…');
     expect(settings.accelerator).toBe('CommandOrControl+,');
     click(settings);
     expect(a.showControl).toHaveBeenCalledOnce();

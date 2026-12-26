@@ -16,7 +16,7 @@ function claimSpy() {
 }
 
 function planOf(encodes: FieldFramePlan['encodes']): FieldFramePlan {
-  return { encodes, composites: encodes.filter((id) => id !== 'dustMap') };
+  return { encodes, composites: encodes.filter((id) => id !== 'dustMap'), youngDiscFade: 1 };
 }
 
 describe('spanTimestampWrites', () => {

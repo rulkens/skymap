@@ -32,9 +32,9 @@ export type TexturedDiskSubsystem = Destroyable & {
   readonly lastOutput: TexturedDiskFrameOutput;
 
   /**
-   * True only while a bitmap that actually ARRIVED is inside its 400 ms
-   * load-fade window — the Layer's whole per-frame work vote, feeding both
-   * the render-on-demand predicate and every sky capture's re-bake gate.
+   * True while a bitmap that actually ARRIVED is inside its 400 ms load-fade
+   * window, and for one walk cycle after — the Layer's whole per-frame work vote,
+   * feeding both the render-on-demand predicate and every sky capture's re-bake gate.
    *
    * An outstanding fetch is deliberately absent: the atlas wakes a frame via
    * `requestRender()` on every settle, so a pending request needs no vote,

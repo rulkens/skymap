@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * initGpu.hdrCapabilityWiring — the HDR-capability listener wiring inside `initGpu`: boot dispatch,
  * re-dispatch on a live change, and that `phaseLocals.unwatchHdrCapability` survives a later throw.
@@ -32,27 +33,9 @@ function makeStub(name: string): Stub {
   return stub;
 }
 
-vi.mock('../../../../src/services/gpu/device', () => ({
+vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   initGpu: vi.fn(async () => ({
-    // `initGpu` constructs the real `createBloomPyramid(device, ...)`, so the stub device needs the
-    // shader-module/sampler/layout/pipeline/buffer methods; the shader module carries
-    // `getCompilationInfo` because `createShaderModuleWithDevLog` consumes it under vitest's DEV env.
-    device: {
-      __mockDevice: true,
-      createShaderModule: vi.fn(() => ({
-        getCompilationInfo: () => Promise.resolve({ messages: [] }),
-      })),
-      createSampler: vi.fn(() => ({})),
-      createBindGroupLayout: vi.fn(() => ({})),
-      createBindGroup: vi.fn(() => ({})),
-      createPipelineLayout: vi.fn(() => ({})),
-      createRenderPipeline: vi.fn(() => ({})),
-      createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-      // `trackGpuMemory` (installed by the real, un-mocked `initGpu` phase)
-      // wraps both create calls on whatever device `gpu/device`'s mocked
-      // `initGpu` hands back, so the stub needs this method too.
-      createTexture: vi.fn(() => ({ destroy: vi.fn() })),
-    } as unknown as GPUDevice,
+    device: (await import('../../../helpers/gpu/fakeGpuDevice')).fakeGpuDevice(),
     context: { __mockContext: true } as unknown as GPUCanvasContext,
     format: 'bgra8unorm' as GPUTextureFormat,
     hdrCapable: false,
@@ -61,18 +44,6 @@ vi.mock('../../../../src/services/gpu/device', () => ({
   // No-op cleanup; the dispatch-wiring tests recover the registered callback via `.mock.calls` and
   // invoke it directly.
   watchHdrCapability: vi.fn(() => () => {}),
-}));
-
-// initGpu builds the canonical BGLs via device.createBindGroupLayout, which the plain-object mock
-// device lacks, so the BGL factories are mocked directly.
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/fadeUniforms', () => ({
-  createFadeUniformsBgl: vi.fn(() => ({ __mockFadeBgl: true })),
-}));
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/sourceUniforms', () => ({
-  createSourceUniformsBgl: vi.fn(() => ({ __mockSourceBgl: true })),
-}));
-vi.mock('../../../../src/services/gpu/bindGroupLayouts/focusUniforms', () => ({
-  createFocusUniformsBgl: vi.fn(() => ({ __mockFocusBgl: true })),
 }));
 
 // The shared focus uniform allocates a real GPU buffer; the minimal device
@@ -94,8 +65,8 @@ vi.mock('../../../../src/services/gpu/renderTargets', () => ({
   renderTargetRows: vi.fn(() => []),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/compositor', () => ({
-  createCompositor: vi.fn(() => makeStub('compositor')),
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/compositorRenderer', () => ({
+  createCompositorRenderer: vi.fn(() => makeStub('compositor')),
 }));
 
 vi.mock('../../../../src/layers/galaxyCatalog/disks/textured/render/texturedDiskRenderer', () => ({
@@ -109,76 +80,67 @@ vi.mock(
   }),
 );
 
-vi.mock('../../../../src/services/gpu/renderers/labels3d/label3DRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer', () => ({
   createLabel3DRenderer: vi.fn(() => makeStub('label3DRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub('labelRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelPickRenderer', () => ({
   createLabelPickRenderer: vi.fn(() => makeStub('labelPickRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/devTools/debugLineRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/devTools/render/debugLineRenderer', () => ({
   createDebugLineRenderer: vi.fn(() => makeStub('debugLineRenderer')),
 }));
 
-vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
-  createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
+vi.mock(
+  '../../../../src/services/gpu/renderers/selectionRing/render/selectionRingRenderer',
+  () => ({
+    createSelectionRingRenderer: vi.fn(() => makeStub('selectionRingRenderer')),
+  }),
+);
+
+vi.mock('../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer', () => ({
+  createAdditiveUpsampleRenderer: vi.fn(() => makeStub('additiveUpsample')),
 }));
 
-vi.mock('../../../../src/services/gpu/passes/additiveUpsample', () => ({
-  createAdditiveUpsample: vi.fn(() => makeStub('additiveUpsample')),
-}));
-
-vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
-  createPickDebugOverlay: vi.fn(() => makeStub('pickDebugOverlay')),
-}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer',
+  () => ({
+    createPickDebugOverlayRenderer: vi.fn(() => makeStub('pickDebugOverlay')),
+  }),
+);
 
 // The body pick renderer builds two r32uint pick pipelines (a dynamic-offset
 // sphere path + an instanced point path) against the full device API the plain
 // stub device can't service, so mock the factory like the other pick providers.
-vi.mock('../../../../src/services/gpu/renderers/bodies/bodyPickRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/bodies/render/bodyPickRenderer', () => ({
   createBodyPickRenderer: vi.fn(() => makeStub('bodyPickRenderer')),
 }));
 // Partial mock: orbitTrailsPass.ts (loaded transitively via the frame program's registry) reads the
 // real INSTANCE_FLOATS at module scope to size its staging buffer, so only the factory is stubbed.
 vi.mock(
-  '../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer',
+  '../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer',
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import('../../../../src/services/gpu/renderers/bodies/orbitTrailRenderer')
+      typeof import('../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer')
     >()),
     createOrbitTrailRenderer: vi.fn(() => makeStub('orbitTrailRenderer')),
   }),
 );
 
-vi.mock('../../../../src/services/gpu/labelLayout/loadFontAtlases', () => ({
-  loadFontAtlases: vi.fn(async () => ({
-    metricsByFont: { cormorant: { __mockMetrics: true } },
-    bitmaps: [{ __mockBitmap: true } as unknown as ImageBitmap],
-  })),
-}));
-
-// The env-BRDF loader fetches its two static assets; mock it to the one thing
-// the unmocked `createMeshBodyRenderer` asks of the texture — a view.
-vi.mock('../../../../src/services/gpu/resources/loadEnvBrdfLut', () => ({
-  loadEnvBrdfLut: vi.fn(
-    async () => ({ createView: () => ({ __mockLutView: true }) }) as unknown as GPUTexture,
-  ),
-}));
-
 import { initGpu } from '../../../../src/services/engine/phases/initGpu';
 // The mocked `watchHdrCapability`: tests read `.mock.calls` to recover the callback `initGpu`
 // actually registered and invoke it directly.
-import { watchHdrCapability } from '../../../../src/services/gpu/device';
+import { watchHdrCapability } from '../../../../packages/shared/src/services/gpu/device';
 import { engineHdrCapabilityChanged } from '../../../../src/state/engine/engineSlice';
-// The mocked `loadFontAtlases` itself: overridden to reject in one test below
-// to prove `deps.phaseLocals.unwatchHdrCapability` survives a throw that
-// happens AFTER the listener is registered but before `initGpu` returns.
-import { loadFontAtlases } from '../../../../src/services/gpu/labelLayout/loadFontAtlases';
+// A mocked factory, overridden to throw in one test below to prove
+// `deps.phaseLocals.unwatchHdrCapability` survives a throw that happens AFTER
+// the listener is registered but before `initGpu` returns.
+import { createLabel3DRenderer } from '../../../../src/services/gpu/renderers/labels3d/render/label3DRenderer';
 // The registry itself: derives the expected non-null / null key sets for the
 // phase-split assertion below, rather than a hand-written key list that
 // could drift from GPU_HANDLE_ROWS.
@@ -186,18 +148,17 @@ import { GPU_HANDLE_ROWS } from '../../../../src/services/engine/gpuHandles/gpuH
 import { STUB_COMPOSITION } from '../../../helpers/engine/stubComposition';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      galaxyPointRenderer: null,
-      galaxyPickRenderer: null,
       pickProgram: null,
       renderTargets: null,
-      compositor: null,
+      compositorTonemap: null,
+      compositorFilm: null,
+      compositorOver: null,
+      compositorCopy: null,
       labelRendererCosmo: null,
       labelRendererNear: null,
       selectionRingRenderer: null,
-      texturedDiskRenderer: null,
-      proceduralDiskRenderer: null,
       pickDebugOverlay: null,
       bodyPickRenderer: null,
       orbitTrailRenderer: null,
@@ -210,13 +171,14 @@ function makeState(): EngineState {
         requestRender: vi.fn(),
       },
     },
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(): BootstrapDeps {
   return {
     canvas: { width: 800, height: 600 } as HTMLCanvasElement,
-    cb: { store: { dispatch: vi.fn() } } as unknown as EngineCallbacks,
+    cb: fake<EngineCallbacks>({ store: { dispatch: vi.fn() } }),
+    readRoot: () => ({}) as never,
     composition: STUB_COMPOSITION,
     frameRef: { current: () => {} },
     handleRef: { current: null },
@@ -261,14 +223,16 @@ describe('initGpu — HDR capability dispatch wiring', () => {
   it('publishes phaseLocals.unwatchHdrCapability even when a later step throws', async () => {
     // Guards against phaseLocals being assigned only at the very end of
     // initGpu: a throw between the listener registration and any later step
-    // (here, the font-atlas fetch) would then leave `bootstrapDeps.phaseLocals`
+    // (here, a renderer factory) would then leave `bootstrapDeps.phaseLocals`
     // undefined and `engine.ts`'s destroy() a no-op — the matchMedia listener
     // (and its closure over the store) leaks for the page's lifetime.
-    vi.mocked(loadFontAtlases).mockRejectedValueOnce(new Error('font atlas fetch failed'));
+    vi.mocked(createLabel3DRenderer).mockImplementationOnce(() => {
+      throw new Error('renderer build failed');
+    });
     const state = makeState();
     const deps = makeDeps();
 
-    await expect(initGpu(state, deps)).rejects.toThrow('font atlas fetch failed');
+    await expect(initGpu(state, deps)).rejects.toThrow('renderer build failed');
 
     expect(deps.phaseLocals?.unwatchHdrCapability).toBeTypeOf('function');
   });

@@ -1,7 +1,7 @@
-/** The derived timeline the outline, tracks and ruler draw: `buildTimeline`'s output. */
 import type { ClipCompileErrorInfo } from './ClipCompileErrorInfo';
 import type { TimelineRow } from './TimelineRow';
 
+/** The derived timeline the outline, tracks and ruler draw: `buildTimeline`'s output. */
 export type Timeline = {
   /** Visible rows, collapse applied, in outline order. */
   readonly rows: readonly TimelineRow[];

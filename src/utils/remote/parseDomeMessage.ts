@@ -68,7 +68,7 @@ const isStatus = (raw: unknown): boolean =>
   (raw.takeover === null || isTakeover(raw.takeover)) &&
   isTime(raw.time) &&
   isRecord(raw.controls) &&
-  (raw.controls.scheme === 'skymap' || raw.controls.scheme === 'openspace') &&
+  (raw.controls.scheme === 'cosmomap' || raw.controls.scheme === 'openspace') &&
   Array.isArray(raw.toggles) &&
   raw.toggles.every(isToggle) &&
   Array.isArray(raw.layers) &&

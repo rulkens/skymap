@@ -390,7 +390,7 @@ describe('commitOnEdge — clip deactivation', () => {
     // at pointerup. The gesture row serves both arms at 80; the clip's 95
     // outranks it either way: a clip is not drag-interruptible.
     const { store, deps } = makeHarness();
-    const drivers = deps.controlSchemes.skymap.drivers;
+    const drivers = deps.controlSchemes.cosmomap.drivers;
 
     // The rows read `base.frame` only, so the pose value is irrelevant here.
     store.dispatch(

@@ -11,6 +11,8 @@ export const URANUS: LayerBody = {
     label: 'Uranus',
     datumRadiusM: 25362000,
     albedo: [0.6, 0.8, 0.82],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.488,
   }),
   position: {
     kind: 'orbit',

@@ -1,5 +1,5 @@
 /**
- * bootHookedPage — navigate to `url`, wait for `window.__skymap`, then await its
+ * bootHookedPage — navigate to `url`, wait for `window.__cosmomap`, then await its
  * `ready` promise. A page that reloads meanwhile (Vite's one-time
  * dependency-optimize reload on a cold cache, or an HMR full reload) is opened
  * afresh from `url`, up to 2 times: the reload would boot from the hash the app
@@ -9,7 +9,7 @@
 import type { Page } from '@playwright/test';
 import { isNavigationInterruption } from './isNavigationInterruption';
 import { wasReloaded } from './wasReloaded';
-import type { SkymapWindow } from '../../../src/@types/automation/SkymapWindow';
+import type { CosmoMapWindow } from '../../../src/@types/automation/CosmoMapWindow';
 
 const HOOK_TIMEOUT_MS = 15_000;
 const MAX_BOOT_NAVIGATIONS = 2;
@@ -36,19 +36,19 @@ export async function bootHookedPage(page: Page, url: string): Promise<void> {
 async function waitForHookReady(page: Page, url: string): Promise<void> {
   try {
     await page.waitForFunction(
-      () => (window as unknown as SkymapWindow).__skymap !== undefined,
+      () => (window as unknown as CosmoMapWindow).__cosmomap !== undefined,
       undefined,
       { timeout: HOOK_TIMEOUT_MS, polling: 100 },
     );
   } catch (err) {
     if (isNavigationInterruption(err)) throw err;
     throw new Error(
-      `window.__skymap never appeared within ${HOOK_TIMEOUT_MS} ms at ${url} — ` +
+      `window.__cosmomap never appeared within ${HOOK_TIMEOUT_MS} ms at ${url} — ` +
         "the server is not running this branch's build (is the dev server started from this checkout?), " +
         'or it is stale — restart it (see "504 Outdated Optimize Dep" in tools/perf/README.md)',
     );
   }
   // `ready` already debounces "engine ready + loads settled" over a ~1 s
   // window, so awaiting it (no harness-side timeout) is the whole boot wait.
-  await page.evaluate(() => (window as unknown as SkymapWindow).__skymap!.ready);
+  await page.evaluate(() => (window as unknown as CosmoMapWindow).__cosmomap!.ready);
 }

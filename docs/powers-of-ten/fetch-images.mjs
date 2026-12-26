@@ -26,7 +26,7 @@ import { execFile } from "node:child_process";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const THUMBS = join(HERE, "images", "thumbs");
 const FULL = join(HERE, "images", "full");
-const UA = "skymap-powers-of-ten/1.0 (https://skymap.rulkens.com; rulkens@gmail.com)";
+const UA = "skymap-powers-of-ten/1.0 (https://skymap.rulkens.com)";
 
 const MAX_PER_RUNG = 8;
 const PER_PROVIDER = 10;

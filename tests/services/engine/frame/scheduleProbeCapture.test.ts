@@ -1,3 +1,6 @@
+import { fake } from '../../../helpers/fake';
+import type { CaptureFrame } from '../../../../src/@types/engine/frame/CaptureFrame';
+import type { NotReadyFrameContext } from '../../../../src/@types/engine/frame/NotReadyFrameContext';
 /**
  * scheduleProbeCapture — the one-subject-per-frame pick and its face hand-off.
  *
@@ -7,6 +10,7 @@
  * rides each face — not the synthetic camera itself.
  */
 
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { positionedBodiesOf } from '../../../helpers/frame/positionedBodiesOf';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -44,7 +48,7 @@ const FIXTURE_PX_PER_RAD = 600 / (2 * Math.tan(1 / 2));
 /** The camera parked at a body: the partition then resolves it as a mesh. */
 function ctxAt(bodyId: string, nowMs = NOW_MS): FrameView {
   const positionMpc = deriveBodyStates(SIM_DAYS).get(asSceneBodyId(bodyId))!.positionMpc;
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(SIM_DAYS),
       simDays: SIM_DAYS,
@@ -54,25 +58,29 @@ function ctxAt(bodyId: string, nowMs = NOW_MS): FrameView {
     },
     drawCamPos: positionMpc,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 const ALL_ON = (): boolean => true;
 
 function makeState(resident: readonly string[]): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      meshBodyRenderer: { hasMesh: (id: string) => resident.includes(id) },
+      meshBodyRenderer: fakeMeshBodyRenderer((id) => resident.includes(id)),
     },
     cubemapCaptures: makeCubemapCaptureRuntimes(),
-  } as unknown as EngineState;
+  });
 }
 
+// Which ctx the mocked `deriveView` handed each face, so a test can tell the faces apart.
+const ctxByFace = new Map<CubeFace, FrameView>();
+
 function faceCtxWithMarsRow(face: CubeFace): FrameView {
-  return {
-    __face: face,
+  const ctx = fake<FrameView>({
     slabs: [makeSlab(), makeSlab({ index: 1 }), makeSlab({ index: 2 }), marsSlab(3)],
-  } as unknown as FrameView;
+  });
+  ctxByFace.set(face, ctx);
+  return ctx;
 }
 
 function marsSlab(index: number) {
@@ -87,8 +95,9 @@ function faceOf(spec: ViewSpec): CubeFace {
 
 describe('scheduleProbeCapture', () => {
   beforeEach(() => {
+    ctxByFace.clear();
     cubemapCaptureFrameMock.mockReset();
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: true } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<CaptureFrame>({ isReady: true }));
     deriveViewMock.mockReset();
     deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
       faceCtxWithMarsRow(faceOf(spec)),
@@ -210,7 +219,7 @@ describe('scheduleProbeCapture', () => {
     }
     for (const face of ALL_CUBE_FACES) {
       const scheduled = faces!.get(face)!;
-      expect((scheduled.ctx as unknown as { __face: CubeFace }).__face).toBe(face);
+      expect(scheduled.ctx).toBe(ctxByFace.get(face));
       // Mars's row sits at index 3 in the FACE's table (the frame ctx has none).
       expect(scheduled.bodySlabs).toEqual([3]);
     }
@@ -226,16 +235,14 @@ describe('scheduleProbeCapture', () => {
   it("a hostless body's faces carry no body slab", () => {
     // Even a face whose table carries a row for the body itself: the subject
     // must not draw into its own probe.
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({
-          __face: faceOf(spec),
-          slabs: [
-            makeSlab(),
-            makeSlab({ index: 1 }),
-            makeSlab({ index: 2, frame: { kind: 'body-m', hostId: asSceneBodyId('voyager1') } }),
-          ],
-        }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({
+        slabs: [
+          makeSlab(),
+          makeSlab({ index: 1 }),
+          makeSlab({ index: 2, frame: { kind: 'body-m', hostId: asSceneBodyId('voyager1') } }),
+        ],
+      }),
     );
     const state = makeState(['voyager1']);
     const faces = scheduleProbeCapture({ state, captureOn: ALL_ON, ctx: ctxAt('voyager1') });
@@ -246,7 +253,7 @@ describe('scheduleProbeCapture', () => {
 
   it('schedules nothing and records no refresh when the row is not ready', () => {
     // Pre-bootstrap only: nothing is recorded, so the next frame retries.
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: false } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<NotReadyFrameContext>({ isReady: false }));
     const state = makeState(['curiosity']);
 
     expect(scheduleProbeCapture({ state, captureOn: ALL_ON, ctx: ctxAt('curiosity') })).toBeNull();

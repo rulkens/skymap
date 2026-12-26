@@ -10,7 +10,6 @@ import NavMenu from '../components/site/Nav/NavMenu.tsx';
 import LightLine from '../components/site/Footer/LightLine.tsx';
 import { fact } from '../data/fact';
 import DevOverlay from '../dev/overlay/DevOverlay/DevOverlay.tsx';
-import { INDEXABLE } from '../data/site';
 import { shareImage } from '../utils/shareImage';
 
 type Props = {
@@ -48,10 +47,9 @@ const imageUrl = new URL(card.src, Astro.site).href;
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    {!INDEXABLE && <meta name="robots" content="noindex" />}
-    {INDEXABLE && <link rel="sitemap" href="/sitemap.xml" />}
+    <link rel="sitemap" href="/sitemap.xml" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Skymap" />
+    <meta property="og:site_name" content="CosmoMap" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -65,8 +63,8 @@ const imageUrl = new URL(card.src, Astro.site).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
     <meta name="twitter:image:alt" content={card.alt} />
-    {import.meta.env.DEV && job !== undefined && <meta name="skymap:job" content={job} data-set-in={jobSetIn} />}
-    {import.meta.env.DEV && sections !== undefined && <script type="application/json" id="skymap-structure" set:html={JSON.stringify(sections).replace(/</g, '\\u003c')} />}
+    {import.meta.env.DEV && job !== undefined && <meta name="cosmomap:job" content={job} data-set-in={jobSetIn} />}
+    {import.meta.env.DEV && sections !== undefined && <script type="application/json" id="cosmomap-structure" set:html={JSON.stringify(sections).replace(/</g, '\\u003c')} />}
     <!-- `<` is escaped so a string containing `</script>` cannot close the block. -->
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />)}
     <slot name="head" />

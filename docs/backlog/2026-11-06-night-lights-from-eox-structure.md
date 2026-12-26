@@ -11,7 +11,7 @@ which the day imagery shows at full resolution.
 
 ## Risk
 
-Inventing lights. Anything synthesised is a guess dressed as a measurement, and Skymap's
+Inventing lights. Anything synthesised is a guess dressed as a measurement, and CosmoMap's
 promise is measured data. Any such layer needs its own provenance and an honest label.
 
 ## How to judge it

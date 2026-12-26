@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * hiResFamousSubsystem — unit tests for the LOD-3 per-frame planner.
  *
@@ -25,7 +26,7 @@ import { GALAXY_CATALOG_IDS } from '../../../../../src/data/galaxyCatalog/galaxy
 import { describe, it, expect, vi } from 'vitest';
 import { createHiResFamousSubsystem } from '../../../../../src/layers/galaxyCatalog/hiResFamous/subsystems/hiResFamousSubsystem';
 import { createHiResFamousTexture } from '../../../../../src/layers/galaxyCatalog/hiResFamous/load/hiResFamousTexture';
-import type { GalaxyCatalog } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import type { FamousGalaxyName } from '../../../../../src/layers/galaxyCatalog/famousGalaxies/@types/FamousGalaxyName';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
@@ -97,8 +98,8 @@ function makeFamousCloud(count: number, diameterKpc = 50): GalaxyCatalog {
 
 /** Camera placed at `[10 - camDist, 0, 0]` (galaxy at `[10, 0, 0]`). */
 function makeCam(camDistMpc: number): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: camDistMpc,
     yaw: 0,
     pitch: 0,
@@ -106,8 +107,8 @@ function makeCam(camDistMpc: number): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([10 - camDistMpc, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [10 - camDistMpc, 0, 0],
+  });
 }
 
 /** Solve the apparent-size equation for `camDist` given a target px. */

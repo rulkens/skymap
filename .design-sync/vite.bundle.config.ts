@@ -1,7 +1,7 @@
 /**
  * Vite library build for the design-sync bundle.
  *
- * skymap uses CSS Modules (`import styles from './X.module.css'`). The
+ * cosmomap uses CSS Modules (`import styles from './X.module.css'`). The
  * design-sync converter's esbuild step uses the default `css` loader, which
  * does NOT resolve CSS-module class maps — every `styles.root` would come back
  * undefined and the components would render unstyled. So we pre-build the design
@@ -26,7 +26,7 @@ const here = __dirname;
 function mockFamousStarsMeta(): Plugin {
   const mock = resolve(here, 'mocks/useFamousStarsMeta.ts');
   return {
-    name: 'skymap-mock-famous-stars-meta',
+    name: 'cosmomap-mock-famous-stars-meta',
     enforce: 'pre',
     resolveId(source) {
       if (/(^|\/)useFamousStarsMeta(\.ts)?$/.test(source)) return mock;

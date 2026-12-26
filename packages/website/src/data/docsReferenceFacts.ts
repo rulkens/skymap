@@ -2,7 +2,7 @@ import type { Fact } from '../@types/Fact';
 import { REPO_BLOB } from './siteIdentity';
 
 const CHECKED = '2026-10-07';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 const SHORTCUTS = `${REPO_BLOB}/src/state/input/keyboardShortcuts.ts`;
 const SHORTCUTS_LABEL = `the keyboard shortcuts, ${IN_REPO}`;
 const POINTER = `${REPO_BLOB}/src/services/input/createDeviceChannel.ts`;
@@ -181,7 +181,7 @@ export const DOCS_REFERENCE_FACTS: readonly Fact[] = [
     id: 'ref-params-query',
     about: 'app',
     text: 'A flag is switched on by being there, whatever value follows it, and is read once, when the page loads.',
-    source: `${REPO_BLOB}/src/utils/url/searchHasGate.ts`,
+    source: `${REPO_BLOB}/packages/shared/src/utils/url/searchHasGate.ts`,
     sourceLabel: `how a flag is read, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -359,7 +359,7 @@ export const DOCS_REFERENCE_FACTS: readonly Fact[] = [
     id: 'ref-settings-kinds',
     about: 'app',
     text: 'A setting is one of three controls. A switch is on or off. A slider is dragged, or clicked anywhere along its length, and shows its value at its right end. A list opens on a click and takes one choice. A change shows in the scene at once; no button applies it, and none puts a setting back to where it started.',
-    source: `${REPO_BLOB}/src/components/common/Slider/Slider.tsx`,
+    source: `${REPO_BLOB}/packages/shared/src/components/common/Slider/Slider.tsx`,
     sourceLabel: `the slider, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -407,7 +407,7 @@ export const DOCS_REFERENCE_FACTS: readonly Fact[] = [
     id: 'ref-settings-sizes',
     about: 'app',
     text: 'The counts are as the Settings panel showed them at each data size on 7 October 2026.',
-    source: 'https://skymap-data.rulkens.com/data/manifest.json',
+    source: 'https://data.cosmomap.org/data/manifest.json',
     sourceLabel: 'the published data manifest',
     checked: CHECKED,
   },
@@ -603,7 +603,7 @@ export const DOCS_REFERENCE_FACTS: readonly Fact[] = [
   {
     id: 'gloss-vizier',
     about: 'app',
-    text: 'Skymap downloads 2MRS, GLADE, Cosmicflows-4, MCXC and MSCC from VizieR, the catalogue service of the Centre de Données astronomiques de Strasbourg (CDS).',
+    text: 'CosmoMap downloads 2MRS, GLADE, Cosmicflows-4, MCXC and MSCC from VizieR, the catalogue service of the Centre de Données astronomiques de Strasbourg (CDS).',
     source: `${REPO_BLOB}/tools/utils/io/rawDataRegistry.ts`,
     sourceLabel: `the raw data registry, ${IN_REPO}`,
     checked: CHECKED,

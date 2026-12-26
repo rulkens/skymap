@@ -19,7 +19,7 @@ import type { FocusFraming } from '../../../../../src/@types/camera/pose/FocusFr
 import type { SelectionHalo } from '../../../../../src/@types/engine/selection/SelectionHalo';
 import type { PlacedRow } from '../../../../../src/@types/engine/selection/PlacedRow';
 import type { StructureInfo } from '../../../../../src/@types/data/structure/StructureInfo';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
 
 installAppSelectionKinds();
@@ -110,15 +110,15 @@ const GOLDEN: Readonly<
   >
 > = {
   'galaxy, 25 kpc': {
-    at60: { target: [10, 20, 30], distance: 0.2, radius: 0.0125 },
+    at60: { target: [10, 20, 30], distance: 0.2, radius: 0.05 },
     // Ruled: arrival size is FOV-independent, so the 60° distance scales by tan 30° / tan 15°.
-    at30: { target: [10, 20, 30], distance: 0.43094010767585034, radius: 0.0125 },
+    at30: { target: [10, 20, 30], distance: 0.43094010767585034, radius: 0.05 },
     halo: { radiusMpc: 0.05, worldPos: [10, 20, 30], slab: COSMO },
   },
   'galaxy, no diameter': {
-    at60: { target: [-4, 5.5, 6], distance: 0.24, radius: 0.015 },
+    at60: { target: [-4, 5.5, 6], distance: 0.24, radius: 0.06 },
     // Ruled: arrival size is FOV-independent, so the 60° distance scales by tan 30° / tan 15°.
-    at30: { target: [-4, 5.5, 6], distance: 0.5171281292110204, radius: 0.015 },
+    at30: { target: [-4, 5.5, 6], distance: 0.5171281292110204, radius: 0.06 },
     halo: { radiusMpc: 0.06, worldPos: [-4, 5.5, 6], slab: COSMO },
   },
   'structure, apparent radius': {

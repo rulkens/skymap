@@ -9,12 +9,11 @@ import { resolve } from 'node:path';
 import { parse } from 'yaml';
 
 import { distDir } from '../utils/io/distDir';
-import { toolPages } from '../utils/io/toolPages';
 import type { PageStructure } from '../../packages/website/src/@types/PageStructure';
 import { mainHeadings } from './utils/mainHeadings';
 import { structureDrift } from './utils/structureDrift';
 
-const siteDir = resolve(distDir, toolPages.website);
+const siteDir = distDir;
 const pagesDir = resolve(import.meta.dirname, '../../packages/website/src/content/pages');
 const PAGES = readdirSync(pagesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())

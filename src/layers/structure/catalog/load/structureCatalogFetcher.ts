@@ -29,14 +29,17 @@
  * plain `fetch` keeps the two requests symmetric (binary + JSON) and still
  * honors the abort signal.
  */
-import type { Fetcher } from '../../../../@types/loading/Fetcher';
+import type { Fetcher } from '../../../../../packages/shared/src/@types/loading/Fetcher';
 import type { StructureCatalogReq } from '../@types/StructureCatalogReq';
 import type { StructureCatalogPayload } from '../@types/StructureCatalogPayload';
 import {
   decodeStructureCatalog,
   STRUCTURE_CATALOG_DATA_PREFIX,
 } from '../data/structureCatalogFormat';
-import { HttpError, dataUrl } from '../../../../services/loading/fetchWithProgress';
+import {
+  HttpError,
+  dataUrl,
+} from '../../../../../packages/shared/src/services/loading/fetchWithProgress';
 import type { StructureMetaEntry } from '../@types/StructureMetaEntry';
 
 /**

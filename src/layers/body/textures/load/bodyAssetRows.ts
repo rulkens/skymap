@@ -17,7 +17,7 @@ import type { BodyTextureId } from '../../../../@types/data/BodyTextureId';
 import type { RingTextureId } from '../../../../@types/data/RingTextureId';
 import type { BodyTextureKey } from '../@types/BodyTextureKey';
 import type { TextureKind } from '../../../../@types/data/TextureKind';
-import type { Tier } from '../../../../@types/data/Tier';
+import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
 import type { BodyRuntime } from '../../@types/BodyRuntime';
 
 /** Per-`kind` tier ceiling (a ring's is its host's); total because the keys are enumerated from present `kinds`, hence the `!`. */
@@ -34,7 +34,7 @@ function bodyTextureRow(
   return {
     key,
     slot: runtime.textureSlots.get(key)!,
-    req: (tier) => ({
+    req: ({ tier }) => ({
       bodyId: entry.bodyId,
       kind: entry.kind,
       tier: clampTier(tier, ceilingOf(entry.bodyId, entry.kind)),
@@ -54,6 +54,15 @@ export function bodyAssetRows(
       req: () => undefined,
       demand: 'always',
       priority: 0,
+    },
+    // The globe draws nothing until this commits, so it loads at once, just behind the atlas.
+    {
+      key: 'earthMesh',
+      slot: runtime.earthMeshSlot,
+      req: () => undefined,
+      demand: 'always',
+      priority: 2, // behind the atlas (0) and the hi-res famous layers (1); ahead of body textures (10)
+      // No `gates`: the mesh is not one item's drawn data. `holdUntilEarthMesh` keeps Earth's passes off until it commits.
     },
     ...ALL_BODY_TEXTURE_KEYS.map((entry) => bodyTextureRow(runtime, entry)),
   ];

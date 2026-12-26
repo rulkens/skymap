@@ -26,7 +26,7 @@ describe('Dock', () => {
     renderDock({ layersOpen: true });
     expect(screen.getByRole('button', { name: 'Time' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Layers' })).toHaveAttribute('aria-pressed', 'true');
-    for (const name of ['Home', 'Search', 'About skymap']) {
+    for (const name of ['Home', 'Search', 'About CosmoMap']) {
       expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-pressed');
     }
   });

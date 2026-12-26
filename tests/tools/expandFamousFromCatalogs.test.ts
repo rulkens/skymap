@@ -171,6 +171,20 @@ describe('mergeIntoFamousEntry', () => {
     expect(merged!.magK).toBeCloseTo(0.994, 3);
   });
 
+  it("keeps the seed's velocity over a re-run, since HyperLEDA's is not used", () => {
+    const merge = (existing?: FamousEntry) =>
+      mergeIntoFamousEntry({
+        defaultId: 'm31',
+        defaultNames: ['M31'],
+        row: makeRow(),
+        existing,
+        wikipediaDescription: '',
+      })!;
+    const added = merge();
+    expect(added.velocityKmS).toBeUndefined();
+    expect(orderEntryFields(merge({ ...added, velocityKmS: -300 })).velocityKmS).toBe(-300);
+  });
+
   it('returns null when no usable distance', () => {
     const row = makeRow({ mod0: NaN, e_mod0: NaN, v3k: NaN });
     const merged = mergeIntoFamousEntry({

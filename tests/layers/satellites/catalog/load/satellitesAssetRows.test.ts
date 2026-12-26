@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * satellitesAssetRows — the catalog's load and release distances, measured from Earth where the
  * clock has carried it (never the origin), and the palette and selection lifts: a deep link to a
@@ -17,7 +18,7 @@ import type { DemandCtx } from '../../../../../src/@types/loading/DemandCtx';
 import type { EngineSettingsState } from '../../../../../src/@types/settings/EngineSettingsState';
 import type { SatellitesRuntime } from '../../../../../src/layers/satellites/@types/SatellitesRuntime';
 import type { UiState } from '../../../../../src/@types/ui/UiState';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 // `slot` is carried, never called here.
 const ROW = satellitesAssetRows({} as SatellitesRuntime)[0]!;
@@ -41,7 +42,7 @@ function verdict(
   { classesOn = true, paletteOpen = false, selected = false } = {},
 ) {
   const ctx: DemandCtx = {
-    settings: {
+    settings: fake<Readonly<EngineSettingsState>>({
       satellites: {
         enabled: true,
         items: {
@@ -50,7 +51,7 @@ function verdict(
           other: { enabled: classesOn },
         },
       },
-    } as unknown as Readonly<EngineSettingsState>,
+    }),
     ui: { paletteOpen } as Readonly<UiState>,
     slotState: () => 'idle',
     cameraPosMpc,

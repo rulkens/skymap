@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * demandTable — data-driven regression net for `reevaluateDemand`.
  *
@@ -7,10 +8,10 @@
  * `galaxyCatalogs.items[id].enabled`, `cosmicWebDensity.items[id].enabled`), `state.tier`, `state.ui`
  * (`paletteOpen` triggers pgcAlias) and `state.slotsByKey`; the rest is `as unknown as` cast.
  * famousGalaxiesMeta needs a two-phase boot, reproduced by `stubSlot` (see there). mcpm boots enabled,
- * polyphorm-2mrs does not.
+ * mcpm-2mrs does not.
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, type Mock } from 'vitest';
 import { reevaluateDemand } from '../../../../src/services/engine/wiring/reevaluateDemand';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { PriorityQueue } from '../../../../src/utils/concurrency/priorityQueue';
@@ -18,20 +19,24 @@ import { ASSET_QUEUE_CONCURRENCY } from '../../../../src/utils/concurrency/asset
 import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
-import type { AssetSlot } from '../../../../src/@types/loading/AssetSlot';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AssetKey } from '../../../../src/@types/loading/AssetKey';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
 import type { CosmicWebDensityRuntime } from '../../../../src/layers/cosmicWebDensity/@types/CosmicWebDensityRuntime';
 import { cosmicWebDensityAssetRows } from '../../../../src/layers/cosmicWebDensity/densityCubes/load/cosmicWebDensityAssetRows';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../../src/layers/cosmicWebDensity/sources/cosmicWebDensitySourceRows';
 import type { GalaxyCatalogId } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
-import type { LoadState } from '../../../../src/@types/loading/LoadState';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
 import type { EngineSettingsState } from '../../../../src/@types/settings/EngineSettingsState';
 import { INITIAL_SETTINGS } from '../../../../src/state/settings/initialSettings';
 import { expandCompanionRows } from '../../../../src/utils/loading/expandCompanionRows';
 import { meshAssetRow } from '../../../../src/services/engine/wiring/meshAssetRow';
 import { MESH_PRESENTATIONS } from '../../../../src/data/bodies/meshPresentations';
 import { galaxyCatalogAssetRows } from '../../../../src/layers/galaxyCatalog/records/load/galaxyCatalogAssetRows';
+import type { GalaxyCatalogReq } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogReq';
+import type { HiResFamousReq } from '../../../../src/layers/galaxyCatalog/hiResFamous/@types/HiResFamousReq';
+import type { StructureCatalogReq } from '../../../../src/layers/structure/catalog/@types/StructureCatalogReq';
+import type { CosmicWebDensityReq } from '../../../../src/layers/cosmicWebDensity/densityCubes/@types/CosmicWebDensityReq';
 import type { GalaxyCatalogRuntime } from '../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 import { structureAssetRows } from '../../../../src/layers/structure/catalog/load/structureAssetRows';
 import type { StructureRuntime } from '../../../../src/layers/structure/@types/StructureRuntime';
@@ -40,23 +45,25 @@ import { cosmicWebDensityVisibility } from '../../../../src/layers/cosmicWebDens
 import { structureVisibility } from '../../../../src/layers/structure/visibility';
 import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
 
-type StubSlot = AssetSlot<unknown, unknown> & { load: ReturnType<typeof vi.fn> };
+// `never` value: the stub yields none, so it fits any slot field; `Req` is the field's own.
+type StubSlot<Req> = AssetSlot<never, Req> & { load: Mock<(req: Req) => Promise<void>> };
+type PointSlot = StubSlot<GalaxyCatalogReq>;
 
 /** Stub slot whose `load` is a spy and whose `state()` kind is controllable. `load()` flips
  *  idle→'loading' like the real slot, so one pass models the two-phase boot (the Famous point row loads
  *  it under the idle-guard, then the famousGalaxiesMeta row sees it 'loading'); a stub frozen at either
  *  kind would starve one row. A non-idle `kind` (e.g. 'error') does not auto-transition. */
-function stubSlot(kind: LoadState<unknown>['kind'] = 'idle'): StubSlot {
+function stubSlot<Req>(kind: LoadState<unknown>['kind'] = 'idle'): StubSlot<NoInfer<Req>> {
   let current = kind;
-  const load = vi.fn(() => {
+  const load = vi.fn(async (_req: Req) => {
     if (current === 'idle') current = 'loading';
   });
   return {
     name: 'stub',
-    load: load as unknown as StubSlot['load'],
+    load,
     current: () => null,
     committed: () => null,
-    state: () => ({ kind: current }) as LoadState<unknown>,
+    state: () => fake<LoadState<never>>({ kind: current }),
     subscribe: () => () => {},
     lastRequest: () => null,
     startedAtMs: () => null,
@@ -105,11 +112,11 @@ const BOOT_GALAXY_CATALOG_ITEMS: GalaxyCatalogItemLeaves = {
   desiSgw: { enabled: false },
 };
 
-type PointSlotOverrides = Partial<Record<SourceId, StubSlot>>;
+type PointSlotOverrides = Partial<Record<SourceId, PointSlot>>;
 type NamedSlotOverrides = Partial<{
-  famousGalaxiesMeta: StubSlot;
-  structureCatalog: StubSlot;
-  pgcAlias: StubSlot;
+  famousGalaxiesMeta: StubSlot<GalaxyCatalogReq>;
+  structureCatalog: StubSlot<StructureCatalogReq>;
+  pgcAlias: StubSlot<void>;
 }>;
 
 type MakeStateOptions = {
@@ -142,34 +149,34 @@ function makeState(opts: MakeStateOptions = {}): EngineState {
     namedSlots = {},
   } = opts;
 
-  const points = new Map<SourceId, AssetSlot<unknown, unknown>>(
-    ALL_POINT_SOURCES.map((src) => [
-      src,
-      (pointSlots[src] ?? stubSlot()) as AssetSlot<unknown, unknown>,
-    ]),
+  const points = new Map<SourceId, PointSlot>(
+    ALL_POINT_SOURCES.map((src) => [src, pointSlots[src] ?? stubSlot<GalaxyCatalogReq>()]),
   );
-  const structureRuntime = {
-    slot: namedSlots.structureCatalog ?? stubSlot(),
-  } as unknown as StructureRuntime;
-  const galaxyRuntime = {
+  const structureRuntime = fake<StructureRuntime>({
+    slot: namedSlots.structureCatalog ?? stubSlot<StructureCatalogReq>(),
+  });
+  const galaxyRuntime = fake<GalaxyCatalogRuntime>({
     points,
-    famousGalaxiesMeta: namedSlots.famousGalaxiesMeta ?? stubSlot(),
-    pgcAlias: namedSlots.pgcAlias ?? stubSlot(),
-    hiResFamous: stubSlot(),
-  } as unknown as GalaxyCatalogRuntime;
-  const densitySlots: Record<string, AssetSlot<unknown, unknown>> = {};
+    famousGalaxiesMeta: namedSlots.famousGalaxiesMeta ?? stubSlot<GalaxyCatalogReq>(),
+    pgcAlias: namedSlots.pgcAlias ?? stubSlot<void>(),
+    hiResFamous: stubSlot<HiResFamousReq>(),
+  });
+  const densitySlots: Record<string, StubSlot<CosmicWebDensityReq>> = {};
   for (const entry of COSMIC_WEB_DENSITY_SOURCE_ROWS) {
-    densitySlots[entry.id] = stubSlot() as AssetSlot<unknown, unknown>;
+    densitySlots[entry.id] = stubSlot<CosmicWebDensityReq>();
   }
-  const densityRuntime = { slots: densitySlots } as unknown as CosmicWebDensityRuntime;
+  const densityRuntime = fake<CosmicWebDensityRuntime>({
+    slots: densitySlots,
+    jitterMaskSlot: stubSlot<void>(),
+  });
 
-  const state = {
+  const state = fake<EngineState>({
     tier: 'medium',
-    settings: {
+    settings: fake<EngineSettingsState>({
       ...(settings as unknown as EngineSettingsState),
       galaxyCatalogs: { items: galaxyCatalogItems },
       cosmicWebDensity: { items: volumeFields },
-    } as unknown as EngineSettingsState,
+    }),
     ui: { paletteOpen } as import('../../../../src/@types/ui/UiState').UiState,
     // Far from Earth — buildDemandCtx assembles the eye from pose + projection,
     // so both must be present; a far resting pose keeps the proximity-gated
@@ -191,12 +198,14 @@ function makeState(opts: MakeStateOptions = {}): EngineState {
     // at the production concurrency so `firedKeys` exercises the real bound.
     subsystems: { assetQueue: new PriorityQueue<void>(ASSET_QUEUE_CONCURRENCY) },
     selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-  } as unknown as EngineState;
+  });
   // The composed lists `createLayers` would have written: the mesh Layers' mesh rows plus
   // the catalog Layers', folded once, with every row's slot indexed by its key. The mesh
   // rows mint real slots; the far resting pose keeps them undemanded.
   state.assetRows = expandCompanionRows([
-    ...MESH_PRESENTATIONS.map((p) => meshAssetRow({ setMesh: () => {}, clearMesh: () => {} }, p)),
+    ...MESH_PRESENTATIONS.map((p) =>
+      meshAssetRow({ setMesh: async () => {}, clearMesh: () => {} }, p),
+    ),
     ...galaxyCatalogAssetRows(galaxyRuntime),
     ...cosmicWebDensityAssetRows(densityRuntime),
     ...structureAssetRows(structureRuntime),
@@ -243,9 +252,9 @@ afterEach(() => {
 describe('reevaluateDemand demand-table regression', () => {
   /** Boot defaults: SDSS/2MRS/GLADE/Famous/Milliquas enabled; DesiDeep/Wedge/Sgw not demanded. Famous is
    *  'loading' by the time famousGalaxiesMeta evaluates, so it is demanded; structureCatalog loads (every
-   *  category visible); mcpm demanded (boots true), polyphorm-2mrs not; pgcAlias not (palette closed);
-   *  `hiResFamous` demands unconditionally (its fetch is a GPU allocation). */
-  it('boot defaults: SDSS + 2MRS + GLADE + Famous + Milliquas + famousGalaxiesMeta + hiResFamous + structureCatalog + mcpm (DesiDeep + DesiWedge + DesiSgw off)', async () => {
+   *  category visible); mcpm demanded (boots true) and the jitter mask with it, mcpm-2mrs not;
+   *  pgcAlias not (palette closed); `hiResFamous` demands unconditionally (its fetch is a GPU allocation). */
+  it('boot defaults: SDSS + 2MRS + GLADE + Famous + Milliquas + famousGalaxiesMeta + hiResFamous + structureCatalog + mcpm + jitter-mask (DesiDeep + DesiWedge + DesiSgw off)', async () => {
     const state = makeState();
 
     const fired = await firedKeys(state);
@@ -261,6 +270,7 @@ describe('reevaluateDemand demand-table regression', () => {
         'hiResFamous',
         'structureCatalog',
         'mcpm',
+        'jitter-mask',
       ]),
     );
   });
@@ -295,11 +305,11 @@ describe('reevaluateDemand demand-table regression', () => {
    *  retry storm on re-eval). famousGalaxiesMeta still demands (Famous !== 'idle'). */
   it('errored galaxy catalogs are not retried on re-evaluation', async () => {
     const pointSlots: PointSlotOverrides = {
-      ['sdss']: stubSlot('error'),
-      ['2mrs']: stubSlot('error'),
-      ['glade']: stubSlot('error'),
-      ['milliquas']: stubSlot('error'),
-      ['famousGalaxy']: stubSlot('error'),
+      ['sdss']: stubSlot<GalaxyCatalogReq>('error'),
+      ['2mrs']: stubSlot<GalaxyCatalogReq>('error'),
+      ['glade']: stubSlot<GalaxyCatalogReq>('error'),
+      ['milliquas']: stubSlot<GalaxyCatalogReq>('error'),
+      ['famousGalaxy']: stubSlot<GalaxyCatalogReq>('error'),
     };
     const state = makeState({ pointSlots });
 

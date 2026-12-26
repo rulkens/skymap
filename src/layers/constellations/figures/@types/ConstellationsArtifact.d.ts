@@ -1,8 +1,8 @@
-import type { Vec3 } from '../../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /**
  * ConstellationsArtifact — the decoded `constellations.json` payload, mirroring
- * the shape the Rust `build-stars-rs` pipeline emits EXACTLY.
+ * the shape the Rust `build-stars` pipeline emits EXACTLY.
  *
  * One classical asterism per array entry: a display `name`, a `labelAnchorPc`
  * where the constellation's text sits, and the `segments` list — the

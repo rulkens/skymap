@@ -1,16 +1,6 @@
-/**
- * runFrame — the per-frame body of the render loop; `engine.ts` constructs the
- * deps (`RunFrameDeps`), this module consumes them. The clip tick is the FIRST
- * statement by contract. Then: the sim instant and body snapshot →
- * `stepCameraRuntime` (the camera as one pure step over the frame's ONE store
- * snapshot) → THE one `state.cameraRuntime` assignment → the step's actions,
- * in order → the frame context, the planners, the GPU dispatch and the
- * keep-ticking vote. Non-camera store facts go through `FRAME_READOUT_ROWS`.
- */
-
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { RunFrameDeps } from '../../../@types/engine/frame/RunFrameDeps';
-import type { Vec2 } from '../../../@types/math/Vec2';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import type { FrameReadoutCtx } from '../../../@types/engine/frame/FrameReadoutCtx';
 
 import { orientDeltasWatched, recordOrientDeltas } from '../camera/orientation/orientDeltas';
@@ -18,7 +8,7 @@ import { stepCameraRuntime } from '../camera/stepCameraRuntime';
 import { cameraDofAnglesOf } from '../camera/debug/cameraDofAnglesOf';
 import { mainViewSpec } from '../../../utils/camera/viewRig/mainViewSpec';
 import { ORIENTATION_FRAMES } from '../../../data/orientation/orientationFrames';
-import { resizeCanvasToDisplay } from '../../gpu/device';
+import { resizeCanvasToDisplay } from '../../../../packages/shared/src/services/gpu/device';
 import { canvasDpr } from '../../../utils/browser/canvasDpr';
 import { shouldKeepTicking } from '../helpers/shouldKeepTicking';
 import { runLabel3DProducers } from './runLabel3DProducers';
@@ -26,6 +16,7 @@ import { runLabelDirector } from './runLabelDirector';
 import { COSMO, NEAR0 } from './slabs';
 import { deriveFrameContext } from './frameContext';
 import { deriveView } from './deriveView';
+import { stillAnchorOf } from '../../../utils/frame/stillAnchorOf';
 import { frameContextInputOf } from './frameContextInputOf';
 import { frameBodyStates } from './frameBodyStates';
 import { renderFrame } from './renderFrame';
@@ -54,7 +45,17 @@ import { isRecedingFocusRow } from '../../../utils/selection/isRecedingFocusRow'
  */
 const LIVE_IDLE_TICK_MS = 500;
 
-/** `nowMs` is `performance.now()`-shaped, passed in so tests drive the timing. */
+/**
+ * the per-frame body of the render loop; `engine.ts` constructs the
+ * deps (`RunFrameDeps`), this module consumes them. The clip tick is the FIRST
+ * statement by contract. Then: the sim instant and body snapshot →
+ * `stepCameraRuntime` (the camera as one pure step over the frame's ONE store
+ * snapshot) → THE one `state.cameraRuntime` assignment → the step's actions,
+ * in order → the frame context, the planners, the GPU dispatch and the
+ * keep-ticking vote. Non-camera store facts go through `FRAME_READOUT_ROWS`.
+ *
+ * `nowMs` is `performance.now()`-shaped, passed in so tests drive the timing.
+ */
 export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number): void {
   // First statement, by contract: cues fired here are in the store before this frame
   // derives demand or the pose, and a cue's frameTween is seen by this frame's basis.
@@ -72,7 +73,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
 
   // The frame's ONE store snapshot. The camera step runs before `deriveFrameContext`
   // so a camera-only-ready frame still makes progress before the missing-GPU return.
-  const stored = deps.cb.store.getState();
+  const stored = deps.readRoot();
   const canvasPx: Vec2 = [deps.canvas.clientWidth || 1, deps.canvas.clientHeight || 1];
   const pending = selectPendingInput(stored);
   const steps = pendingToInputSteps(pending, canvasPx);
@@ -195,7 +196,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   state.previousViews = new Map(
     [canvas, ...views].map((view) => [
       view.id,
-      { vp: view.vp, canvasSize: view.canvasSize, stillFrames: view.stillFrames },
+      stillAnchorOf(state.previousViews.get(view.id), view),
     ]),
   );
   // View ids exist only now, after `reconcile`: retained rows keep a texture per view id.
@@ -235,7 +236,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   const label3DAnimating = runLabel3DProducers(state, canvas);
   const labelsAnimating = cosmoLabelsAnimating || nearLabelsAnimating || label3DAnimating;
 
-  renderFrame({
+  const pipelinesPending = renderFrame({
     canvas,
     views,
     state,
@@ -255,6 +256,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   state.subsystems.fades.tick(nowMs);
   state.fadesAnimating = state.subsystems.fades.isAnyAnimating(nowMs) || labelsAnimating;
   state.layersLoading = snapshot.plans.loading;
+  state.pipelinesPending = pipelinesPending;
   const keepTicking = shouldKeepTicking(
     state,
     rootState,
@@ -263,7 +265,7 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
       labelsAnimating,
       probeDue: state.cubemapCaptures.probe.due,
       // Read AFTER `renderFrame`: every planner row ran inside it.
-      layersAwake: snapshot.plans.awake,
+      layersAwake: snapshot.plans.awake || pipelinesPending,
     },
     deps.controlSchemes[next.scheme].drivers,
   );

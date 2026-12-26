@@ -1,6 +1,6 @@
-/** The studio slice before any clip opens; its selectors read this until the slice's first action lands. */
 import type { StudioState } from '../../@types/session/StudioState';
 
+/** The studio slice before any clip opens; its selectors read this until the slice's first action lands. */
 export const initialState: StudioState = {
   clipId: null,
   baseline: null,

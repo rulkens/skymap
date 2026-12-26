@@ -4,7 +4,7 @@
  */
 import type { CameraControlsSettings } from '../../@types/settings/CameraControlsSettings';
 import type { FrictionGroup } from '../../@types/camera/input/FrictionGroup';
-import type { NavAxis } from '../../@types/camera/input/NavAxis';
+import type { NavAxis } from '../../../packages/shared/src/@types/camera/input/NavAxis';
 import type { NavigatorState } from '../../@types/camera/input/NavigatorState';
 
 // OpenSpace's `velocityScaleFromFriction` guard: friction 0 divides by this, not by 0.
@@ -38,9 +38,9 @@ export const NAV_AT_REST: NavigatorState = {
   lastNowMs: null,
 };
 
-// OpenSpace's own friction defaults; the skymap scheme drives until the user opts in.
+// OpenSpace's own friction defaults; the cosmomap scheme drives until the user opts in.
 export const DEFAULT_CAMERA_CONTROLS: CameraControlsSettings = {
-  scheme: 'skymap',
+  scheme: 'cosmomap',
   friction: 0.5,
   frictionOn: { rotational: true, zoom: true, roll: true },
 };

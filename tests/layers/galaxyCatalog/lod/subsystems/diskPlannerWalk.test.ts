@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * diskPlannerWalk — unit tests for the shared disk-planner catalog walk.
  *
@@ -28,7 +29,7 @@ import {
 } from '../../../../../src/layers/galaxyCatalog/lod/subsystems/diskPlannerWalk';
 import { noopDiskRowVisitor } from '../../../../services/engine/subsystems/diskWalkHarness';
 import type { DiskRowVisitor } from '../../../../../src/layers/galaxyCatalog/lod/@types/DiskRowVisitor';
-import type { GalaxyCatalog } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
 import { galaxyRecordsOver } from '../../../../support/galaxyRecordsOver';
@@ -40,7 +41,7 @@ const ALL_CATALOGS: ReadonlySet<GalaxyCatalogId> = new Set(GALAXY_CATALOG_IDS);
  * the walk only reads `cam.position`.
  */
 function makeCam(): OrbitCamera {
-  return { position: new Float32Array([0, 0, 0]) } as unknown as OrbitCamera;
+  return fake<OrbitCamera>({ position: [0, 0, 0] });
 }
 
 /**

@@ -1,33 +1,38 @@
-/**
- * zoneOfAvoidancePass — the producer half of the ZoA guide band: ray-marches
- * the shell into the reduced-res `zoa` offscreen, which
- * `zoneOfAvoidanceUpsamplePass` composites into HDR. Both read the handed value, so
- * producer and consumer can't disagree. Under a focus the band recedes like the other guides
- * and takes no pick: a sky band has no position for the focus sphere to test.
- */
-
+import { passDef } from '../../../../services/engine/frame/passDef';
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import type { ZoneOfAvoidanceRuntime } from '../../@types/ZoneOfAvoidanceRuntime';
+import { drawZoneOfAvoidance } from '../render/draw/drawZoneOfAvoidance';
+import { drawZoneOfAvoidancePick } from '../render/draw/drawZoneOfAvoidancePick';
 import { ZONE_OF_AVOIDANCE_SHELL } from '../data/zoneOfAvoidanceShell';
 import { visibilityEntryOf } from '../../../../utils/visibility/visibilityEntryOf';
 import { emphasisOf } from '../../../../services/engine/presentation/emphasisOf';
 import { zoneOfAvoidanceVisibility } from '../../visibility';
 
+/**
+ * the producer half of the ZoA guide band: ray-marches
+ * the shell into the reduced-res `zoa` offscreen, which
+ * `zoneOfAvoidanceUpsamplePass` composites into HDR. Both read the handed value, so
+ * producer and consumer can't disagree. Under a focus the band recedes like the other guides
+ * and takes no pick: a sky band has no position for the focus sphere to test.
+ */
 export function zoneOfAvoidancePass(
   runtime: ZoneOfAvoidanceRuntime,
 ): ContentPass<'zoneOfAvoidance'> {
   const entry = visibilityEntryOf(zoneOfAvoidanceVisibility, 'zoneOfAvoidance');
-  return {
+  return passDef({
     name: 'zone-of-avoidance',
     fade: 'zoneOfAvoidance',
+    drawRenderers: () => ({ band: runtime.renderer }),
+    pickRenderers: () => ({ band: runtime.renderer }),
     enabled: () => true,
-    pickEnabled: (_state, ctx) => ctx.snapshot.focusBlend === 0,
+    pickEnabled: ({ ctx }) => ctx.snapshot.focusBlend === 0,
 
     // `view` unused: the 'zoa' target is a downsample of the canvas, so its
     // rays are the canvas frustum's (`ctx.frustum`), not the SlabView's vp.
-    draw(pass, _view, ctx, state, fade) {
-      runtime.renderer.draw(
+    draw({ pass, ctx, state, renderers: { band }, fade }) {
+      drawZoneOfAvoidance(
         pass,
+        band,
         ctx.cam,
         ctx.frustum,
         state.settings.zoneOfAvoidance,
@@ -38,9 +43,10 @@ export function zoneOfAvoidancePass(
 
     // The pick rays are the canvas frustum's too, and the pick target covers
     // `view.window` of that canvas.
-    drawPick(pass, view, ctx, state, fade) {
-      runtime.renderer.drawPick(
+    drawPick({ pass, view, ctx, state, renderers: { band }, fade }) {
+      drawZoneOfAvoidancePick(
         pass,
+        band,
         ctx.cam,
         ctx.frustum,
         [ctx.canvasSize.width, ctx.canvasSize.height],
@@ -48,7 +54,8 @@ export function zoneOfAvoidancePass(
         state.settings.zoneOfAvoidance,
         ZONE_OF_AVOIDANCE_SHELL,
         fade,
+        runtime.pickCode,
       );
     },
-  };
+  });
 }

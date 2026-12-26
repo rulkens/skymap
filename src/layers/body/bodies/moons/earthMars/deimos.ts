@@ -10,6 +10,8 @@ export const DEIMOS: LayerBody = {
     datumRadiusM: 6000,
     reliefM: [-2418, 2708],
     albedo: [0.32, 0.3, 0.28],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.08,
   }),
   position: {
     kind: 'orbit',

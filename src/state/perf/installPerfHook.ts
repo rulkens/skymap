@@ -1,5 +1,5 @@
 /**
- * installPerfHook — expose `window.__skymapPerf` (the perf harness's single
+ * installPerfHook — expose `window.__cosmomapPerf` (the perf harness's single
  * seam) when the page runs in perf mode.
  *
  * Takes the engine HANDLE, never a copied reference: `engine.debug.timingService`
@@ -21,12 +21,12 @@ import { selectTier } from '../tier/selectors';
 import { TIMED_SLOT_GROUPS } from '../../services/engine/frame/timing/timedSlotGroups';
 import type { AppStore } from '../../store/types';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
-import type { SkymapPerfHook } from './@types/SkymapPerfHook';
+import type { CosmoMapPerfHook } from './@types/CosmoMapPerfHook';
 import type { PerfWindow } from './@types/PerfWindow';
 import type { PerfPose } from '../../@types/perf/PerfPose';
 import type { PerfSample } from '../../@types/perf/PerfSample';
 import type { RenderStrategy } from '../../@types/engine/frame/RenderStrategy';
-import type { Tier } from '../../@types/data/Tier';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
 import type { MemorySnapshot } from '../../@types/perf/MemorySnapshot';
 
 // Per-frame yaw advance in radians; mirrors the camera slice's inline
@@ -39,7 +39,7 @@ const PERF_AUTO_ROTATE_RATE = 0.000873;
 // a stale group-key slot leaking into per-layer samples corrupts the floor estimate.
 export const PERF_WARMUP_FRAMES = 3;
 
-// Slot/layer name → render-step groupKey, handed across the `window.__skymapPerf`
+// Slot/layer name → render-step groupKey, handed across the `window.__cosmomapPerf`
 // seam so the Node harness can bucket per-layer timings WITHOUT importing
 // `timedSlots` — its transitive `.wesl?static` imports only resolve under Vite,
 // so a `tsx` process would throw. Group-key rows map to themselves, so a merged-run
@@ -125,7 +125,7 @@ function setTier(store: AppStore, tier: Tier): Promise<void> {
 
 export function installPerfHook(store: AppStore, engine: EngineHandle): void {
   if (!isPerfMode()) return;
-  const hook: SkymapPerfHook = {
+  const hook: CosmoMapPerfHook = {
     setPose: (pose: PerfPose) => setPose(store, engine, pose),
     setStrategy: (s: RenderStrategy) => store.dispatch(setRenderStrategy(s)),
     collectTimings: (frames: number) => collectTimings(engine, frames),
@@ -135,5 +135,5 @@ export function installPerfHook(store: AppStore, engine: EngineHandle): void {
     memory: (): MemorySnapshot => ({ gpu: engine.debug.gpuMemory(), jsHeapBytes: jsHeapBytes() }),
     slotGroups: SLOT_GROUPS,
   };
-  (window as PerfWindow).__skymapPerf = hook;
+  (window as PerfWindow).__cosmomapPerf = hook;
 }

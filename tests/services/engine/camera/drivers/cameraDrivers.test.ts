@@ -10,7 +10,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 
 import { easeOutCubic } from '../../../../../src/utils/math/easeOutCubic';
-import { lerp } from '../../../../../src/utils/math/lerp';
+import { lerp } from '../../../../../packages/shared/src/utils/math/lerp';
 
 import type { CameraDriver } from '../../../../../src/@types/engine/camera/CameraDriver';
 import type { CameraPose } from '../../../../../src/@types/camera/pose/CameraPose';
@@ -341,7 +341,7 @@ describe('pickWinner', () => {
 });
 
 describe('the mission row, lifted from the timeline kind', () => {
-  const drivers = composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)).skymap.drivers;
+  const drivers = composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)).cosmomap.drivers;
   const mission = drivers.find((d) => d.id === 'timeline')!;
   const inExhibit = (id: ExhibitId) => {
     const store = makeStore();

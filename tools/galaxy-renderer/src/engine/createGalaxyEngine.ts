@@ -1,13 +1,3 @@
-/**
- * createGalaxyEngine — GPU orchestration for the v1 sprite tier and the post
- * chain: device, targets, per-frame encode. The whole analytic field belongs
- * to the field host (`createGalaxyFieldHost`, shared with the app); galaxy state to
- * `model/createGalaxyModel.ts`; camera to `createOrbitCameraInput`;
- * `timing/timingSlots.ts` is the one account of the pass chain. What is still
- * DUPLICATED here rather than shared is `runBloom`'s pass order and the cloud
- * pipelines, so a runtime sequence change must be mirrored by hand.
- */
-
 import type { GalaxyEngineHandle } from '../../@types/engine/GalaxyEngineHandle';
 import type { GalaxyEngineOptions } from '../../@types/engine/GalaxyEngineOptions';
 import type { InstanceDraw } from '../../@types/engine/InstanceDraw';
@@ -16,17 +6,29 @@ import type { PassTiming } from '../../@types/engine/PassTiming';
 import type { RenderSettings } from '../../@types/engine/RenderSettings';
 import type { LodSettings } from '../../@types/engine/LodSettings';
 import type { GalaxyIsmMap } from '../../../../src/@types/galaxy/GalaxyIsmMap';
-import type { Vec2 } from '../../../../src/@types/math/Vec2';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 
-import { createShaderModuleWithDevLog } from '../../../../src/services/gpu/shaderCompileLogger';
 import { createGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
-import { hasUrlGate } from '../../../../src/utils/url/hasUrlGate';
+import { hasUrlGate } from '../../../../packages/shared/src/utils/url/hasUrlGate';
 
 import { createFrameTimer } from './timing/createFrameTimer';
 import { createReportThrottle } from './timing/createReportThrottle';
 import { TIMING_SLOTS } from './timing/timingSlots';
 import { createRafLoop } from './createRafLoop';
-import { createGalaxyFieldHost } from '../../../../src/layers/milkyWay/field/host/subsystems/createGalaxyFieldHost';
+import { createFieldRig } from '../../../../src/layers/milkyWay/field/stages/utils/createFieldRig';
+import { createFieldState } from '../../../../src/layers/milkyWay/field/stages/utils/createFieldState';
+import { createFieldProbe } from '../../../../src/layers/milkyWay/field/probe/utils/createFieldProbe';
+import { destroyField } from '../../../../src/layers/milkyWay/field/stages/utils/destroyField';
+import { encodeField } from '../../../../src/layers/milkyWay/field/utils/encodeField';
+import { fieldDrawable } from '../../../../src/layers/milkyWay/field/stages/utils/fieldDrawable';
+import { planField } from '../../../../src/layers/milkyWay/field/utils/planField';
+import { createFieldModelSlot } from '../../../../src/layers/milkyWay/field/model/utils/createFieldModelSlot';
+import { fieldMixtureInputOf } from '../../../../src/layers/milkyWay/field/stages/utils/fieldMixtureInputOf';
+import { sameRequest } from '../../../../src/utils/loading/sameRequest';
+import { syncField } from '../../../../src/layers/milkyWay/field/stages/utils/syncField';
+import { drawFieldOverlay } from '../../../../src/layers/milkyWay/field/overlay/render/draw/drawFieldOverlay';
+import { readbackOrientation } from '../../../../src/layers/milkyWay/field/ismMap/render/jobs/readbackOrientation';
+import { ismTexture } from '../../../../src/layers/milkyWay/field/ismMap/resident/utils/ismTexture';
 import type { FieldHostTuning } from '../../../../src/layers/milkyWay/field/host/@types/FieldHostTuning';
 import { createGalaxyRenderTargets } from './gpu/createGalaxyRenderTargets';
 import type { TargetDivisors } from '../../@types/engine/TargetDivisors';
@@ -34,11 +36,12 @@ import { readTextureChannelSum } from './gpu/readTextureChannelSum';
 import { createOrbitCameraInput } from './camera/createOrbitCameraInput';
 import { createPassTimingWindows } from './timing/createPassTimingWindows';
 import { beginClearPass } from '../../../../src/services/gpu/lib/beginClearPass';
-import { encodeBloomPyramid } from './post/encodeBloomPyramid';
-import { createGradePipeline } from './post/createGradePipeline';
+import { encodeBloom } from '../../../../src/services/gpu/renderers/bloom/render/encode/encodeBloom';
+import { toBloomPassInputs } from './post/toBloomPassInputs';
+import { createGradePipeline, GRADE_LAYOUT } from './post/createGradePipeline';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
 import { createCloudPipelines } from './sprites/createCloudPipelines';
 import { encodeFieldComposites } from '../../../../src/layers/milkyWay/field/host/render/encodeFieldComposites';
-import { encodeSplatPass } from '../../../../src/layers/milkyWay/field/render/encodeSplatPass';
 import { encodeStarPass } from './sprites/encodeStarPass';
 import { encodeTransmittanceDust } from './sprites/encodeTransmittanceDust';
 import { createArmRidgeDebugSample } from './field/createArmRidgeDebugSample';
@@ -55,9 +58,14 @@ import {
   GRADE_UNIFORM_FLOATS,
   packGradeUniforms,
 } from './post/packGradeUniforms';
-import { createBloomPyramid } from '../../../../src/services/gpu/passes/bloomPyramid';
-import { createCompositor } from '../../../../src/services/gpu/passes/compositor';
-import { createAdditiveUpsample } from '../../../../src/services/gpu/passes/additiveUpsample';
+import { createBloomRenderer } from '../../../../src/services/gpu/renderers/bloom/render/bloomRenderer';
+import { ready } from '../../../../src/services/gpu/ready';
+import { destroyRenderer } from '../../../../src/services/gpu/destroyRenderer';
+import { compileAllSpecs } from '../../../../src/services/gpu/compileAllSpecs';
+import { createCompositorRenderer } from '../../../../src/services/gpu/renderers/compositor/render/compositorRenderer';
+import { drawComposite } from '../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
+import { createAdditiveUpsampleRenderer } from '../../../../src/services/gpu/renderers/upsample/render/additiveUpsampleRenderer';
+import { drawUpsample } from '../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import type { ToolFrameView } from './frame/deriveFrameView';
 import { DEFAULT_RENDER_SETTINGS } from '../data/defaultRenderSettings';
 import { DEFAULT_LOD_SETTINGS } from '../data/defaultLodSettings';
@@ -90,6 +98,15 @@ const PERF_REPORT_INTERVAL_MS = 500;
  */
 const FADE_REPORT_INTERVAL_MS = 100;
 
+/**
+ * GPU orchestration for the v1 sprite tier and the post
+ * chain: device, targets, per-frame encode. The whole analytic field belongs
+ * to the field host (`createFieldRig` and `syncField`, shared with the app); galaxy state to
+ * `model/createGalaxyModel.ts`; camera to `createOrbitCameraInput`;
+ * `timing/timingSlots.ts` is the one account of the pass chain. What is still
+ * DUPLICATED here rather than shared is `runBloom`'s pass order and the cloud
+ * pipelines, so a runtime sequence change must be mirrored by hand.
+ */
 export async function createGalaxyEngine(
   canvas: HTMLCanvasElement,
   opts: GalaxyEngineOptions = {},
@@ -106,13 +123,11 @@ export async function createGalaxyEngine(
   if (adapter.features.has('timestamp-query')) requiredFeatures.push('timestamp-query');
   const device = await adapter.requestDevice({ requiredFeatures });
   const ctx = canvas.getContext('webgpu') as GPUCanvasContext;
-  // Swap-chain config copied from `services/gpu/device.ts`, incl. alphaMode:
+  // Swap-chain config copied from `services/gpu/device.ts`:
   // `getPreferredCanvasFormat()` is NON-sRGB (`bgra8unorm` on macOS), so no
   // transfer function applies between the compositor's tone-mapped output and
-  // the display. `alphaMode: 'premultiplied'` matches too — the compositor
-  // forces alpha to 1.0 on a 'replace' composite, so it's behaviourally
-  // identical to 'opaque', but matching removes one more place the two chains
-  // could quietly diverge.
+  // the display. `alphaMode: 'premultiplied'` matches too, so the two chains
+  // cannot quietly diverge there.
   const format = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device, format, alphaMode: 'premultiplied' });
 
@@ -142,9 +157,6 @@ export async function createGalaxyEngine(
   new Float32Array(quad.getMappedRange()).set([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]);
   quad.unmap();
 
-  const makeShader = (code: string, label: string): GPUShaderModule =>
-    createShaderModuleWithDevLog(device, code, label);
-
   // One internal render bag, merged by `setRender`. Seeded from the same two
   // constants the UI pushes on its first sync, so it can't drift from the
   // store slice + preset envelope — and, through them, the app's own
@@ -155,14 +167,19 @@ export async function createGalaxyEngine(
   // `debug` carries the renderer and readbacks only the tool's diagnostics
   // reach. Both hooks feed `model`, which is in scope by the time either fires
   // (nothing rebuilds at construction).
-  const { host, debug } = createGalaxyFieldHost(device, {
-    makeShader,
+  const rig = createFieldRig(device, {
     hdrFormat: HDR,
     dustMapFormat: DUST_MAP_FORMAT,
-    targetIds: FIELD_TARGET_IDS,
-    onIsmMapLanded: () => model.noteIsmMapLanded(),
-    onOrientationRebuilt: (grid) => model.noteOrientationRebuilt(grid),
+    overlays: true,
   });
+  // The ISM copy's landing is the seeding view's cue; `model` is in scope by the time it fires.
+  const fieldState = createFieldState(rig.ism, () => model.noteIsmMapLanded());
+  // The tool's field model, built by the worker pool from the same slot the app uses. The tool
+  // draws every frame, so a landing needs no render request.
+  const fieldModelSlot = createFieldModelSlot(() => {});
+  const fieldProbe = createFieldProbe(rig, fieldState);
+  // The tool has no frame executor to gate on declarations: land every field pipeline at setup.
+  await Promise.all([rig.field, rig.ism, rig.placement, rig.overlay!].map(compileAllSpecs));
 
   // Tool-only grade trailer — see `packGradeUniforms` for the lanes. The bloom
   // and compositor uniforms are owned by their shared factories below.
@@ -175,52 +192,62 @@ export async function createGalaxyEngine(
   );
 
   // ---- sprite-billboard pipelines: `createCloudPipelines.ts` ----
-  // The two additive/transmittance sprite passes, their own `io.wesl` shader
-  // pairs, and the one bind group each needs — see that module's own header
-  // for the "ONE uniform buffer per pass" and "SEPARATE shader module per
-  // pass" landmines. `starUbo`/`dustUbo` are the module's own allocations, so
-  // they're wrapped in this file's ownership ledger here.
-  const cloudPipelines = createCloudPipelines({ device, makeShader, hdrFormat: HDR });
+  // See that module's header for the "ONE uniform buffer per pass" and
+  // "SEPARATE shader module per pass" landmines. `starUbo`/`dustUbo` are its
+  // allocations, registered in this file's ownership ledger here.
+  const cloudPipelines = await createCloudPipelines({ device, hdrFormat: HDR });
   const starUbo = own(cloudPipelines.starUbo);
   const dustUbo = own(cloudPipelines.dustUbo);
   const { starPipe, dustPipe, starBG, dustBG } = cloudPipelines;
 
   // Numeric-validation exception (armRidge.wesl vs. arms/utils/armRidge*.ts) —
   // see createArmRidgeDebugSample.ts's own header.
-  const armRidgeDebugSample = createArmRidgeDebugSample(device, { makeShader });
+  const armRidgeDebugSample = await createArmRidgeDebugSample(device);
   // Numeric-validation exception (ismMapDustCdfScan.wesl vs.
   // buildIsmMapDustCdf.ts) — see createIsmMapDustCdfScanDebugSample.ts's own
   // header.
-  const ismMapDustCdfScanDebugSample = createIsmMapDustCdfScanDebugSample(device, { makeShader });
+  const ismMapDustCdfScanDebugSample = await createIsmMapDustCdfScanDebugSample(device);
 
   // ---- the aggregate composite: the RUNTIME's additive upsample ----
   // Fully generic — a covering-triangle 4-tap low-pass of whatever view it is
   // handed, additively blended into an `rgba16float` target. Its `draw`
   // rebuilds its bind group per call, so a reallocated aggregate view needs no
   // invalidation here.
-  const aggregateUpsample = createAdditiveUpsample(device, HDR);
+  const aggregateUpsampleRenderer = createAdditiveUpsampleRenderer(device, { targetFormat: HDR });
 
   // ---- post chain: the RUNTIME's bloom pyramid + compositor ----
   // Both factories own their pipelines, samplers, and uniform buffers, and
-  // both link the runtime's shaders (symlinked into this tool's WESL root).
+  // both link the runtime's shaders (this tool's `wesl.toml` root is the runtime's).
   // Nothing about the glow or the tone curve is re-implemented here.
-  const bloomPyramid = createBloomPyramid(device, HDR);
-  const compositor = createCompositor({ device });
+  const bloomRenderer = createBloomRenderer(device, { targetFormat: HDR });
+  const compositorRenderer = createCompositorRenderer(device, {
+    blend: 'replace',
+    dstFormat: format,
+    film: false,
+  });
+  // No frame executor here: compile what the bench draws before its first frame, so `ready`
+  // hands each renderer back at once. The tool hosts no film look, so no film bloom renderer.
+  await Promise.all(
+    [aggregateUpsampleRenderer, bloomRenderer, compositorRenderer].map(compileAllSpecs),
+  );
+  const aggregateUpsample = ready(device, aggregateUpsampleRenderer)!;
+  const bloom = ready(device, bloomRenderer)!;
+  const compositor = ready(device, compositorRenderer)!;
 
   // ---- the one tool-only post pipeline: `createGradePipeline.ts` ----
-  const { gradePipe, gradeSampler } = createGradePipeline({
+  const { gradePipe, gradeSampler } = await createGradePipeline({
     device,
-    makeShader,
     swapFormat: format,
   });
 
   // ---- the galaxy itself: sprite buffers, extras, readback diagnostics ----
   // The model holds what the field host is tuned from (geometry, tuning,
   // seed, extras); `drawFrame` hands it over once per frame.
-  const model = createGalaxyModel({
+  const model = await createGalaxyModel({
     device,
-    readbacks: debug.readbacks,
-    ismMapGenerator: debug.renderer.ismMapGenerator,
+    ismMapData: () => fieldState.ismCopy.current(),
+    readOrientation: (grid) => readbackOrientation(rig.ism, grid),
+    writeRingMeans: (means) => device.queue.writeBuffer(rig.ism.resources.ringMeans, 0, means),
     render,
     onStats: opts.onStats,
     onOrientationDiagnostics: opts.onOrientationDiagnostics,
@@ -352,15 +379,15 @@ export async function createGalaxyEngine(
       compositeWrites,
       1,
     );
-    compositor.draw(
+    drawComposite(
       tonePass,
+      compositor,
       targets.sceneTex.createView(),
       'replace',
       // Both HDR fields zero: the tool configures an SDR swap chain, where
       // spilled over-white energy would just clamp back to 1.0. The app's own
       // SDR path passes the same zeros — see ToneMap's field docs.
       { exposure: render.exposure, curve: render.tonemap, hdrKnee: 0, hdrHeadroom: 0, film: null },
-      format,
     );
     tonePass.end();
     if (!graded) return;
@@ -375,14 +402,10 @@ export async function createGalaxyEngine(
     gradePass.setPipeline(gradePipe);
     gradePass.setBindGroup(
       0,
-      device.createBindGroup({
-        label: 'galaxy:gradeBG',
-        layout: gradePipe.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: gradeSampler },
-          { binding: 1, resource: scratchView },
-          { binding: 2, resource: { buffer: gradeBuf } },
-        ],
+      bindGroup(device, GRADE_LAYOUT, {
+        gradeSampler,
+        gradeSource: scratchView,
+        gradeParams: gradeBuf,
       }),
     );
     gradePass.draw(3);
@@ -426,11 +449,9 @@ export async function createGalaxyEngine(
 
     // Two packs of the same struct, differing only in `viewportPx`: star gets
     // the AGGREGATE's dimensions (`stars.wesl` clamps sprite half-extents
-    // against it), dust gets the canvas's. Both writes land before either
-    // pass is encoded — safe since they target different buffers.
-    // `fadeAlpha` carries `debugGalaxyWeight`, dimming the legacy sprites the
-    // same way the analytic field's fieldSplat/hiiSplat shaders do: a
-    // symmetric dim, never a hard suppression of the primary alone.
+    // against it), dust gets the canvas's. `fadeAlpha` carries
+    // `debugGalaxyWeight`, dimming the legacy sprites as the analytic field's
+    // shaders do.
     const tuning = toMilkyWayCloudTuning(render, model.starCount);
     const aggregatePx = targets.reducedSize(render.aggregateDivisor);
     // Each pack's own target height gives its focal term (symmetric fovY).
@@ -457,10 +478,6 @@ export async function createGalaxyEngine(
     );
     device.queue.writeBuffer(dustUbo, 0, cloudData);
 
-    // The five field headers are packed and written inside `host.encode`
-    // below; the post chain's uniforms are written by the shared factories at
-    // draw time, so there is nothing else to pack here.
-
     // Before the encoder exists, not after: a rebuild can destroy and replace
     // `bubbleComps`'s buffer, which a recorded draw would already be holding,
     // and the orientation chain submits an encoder of its own that must
@@ -468,25 +485,45 @@ export async function createGalaxyEngine(
     // step, then one plan the encode and the composites both read.
     const { bubblesLive } = model.ensureFresh();
     const hostTuning = fieldHostTuning(frameView);
-    if (hostTuning) host.setTuning(hostTuning);
-    host.ensureFresh();
-    const plan = host.plan();
-    // Untuned, the host plans and encodes nothing on its own; this gate is for
-    // the tool's dust view and overlays below, which the plan does not cover.
-    const fieldLive = render.analyticField && hostTuning !== null;
+    if (hostTuning) {
+      // Every knob edit reaches the worker as a new input; the slot keeps the old model drawing
+      // until the new one lands.
+      const input = fieldMixtureInputOf(hostTuning);
+      // One build in flight: a drag's newer inputs wait, and the latest goes out when it lands.
+      const busy = ['loading', 'committing'].includes(fieldModelSlot.state().kind);
+      if (!busy && !sameRequest(fieldModelSlot.lastRequest(), input)) {
+        void fieldModelSlot.load(input);
+      }
+    }
+    const { rebuilt } = syncField(rig, fieldState, hostTuning, fieldModelSlot, () =>
+      model.noteIsmMapLanded(),
+    );
+    if (rebuilt.orientationGrid) model.noteOrientationRebuilt(rebuilt.orientationGrid);
+    const fieldReady = ready(device, rig.field);
+    const ismReady = ready(device, rig.ism);
+    const overlayReady = ready(device, rig.overlay!);
+    // Untuned or still compiling and baking, the field plans and encodes nothing; this gate is
+    // for the tool's dust view and overlays below, which the plan does not cover.
+    const fieldLive =
+      render.analyticField &&
+      hostTuning !== null &&
+      fieldReady !== null &&
+      ismReady !== null &&
+      overlayReady !== null &&
+      fieldDrawable(rig, fieldState);
+    const plan =
+      fieldLive && hostTuning
+        ? planField(fieldState, hostTuning, FIELD_TARGET_IDS, frameView.camera.eye)
+        : null;
 
     const timingCtx = timing.beginFrame();
     const enc = device.createCommandEncoder({ label: 'galaxy:frame' });
     // Star pass: additive billboards into the reduced-resolution aggregate,
-    // like the app's `mw-aggregate` row. `spriteField` OFF (boot default, see
-    // `defaultRenderSettings.ts`) empties this list wholesale — sprites off
-    // means sprite COST off, which `encodeStarPass` gives by issuing only its
-    // clear. The four debug views never suppress a draw; they dim the galaxy
-    // through fadeAlpha's debugGalaxyWeight factor packed above, so k=0.5
-    // reads as half galaxy / half map, not a hard cut.
-    // No `setViewport`: the pass's only attachment is `aggregateTex`, whose
-    // default viewport is its full size — the same `floor(canvas / divisor)`
-    // the uniform above was packed with.
+    // like the app's `mw-aggregate` row. `spriteField` OFF empties this list:
+    // sprites off means sprite COST off, `encodeStarPass` issuing only its
+    // clear. The debug views never suppress a draw; they dim the galaxy
+    // through fadeAlpha's debugGalaxyWeight factor. No `setViewport`: the
+    // aggregate's default viewport is the size the uniform was packed with.
     const starInstances: InstanceDraw[] = render.spriteField ? model.starInstances() : [];
     encodeStarPass({
       enc,
@@ -499,16 +536,22 @@ export async function createGalaxyEngine(
     });
     // Read per frame, not captured: a resize or a divisor drag replaces rows.
     const fieldTargets = targets.fieldTargets;
-    if (fieldLive) {
-      // The fade folds into the exposure, the same product the app's
-      // visibility alpha makes.
-      host.encode(
+    if (fieldLive && plan && hostTuning) {
+      encodeField(
         enc,
-        plan,
-        frameView.camera,
-        render.analyticExposure * fade.alpha,
-        fieldTargets,
-        (id) => timing.descriptorFor(id === 'field' || id === 'dustMap' ? id : `hii:${id}`),
+        rig,
+        fieldState,
+        { field: fieldReady, ism: ismReady },
+        {
+          tuning: hostTuning,
+          plan,
+          camera: frameView.camera,
+          exposure: render.analyticExposure,
+          fade: fade.alpha,
+          targets: fieldTargets,
+          timestampWrites: (id) =>
+            timing.descriptorFor(id === 'field' || id === 'dustMap' ? id : `hii:${id}`),
+        },
       );
     }
 
@@ -529,11 +572,14 @@ export async function createGalaxyEngine(
       // Every representation here is additive into the SAME attachment, so the
       // crossfade is just which of them ran this frame, each already carrying
       // its own weight — summation order carries no meaning. The tool-only
-      // dust view shares the gate its pass ran under inside `host.encode`.
-      aggregateUpsample.draw(pass, targets.aggregateTex.createView());
-      if (fieldLive) {
-        encodeFieldComposites(pass, aggregateUpsample, plan, fieldTargets);
-        if (debugViews.dust > 0) aggregateUpsample.draw(pass, fieldTargets.dustView.view);
+      // dust view shares the gate its pass ran under inside `encodeField`.
+      drawUpsample(pass, aggregateUpsample, targets.aggregateTex.createView());
+      if (fieldLive && plan) {
+        // The tool has no dust map, so the field composites are the plain additive upsample.
+        encodeFieldComposites(plan, fieldTargets, (view) =>
+          drawUpsample(pass, aggregateUpsample, view),
+        );
+        if (debugViews.dust > 0) drawUpsample(pass, aggregateUpsample, fieldTargets.dustView.view);
         // The three diagnostics present straight into `sceneTex` at full
         // canvas resolution — a divisor-matched offscreen and the upsample's
         // 4-tap reconstruction are both wrong for them; see the field pass.
@@ -542,7 +588,7 @@ export async function createGalaxyEngine(
         // `bubblesLive` is "a consumer wants this", `bubbleComps.count` is
         // "we have geometry to draw". Nothing rebuilds on the falling edge,
         // so the count outlives the overlay being switched off.
-        debug.renderer.encodeOverlays(pass, {
+        drawFieldOverlay(pass, overlayReady, rig.field, rig.ism, {
           ismMap: debugViews.ismMap > 0,
           orientation: debugViews.orientation > 0,
           bubbles:
@@ -551,31 +597,24 @@ export async function createGalaxyEngine(
               : null,
         });
       }
-      // Primary AND extras, and — unlike the star list above — under no
-      // `spriteField` gate: that's the legacy STAR half; the legacy DUST half
-      // gates UPSTREAM of generation instead. `legacyDustEnabled` off (boot
-      // state) makes `engineBridge`'s `paramsForEngine` hand `spriteDust: 0`,
-      // so `carveDustLayout` carves capacity 0 and `generateGalaxy` allocates
-      // no dust buffer — this list is empty at boot with no gate needed here.
-      // Adding one would double-gate the dust pill behind the star pill.
-      // Debug views only dim it, through the same debugGalaxyWeight factor the
-      // sprites carry.
+      // Primary AND extras, under no `spriteField` gate: the legacy DUST half
+      // gates UPSTREAM of generation. `legacyDustEnabled` off makes
+      // `engineBridge`'s `paramsForEngine` hand `spriteDust: 0`, so no dust
+      // buffer is allocated and this list is empty. A gate here would
+      // double-gate the dust pill behind the star pill.
       const dustInstances = model.dustInstances();
       encodeTransmittanceDust(pass, dustPipe, dustBG, quad, dustInstances);
       pass.end();
     }
-    // bloom pyramid, folded back into sceneTex before the tone curve.
-    // `bloomMips` is read HERE, not captured once: a resize reallocates them.
-    encodeBloomPyramid(enc, {
-      pyramid: bloomPyramid,
-      hdrView: targets.sceneTex.createView(),
-      mips: targets.bloomMips,
-      texelSize: targets.bloomTexelSize,
-      threshold: render.bloomThreshold,
-      strength: render.bloom,
-      timestamps: timing.descriptorFor('bloom'),
-    });
-    // tone-map composite -> canvas (+ the tool-only grade trailer, if active)
+    encodeBloom(
+      enc,
+      bloom,
+      toBloomPassInputs(targets, {
+        threshold: render.bloomThreshold,
+        strength: render.bloom,
+        timestamps: timing.descriptorFor('bloom'),
+      }),
+    );
     encodePost(enc, ctx.getCurrentTexture().createView(), targets.ldrTex.createView(), true);
     // Resolve + copy the query set into this frame's staging buffer. Must be
     // recorded into the encoder before it is finished, and the service's own
@@ -632,40 +671,35 @@ export async function createGalaxyEngine(
     // The ISM-map generator's packed output (ismMapFluidPack.wesl) — a
     // persistent GPU texture, always non-null, whose CONTENT is only
     // meaningful once the `ismMap` stage row has run at least once (setParams).
-    getIsmMapTexture: (): GPUTexture => debug.renderer.ismMapGenerator.texture,
+    getIsmMapTexture: (): GPUTexture => ismTexture(rig.ism, 'map'),
     // The CPU-side readback of the same output (`createIsmMapReadbacks`):
     // null until the first one lands. `placeDust.wesl` reads the GPU texture
     // directly, never this readback; it feeds the seeding debug view and
     // `youngStars.invMeanNorm`'s contrast normalisation instead.
-    getIsmMapData: (): GalaxyIsmMap | null => debug.readbacks.ismMapData,
+    getIsmMapData: (): GalaxyIsmMap | null => fieldState.ismCopy.current(),
     // Debug-only: composes the field renderer's own probe share with the
     // readbacks that need `device`/`targets` and so can't live inside it —
     // see `GalaxyProbeApi.d.ts` for the full member docs. No production
     // caller touches this.
     probe: {
-      peekRecords: debug.renderer.probe.peekRecords,
-      requestDustPlacementReadback: debug.renderer.probe.requestDustPlacementReadback,
-      requestArmSpurCloudPlacementReadback:
-        debug.renderer.probe.requestArmSpurCloudPlacementReadback,
-      requestArmCloudPlacementReadback: debug.renderer.probe.requestArmCloudPlacementReadback,
-      requestDigVeilPlacementReadback: debug.renderer.probe.requestDigVeilPlacementReadback,
+      peekRecords: fieldProbe.peekRecords,
+      requestDustPlacementReadback: fieldProbe.requestDustPlacementReadback,
+      requestArmSpurCloudPlacementReadback: fieldProbe.requestArmSpurCloudPlacementReadback,
+      requestArmCloudPlacementReadback: fieldProbe.requestArmCloudPlacementReadback,
+      requestDigVeilPlacementReadback: fieldProbe.requestDigVeilPlacementReadback,
       get fieldCounts() {
-        return debug.renderer.fieldCounts;
+        return fieldProbe.fieldCounts;
       },
       get hiiSegments() {
-        return debug.renderer.hiiSegments;
+        return fieldProbe.hiiSegments;
       },
       get armCloudReservation() {
-        return debug.renderer.armCloudReservation;
+        return fieldProbe.armCloudReservation;
       },
       get spurCloudReservation() {
-        return debug.renderer.spurCloudReservation;
+        return fieldProbe.spurCloudReservation;
       },
-      // `reject` matters here: this is the queue's first EXTERNALLY-AWAITED
-      // request (every other caller is fire-and-forget) — without it, a
-      // mapAsync rejection would leave this Promise pending forever.
-      requestRingMeansReadback: (): Promise<Float32Array> =>
-        new Promise((resolve, reject) => debug.readbacks.requestRingMeans(resolve, reject)),
+      requestRingMeansReadback: fieldProbe.requestRingMeansReadback,
       requestArmRidgeSampleReadback: (): Promise<Float32Array> =>
         armRidgeDebugSample.dispatchAndReadback(),
       requestIsmMapDustCdfScanReadback: () => ismMapDustCdfScanDebugSample.dispatchAndReadback(),
@@ -675,48 +709,25 @@ export async function createGalaxyEngine(
       // multiply a buffer-only check cannot. `targets.dustMapTex` is read
       // live, not captured, since a resize or divisor drag replaces it.
       requestDustMapChannelSum: () => readTextureChannelSum(device, targets.dustMapTex),
-      // Draws ONLY the arm-cloud reservation's own instance range
-      // (`debug.renderer.armCloudReservation`) into `targets.fieldTex`, through the
-      // SAME `fieldSplatPipe`/`fieldSplatBG` the production draw uses — this
-      // exercises the REAL fragment shader's REAL `armCloudRenorm[0]` read,
-      // not a buffer readback that would validate the reduction but never the
-      // consuming multiply. Isolated from every other component, so the sum
-      // is directly comparable to `armCloudReservation.flux` with no
-      // cross-tier confound. `targets.fieldTex` is safely clobbered: the next
-      // production frame's `encodeSplatPass` redraws it in full.
+      // Draws ONLY the arm-cloud reservation's instance range into
+      // `targets.fieldTex`, through the SAME `fieldSplatPipe`/`fieldSplatBG`
+      // the production draw uses, so the REAL fragment shader's
+      // `armCloudRenorm[0]` read is exercised, not just the reduction. The
+      // sum is directly comparable to `armCloudReservation.flux`.
+      // `targets.fieldTex` is safely clobbered: the next frame redraws it.
       async requestArmCloudRenderedFluxSum(): Promise<number | null> {
-        const reservation = debug.renderer.armCloudReservation;
-        const bindGroup = debug.renderer.probe.fieldSplatBG;
-        if (!reservation || !bindGroup) return null;
-        const enc = device.createCommandEncoder({ label: 'galaxy:armCloudRenderedFluxSum' });
-        encodeSplatPass({
-          enc,
-          label: 'galaxy:armCloudRenderedFluxSumPass',
-          targetView: targets.fieldTargets.field.view,
-          pipeline: debug.renderer.probe.fieldSplatPipe,
-          bindGroup,
-          instanceCount: reservation.count,
-          firstInstance: reservation.offset,
-        });
-        device.queue.submit([enc.finish()]);
+        const reservation = fieldProbe.armCloudReservation;
+        if (!reservation) return null;
+        if (!fieldProbe.drawFieldRange(targets.fieldTargets, reservation.offset, reservation.count))
+          return null;
         return readTextureChannelSum(device, targets.fieldTex);
       },
       // The spur-cloud twin of `requestArmCloudRenderedFluxSum` above.
       async requestArmSpurCloudRenderedFluxSum(): Promise<number | null> {
-        const reservation = debug.renderer.spurCloudReservation;
-        const bindGroup = debug.renderer.probe.fieldSplatBG;
-        if (!reservation || !bindGroup) return null;
-        const enc = device.createCommandEncoder({ label: 'galaxy:armSpurCloudRenderedFluxSum' });
-        encodeSplatPass({
-          enc,
-          label: 'galaxy:armSpurCloudRenderedFluxSumPass',
-          targetView: targets.fieldTargets.field.view,
-          pipeline: debug.renderer.probe.fieldSplatPipe,
-          bindGroup,
-          instanceCount: reservation.count,
-          firstInstance: reservation.offset,
-        });
-        device.queue.submit([enc.finish()]);
+        const reservation = fieldProbe.spurCloudReservation;
+        if (!reservation) return null;
+        if (!fieldProbe.drawFieldRange(targets.fieldTargets, reservation.offset, reservation.count))
+          return null;
         return readTextureChannelSum(device, targets.fieldTex);
       },
     },
@@ -725,10 +736,11 @@ export async function createGalaxyEngine(
       rafLoop.stop();
       unsubscribeTiming();
       timing.destroy();
-      bloomPyramid.destroy();
-      compositor.destroy();
-      aggregateUpsample.destroy();
-      host.destroy();
+      destroyRenderer(bloomRenderer);
+      destroyRenderer(compositorRenderer);
+      destroyRenderer(aggregateUpsampleRenderer);
+      fieldModelSlot.cancel();
+      destroyField(rig, fieldState);
       armRidgeDebugSample.dispose();
       ismMapDustCdfScanDebugSample.dispose();
       // The size-dependent targets outlive every other resource here — the

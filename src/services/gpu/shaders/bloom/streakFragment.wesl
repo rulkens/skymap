@@ -7,7 +7,7 @@
 // (iteration 0 only) applies the streak's own soft threshold. The band-pass seed
 // goes negative where the blur outshines the fine level, so taps clamp at 0.
 
-import package::bloom::io::FullscreenOut;
+import package::lib::fullscreenTri::FullscreenOut;
 
 // Mirrors StreakTaps (32 bytes).
 struct StreakUniforms {
@@ -16,9 +16,9 @@ struct StreakUniforms {
   threshold: f32,
   falloff: f32,
   tint: f32,
-  pad0: f32,
-  pad1: f32,
-  pad2: f32,
+  _pad0: f32,
+  _pad1: f32,
+  _pad2: f32,
 }
 
 @group(0) @binding(0) var srcSamp: sampler;

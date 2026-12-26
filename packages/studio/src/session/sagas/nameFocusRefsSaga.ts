@@ -1,7 +1,3 @@
-/**
- * nameFocusRefsSaga — names each Focus step's selection ref as its card does, once the ref's row
- * loads. Components cannot reach the resolver, so the name lands in the slice for them to read.
- */
 import { all, call, put, select } from 'typed-redux-saga';
 
 import { refNamed } from '../state/studioSlice';
@@ -24,6 +20,10 @@ function* nameRefSaga(
   yield* put(refNamed({ key: refKey(ref), name }));
 }
 
+/**
+ * names each Focus step's selection ref as its card does, once the ref's row
+ * loads. Components cannot reach the resolver, so the name lands in the slice for them to read.
+ */
 export function* nameFocusRefsSaga(selection: SagaContext['selection']): Generator {
   const { draft, preview, refNames } = yield* select(selectStudioState);
   if (draft === null || preview === null) return;

@@ -1,8 +1,7 @@
-/** JoinStopIcon: two arches that meet on the floor. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** two arches that meet on the floor. */
 function JoinStopIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

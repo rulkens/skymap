@@ -47,7 +47,6 @@ import { NEREID } from './moons/neptunePluto/nereid';
 import { VESTA } from './smallBodies/vesta';
 import { CERES } from './smallBodies/ceres';
 import { BENNU } from './smallBodies/bennu';
-import { ASTEROID_2026_QQ8 } from './smallBodies/asteroid2026Qq8';
 
 const AUTHORED_ROWS: readonly LayerBody[] = [
   EARTH,
@@ -86,7 +85,6 @@ const AUTHORED_ROWS: readonly LayerBody[] = [
   VESTA,
   CERES,
   BENNU,
-  ASTEROID_2026_QQ8,
 ];
 
 function withCorrection(row: LayerBody): LayerBody {
