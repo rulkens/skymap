@@ -32,6 +32,7 @@ pub const MAGIC: u32 = 0x5453_4b53; // "SKST" little-endian
 pub const VERSION: u32 = 1;
 pub const HEADER_BYTES: usize = 64;
 pub const NODE_BYTES: usize = 16;
+#[allow(dead_code)] // v1 SKST, deleted with it (Task 11)
 pub const RECORD_BYTES: usize = 6;
 
 pub const STAR_ABSMAG_LEVELS: i64 = 128;
@@ -94,6 +95,12 @@ pub fn lut_index_to_abs_mag(i: u32) -> f64 {
     STAR_ABSMAG_MIN + (i as f64 + 0.5) * STAR_ABSMAG_STEP
 }
 
+/// Dequantize a 6-bit colour index to its bin centre in BP−RP (`colorIdxToBpRp`).
+#[inline]
+pub fn color_idx_to_bp_rp(i: u32) -> f64 {
+    STAR_COLORIDX_MIN + (i as f64 + 0.5) * STAR_COLORIDX_STEP
+}
+
 /// Pack one 6-byte record into the low 48 bits of a u64.
 ///
 /// Bit layout (LE across 48 bits): offsetX 0-9, offsetY 10-19, offsetZ 20-29,
@@ -110,6 +117,7 @@ pub fn pack_star_record(ox: u32, oy: u32, oz: u32, abs_mag_idx: u32, color_idx: 
 }
 
 /// Unpack a 6-byte record (compare tooling / tests).
+#[allow(dead_code)]
 pub fn unpack_star_record(rec: &[u8]) -> ([u32; 3], u32, u32) {
     let mut v: u64 = 0;
     for (i, b) in rec.iter().take(RECORD_BYTES).enumerate() {

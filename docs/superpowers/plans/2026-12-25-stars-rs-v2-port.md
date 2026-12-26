@@ -229,8 +229,8 @@ Node row, 24 bytes, little-endian (source `octreeFormat.ts:11-20`):
 - `index_is_the_last_file`: the last entry of `build`'s output is `star-catalog/v2/stars.bin`.
 - Port the behavioural assertions of `tests/tools/octree/chunkOctree.test.ts` (row and record bounds, nesting, parent written after children).
 
-- [ ] Write the tests, implement, then `cargo test` → green, digest included. A digest miss that traces to a JS quirk HALTS (see Global constraints).
-- [ ] Commit: `feat(stars-rs): write the v2 octree (extra dedup gated off)`.
+- [x] Write the tests, implement, then `cargo test` → green, digest included. A digest miss that traces to a JS quirk HALTS (see Global constraints).
+- [x] Commit: `feat(stars-rs): write the v2 octree (extra dedup gated off)`.
 
 ### Task 8: committed Rust-baked fixtures and their golden test
 

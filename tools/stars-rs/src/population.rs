@@ -29,7 +29,7 @@
 //! the supplement population); the TS side carries the same fix.
 
 use crate::format::{
-    abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, lut_index_to_abs_mag,
+    abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, color_idx_to_bp_rp, lut_index_to_abs_mag,
     pack_star_record, Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
 };
 use crate::dust::{EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV};
@@ -78,6 +78,10 @@ pub const MAX_STAR_DISTANCE_PC: f64 = 12_000.0;
 /// bits stay inside it; the runtime reads mortonBitsPerAxis + cellEdgePc from the
 /// header rather than assuming a resolution.
 pub const DEFAULT_MORTON_BITS: u32 = 10;
+
+/// Gates the two dedup rules TS lacks (famous-by-HIP, positional gap). Off, the selection equals
+/// `selectStars.ts`, so the first Rust bake can prove itself byte-identical to the TS one.
+const EXTRA_DEDUP: bool = false;
 
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DropCounts {
@@ -245,7 +249,11 @@ pub fn build_population(
     // Gaia ids to subtract as famous — the curated Gaia set plus the Gaia twins
     // of the famous HIP stars (see `famous_gaia_subtraction`). Computed once and
     // tested by both the Gaia and GCNS loops.
-    let famous_union = famous_gaia_subtraction(famous_gaia, famous_hip, hip_to_source_id);
+    let famous_union = if EXTRA_DEDUP {
+        famous_gaia_subtraction(famous_gaia, famous_hip, hip_to_source_id)
+    } else {
+        famous_gaia.clone()
+    };
 
     // Inverse of the HIP→source_id crossmatch, so a Gaia-placed star can carry
     // its reverse HIP in the `ids` sidecar. The crossmatch is HIP-keyed and can
@@ -266,16 +274,20 @@ pub fn build_population(
     // bright star to its nearest bright Gaia source in position + magnitude, and
     // subtract that Gaia id positionally. The Gaia prefilter keeps the
     // brute-force nearest search cheap (a few thousand bright rows).
-    let unmatched_bright_hip: Vec<&Hip2Row> =
-        hip_bright.iter().copied().filter(|r| !hip_to_source_id.contains_key(&r.hip)).collect();
-    let bright_gaia: Vec<&GaiaMainRow> =
-        gaia.iter().filter(|r| r.g_mag <= GAP_MATCH_MAX_GAIA_MAG).collect();
-    let gap_subtracted = positional_gap_subtraction(
-        &unmatched_bright_hip,
-        &bright_gaia,
-        GAP_MATCH_RADIUS_DEG,
-        GAP_MATCH_MAG_WINDOW,
-    );
+    let gap_subtracted = if EXTRA_DEDUP {
+        let unmatched_bright_hip: Vec<&Hip2Row> =
+            hip_bright.iter().copied().filter(|r| !hip_to_source_id.contains_key(&r.hip)).collect();
+        let bright_gaia: Vec<&GaiaMainRow> =
+            gaia.iter().filter(|r| r.g_mag <= GAP_MATCH_MAX_GAIA_MAG).collect();
+        positional_gap_subtraction(
+            &unmatched_bright_hip,
+            &bright_gaia,
+            GAP_MATCH_RADIUS_DEG,
+            GAP_MATCH_MAG_WINDOW,
+        )
+    } else {
+        FxHashSet::default()
+    };
 
     let gcns_dist: FxHashMap<u64, f64> =
         gcns.iter().map(|r| (r.source_id, r.dist_pc)).collect();
@@ -428,7 +440,7 @@ pub fn build_population(
         // often have no Gaia row at all — only this direct HIP test catches
         // them, since there is no source_id to look up).
         let gaia_famous = hip_to_source_id.get(&row.hip).is_some_and(|sid| famous_gaia.contains(sid));
-        if gaia_famous || famous_hip.contains(&row.hip) {
+        if gaia_famous || (EXTRA_DEDUP && famous_hip.contains(&row.hip)) {
             drops.famous_subtracted += 1;
             continue;
         }
@@ -532,6 +544,34 @@ pub fn derive_grid(stars: &[Star], morton_bits_per_axis: u32) -> Grid {
     Grid { morton_bits_per_axis, cell_edge_pc, origin: min }
 }
 
+/// The octree bake's input: 3·n positions relative to the grid origin, absMag and colour per star.
+pub struct SnappedPopulation {
+    pub positions: Vec<f64>,
+    pub abs_mag: Vec<f32>,
+    pub colour: Vec<f32>,
+}
+
+/// A magnitude snapped to its LUT bin centre, as the f32 the bake columns hold (buildStars.ts):
+/// a blob's flux must sum what its records will draw, and a star past the LUT floor draws there.
+pub(crate) fn snap_abs_mag(abs_mag: f64) -> f32 {
+    lut_index_to_abs_mag(abs_mag_to_lut_index(abs_mag)) as f32
+}
+
+pub(crate) fn snap_colour(bp_rp: f64) -> f32 {
+    color_idx_to_bp_rp(bp_rp_to_color_idx(bp_rp)) as f32
+}
+
+pub fn snap_population(stars: &[Star], grid: &Grid) -> SnappedPopulation {
+    SnappedPopulation {
+        positions: stars
+            .iter()
+            .flat_map(|s| (0..3).map(move |a| s.position[a] - grid.origin[a]))
+            .collect(),
+        abs_mag: stars.iter().map(|s| snap_abs_mag(s.abs_mag)).collect(),
+        colour: stars.iter().map(|s| snap_colour(s.bp_rp)).collect(),
+    }
+}
+
 /// One quantized star, carrying everything a tier probe needs: the packed
 /// 6-byte record, the Morton leaf cell, the selection sort rank, and the
 /// precomputed flux terms for the aggregate mip (flux and flux-weighted
@@ -556,6 +596,7 @@ pub struct QuantStar {
 
 pub const MAIN_BIT: u32 = 1 << 31;
 
+#[allow(dead_code)] // v1 tier path, deleted with it (Task 11)
 pub struct Quantized {
     /// All stars, sorted by (morton, supplement-before-main, rank).
     pub sorted: Vec<QuantStar>,
@@ -569,6 +610,7 @@ pub struct Quantized {
 /// Quantize every population star once and produce the selection-order sort
 /// (see `QuantStar::rank_field`). Port of `quantizeStar` + the brightness
 /// partition/sort in `buildStarCatalog`.
+#[allow(dead_code)]
 pub fn quantize_population(stars: &[Star], grid: Grid) -> Quantized {
     let cells = 1i64 << grid.morton_bits_per_axis;
 
@@ -766,6 +808,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "EXTRA_DEDUP is off until the TS bake is matched"]
     fn hip_only_famous_star_is_subtracted_from_the_bin() {
         // Sirius (HIP 32349) is a famous HIP but has no Gaia row —
         // Gaia saturates on it — so no crossmatch entry exists. Only the direct
@@ -828,6 +871,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "EXTRA_DEDUP is off until the TS bake is matched"]
     fn crossmatch_gap_fallback_dedupes_a_synthetic_missing_xmatch_bright_star() {
         // A bright Hipparcos star with no crossmatch row (so the forward
         // hipMatched path never subtracts its Gaia twin), plus its Gaia twin

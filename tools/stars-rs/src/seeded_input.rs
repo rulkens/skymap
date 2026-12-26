@@ -1,6 +1,9 @@
-//! Seeded test records — port of `randomOctreeRecords` (`tests/fixtures/makeOctreeBuildInput.ts`)
-//! over `mulberry32` (`packages/shared/src/utils/random/mulberry32.ts`), call for call, so a Rust
-//! test builds the same input as its TS twin.
+//! Seeded records — port of `randomOctreeRecords` (`tests/fixtures/makeOctreeBuildInput.ts`) over
+//! `mulberry32` (`packages/shared/src/utils/random/mulberry32.ts`), call for call, so a Rust test
+//! or fixture builds the same input as its TS twin. absMag and colour come back raw (as the TS
+//! `Float32Array`s hold them); a caller that wants the bake's LUT snap applies it.
+
+use crate::population::SnappedPopulation;
 
 /// The TS PRNG: u32 state, a uniform f64 in [0, 1) per call.
 pub(crate) fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
@@ -15,23 +18,16 @@ pub(crate) fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
     }
 }
 
-/// Stratify's inputs: 3·n positions (f64), absMag and colour as the TS `Float32Array`s hold them.
-pub(crate) struct SeededInput {
-    pub positions: Vec<f64>,
-    pub abs_mag: Vec<f32>,
-    pub colour: Vec<f32>,
-}
-
 /// `n` records scattered through `[0, extent)³`, absMag uniform in `abs_mag_range`.
 pub(crate) fn random_octree_records(
     n: usize,
     seed: u32,
     extent: f64,
     abs_mag_range: (f64, f64),
-) -> SeededInput {
+) -> SnappedPopulation {
     let mut rand = mulberry32(seed);
     let (lo, hi) = abs_mag_range;
-    let mut input = SeededInput {
+    let mut input = SnappedPopulation {
         positions: Vec::new(),
         abs_mag: Vec::new(),
         colour: Vec::new(),
