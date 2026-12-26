@@ -1,0 +1,49 @@
+import { fake } from '../../../helpers/fake';
+/**
+ * overlaySceneOcclusion — which occlusion a step's overlays bind, read off the step alone.
+ * The case that matters is the mask step: on the dome `foreground:0` holds the last face
+ * only, so a mask step must never fall back to it, whatever the frame has drawn.
+ */
+import { describe, expect, it, vi } from 'vitest';
+
+import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
+import type { SampledDepth } from '../../../../src/@types/engine/frame/SampledDepth';
+import { overlaySceneOcclusion } from '../../../../src/services/engine/frame/overlaySceneOcclusion';
+
+const FOREGROUND_VIEW = { id: 'foreground:0' } as unknown as GPUTextureView;
+const FAR_DEPTH_VIEW = { id: 'far' } as unknown as GPUTextureView;
+const MASK_VIEW = { id: 'mask' } as unknown as GPUTextureView;
+
+function makeCtx(rendered: readonly string[]) {
+  const viewOf = vi.fn(() => FOREGROUND_VIEW);
+  const ctx = fake<FrameView>({
+    bodyPose: () => null,
+    snapshot: {
+      renderedTargets: new Set(rendered),
+      renderTargets: { viewOf, farDepthView: () => FAR_DEPTH_VIEW },
+    },
+  });
+  return { ctx, viewOf };
+}
+
+describe('overlaySceneOcclusion', () => {
+  it('a step with no mask written gets the sampled-depth joint once foreground:0 is drawn', () => {
+    const depth: SampledDepth = { view: {} as GPUTextureView, row: null };
+    expect(overlaySceneOcclusion(makeCtx([]).ctx, null, depth)).toBeUndefined();
+    expect(overlaySceneOcclusion(makeCtx(['foreground:0']).ctx, null, depth)).toEqual({
+      kind: 'sampled-depth',
+      colorView: FOREGROUND_VIEW,
+      depthView: FAR_DEPTH_VIEW,
+      frame: null,
+    });
+  });
+
+  it('a view that wrote the mask gets the mask, and never reads foreground:0', () => {
+    const { ctx, viewOf } = makeCtx(['foreground:0']);
+    expect(overlaySceneOcclusion(ctx, MASK_VIEW, null)).toEqual({
+      kind: 'mask',
+      maskView: MASK_VIEW,
+    });
+    expect(viewOf).not.toHaveBeenCalled();
+  });
+});

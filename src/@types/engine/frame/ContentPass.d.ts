@@ -1,12 +1,17 @@
+import type { RendererRecord } from '../../rendering/RendererRecord';
+import type { PassDrawProps } from './PassDrawProps';
+import type { PassGateProps } from './PassGateProps';
+import type { PassPickProps } from './PassPickProps';
+import type { PassState } from './PassState';
+import type { ShowKey } from '../../animation/ShowKey';
+
+// `K` types the handed value: a pass written as `ContentPass<'flow'>` must declare
+// `fade: 'flow'`, gets a `number`, and still sits in a plain `readonly ContentPass[]`.
 /**
- * ContentPass — one renderer call and its enable gate. WHERE it draws is not
+ * one renderer call and its enable gate. WHERE it draws is not
  * here: `FRAME_ORDER` (`frameOrder.ts`) names the pass on the line that states
  * the target, the slab and the draw order, so a row and the order cannot
  * disagree.
- *
- * There is deliberately no `deps` bag argument: a pass reads its renderer
- * straight off `state.gpu.*`, which is the end-state the gpu-handle-nullability
- * backlog item wants.
  *
  * **Invariant:** the blend profile baked into the renderer pipeline a `draw`
  * call uses must suit the format + depth of the target its `FRAME_ORDER` line
@@ -15,12 +20,7 @@
  * is the canonical example, because `r32uint` + `depth24plus` is a second
  * pipeline over the same geometry.
  */
-
-import type { SlabView } from './SlabView';
-import type { FrameView } from './FrameView';
-import type { PassState } from './PassState';
-
-export type ContentPass = {
+export type ContentPass<K extends ShowKey = ShowKey> = {
   /** Stable identifier: what `FRAME_ORDER` names, and the timing-slot list derives. */
   readonly name: string;
   /**
@@ -28,13 +28,26 @@ export type ContentPass = {
    * step's already-resolved `SlabView` — a pass on a body roster reads
    * `view.slab.frame.hostId` to gate its own row. Pure: no side effects.
    */
-  enabled(state: PassState, ctx: FrameView, view: SlabView): boolean;
+  enabled(props: PassGateProps<K>): boolean;
+  /**
+   * The renderers `draw` draws through, by the name `draw` reads them under: the executor
+   * compiles their specs and hands `draw` the ready record, skipping the row (and voting
+   * `pipelinesPending`) while any is compiling. Asked only once `enabled` is true, so a
+   * pipeline compiles on the first frame its row would draw. A row with no renderer returns
+   * `{}`; a renderer not built yet is `null` and skips the row silently.
+   */
+  drawRenderers(state: PassState): RendererRecord;
+  /**
+   * Colour rows `draw` reads as `sampled[row]`. Static, so `checkFrameOrder` can
+   * require the row's writer line to precede every line that runs this row.
+   */
+  readonly samples?: readonly string[];
   /**
    * Issue draw calls into the open render pass for this step. Called only when
    * `enabled` returned `true`. Must not call `pass.end()` — the pass lifetime
    * is owned by the executor's render step.
    */
-  draw(pass: GPURenderPassEncoder, view: SlabView, ctx: FrameView, state: PassState): void;
+  draw(props: PassDrawProps<K>): void;
   /**
    * Where this pass's pick stamp composites, when that is NOT the pick
    * target its `FRAME_ORDER` slab derives. `'overlay'` is the pick-side twin
@@ -83,11 +96,30 @@ export type ContentPass = {
    * When absent the pick program falls back to `enabled`. Pure: no side
    * effects.
    */
-  pickEnabled?(state: PassState, ctx: FrameView, view: SlabView): boolean;
-  /**
-   * Issue pick-ID draw calls for this pass, into the parallel pick
-   * program's render pass. Optional: passes that don't participate in
-   * picking simply omit it.
-   */
-  drawPick?(pass: GPURenderPassEncoder, view: SlabView, ctx: FrameView, state: PassState): void;
-};
+  pickEnabled?(props: PassGateProps<K>): boolean;
+} & (
+  | { readonly drawPick?: undefined; readonly pickRenderers?: undefined }
+  | {
+      /**
+       * Issue pick-ID draw calls for this pass, into the parallel pick
+       * program's render pass. A pass that does not participate in picking
+       * omits both this and `pickRenderers`.
+       */
+      drawPick(props: PassPickProps<K>): void;
+      /**
+       * The renderers `drawPick` draws through. Required beside `drawPick` by the type: a pick
+       * whose pipelines are not ready skips the pass and so misses.
+       */
+      pickRenderers(state: PassState): RendererRecord;
+    }
+) &
+  ([ShowKey] extends [K]
+    ? {
+        /**
+         * The show entry this pass draws. Core resolves its value (fade × clip),
+         * skips the pass while it is 0 (every item 0), and hands the same value to all four
+         * methods, so one value gates draw and pick.
+         */
+        readonly fade?: K;
+      }
+    : { readonly fade: K });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// InfoCard mobile branch — when `useIsMobile()` is true the card collapses to a
-// single MobileSheet showing ONLY the selected target's full detail body
+// InfoCard mobile branch — when `useIsMobile()` is true the card renders ONLY
+// the selected target's full detail body, chromeless (the sheet is PhoneHud's)
 // (hovered is ignored entirely; nothing renders without a selection).  Desktop
 // keeps today's hovered+selected stacking.
 //
@@ -15,9 +15,9 @@ import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import InfoCard from '../../../src/components/InfoCard/InfoCard';
+import { structureLayer } from '../../../src/layers/structure/layer';
 import { createAppStore } from '../../../src/store/createAppStore';
-import type { StructureInfo } from '../../../src/@types/data/structure/StructureInfo';
-import type { GalaxyInfo } from '../../../src/@types/engine/GalaxyInfo';
+import type { StructureTarget } from '../../../src/layers/structure/selection/@types/StructureTarget';
 
 // A pinned structure renders its Detail through StructureDetailCardContainer
 // (the member-count fact is a store read), so every render below needs a
@@ -27,63 +27,26 @@ function withStore(children: ReactNode) {
   return createElement(Provider, { store, children });
 }
 
-const virgo: StructureInfo = {
+const virgo: StructureTarget = {
   type: 'structure',
+  ref: { type: 'structure', id: 'virgo-m87' },
   id: 'virgo-m87',
   name: 'Virgo Cluster',
-  category: 'cluster',
+  category: 'galaxy-cluster',
   worldPos: [10, 0, 0],
   featured: true,
   physicalRadiusMpc: 2.2,
 };
-const coma: StructureInfo = {
+const coma: StructureTarget = {
   type: 'structure',
+  ref: { type: 'structure', id: 'coma' },
   id: 'coma',
   name: 'Coma Cluster',
-  category: 'cluster',
+  category: 'galaxy-cluster',
   worldPos: [0, 100, 0],
   featured: true,
   physicalRadiusMpc: 6,
 };
-
-// Minimal GalaxyInfo stub — GalaxyDetailCard reads many fields; supplying zero /
-// empty values keeps the galaxy branch from throwing.  Cast away the precise
-// type because populating every field would obscure the test's intent.
-const galaxyStub = {
-  type: 'galaxyCatalog',
-  index: 42,
-  displayName: 'NGC 1234',
-  sourceLabel: 'SDSS',
-  lookbackGyr: 0.5,
-  earthEra: 'Modern',
-  distanceMpc: 100,
-  galaxyType: { description: 'Spiral', category: 'spiral' },
-  objID: 0n,
-  x: 0,
-  y: 0,
-  z: 0,
-  ra: 0,
-  dec: 0,
-  raSexagesimal: '00h00m00s',
-  decSexagesimal: '+00d00m00s',
-  redshift: 0,
-  hubbleVelocityKmS: 0,
-  magU: 0,
-  magG: 0,
-  magR: 0,
-  magI: 0,
-  magZ: 0,
-  bands: { u: 'u', g: 'g', r: 'r', i: 'i', z: 'z' },
-  colours: [],
-  absoluteMagG: 0,
-  iauName: 'IAU NGC 1234',
-  source: 0,
-  catalogues: [],
-  diameterKpc: 30,
-  diameterProvenance: 'fallback (30 kpc)',
-  orientation: { axisRatio: 1, positionAngleDeg: 0, provenance: 'fallback' },
-  thumbnailUrl: '',
-} as unknown as GalaxyInfo;
 
 // Stub matchMedia so useIsMobile resolves to the requested breakpoint state.
 function setMatchMedia(matches: boolean): void {
@@ -108,6 +71,8 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
+const LAYERS = [structureLayer];
+
 describe('InfoCard mobile branch', () => {
   describe('mobile', () => {
     beforeEach(() => setMatchMedia(true));
@@ -116,6 +81,7 @@ describe('InfoCard mobile branch', () => {
       render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: virgo,
             selected: coma,
           }),
@@ -129,6 +95,7 @@ describe('InfoCard mobile branch', () => {
       const { container } = render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: virgo,
             selected: null,
           }),
@@ -142,6 +109,7 @@ describe('InfoCard mobile branch', () => {
       render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: null,
             selected: virgo,
           }),
@@ -165,6 +133,7 @@ describe('InfoCard mobile branch', () => {
       render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: virgo,
             selected: coma,
           }),

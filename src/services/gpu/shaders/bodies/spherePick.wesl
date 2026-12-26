@@ -50,13 +50,7 @@
 // the body layers). This stage writes it unchanged — no packing math on the GPU
 // (that lives in TS, so the source-code / seed-index encoding has one home).
 //
-// ## Byte layout (uniform std140)
-//
-//   offset  0..63  mvp          mat4x4<f32>  (column-major, 64 B)
-//   offset 64..75  camPosLocal  vec3<f32>    (16-byte aligned at 64)
-//   offset 76..79  packedId     u32          (fills the vec3's trailing slot)
-//   total: 80 bytes. bodyPickRenderer's scratch mirrors this exactly:
-//   f32[0..15] = mvp, f32[16..18] = camPosLocal, u32[19] = packedId.
+// ## Layout
 //
 // 'packedId' sits in what a vec3 would otherwise waste. A vec3<f32> occupies 12
 // bytes but demands 16-byte alignment, so the 4 bytes after it are unusable by
@@ -79,6 +73,7 @@
 import package::lib::analyticSphere::PROXY_SCALE;
 import package::lib::analyticSphere::fragDepthFromClip;
 import package::lib::analyticSphere::hitUnitSphere;
+import package::lib::analyticSphere::SpherePickOut;
 import package::lib::sphere::clip_from_local;
 
 struct SpherePickUniforms {
@@ -89,11 +84,11 @@ struct SpherePickUniforms {
 
 // Visible to BOTH stages: the vertex stage reads 'mvp', the fragment reads all
 // three. Bound with 'hasDynamicOffset: true' so each draw selects its slot.
-@group(0) @binding(0) var<uniform> u: SpherePickUniforms;
+@group(0) @binding(0) var<uniform> uniforms: SpherePickUniforms;
 
 // The one and ONLY '@builtin(position)'-bearing struct in this module. A second
 // one linked alongside it passes both the build and the WESL linker and is
-// rejected by 'createShaderModule' at runtime, which is why 'PickFSOut' below
+// rejected by 'createShaderModule' at runtime, which is why 'SpherePickOut' below
 // carries no position and the fragment reads it from here.
 struct SpherePickVSOut {
   @builtin(position) clip: vec4<f32>,
@@ -103,28 +98,22 @@ struct SpherePickVSOut {
   @location(0) localPos: vec3<f32>,
 };
 
-// Identity + analytic depth.
-struct PickFSOut {
-  @location(0) id: vec4<u32>,
-  @builtin(frag_depth) depth: f32,
-};
-
 @vertex
 fn vs(@location(0) position: vec3<f32>) -> SpherePickVSOut {
   var out: SpherePickVSOut;
   let proxy = position * PROXY_SCALE;
-  out.clip = clip_from_local(u.mvp, proxy);
+  out.clip = clip_from_local(uniforms.mvp, proxy);
   out.localPos = proxy;
   return out;
 }
 
 @fragment
-fn fsPick(in: SpherePickVSOut) -> PickFSOut {
-  let ro = u.camPosLocal;
+fn fsPick(in: SpherePickVSOut) -> SpherePickOut {
+  let rayOrigin = uniforms.camPosLocal;
   // Renormalize AFTER interpolation: 'in.localPos' rides the scaled-up proxy, so
   // neither it nor its interpolant is unit length.
-  let rd = normalize(in.localPos - ro);
-  let surface = hitUnitSphere(ro, rd, dot(ro, ro) - 1.0);
+  let rayDir = normalize(in.localPos - rayOrigin);
+  let surface = hitUnitSphere(rayOrigin, rayDir, dot(rayOrigin, rayOrigin) - 1.0);
   // The missed lanes can go IMMEDIATELY here. The visual path has to carry them
   // as far as its 'dpdx'/'dpdy' calls, which demand uniform control flow; this
   // stage samples no texture, so it takes no derivatives and owes them nothing.
@@ -132,12 +121,12 @@ fn fsPick(in: SpherePickVSOut) -> PickFSOut {
     discard;
   }
 
-  var out: PickFSOut;
+  var out: SpherePickOut;
   // r-channel carries the identity; g/b/a stay 0 so the output is well-defined
   // (only the r channel is read back on the JS side).
-  out.id = vec4<u32>(u.packedId, 0u, 0u, 0u);
+  out.id = vec4<u32>(uniforms.packedId, 0u, 0u, 0u);
   // Absolute local frame: the SAME mvp the vertex stage used, applied to the
   // real surface point.
-  out.depth = fragDepthFromClip(u.mvp, surface.point);
+  out.depth = fragDepthFromClip(uniforms.mvp, surface.point);
   return out;
 }

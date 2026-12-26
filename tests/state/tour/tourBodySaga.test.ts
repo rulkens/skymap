@@ -34,20 +34,27 @@ import { exitTakeover } from '../../../src/state/takeover/takeoverActions';
 import { advanceTour, prevBeat } from '../../../src/state/tour/tourActions';
 import { selectTourActive } from '../../../src/state/tour/selectors';
 import { updateSelectionSelect } from '../../../src/state/selection/selectionSlice';
-import { beginDrag } from '../../../src/state/camera/cameraSlice';
 import { hide } from '../../../src/services/engine/animation/effectHelpers';
 import { setCosmicWebDensityEnabled } from '../../../src/layers/cosmicWebDensity/state/cosmicWebDensity/slice';
 import { setOrientation } from '../../../src/state/settings/core/orientationSlice';
 import { mergeSnapshot } from '../../../src/state/settings/mergeSnapshotAction';
 import { dwellDrift } from '../../../src/state/tour/dwellDrift';
 import { FOLD_SETTLE_MS } from '../../../src/state/tour/foldSettleMs';
-import { selectionResolverOver } from '../../support/selectionResolverOver';
+import {
+  selectionResolverOver,
+  type StructureRowFixture,
+} from '../../support/selectionResolverOver';
 import type { BeatData } from '../../../src/@types/animation/tour/BeatData';
 import type { BeatRange } from '../../../src/@types/animation/tour/BeatRange';
 import type { Tour } from '../../../src/@types/animation/tour/Tour';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
 import type { LiveCameraRuntime } from '../../../src/store/types';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
+import { inputGestureStarted } from '../../../src/state/input/inputSlice';
+import { goLive } from '../../../src/state/time/timeSlice';
+import { clockTo } from '../../../src/state/tour/clockTo';
+import { watchClockToSaga } from '../../../src/state/tour/watchClockToSaga';
+import { deriveSimDays } from '../../../src/utils/time/deriveSimDays';
+import { unixMsToJulianDays } from '../../../src/utils/time/unixMsToJulianDays';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -60,11 +67,9 @@ const CAMERA_RUNTIME: LiveCameraRuntime = {
   upBasisQuat: [0, 0, 0, 1],
 };
 
-// Deps for narration clips — no id-bearing cues, so clipFociReady is trivially
+// Store for narration clips — no id-bearing cues, so clipFociReady is trivially
 // true and waitUntilSaga exits on the first synchronous check.
-const immediateDeps: ResolveDeps = {
-  structures: { byId: () => null, byCategory: () => [] },
-};
+const immediateStructures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
 
 // Narration clip: empty timeline, no focus ids. clipFociReady returns true
 // immediately so waitUntilSaga does not poll.
@@ -76,11 +81,7 @@ const NARRATION_CLIP: ClipData = {
 type PlayClipStub = ReturnType<typeof vi.fn<(clip: ClipData) => Promise<void>>>;
 type SagaMiddleware = ReturnType<typeof createSagaMiddleware>;
 
-function buildStore(opts: {
-  playClip?: PlayClipStub;
-  resolveDeps?: ResolveDeps;
-  cameraRuntime?: LiveCameraRuntime | null;
-}) {
+function buildStore(opts: { playClip?: PlayClipStub; cameraRuntime?: LiveCameraRuntime | null }) {
   const sagaMiddleware = createSagaMiddleware();
   const store = configureStore({
     reducer: rootReducer,
@@ -90,13 +91,12 @@ function buildStore(opts: {
   const playClipFn: PlayClipStub =
     opts.playClip ??
     (vi.fn<(clip: ClipData) => Promise<void>>().mockResolvedValue(undefined) as PlayClipStub);
-  const deps = opts.resolveDeps ?? immediateDeps;
   const cam = opts.cameraRuntime !== undefined ? opts.cameraRuntime : CAMERA_RUNTIME;
 
   sagaMiddleware.setContext({
-    resolveDeps: () => deps,
-    selection: selectionResolverOver(deps),
+    selection: selectionResolverOver(immediateStructures),
     cameraRuntime: () => cam,
+    sceneSettled: () => true,
     playClip: (clip: ClipData) => playClipFn(clip),
   });
 
@@ -152,7 +152,7 @@ describe('tourBodySaga', () => {
     // Very short dwell so the beat completes without a manual advanceTour.
     const beat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     };
 
@@ -183,7 +183,7 @@ describe('tourBodySaga', () => {
 
     const beat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     };
     const { store, sagaMiddleware } = buildStore({ playClip: makeAutoFlyStub() });
@@ -208,12 +208,12 @@ describe('tourBodySaga', () => {
 
     const beat1: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'First' },
+      caption: { title: 'First', lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     };
     const beat2: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'Second' },
+      caption: { title: 'Second', lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     };
 
@@ -241,12 +241,12 @@ describe('tourBodySaga', () => {
     // anyway when beat 1 is entered, and unwind it when Prev returns to beat 0.
     const cueBeat: BeatData = {
       enterClip: { start: 'live', timeline: [hide(['cosmicWebDensity'], 0)] },
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
     const plainBeat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B2' },
+      caption: { title: 'B2', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
 
@@ -283,7 +283,7 @@ describe('tourBodySaga', () => {
     // Three short-dwell beats; the range selects only the middle one.
     const beats: BeatData[] = ['First', 'Second', 'Third'].map((title) => ({
       enterClip: NARRATION_CLIP,
-      caption: { title },
+      caption: { title, lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     }));
 
@@ -312,7 +312,7 @@ describe('tourBodySaga', () => {
 
     const beats: BeatData[] = ['First', 'Second', 'Third'].map((title) => ({
       enterClip: NARRATION_CLIP,
-      caption: { title },
+      caption: { title, lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     }));
 
@@ -338,12 +338,12 @@ describe('tourBodySaga', () => {
     // apply the skipped prefix's cue exactly as a full playthrough would.
     const cueBeat: BeatData = {
       enterClip: { start: 'live', timeline: [hide(['cosmicWebDensity'], 0)] },
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
     const plainBeat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B2' },
+      caption: { title: 'B2', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
 
@@ -374,7 +374,7 @@ describe('tourBodySaga', () => {
 
     const beats: BeatData[] = ['First', 'Second'].map((title) => ({
       enterClip: NARRATION_CLIP,
-      caption: { title },
+      caption: { title, lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     }));
 
@@ -382,7 +382,7 @@ describe('tourBodySaga', () => {
     const { store, sagaMiddleware } = buildStore({ playClip: stub });
     runTour(sagaMiddleware, makeTour(beats), { from: 1, to: 1 });
 
-    // The fold's mergeSnapshot lands synchronously, but the visibility bridge
+    // The fold's mergeSnapshot lands synchronously, but the visibility sync
     // and label-fade envelope animate that diff — the beat's fly must wait
     // out FOLD_SETTLE_MS so the film opens on a settled scene.
     expect(stub).not.toHaveBeenCalled();
@@ -403,7 +403,7 @@ describe('tourBodySaga', () => {
 
     const beats: BeatData[] = ['First', 'Second'].map((title) => ({
       enterClip: NARRATION_CLIP,
-      caption: { title },
+      caption: { title, lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     }));
 
@@ -429,7 +429,7 @@ describe('tourBodySaga', () => {
 
     const beat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(0.001),
     };
 
@@ -461,7 +461,7 @@ describe('tourBodySaga', () => {
     // Long dwell — we will interrupt before it auto-advances.
     const beat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
 
@@ -498,7 +498,7 @@ describe('tourBodySaga', () => {
     // Long dwell so the beat never auto-advances during this test.
     const beat: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'B1' },
+      caption: { title: 'B1', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
 
@@ -521,7 +521,7 @@ describe('tourBodySaga', () => {
     await flush();
 
     // Dispatch a camera-input action — must have NO effect on tour lifecycle.
-    store.dispatch(beginDrag());
+    store.dispatch(inputGestureStarted({ source: 'canvas', intent: 'orbit' }));
     await flush();
 
     // The tour is still running: not restored (volumes still off), still active.
@@ -539,12 +539,12 @@ describe('tourBodySaga', () => {
     // `orientation` back to its pre-tour value every time a beat started.
     const beat1: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'First' },
+      caption: { title: 'First', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
     const beat2: BeatData = {
       enterClip: NARRATION_CLIP,
-      caption: { title: 'Second' },
+      caption: { title: 'Second', lines: ['x'] },
       dwellClip: dwellDrift(9999),
     };
 
@@ -560,9 +560,9 @@ describe('tourBodySaga', () => {
       middleware: (g) => g().concat(recorder, sagaMiddleware),
     });
     sagaMiddleware.setContext({
-      resolveDeps: () => immediateDeps,
-      selection: selectionResolverOver(immediateDeps),
+      selection: selectionResolverOver(immediateStructures),
       cameraRuntime: () => CAMERA_RUNTIME,
+      sceneSettled: () => true,
       playClip: makeAutoFlyStub(),
     });
 
@@ -599,5 +599,65 @@ describe('tourBodySaga', () => {
 
     store.dispatch(exitTakeover());
     await flush();
+  });
+
+  // ── (6) the clock: frozen for the run, the viewer's back on exit ─────────
+
+  const ONE_MS_DAYS = 1 / 86_400_000;
+  const LONG_BEAT: BeatData = {
+    enterClip: NARRATION_CLIP,
+    caption: { title: 'B', lines: ['x'] },
+    dwellClip: dwellDrift(9999),
+  };
+
+  it('the tour holds a playing clock still for its whole run', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    const { store, sagaMiddleware } = buildStore({ playClip: makeAutoFlyStub() });
+    store.dispatch(goLive({ simDays: unixMsToJulianDays(Date.now()), nowMs: performance.now() }));
+    const at = () => deriveSimDays(store.getState().time, performance.now());
+    const start = at();
+
+    runTour(sagaMiddleware, makeTour([LONG_BEAT, LONG_BEAT]));
+    await vi.advanceTimersByTimeAsync(5_000);
+    store.dispatch(advanceTour());
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(store.getState().tour.beatIndex).toBe(1);
+    expect(Math.abs(at() - start)).toBeLessThanOrEqual(ONE_MS_DAYS);
+    store.dispatch(exitTakeover());
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  it("exit mid-beat restores the viewer's clock, even over a running clockTo", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    // The dwell stands in for a beat whose clip fires `scene(clockTo(…))`.
+    let dispatch: (action: ReturnType<typeof clockTo>) => void = () => {};
+    let call = 0;
+    const playClip = vi.fn<(clip: ClipData) => Promise<void>>().mockImplementation(() => {
+      if (++call === 1) return Promise.resolve();
+      dispatch(clockTo({ simDays: 2_460_000, overSec: 30 }));
+      return new Promise<void>(() => {});
+    });
+    const { store, sagaMiddleware } = buildStore({ playClip });
+    dispatch = store.dispatch;
+    sagaMiddleware.run(watchClockToSaga);
+    store.dispatch(goLive({ simDays: unixMsToJulianDays(Date.now()), nowMs: performance.now() }));
+
+    runTour(sagaMiddleware, makeTour([LONG_BEAT]));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(store.getState().time.profile).not.toBeNull();
+    store.dispatch(exitTakeover());
+    await vi.advanceTimersByTimeAsync(0);
+
+    const time = store.getState().time;
+    expect(time.profile).toBeNull();
+    expect(time.mode).toBe('live');
+    expect(time.paused).toBe(false);
+    const now = unixMsToJulianDays(Date.now());
+    expect(Math.abs(deriveSimDays(time, performance.now()) - now)).toBeLessThanOrEqual(ONE_MS_DAYS);
+
+    // The cut-short run's end-pause must not freeze the restored clock.
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(store.getState().time.paused).toBe(false);
   });
 });

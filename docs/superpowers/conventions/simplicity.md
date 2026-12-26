@@ -1,9 +1,9 @@
-# Simplicity — _Simple Made Easy_, applied to skymap
+# Simplicity — _Simple Made Easy_, applied to CosmoMap
 
-> **Audience.** Anyone organizing, writing, or refactoring skymap code. This is
+> **Audience.** Anyone organizing, writing, or refactoring CosmoMap code. This is
 > the lens we use to decide whether a design is _good_ — separately from whether
 > it is _familiar_ or _quick to type_. It distils Rich Hickey's "Simple Made
-> Easy" (Strange Loop 2011) into skymap-specific guidance.
+> Easy" (Strange Loop 2011) into cosmomap-specific guidance.
 >
 > **Status.** Principles doc — advisory, but the Do/Don't lines are the
 > prescriptions. It is honest about the gap: much of the codebase predates these
@@ -58,7 +58,7 @@ fewer strands tied in a knot. Don't count things; look for interleaving.
 
 ## Principles
 
-Each principle names the complecting it fights and the skymap shape that avoids it.
+Each principle names the complecting it fights and the CosmoMap shape that avoids it.
 
 ### 1. Judge the artifact, not the keystrokes
 
@@ -67,7 +67,7 @@ The user never sees our source; they run the system, change it, and rely on it.
 about what this does and change it safely" is a fact about the artifact. When a
 construct is terser but yields an artifact you can't evolve, it lost.
 
-- **Skymap:** the `.bin` catalog format (`src/data/galaxyCatalogFormat.ts`) is the
+- **CosmoMap:** the `.bin` catalog format (`src/layers/galaxyCatalog/records/data/galaxyCatalogFormat.ts`) is the
   artifact. It stores `magic + version + count` so an old file _fails loudly_ with
   a regenerate message instead of silently mis-decoding. That property is worth far
   more than a cleverer encoder.
@@ -92,7 +92,7 @@ they aren't."
 Small interfaces, one concept per unit. Big interfaces are hard to break apart and
 hard to re-implement; they are usually a sign that several jobs got jammed together.
 
-- **Skymap:** one type per file in `src/@types`; single-function utility files named
+- **CosmoMap:** one type per file in `src/@types`; single-function utility files named
   for their function; no barrel re-exports (so every import is a visible strand).
   `SURVEY_SOURCES` in `sources.ts` is _listed explicitly_, not `Object.values(Source)`
   — so a new enum member can't silently braid itself into the UI and the visibility
@@ -108,7 +108,7 @@ information in a class or method _ruins_ it — it ties your logic to a represen
 and destroys your ability to write generic manipulation once and reuse it. "The only
 thing you can do with information is ruin it."
 
-- **Skymap:** `SOURCE_REGISTRY` (`src/data/sources.ts`) is _plain data_, discriminated
+- **CosmoMap:** `SOURCE_REGISTRY` (`src/data/sources.ts`) is _plain data_, discriminated
   by a `type` tag, `as const satisfies Readonly<Record<…>>`. The catalog decodes to
   typed records. We use `type` aliases, never `interface`.
 - **Do:** represent a new fact as data in a registry/record. Reach for maps/sets/arrays.
@@ -122,7 +122,7 @@ wraps it, because the wrapper is now stateful too. You can only contain it behin
 _true functional interface_ (same input → same output). This is not about concurrency;
 it's about whether you can reason about a single-threaded run at all.
 
-- **Skymap:** prefer `readonly` types, pure functions, copy-on-write. The engine
+- **CosmoMap:** prefer `readonly` types, pure functions, copy-on-write. The engine
   _can't_ be immutable (GPU handles, per-frame reads, async arrivals) — so the goal
   (ADR 0005) is a **thin mutable shell**: pure constructors that return and never
   install, with a single install step. Hot-path mutation is a deliberate, localised
@@ -152,7 +152,7 @@ questions separately. The motto is **"I don't know; I don't want to know."**
 - **why** — policy and rules; gather them in one place instead of strewing conditionals
   through the program.
 
-- **Skymap:** the renderer convention (`renderers.md`) is exactly this — the public type
+- **CosmoMap:** the renderer convention (`renderers.md`) is exactly this — the public type
   is _what_, the closure is _how_, GPU resources are injected. `galaxyImageQueue`
   decouples the _when/where_ of thumbnail fetches from their consumers. The settings
   table (`settingsTable.ts`) is the single write-path between _why_ (a settings leaf)
@@ -164,7 +164,7 @@ A `switch` / `if`-chain over a discriminant braids many "who does what" pairs in
 closed place. A registry or a discriminated union pulls them apart and makes the set
 _open_ and _exhaustively checked_.
 
-- **Skymap:** `SOURCE_REGISTRY` replaced per-source `if (source === X)` chains — the
+- **CosmoMap:** `SOURCE_REGISTRY` replaced per-source `if (source === X)` chains — the
   _second_ hardcoded per-source branch is the signal to consolidate, not to add a third.
   `PickResult` (`selectionEncoding.ts`) is a discriminated union, so every call site must
   `switch` on `kind`; adding a POI category surfaces every site at compile time instead of
@@ -175,7 +175,7 @@ _open_ and _exhaustively checked_.
 
 **The N-way form — tag + table lookup.** For any **more-than-two-way** split on "what kind of
 thing is this," give the union a literal **discriminant field** (`type` / `kind`, ideally
-mirroring an existing domain tag — in skymap the `SOURCE_REGISTRY` `type`) and **dispatch by
+mirroring an existing domain tag — in CosmoMap the `SOURCE_REGISTRY` `type`) and **dispatch by
 table**: `TABLE[x.type]` where `TABLE: Record<Tag, Behavior | Component | Fn>` (kind → InfoCard
 component, kind → URL resolver, kind → commit fn). A new variant is then a new **row**, not an
 edit to every dispatch site.
@@ -227,7 +227,7 @@ union's rendering/dispatch, the prompt must explicitly forbid per-type branches 
 The same fact in two places is a braid between them: they can drift, and now you must
 hold both in mind. Give every constant, encoding, and piece of status exactly one home.
 
-- **Skymap:** `selectionEncoding.ts` is the single home for the `(source << 27) | idx`
+- **CosmoMap:** `selectionEncoding.ts` is the single home for the `(source << 27) | idx`
   pack layout — a sister `.wesl` mirrors it and a _parity test_ asserts they stay in
   lockstep (the alternative — open-coding the magic numbers across five files — once meant
   "the wrong galaxy highlights when you click"). Config like `VITE_DATA_BASE_URL` is read
@@ -243,7 +243,7 @@ have separate classes / files that call each other nicely and are still complete
 complected — "this thing presumes that thing never returns the number 17." Don't be
 fooled by code organisation.
 
-- **Skymap:** ADR 0005 names a real instance — a `poiSubsystem` that looked modular but
+- **CosmoMap:** ADR 0005 names a real instance — a `poiSubsystem` that looked modular but
   conflated a _data store_ with two per-frame _producers_ under a presentation-role name.
   The fix isn't "more files"; it's separating _what a thing is_ (data type) from _how it
   draws_ (presentation mechanism), then composing.
@@ -255,7 +255,7 @@ fooled by code organisation.
 How the _layout_ should express simplicity:
 
 - **Separate "what a thing is" from "how it draws / works."** This is the load-bearing
-  axis in skymap (ADR 0005): data type (galaxy / structure / filament / volume) vs
+  axis in CosmoMap (ADR 0005): data type (galaxy / structure / filament / volume) vs
   presentation mechanism (point / thumbnail / marker / label / line / volume). Organise
   primarily by _what_; let presentation mechanisms be shared and fed by multiple types.
 - **Pure data layer, no service imports.** `src/data/` (e.g. `SOURCE_REGISTRY`) is identity
@@ -293,7 +293,7 @@ At the keystroke level, reach for the simpler construct:
 
 ## Refactoring this codebase
 
-**Start honest:** much of skymap predates these principles. Expect to find state where a
+**Start honest:** much of CosmoMap predates these principles. Expect to find state where a
 value would do, information wrapped in methods, closed switches on `source`, and "modular"
 units that quietly presume each other. That's normal — the job is disentangling, and it's
 incremental.
@@ -348,7 +348,7 @@ has more. Don't model new code on them.
 - **Positional factory args** on `galaxyPointRenderer` / `galaxyPickRenderer` / `filamentRenderer` /
   `scalarVolumeRenderer` (`renderers.md`) — `(device, format, …)` braids argument _order_ into
   every call site; convert to a named bag when you next add an arg (#3; #6, _what/how_).
-- **`render` vs `draw` naming** on `labelRenderer` / `markerLineRenderer` (`renderers.md`) — a
+- **`render` vs `draw` naming** on the renderers (`renderers.md`) — a
   small consistency strand; rename when you touch them.
 - **`unpackPickGalaxyOnly` shim** (`selectionEncoding.ts`) — a deprecated transitional duplicate
   of `unpackPick`; remove when the last caller is migrated.

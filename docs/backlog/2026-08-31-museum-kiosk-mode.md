@@ -14,7 +14,7 @@ cheapest way to have something concrete to show an institution. Phase 1 below
 is sized as "demoable to one real contact", not "product".
 
 **Offline install build: split out 2026-09-19** into
-[`specs/2026-09-19-desktop-offline-app-design.md`](../superpowers/specs/2026-09-19-desktop-offline-app-design.md)
+[`specs/completed/2026-09-19-desktop-offline-app-design.md`](../superpowers/specs/completed/2026-09-19-desktop-offline-app-design.md)
 (Electron app, R2 sync, crash reload, navigation lock, self-hosted font). What
 remains here is the attract loop, idle reset and thumbnail pack.
 
@@ -37,13 +37,13 @@ Playback half exists; reliability and offline halves do not.
 - **Unattended playback** — the recorder harness already runs the grand tour
   headlessly to completion: `whenStablyReady(store)`
   (`src/state/lifecycle/whenStablyReady.ts`) is the boot-readiness predicate,
-  and `window.__skymapRecorder.startTour()`
+  and `window.__cosmomapRecorder.startTour()`
   (`src/state/recorder/installRecorderHook.ts:96`) resolves on tour end —
   the restart hook an attract loop needs. Tour sagas are single-flight
   (`takeLatest`) and restore scene state in a `finally`
   (`src/state/tour/guidedTourSaga.ts`), so loop-restart is low-risk.
 - **Local data serving** — catalog/tile loading funnels through `dataUrl()`
-  (`src/services/loading/fetchWithProgress.ts:29`) → `VITE_DATA_BASE_URL`,
+  (`packages/shared/src/services/loading/fetchWithProgress.ts:29`) → `VITE_DATA_BASE_URL`,
   already empty in dev. Ship `dist/` + a built `public/data/` (~280 MB
   catalogs per docs/DEPLOY.md, plus tiles/textures) and that part is offline.
 - **Bulk settings restore** — `mergeSettingsSnapshot`
@@ -56,7 +56,7 @@ Playback half exists; reliability and offline halves do not.
 **Missing (effort concentrates in the first two):**
 
 1. **Robustness: none.** No `device.lost` handler, no `uncapturederror`, no
-   watchdog, no auto-reload — `src/services/gpu/device.ts` requests the
+   watchdog, no auto-reload — `packages/shared/src/services/gpu/device.ts` requests the
    device once at startup and throws; its docblock notes driver crashes are
    unhandled. Pragmatic shape: supervised auto-reload (a kiosk can just
    reload; reload + autostart makes recovery a non-event) plus an external

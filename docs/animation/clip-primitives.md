@@ -122,12 +122,21 @@ throws naming both windows (windows are half-open `[start, end)`, so segments th
 merely touch at an endpoint do not clash). `vel` and `osc` are additive layers and
 never clash with `base` or each other. This is why `spin('yaw')` +
 `oscillate('pitch')` + `rate('distance')` coexist freely, but `all([dollyTo(…),
-dollyTo(…)])` does not.
+dollyTo(…)])` does not. The one exception is the blend pair of a `seq` with `overlap`:
+the incoming segment carries `blendIn` over the shared window, and the two crossfade
+(see [Blending a seq](#blending-a-seq)).
 
-**A `flyPath` is a composite base writer** — it drives all four channels over its
-window. `compileClip` runs a companion check, `validatePathExclusivity`, that throws
-if any `set`/`setVec`/`spin` base segment overlaps a `flyPath` window. So don't also
-drive the camera with `dollyTo` / `moveTarget` / `set` inside a `flyPath`'s window.
+**A `flyPath` is a composite base writer** — it declares and drives `target`,
+`distance`, `yaw` and `pitch` over its window. `compileClip` runs a companion check,
+`validateCompositeExclusivity`, that throws if any `set`/`setVec`/`spin` base segment
+on a declared channel overlaps the window. So don't also drive the camera with
+`dollyTo` / `moveTarget` / `set` inside a `flyPath`'s window; a `roll` tween is fine.
+A `geodesic` is the same kind of writer over `target` and `distance` only, so yaw and
+pitch tweens may run beside it.
+
+**Every channel continues from whatever wrote it last.** A composite starts from each
+channel's running value at its start, and the first base segment after a composite
+starts from the composite's final value, so `seq([flyPath(…), dollyTo(…)])` never snaps.
 
 > **Velocity does not cross the clip boundary.** The handoff between clips (and to
 > the resting camera) is a single `CameraPose` — position only. A clip's residual
@@ -153,6 +162,7 @@ return plain `Effect` objects (a tagged union) — serializable, inspectable, te
 | `spin`       | `spin(ch, { by, over, ease?, loop? }) → CameraAction`                | **base**, additive: add `by` radians over `over` s (typically an angle channel; `ch` is the full `Channel`). `loop: true` makes it **perpetual** — a linear continuation past `endSec`, the orbit idiom.                                 |
 | `rate`       | `rate(ch, { to, over, ease? }) → CameraAction`                       | **vel.** Ramp the channel's **velocity** from the carried-in velocity to `to` over `over` s, then hold that velocity (within the clip). The "ease rotation in from a standstill" idiom.                                                  |
 | `oscillate`  | `oscillate(ch, { amp, period, over?, fade?, ease? }) → CameraAction` | **osc.** Additive zero-mean sine `amp · env(t) · sin(2π t / period)`. Perpetual by default; pass `over` (window length) + `fade` (amplitude ramp seconds) to ease amplitude `0 → amp → 0` across the window. Stays zero-mean throughout. |
+| `geodesic` | `geodesic(to: { target, distance }, tuning, fovYRad, over?) → Effect` | **composite / target + distance.** van Wijk & Nuij's zoom/pan path to `to`: zoom and pan at one even perceived pace. `over` omitted ⇒ the arc-length duration `tuning` derives. Yaw and pitch stay free for tweens beside it. |
 
 ### Focus-addressed camera helpers (deferred resolution)
 
@@ -210,7 +220,7 @@ whichever orientation frame is live at clip start, the same mechanism
 live-pose dependency — `forward` alone determines the aim, there is no subject
 to look up and no orbit target read. That is what makes it (not `lookAtId`)
 the right tool for a pose that must be reproducible regardless of where the
-camera happened to be before the clip started: `openingTitle`'s cold open uses
+camera happened to be before the clip started: `youAreHere`'s cold open uses
 it for exactly this reason — a `lookAtId` there would silently depend on
 whatever pose the viewer wandered into before the tour started. `over: 0` is a
 legal snap, same as `aimAt`.
@@ -219,7 +229,7 @@ legal snap, same as `aimAt`.
 
 | Helper | Signature                          | What it does                                                                                                                                                                                         |
 | ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `seq`  | `seq(children: Effect[]) → Effect` | Play children **in order**; each starts when the previous ends. Block duration is the sum.                                                                                                           |
+| `seq`  | `seq(children: Effect[], { overlap? }) → Effect` | Play children **in order**; each starts when the previous ends, or `overlap` seconds before it. Block duration is the sum less the overlaps. See "Blending a seq".                                                                                                           |
 | `all`  | `all(children: Effect[]) → Effect` | Play children **concurrently**; the block ends when the **longest** child ends.                                                                                                                      |
 | `fork` | `fork(child: Effect) → Effect`     | Start `child` concurrently but **do not** wait for it — the block's duration ignores a fork. A `fork`ed perpetual `spin`/`oscillate` runs "under" the awaited timeline and is cancelled at clip end. |
 | `hold` | `hold(sec) → Effect`               | A timed **dwell**: advance the clock by `sec` holding the current pose. The "slow down at a meaningful scale" beat.                                                                                  |
@@ -228,6 +238,61 @@ legal snap, same as `aimAt`.
 > `hold` and `wait` are both timeline spacers; the distinction is intent — `hold`
 > reads as a deliberate camera dwell, `wait` as a delay before something else fires.
 > Both leave the pose where it was.
+
+#### Blending a seq
+
+`seq(children, { overlap })` lets the steps run into each other. `overlap` is a number
+(the same for every join) or an array with one entry per join between steps that have
+a duration. Zero-length steps (scene cues, `show`/`hide`, `focus`) don't count, so
+adding a cue never shifts the overlaps after it. Step i+1 starts `overlap[i]` seconds
+before step i ends. The top-level `timeline` stays a plain seq; wrap the steps in one
+to blend them.
+
+```ts
+seq([dollyTo(300, 4), dollyTo(900, 4)], { overlap: 0 }); // no stop at 4 s
+seq([dollyTo(400, 4), spin('yaw', { by: 1, over: 4 })], { overlap: 1.5 });
+```
+
+Each channel crosses a join by its own writers' windows, not by the overlap number:
+
+| windows on the channel                  | result                 |
+| --------------------------------------- | ---------------------- |
+| overlapping                           | crossfade             |
+| abutting, in a seq with `overlap` set | velocity-matched join |
+| a gap, or a seq without `overlap`     | rest, as before       |
+
+A channel written on one side of a join just runs; channels on different steps run
+together through the overlap.
+
+**Crossfade.** Inside the overlap the value is a smootherstep mix of the two plans, in
+the channel's space. Value and velocity stay continuous, and the mix never overshoots
+either plan. The incoming move starts from the outgoing one's planned end. A reversal
+turns around inside the window.
+
+**Matched join.** Where a channel's two writers touch (written on both sides of the
+join, neither of zero length), both moves keep their windows but the stop between them
+goes. Both curves become cubic Hermite, meeting at the harmonic mean of their average
+speeds: never faster than twice the slower move, and zero at a reversal.
+The outer ends keep their ease's end speed.
+
+**Rules.** Each is a compile error naming the seq and the join, never a clamp:
+overlaps are finite and ≥ 0, and an array has one per join; an overlap fits inside both
+neighbouring steps, and step i−1 never reaches step i+1; at most two writers are live
+on a channel, and the incoming move may not end before the outgoing one; no blend or
+join across a change of reference frame (a join whose outgoing move opens a frame
+leg needs a zero-length `over: 0` snap of that channel at the leg start so it can read its
+span); both sides of a join use the same space; no composite move (`flyPath`,
+`geodesic`) or looping spin in a blend or join; and cues
+that set the same thing must still fire in written order. `all` keeps one writer per
+channel. `rate` and `oscillate` layers shift with their step and are not blended.
+
+**Known limits.**
+
+- The author picks overlaps that keep fast turns off a narrow lens; stars sweep at the
+  turn rate over the lens angle, and the compiler doesn't check it.
+- No blending across clip boundaries (a clip into its dwell).
+- A `target` join keeps its change of direction: only the speed is matched, so a
+  corner stays a corner.
 
 ### Camera paths (`flyPath`)
 
@@ -323,35 +388,32 @@ frame. They change what's _drawn_, not where the camera _is_.
 
 | Helper    | Signature                                                           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `show`    | `show(layers: VisibilityLayerKey[], over?) → SceneEffect`           | Turn layers **on** (visibility **intent**) and fade them in. `over` omitted → default fade; `0` → instant; `N` → custom seconds. Rides the live fade bridge — dispatches the same settings actions the UI does.                                                                                                                                                                                                                                        |
-| `hide`    | `hide(layers, over?) → SceneEffect`                                 | Turn layers **off** (intent) and fade them out. Same duration rules.                                                                                                                                                                                                                                                                                                                                                                                   |
-| `fade`    | `fade(layers, to, over) → SceneEffect`                              | A **transient** opacity move to `to` (0–1) over `over` seconds that **does not touch intent** — the layer stays loaded/enabled, only its drawn opacity moves. The cross-dissolve / mask / fade-to-black idiom. Writes the clip-owned `clipOpacity` channel (see Opacity below). Resets to 1 at clip end.                                                                                                                                               |
+| `show`    | `show(args: VisibilityArg[], over?) → SceneEffect`                  | Turn things **on** (visibility **intent**) and fade them in. `over` omitted → default fade; `0` → instant; `N` → custom seconds. Dispatches `setVisibility`, the write the panel rows make, carrying `over`.                                                                                                                                                                                                                                           |
+| `hide`    | `hide(args, over?) → SceneEffect`                                   | Turn layers **off** (intent) and fade them out. Same duration rules.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `fade`    | `fade(args, to, over) → SceneEffect`                                | A **transient** opacity move to `to` (0–1) over `over` seconds that **does not touch intent** — the layer stays loaded/enabled, only its drawn opacity moves. The cross-dissolve / mask / fade-to-black idiom. Writes the clip-owned `clipOpacity` channel (see Opacity below). Resets to 1 at clip end.                                                                                                                                               |
 | `scene`   | `scene(action: SettingsAction) → SceneEffect`                       | Dispatch a non-visibility settings change. `SettingsAction` is a **narrow** union — `setFlowEnabled`, `setFlow`, `setGalaxyCatalogVisible`, `setLabelsFocusedOnly` — widened as tour beats need more knobs. It's the same action a UI control dispatches; every reconcile saga fires for free. `setLabelsFocusedOnly(true)` is the tour's label declutter: only the focused subject's label draws (multiplies on top of the per-layer label toggles).  |
 | `focus`   | `focus(id: FocusId \| null) → FocusBoundEffect`                     | Build an **unresolved** `focusId` cue addressed by a durable `FocusId` (`null` clears focus). `resolveClipFoci` rewrites it to the concrete `{ kind: 'focus', ref }` `SceneEffect` at play time. On a **structure** ref this engages focus mode — non-member galaxies dim toward 0.08 (a per-galaxy geometric isolation) and drop out of picking, while surrounding layers (filaments, volumes, structure rings, labels) recede. `null` releases both. |
 | `frameTo` | `frameTo(frame: OrientationFrameId, { over, ease? }) → SceneEffect` | Roll the horizon to another orientation frame over `over` seconds (`ease` defaults `'easeInOutCubic'`). The eye does **not** move and its aim does not change — only which way is up. Authored **in the clip**, never on the beat, so an act owns its pole; a clip pins the frame it started under, so a switch mid-clip cannot reinterpret its authored yaws. A tour restores the viewer's pre-tour frame when it ends.                               |
 
-**`layers` are `VisibilityLayerKey`s** — the intent-addressing keys the UI and
-`syncVisibilityFades` use. The full set is:
-`'milkyWayDisk'`, `'proceduralDisks'`, `'texturedDisks'`, `'volumesMaster'`,
-`'milkyWayLabel'`, `'surveyLabel'`, `'scaleBar'`, `'structureRing'`,
-`'structureLabel'`, `'survey'`, `'filaments'`, `'flow'`, `'volumeField'`. A
-`show`/`hide` on a multi-item layer (e.g. `'survey'`) sets the cluster gate; the
-bridge expands to the items.
+**`args` are visibility addresses**, derived from every Layer's `visibility.ts`
+(`APP_VISIBILITY_REGISTRY`): show keys (`'flow'`, `'survey'`, `'structureRing'`,
+`'milkyWayDisk'`, `'cosmicWebDensity'`, …) and label addresses (`'label:milkyWay'`,
+`'label:famousGalaxy'`, `'label:structure'`, …). A bare per-item address writes the
+cluster's section switch where it has one (`'cosmicWebDensity'`, `'starCatalog'`),
+otherwise every item (`'survey'`, `'structureRing'`).
 
-`show`/`hide` (not `fade`) additionally accept two authoring extensions inline
-in the same list:
+`show`/`hide` (not `fade`) additionally accept, inline in the same list:
 
-- **The `'labels'` aggregate** — every text label
-  (`surveyLabel` + `structureLabel` + `milkyWayLabel`), expanded to atomic keys
-  at construction.
-- **Scoped `'family:scope'` entries** — address ONE item where the bare key
-  fans over all: `'survey:milliquas'` (one catalog), `'structureRing:group'`
-  (one structure category — structure settings items ARE the four categories),
-  and the unified label namespace `'label:milkyWay'` / `'label:survey'` /
-  `'label:structure'` / `'label:group'` (etc. per category). Template-literal
-  typed, so a bad scope is a compile error. Scoped entries dispatch one
-  targeted settings action at fire time and fade via the reactive
-  settings→fade bridge — a custom `over` applies to the atomic layers only.
+- **The `'labels'` aggregate** — every label address the composition declares,
+  expanded at construction.
+- **Scoped entries** — one item of a per-item entry, where the bare address fans
+  over all: `'survey:milliquas'` (one catalog), `'structureRing:galaxy-group'` (one
+  structure category) and `'label:structure:galaxy-group'` (one category's labels).
+  Template-literal typed, so a bad item is a compile error.
+
+Every arg takes one path: `setVisibilityActionsFor` builds its `setVisibility`
+writes, each carrying the cue's `over`, and the reactive fade sync that write wakes
+ramps over it.
 
 ### Focus IDs and deferred resolution
 
@@ -387,40 +449,44 @@ is not one of the seven above, and never blocks `clipFociReady`.
 `compileClip` **throws** if it ever sees an unresolved arm — resolution must precede
 it (a readiness gate, `clipFociReady`, guarantees every id resolves first). The
 framing (`{ target, distance, radius }`) comes from
-`resolveFocusId → extractSelectionRow → focusFraming`.
+`resolveFocusId → extractSelectionRow → arrivalFraming` over the row's kind's `focus`.
 
 ---
 
 ## Opacity: three factors, multiplied
 
-A layer's rendered alpha is the **product of three independent factors**:
+A layer's rendered alpha is the **product of three independent factors**, computed
+once in core (`resolveVisibilityOpacity`) and handed to the pass or label producer:
 
 ```
-final alpha = intentOpacity(bridge)  ×  focusRecession(structureFocus)  ×  clipOpacity(clipPlayer)
+handed value = fade(FadeRegistry)  ×  recession(entry, focus blend)  ×  clip(clipPlayer)
 ```
 
-- **`intentOpacity`** — the settings/visibility bridge (the shared `FadeRegistry` +
-  the intent-bridge fade). `show`/`hide` move this (and the underlying
-  enabled-intent).
-- **`focusRecession`** — the structure-focus **layer** recession: under focus the
-  surrounding layers (filaments, volumes, structure rings, labels) dim toward their
-  recession targets. Galaxy points do **not** recede here. `focus(id)` moves this.
-- **`clipOpacity`** — the clip-owned transient channel (`ClipOpacityChannel`, one
-  private `FadeController` per layer, lazily created). `fade()` moves _only_ this. It
-  defaults to 1 for every untouched layer and **resets to 1 when the clip ends**.
+- **`fade`** — the visibility fade in the shared `FadeRegistry`, heading for each
+  entry's target (switch, gating slot, `of`). `show`/`hide` move this (and the
+  underlying enabled-intent).
+- **`recession`** — the focus recession an entry declares (`recession: 'strong' |
+  'mild'`): under focus the receding entries (filaments, volumes, structure rings,
+  labels) dim toward their strength. Galaxy points do **not** recede here. `focus(id)`
+  moves this.
+- **`clip`** — the clip-owned transient channel (`ClipOpacityChannel`, one private
+  `FadeController` per address, lazily created). `fade()` moves _only_ this. It
+  defaults to 1 for every untouched address and **resets to 1 when the clip ends**. A
+  label entry with `of` also takes its thing's clip, so `fade(['constellations'], 0, 2)`
+  dims the names with the lines.
 
-> **Galaxy points carry one extra factor, off this product.** Under structure focus
+> **Galaxy points carry one extra factor, off this product.** Under receding focus
 > the points shader multiplies each galaxy's alpha by a per-vertex **isolation**
 > factor: non-members of the focused structure ramp to 0.08, members stay 1.0. It is
 > geometric (distance from the structure centre vs its radius), driven by the same
 > `focus(id)` / `selection.focus`, and is **galaxy-only** — not part of the layer
 > product above. This is what makes `focus(id)` "dim everything that isn't in this
-> cluster"; `focusRecession` handles the chrome, the isolation factor handles the
+> cluster"; `recession` handles the chrome, the isolation factor handles the
 > galaxy field.
 
 This is why **`fade()` can dim an intent-bearing layer without desyncing it from
-intent**: `fade(['survey'], 0, 3)` drives `clipOpacity(survey) → 0` while
-`intentOpacity(survey)` stays 1 (galaxies stay loaded). And it's why the "load but
+intent**: `fade(['survey'], 0, 3)` drives `clip(survey) → 0` while the `survey`
+fade stays 1 (galaxies stay loaded). And it's why the "load but
 don't show" trick works: `fade(['flow'], 0, 0)` masks the layer to 0, then
 `scene(setFlowEnabled(true))` raises intent behind the mask, then
 `fade(['flow'], 1, 3)` reveals it — no flash.
@@ -465,7 +531,7 @@ const cosmicFlows: ClipData = {
       hold(2),
       all([fade(['flow'], 1, 3), fade(['survey'], 0, 3)]), // crossfade (intent untouched)
     ]),
-    fade(['flow', 'milkyWayDisk', 'structureRing', 'structureLabel'], 0, 3), // per-layer fade to black
+    fade(['flow', 'milkyWayDisk', 'structureRing', 'label:structure'], 0, 3), // per-layer fade to black
   ],
 };
 ```

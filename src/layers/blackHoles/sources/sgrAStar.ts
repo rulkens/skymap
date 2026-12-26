@@ -1,5 +1,5 @@
 import type { BlackHoleSourceEntry } from '../../../@types/data/blackHole/BlackHoleSourceEntry';
-import { Source } from '../../../data/source';
+import { SGR_A_STAR_LABEL } from '../../../data/bodies/sgrAStarLabel';
 
 /**
  * Sagittarius A\* — the Galactic Centre's supermassive black hole.
@@ -9,12 +9,10 @@ import { Source } from '../../../data/source';
  */
 export const SGR_A_STAR_ENTRY = {
   type: 'blackHole',
-  code: Source.SgrAStar,
   id: 'sgr-a-star',
-  label: 'Galactic Centre',
+  label: SGR_A_STAR_LABEL,
   allSky: true,
   bearsLabel: true,
-  labelLayer: 'blackHoles',
   bearsMarker: false,
   detailLabel: 'Sagittarius A*',
   shortLabel: 'Galactic Centre',

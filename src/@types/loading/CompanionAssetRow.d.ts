@@ -1,6 +1,5 @@
 import type { AssetKey } from './AssetKey';
-import type { AssetSlot } from './AssetSlot';
-import type { SlotDeps } from './SlotDeps';
+import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 
 /**
  * An asset that loads whenever its parent does, one rank behind it, with the
@@ -9,8 +8,8 @@ import type { SlotDeps } from './SlotDeps';
  * `expandCompanionRows`, in `createLayers` over the composed list — a
  * companion's parent may sit in the other half.
  */
-export type CompanionAssetRow<T = unknown, R = unknown> = {
-  key: AssetKey;
-  factory: (deps: SlotDeps) => AssetSlot<T, R>;
+export type CompanionAssetRow<T = unknown, R = unknown, Key extends AssetKey = AssetKey> = {
+  key: Key;
+  slot: AssetSlot<T, R>;
   companionOf: AssetKey;
 };

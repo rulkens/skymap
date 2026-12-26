@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { PNG } from 'pngjs';
-import { decodeScalarField } from '../../src/data/volume/scalarFieldFormat';
+import { decodeScalarField } from '../../packages/shared/src/data/volume/scalarFieldFormat';
 import { readNpy } from '../parsers/npyReader';
 import { f16BitsToFloat } from '../utils/math/f16BitsToFloat';
 
@@ -107,7 +107,7 @@ function main(): void {
   // Distribution line.  Percentiles come from a stride sample of the nonzero
   // values (exact sort of ~50M floats is seconds of wall clock for no
   // diagnostic gain).  0.41 ≈ the MCPM registry's visibility deadband
-  // (contrast 1.7 / trim 0.3 → applyContrastWindow's smoothstep edge); voxels
+  // (contrast 1.7 → 1 − 1/1.7, applyContrastWindow's smoothstep edge); voxels
   // below it are invisible in the viewer no matter the gain sliders.
   let zeros = 0;
   let above = 0;

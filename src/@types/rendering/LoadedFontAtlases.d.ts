@@ -1,5 +1,5 @@
 /**
- * LoadedFontAtlases — the parsed-and-decoded result of `loadFontAtlases`.
+ * LoadedFontAtlases — the parsed-and-decoded result of `fontAtlasesFetcher`.
  *
  * Each registered font in `src/data/fonts.ts` contributes one
  * `FontMetrics` (parsed BMFont JSON, indexed by codepoint for O(1)

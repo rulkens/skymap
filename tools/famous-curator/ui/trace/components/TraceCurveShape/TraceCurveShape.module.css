@@ -1,0 +1,19 @@
+/* Markers keep their screen size through `--px` (panel units per screen pixel, set on the panel's
+   svg), so a zoom restyles them instead of re-rendering every curve. */
+.start {
+  r: calc(var(--px) * 5);
+}
+
+.end {
+  x: calc(var(--px) * -4);
+  y: calc(var(--px) * -4);
+  width: calc(var(--px) * 8);
+  height: calc(var(--px) * 8);
+}
+
+.number {
+  x: calc(var(--px) * 7);
+  y: calc(var(--px) * -5);
+  font-size: calc(var(--px) * 13);
+  stroke-width: calc(var(--px) * 3);
+}

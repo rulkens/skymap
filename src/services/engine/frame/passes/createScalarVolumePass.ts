@@ -1,42 +1,59 @@
+import type { ShowKey } from '../../../../@types/animation/ShowKey';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { ScalarVolumePassRow } from '../../../../@types/engine/frame/ScalarVolumePassRow';
+import type { VolumeFieldLiveness } from '../../../../@types/rendering/VolumeFieldLiveness';
+import type { Ready } from '../../../../@types/rendering/Ready';
+import type { VolumeFieldDef } from '../../../gpu/renderers/volumeField/@types/VolumeFieldDef';
+import type { VolumeLevelsDef } from '../../../gpu/renderers/volumeField/@types/VolumeLevelsDef';
+import { drawVolumeFields } from '../../../gpu/renderers/volumeField/render/draw/drawVolumeFields';
+
 /**
  * createScalarVolumePass — shared factory behind a half-resolution
  * scalar-volume raymarch content pass: draws into `row.targetId`, gated by
  * `row.liveness` (see `ScalarVolumePassRow.d.ts`). Passes the TARGET's size,
- * not the canvas's, as `viewportPx` — `VolumeFieldRenderer.draw` normalises
- * its per-fragment jitter-dither spatial frequency against it, and the
- * target is smaller than the canvas, so the canvas size would shift the
- * dither frequency finer on the upsampled output.
+ * not the canvas's, as `viewportPx` (and scales `pxPerRad` to it): the camera
+ * prefix describes the target the fragments land in, which is smaller than
+ * the canvas.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { ScalarVolumePassRow } from '../../../../@types/engine/frame/ScalarVolumePassRow';
-
-export function createScalarVolumePass<Id extends string>(
-  row: ScalarVolumePassRow<Id>,
-): ContentPass {
+export function createScalarVolumePass<Id extends string, K extends ShowKey = ShowKey>(
+  row: ScalarVolumePassRow<Id, K>,
+): ContentPass<K> {
+  const erased = row as ScalarVolumePassRow<Id>;
+  // The cast bridges `K`'s conditional `fade`: the row's own `fade` and value carry over as-is.
   return {
-    name: row.name,
+    name: erased.name,
+    fade: erased.fade,
 
-    enabled(state, ctx, _view) {
-      return row.liveness(state, ctx) !== null;
+    drawRenderers: (state) => ({
+      field: erased.renderer,
+      ...(erased.levels && erased.levelsWanted?.(state) ? { levels: erased.levels } : {}),
+    }),
+
+    enabled({ ctx, state, fade }) {
+      return erased.liveness(state, ctx, fade) !== null;
     },
 
-    draw(pass, view, ctx, state) {
-      const liveness = row.liveness(state, ctx);
+    draw({ pass, view, ctx, state, renderers, fade }) {
+      const liveness = erased.liveness(state, ctx, fade);
       if (liveness === null) return;
 
+      // `levels` is absent unless `levelsWanted` declared it.
+      const { field, levels } = renderers as {
+        field: Ready<VolumeFieldDef>;
+        levels?: Ready<VolumeLevelsDef>;
+      };
       const { width: vw, height: vh } = ctx.snapshot.renderTargets.sizeOf(row.targetId);
-      row.renderer.draw(
-        pass,
-        view.vp,
-        [vw, vh],
+      drawVolumeFields(pass, field, levels, {
+        // The renderer's field map is keyed by plain string; `Id` is this row's own narrowing of it.
+        ...(liveness as unknown as VolumeFieldLiveness<string>),
+        viewProj: view.vp,
+        viewportPx: [vw, vh],
         // A target spanning the same frustum in fewer rows scales the focal
-        // term with its height (as `drawStarStream` does for its half-res row).
-        ctx.drawPxPerRad * (vh / ctx.canvasSize.height),
-        view.camPos,
-        liveness.settingsOf,
-        liveness.fadeOpacityOf,
-      );
+        // term with its height (as `drawStarCut` does for its half-res row).
+        pxPerRad: ctx.drawPxPerRad * (vh / ctx.canvasSize.height),
+        cameraPosWorld: view.camPos,
+        inputs: erased.inputs(state, ctx),
+      });
     },
-  };
+  } as ContentPass as ContentPass<K>;
 }

@@ -7,14 +7,13 @@ import { CONST_J2000 } from '../../../src/data/time/constJ2000';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
 import type { BodyRegion } from '../../../src/@types/scene/BodyRegion';
 import type { BodyState } from '../../../src/@types/scene/BodyState';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 
 const PC = SCALE_UNITS.PC_TO_MPC;
 
 const anchorState = (positionMpc: Vec3): BodyState => ({
   positionMpc,
   orientation: [1, 0, 0, 0, 1, 0, 0, 0, 1],
-  meanAnomalyRad: 0,
 });
 
 // A synthetic Galactic Centre pins the off-origin case by hand, not by the

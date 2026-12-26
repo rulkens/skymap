@@ -1,32 +1,21 @@
-/**
- * RunFrameDeps — closure captures the per-frame body relies on.
- *
- * Every entry was a free reference in the original
- * `engine.ts:1407–1708` body; the galaxy catalog done in Phase 3 Task 3.1
- * enumerated each one by source (createEngine arg, IIFE-local renderer,
- * createEngine helper, etc.) and confirmed read-only vs. mutated.
- *
- * ### Why no renderer fields
- *
- * Pre-unification this bag also carried `milkyWayCloudRenderer`,
- * `horizonShellRenderer`, `filamentRenderer`, `texturedDiskRenderer`, and
- * `proceduralDiskRenderer` — but `runFrame` only ever forwarded them,
- * unread, into `RenderFrameInput`.  Now that every `ContentPass` reads its
- * renderer straight off `state.gpu.*` (see `passes/index.ts`), those fields
- * were dead weight here; they're gone along with the matching
- * `RenderFrameInput` fields.
- */
-
 import type { EngineCallbacks } from '../EngineCallbacks';
 import type { GpuTimingService } from '../../gpu/timing/GpuTimingService';
 import type { ControlScheme } from '../camera/ControlScheme';
 import type { ControlSchemeId } from '../camera/ControlSchemeId';
+import type { RootState } from '../../../store/types';
 
+/**
+ * the closure captures the per-frame body relies on. It carries no
+ * drawRenderers: every `ContentPass` reads its own (core's off `state.gpu`, a Layer's
+ * off its runtime).
+ */
 export type RunFrameDeps = {
   /** createEngine arg — for resize + viewport reads. */
   canvas: HTMLCanvasElement;
   /** createEngine arg — carries the Redux store the frame loop dispatches through (camera pose, `engineScaleChanged`). */
   cb: EngineCallbacks;
+  /** The engine's one root read (`BootstrapDeps.readRoot`); the frame's store snapshot comes from it. */
+  readonly readRoot: () => RootState;
   /** GPU device handle from `initGpu`. */
   device: GPUDevice;
   /** Swap-chain context handle from `initGpu`. */
@@ -38,7 +27,7 @@ export type RunFrameDeps = {
    */
   timingService: GpuTimingService;
   /**
-   * Control-scheme registry (`CONTROL_SCHEMES`, overridable by a fixture); each
+   * Control-scheme registry (`composeControlSchemes`, overridable by a fixture); each
    * scheme's driver table feeds `pickWinner`, which picks the single
    * highest-priority active winner each frame and is also the source of truth
    * for "is the camera animating" (render-on-demand gate).

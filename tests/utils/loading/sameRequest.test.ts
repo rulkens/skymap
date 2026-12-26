@@ -1,6 +1,6 @@
 /**
  * `sameRequest` is the demand loop's reload guard: it decides whether a freshly
- * built `row.req(tier)` names the same fetch as `slot.lastRequest()`. These cases
+ * built `row.req(ctx)` names the same fetch as `slot.lastRequest()`. These cases
  * pin the shallow-equality contract; `assetWiringRequestShape.test.ts` pins the
  * matching property over the real registry.
  */

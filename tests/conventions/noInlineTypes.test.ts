@@ -11,7 +11,11 @@ import { INLINE_TYPE_FILES } from '../helpers/conventions/inlineTypeFiles';
 import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 
 const SKIP_NAMES = new Set(['node_modules', '@types', 'types']);
-const SKIP_PATHS = new Set(['tools/stars-rs/target', 'tools/vendor-types']);
+const SKIP_PATHS = new Set([
+  'tools/stars-rs/target',
+  'tools/vendor-types',
+  'packages/mcpm-workbench/tests',
+]);
 
 function sourceFilesUnder(root: string): string[] {
   const out: string[] = [];
@@ -20,7 +24,7 @@ function sourceFilesUnder(root: string): string[] {
     if (entry.isDirectory()) {
       if (SKIP_NAMES.has(entry.name) || SKIP_PATHS.has(path)) continue;
       out.push(...sourceFilesUnder(path));
-    } else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+    } else if (/\.(tsx?|cts)$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
       if (entry.name.endsWith('.generated.ts')) continue;
       out.push(path);
     }
@@ -28,26 +32,50 @@ function sourceFilesUnder(root: string): string[] {
   return out;
 }
 
-const files = [...sourceFilesUnder('src'), ...sourceFilesUnder('tools')];
+const files = [
+  ...sourceFilesUnder('src'),
+  ...sourceFilesUnder('packages/shared/src'),
+  ...sourceFilesUnder('tools'),
+  ...sourceFilesUnder('packages/mcpm-workbench'),
+  ...sourceFilesUnder('packages/website/src'),
+  ...sourceFilesUnder('packages/desktop/src'),
+  ...sourceFilesUnder('packages/desktop/scripts'),
+  ...sourceFilesUnder('packages/move-files/src'),
+];
 expect(files.length).toBeGreaterThan(0);
 
-/** A top-level `type`/`interface` not exempted as a `.tsx` file's own `*Props`. */
-function hasInlineType(file: string): boolean {
+/** The first `type`/`interface` at any depth other than a `.tsx` file's `*Props` (componentPropsName.test.ts names those). */
+function inlineTypeLine(file: string): number | undefined {
   const sourceFile = parseOnlyProject.addSourceFileAtPath(file);
   const isTsx = file.endsWith('.tsx');
-  return sourceFile.getStatements().some((stmt) => {
-    if (!Node.isTypeAliasDeclaration(stmt) && !Node.isInterfaceDeclaration(stmt)) return false;
-    return !(isTsx && stmt.getName().endsWith('Props'));
-  });
+  return sourceFile
+    .getDescendants()
+    .find((node) => {
+      if (!Node.isTypeAliasDeclaration(node) && !Node.isInterfaceDeclaration(node)) return false;
+      return !(isTsx && node.getName().endsWith('Props'));
+    })
+    ?.getStartLineNumber();
 }
 
 describe('no inline type/interface declarations outside a types home', () => {
-  it.each(files.filter((f) => !INLINE_TYPE_FILES.has(f)))('%s', (file) => {
-    expect(hasInlineType(file)).toBe(false);
+  it('no file outside INLINE_TYPE_FILES declares one', { timeout: 30_000 }, () => {
+    const offenders = files
+      .filter((f) => !INLINE_TYPE_FILES.has(f))
+      .flatMap((file) => {
+        const line = inlineTypeLine(file);
+        return line === undefined ? [] : [`${file}:${line} declares an inline type`];
+      });
+    expect(offenders).toEqual([]);
   });
 
-  it.each([...INLINE_TYPE_FILES])('%s still declares an inline type', (file) => {
-    expect(files).toContain(file);
-    expect(hasInlineType(file)).toBe(true);
-  });
+  it(
+    'every INLINE_TYPE_FILES entry still exists and still declares one',
+    { timeout: 30_000 },
+    () => {
+      const stale = [...INLINE_TYPE_FILES].filter(
+        (file) => !files.includes(file) || inlineTypeLine(file) === undefined,
+      );
+      expect(stale).toEqual([]);
+    },
+  );
 });

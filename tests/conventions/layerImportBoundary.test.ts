@@ -1,13 +1,11 @@
 /**
- * layerImportBoundary — the ratchet that keeps `src/layers/**` a leaf a Layer's
- * `create` composes INTO core, never a dependency core reaches back into (the
- * inbound sweep), and keeps a Layer module from importing the slice it will
- * itself mint actions against (the outbound sweep) — D1's module-init cycle
- * risk: a Layer's own `<cluster>Slice` → `appSettingsSlices` →
- * `combinedSettingsReducer` → a Layer that reads its own slice module at
- * module scope → that slice again, the second entry reading an uninitialised
- * `const`. `oneMpcSeam.test.ts` is the ts-morph import walk this copies;
- * `frameFilePurity.test.ts` is the exact-count ALLOWED idiom.
+ * layerImportBoundary — keeps `src/layers/**` a leaf core never reaches back into (inbound
+ * sweep, ADR 0013; each CORE_ALLOWED file is a row of `src/compositions/README.md`); keeps a
+ * Layer module off the slice it mints actions against (outbound sweep: D1's module-init
+ * cycle, own slice → `appSettingsSlices` → `combinedSettingsReducer` → that Layer → its
+ * slice again); and keeps a `src/@types/` file only one Layer imports in that Layer's own
+ * `@types/` (type-ownership sweep: core types never hand-write a Layer's). `oneMpcSeam.test.ts`
+ * is the import walk this copies; `serviceFilePurity.test.ts` the exact-count ALLOWED idiom.
  */
 import { describe, it, expect } from 'vitest';
 import { Project } from 'ts-morph';
@@ -86,20 +84,34 @@ function assertSweep(
   assertNoOffenders(sweepOffenders(files, prefixes, allowed), adviceForOverBudget);
 }
 
-const ENGINE_AND_STATE_ALLOWED: Readonly<Record<string, number>> = {};
+const CORE_ALLOWED: Readonly<Record<string, number>> = {};
 
-describe('engine and state files import nothing from src/layers beyond their ALLOWED row', () => {
-  const files = [...walk('src/services/engine'), ...walk('src/state')];
-  expect(files.length).toBeGreaterThan(0);
+const coreFiles = walk('src').filter(
+  (file) => !file.startsWith('src/layers/') && !file.startsWith('src/compositions/'),
+);
+
+describe('core files import nothing from src/layers beyond their ALLOWED row', () => {
+  expect(coreFiles.length).toBeGreaterThan(0);
 
   it('every file matches its ALLOWED row', () => {
     assertSweep(
-      files,
+      coreFiles,
       ['src/layers/'],
-      ENGINE_AND_STATE_ALLOWED,
+      CORE_ALLOWED,
       'Over the row: a Layer contributes into core through Layer.create/passes/etc, ' +
-        'not the other way — read the value through the composition, or raise the row ' +
-        'here naming why.',
+        'not the other way. Build the registry in src/compositions (ADR 0013) or read the ' +
+        'value through the composition; raise the row only with a ledger row naming why.',
+    );
+  });
+
+  it('every ALLOWED file is a row of the composition ledger', () => {
+    const ledger = readFileSync('src/compositions/README.md', 'utf8');
+    const missing = Object.keys(CORE_ALLOWED).filter((key) => !ledger.includes(`src/${key}`));
+    assertNoOffenders(
+      missing.map(
+        (key) => `src/${key} is allow-listed but absent from src/compositions/README.md.`,
+      ),
+      'Add a ledger row or finish the migration.',
     );
   });
 });
@@ -166,12 +178,11 @@ describe('no file under src/layers imports src/state or src/store (outside ui/sa
   });
 });
 
-// The import ban alone does not close the outbound seam: `LayerCoreDeps.store`
-// is handed to every Layer, so one could mint its own `createAction` and
-// dispatch it — the improvisation the error message above would otherwise
-// invite. Zero at HEAD outside `ui/`/`sagas/`, and every store write in the
-// runtime sequence is a `deps` field, a published fact, `put()` from a
-// declared saga, or deleted (Ruling 17).
+// Nothing hands a Layer the store (`LayerCoreDeps` carries only lazy reads); this
+// sweep keeps it that way: a Layer could still dispatch a self-minted `createAction`
+// if one were threaded in. Zero at HEAD outside `ui/`/`sagas/`, and every store write in
+// the runtime sequence is a `deps` field, a published fact, `put()` from a declared saga,
+// or deleted (Ruling 17).
 describe('no file under src/layers dispatches (outside ui/sagas)', () => {
   const files = walk('src/layers').filter(
     (file) => !LAYER_STORE_REACH_DIRS.some((dir) => file.includes(dir)),
@@ -196,10 +207,10 @@ describe('no file under src/layers dispatches (outside ui/sagas)', () => {
 // are transitive deps of `slice.ts` (it imports them to seed itself), so they
 // reopen the same cycle and are swept too. Selectors are read by ui/, sagas/, core.
 const REVERSE_IMPORT_TARGET_RE =
-  /^src\/layers\/[^/]+\/(layer\.ts|state\/slices\.ts|state\/defaults\.ts|state\/[^/]+\/slice\.ts|state\/[^/]+\/initialState\.ts|sources\/.+)$/;
+  /^src\/layers\/[^/]+\/(layer\.ts|state\/slices\.ts|state\/defaults\.ts|state\/[^/]+\/slice\.ts|state\/[^/]+\/initialState\.ts|sources\/.+|bodies\/.+)$/;
 const SELECTORS_MODULE_RE = /^src\/layers\/[^/]+\/state\/[^/]+\/selectors$/;
 
-describe('layer.ts, slices.ts, slice.ts, initialState.ts, defaults.ts and sources/ never import a selectors module', () => {
+describe('layer.ts, slices.ts, slice.ts, initialState.ts, defaults.ts, sources/ and bodies/ never import a selectors module', () => {
   const files = walk('src/layers').filter((file) => REVERSE_IMPORT_TARGET_RE.test(file));
   expect(files.length).toBeGreaterThan(0);
 
@@ -209,5 +220,121 @@ describe('layer.ts, slices.ts, slice.ts, initialState.ts, defaults.ts and source
       return hits.length === 0 ? [] : [`${file} imports a selectors module: ${hits.join(', ')}.`];
     });
     assertNoOffenders(offenders, "A reverse import here reopens D1's module-init cycle.");
+  });
+});
+
+// The composition owns cross-Layer content and may read a Layer's state modules (initial
+// states, slice actions), never its renderers, passes or ui: those pull GPU code into every
+// importer. The `app*.ts` registries at the folder's root are unconstrained.
+const COMPOSITION_CONTENT_DIRS = ['exhibits', 'clips', '@types'];
+const LAYER_STATE_MODULE_RE = /^src\/layers\/[^/]+\/state\//;
+
+describe('composition content imports only Layer state modules', () => {
+  const files = COMPOSITION_CONTENT_DIRS.flatMap((dir) => walk(`src/compositions/${dir}`));
+  expect(files.length).toBeGreaterThan(0);
+
+  it('every src/layers specifier is under a Layer state/ folder', () => {
+    const offenders = files.flatMap((file) => {
+      const hits = specifiersMatching(
+        file,
+        (resolved) => resolved.startsWith('src/layers/') && !LAYER_STATE_MODULE_RE.test(resolved),
+      );
+      return hits.length === 0
+        ? []
+        : [`${file} imports beyond a Layer state/ folder: ${hits.join(', ')}.`];
+    });
+    assertNoOffenders(
+      offenders,
+      'Cross-Layer content reads Layer state only; a renderer, pass or ui import belongs in the Layer.',
+    );
+  });
+});
+
+// The composition root collects from the Layers (ADR 0013), so a Layer never reads it back:
+// a Layer that needs its own rows reads its `sources/` folder. The allow-list is empty and
+// must stay so.
+describe('no file under src/layers imports src/compositions', () => {
+  const files = walk('src/layers');
+  expect(files.length).toBeGreaterThan(0);
+
+  it('every file is free of a composition import', () => {
+    assertSweep(
+      files,
+      ['src/compositions/'],
+      {},
+      'Read your own rows from <layer>/sources (<LAYER>_SOURCE_RECORD); only core and ' +
+        'cross-Layer readers take the composed registry.',
+    );
+  });
+});
+
+/** The `src/@types/` modules `file` imports, keyed `@types/…` without extension. */
+function typesModulesOf(file: string): string[] {
+  const fromDir = dirname(file);
+  return specifiersMatching(file, (r) => r.startsWith('src/@types/')).map((specifier) =>
+    relative(process.cwd(), resolve(fromDir, specifier))
+      .replace(/\\/g, '/')
+      .replace(/^src\//, '')
+      .replace(/(\.d)?(\.ts)?$/, ''),
+  );
+}
+
+// The function kinds of `render/draw|dispatch|encode|jobs/` are contracts the renderer machinery
+// defines for every Layer; a tree where one Layer happens to use one is not that Layer's type.
+const SHARED_CONTRACT_TYPES: ReadonlySet<string> = new Set(
+  ['DrawFn', 'DispatchFn', 'EncodeFn', 'JobFn'].map((name) => `@types/rendering/${name}`),
+);
+
+/** `src/layers/<name>/…` → `<name>`; any other importer → `core`. */
+function areaOf(file: string): string {
+  return /^src\/layers\/([^/]+)\//.exec(file)?.[1] ?? 'core';
+}
+
+/** `src/@types/a/B.d.ts` → `@types/a/B`, the shape `typesModulesOf` yields. */
+function typeKeyOf(file: string): string {
+  return file.replace(/^src\//, '').replace(/(\.d)?\.tsx?$/, '');
+}
+
+/**
+ * Every `src/@types/` module only one Layer reaches, with that Layer. A `src/@types/` importer
+ * counts as `core` (moving the type would make core import a Layer) unless it is itself Layer-
+ * owned, then as its owner, since the two move together. Iterated to a fixed point: ownership
+ * only grows, as a set without `core` never changes.
+ */
+function layerOwnedTypes(): Map<string, string> {
+  const edges = walk('src').flatMap((file) =>
+    typesModulesOf(file).map((key) => [file, key] as const),
+  );
+  let owners = new Map<string, string>();
+  for (;;) {
+    const areasByType = new Map<string, Set<string>>();
+    for (const [file, key] of edges) {
+      const area = file.startsWith('src/@types/')
+        ? (owners.get(typeKeyOf(file)) ?? 'core')
+        : areaOf(file);
+      areasByType.set(key, (areasByType.get(key) ?? new Set<string>()).add(area));
+    }
+    const next = new Map(
+      [...areasByType]
+        .filter(
+          ([key, areas]) =>
+            areas.size === 1 && !areas.has('core') && !SHARED_CONTRACT_TYPES.has(key),
+        )
+        .map(([key, areas]) => [key, [...areas][0]!] as const),
+    );
+    if (next.size === owners.size) return next;
+    owners = next;
+  }
+}
+
+describe("a src/@types file only one Layer imports lives in that Layer's @types/", () => {
+  it('has none left in src/@types', () => {
+    const offenders = [...layerOwnedTypes()].map(([key, layer]) => `'${key}': '${layer}'`);
+    assertNoOffenders(
+      offenders,
+      'Only one Layer imports each of these: `npm run move-files -- src/<key>.d.ts ' +
+        'src/layers/<layer>/@types/<Name>.d.ts`. A union of Layer types is derived in ' +
+        'src/compositions/.',
+    );
   });
 });

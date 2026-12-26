@@ -1,14 +1,11 @@
 /**
  * ControlsPanel — the 340px right column: every galaxy-shape, rendering,
- * and perf-test knob in one scrollable rail. A layout/dispatch shell — the
- * domain logic (Hubble-type nudges, random draws, slider ranges) lives in
- * `hubbleTypePatch`/`randomGalaxyParams`/`PARAM_SPEC`; this component only
- * decides which sliders show for the current category and wires their
- * `onChange` to a `paramsPatched` dispatch.
- *
- * Every entropy-consuming click seeds a fresh `mulberry32` from
- * `Math.random()` at the click site, per the house rule that pure functions
- * never own their own entropy source (`randomGalaxyParams`'s docblock).
+ * and perf-test knob in one scrollable rail. A layout/dispatch shell: the
+ * domain logic lives in `hubbleTypePatch`/`randomGalaxyParams`/`PARAM_SPEC`;
+ * this component only decides which sliders show for the current category
+ * and wires their `onChange` to a `paramsPatched` dispatch. Every
+ * entropy-consuming click seeds a fresh `mulberry32` from `Math.random()` at
+ * the click site: pure functions never own their entropy source.
  */
 import { type ReactNode } from 'react';
 import type { GalaxyLegacyParams } from '../../../../../src/@types/galaxy/GalaxyLegacyParams';
@@ -16,15 +13,16 @@ import type { GalaxyParams } from '../../../../../src/@types/galaxy/GalaxyParams
 import type { GalaxySharedParams } from '../../../../../src/@types/galaxy/GalaxySharedParams';
 import type { MilkyWayFadeReadout } from '../../../@types/engine/MilkyWayFadeReadout';
 import type { OrientationDiagnostics } from '../../../@types/engine/OrientationDiagnostics';
-import type { RenderSettings } from '../../../@types/engine/RenderSettings';
 import type { ParamSpecEntry } from '../../../@types/data/ParamSpecEntry';
-import { mulberry32 } from '../../../../../src/utils/random/mulberry32';
-import Button from '../../../../../src/components/common/Button/Button';
-import CompactInfoTip from '../../../../../src/components/common/CompactInfoTip/CompactInfoTip';
+import type { SliderDisplayed } from '../../../../../packages/shared/src/@types/components/SliderDisplayed';
+import { degToRad } from '../../../../../src/utils/math/degToRad';
+import { radToDeg } from '../../../../../src/utils/math/radToDeg';
+import { mulberry32 } from '../../../../../packages/shared/src/utils/random/mulberry32';
+import Button from '../../../../../packages/shared/src/components/common/Button/Button';
+import CompactInfoTip from '../../../../../packages/shared/src/components/common/CompactInfoTip/CompactInfoTip';
 import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { paramsPatched } from '../../state/slices/galaxySlice';
 import { renderPatched } from '../../state/slices/renderSlice';
-import { lodPatched } from '../../state/slices/lodSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
 import { GALAXY_LEGACY_PARAM_KEYS } from '../../data/galaxyLegacyParamKeys';
 import { PARAM_SPEC, type GalaxyParamKey } from '../../data/paramSpec';
@@ -39,12 +37,13 @@ import DustCloudSection from '../DustCloudSection/DustCloudSection';
 import FadeSection from '../FadeSection/FadeSection';
 import FieldSection from '../FieldSection/FieldSection';
 import HiiSection from '../HiiSection/HiiSection';
-import ParamSlider from '../../../../../src/components/common/ParamSlider/ParamSlider';
+import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import IsmMapSection from '../IsmMapSection/IsmMapSection';
 import SliderGroup from '../../../../../src/components/common/SliderGroup/SliderGroup';
 import TonemapSelect from '../TonemapSelect/TonemapSelect';
 import TypePicker from '../TypePicker/TypePicker';
 import MultiGalaxySection from '../MultiGalaxySection/MultiGalaxySection';
+import PerfSection from '../PerfSection/PerfSection';
 import PresetsSection from '../PresetsSection/PresetsSection';
 import styles from './ControlsPanel.module.css';
 
@@ -86,14 +85,14 @@ type SliderSpec = {
   readonly key: GalaxySliderKey;
   readonly label: string;
   readonly format?: (value: number) => string;
+  readonly displayed?: SliderDisplayed;
   readonly seedKey?: 'asymSeed' | 'clumpSeed' | 'waveSeed';
   /** Hover explainer, for the knobs whose label alone gets misread. */
   readonly info?: string;
 };
 
-// The three fields whose range input still emits fractional
-// values at the resolution a `<input type=range step=1>` can drift to;
-// the spike rounds these three defensively on every change.
+// A `<input type=range step=1>` can still emit fractional values for these
+// three, so every change rounds them.
 const INTEGER_KEYS: ReadonlySet<GalaxySliderKey> = new Set([
   'armCount',
   'globularCount',
@@ -120,7 +119,12 @@ function specFor(key: GalaxySliderKey): ParamSpecEntry {
  * goal-and-history.md`), and a section holding nothing else deletes with it.
  */
 const STAR_BUDGET_SLIDERS: SliderSpec[] = [
-  { key: 'starCount', label: 'Star density', format: (v) => `${Math.round(v / 1000)}k` },
+  {
+    key: 'starCount',
+    label: 'Star density',
+    format: (v) => `${Math.round(v / 1000)}k`,
+    displayed: { fromValue: (v) => v / 1000, toValue: (k) => k * 1000 },
+  },
 ];
 
 // Always radius/irregularity; bulge/disk/warp
@@ -162,6 +166,7 @@ function buildShapeSliders(category: ReturnType<typeof classifyHubbleType>): Sli
       key: 'warpTwist',
       label: 'Warp twist',
       format: (v) => `${Math.trunc(v * 57.3)}°`,
+      displayed: { fromValue: radToDeg, toValue: degToRad },
     });
   }
   specs.push({ key: 'irregularity', label: 'Randomness / asymmetry', seedKey: 'asymSeed' });
@@ -209,12 +214,9 @@ function buildArmSliders(category: ReturnType<typeof classifyHubbleType>): Slide
   ];
 }
 
-// hii/youngStars/metallicity for star-forming categories.
-// The spike gave irregular's hii slider a narrower [0, 0.5] display range
-// than spiral/barred's [0, 2]; PARAM_SPEC has one
-// `hii` entry, so this port uses [0, 2] for every category — a cosmetic
-// widening only, since `randomGalaxyParams` already caps irregular's
-// *sampled* hii at 0.5 behaviourally (its own docblock).
+// hii/youngStars/metallicity for star-forming categories. PARAM_SPEC has one
+// `hii` entry, so every category shows [0, 2], though `randomGalaxyParams`
+// caps irregular's *sampled* hii at 0.5.
 function buildPopSliders(category: ReturnType<typeof classifyHubbleType>): SliderSpec[] {
   if (category !== 'spiral' && category !== 'barred' && category !== 'irregular') return [];
   const specs: SliderSpec[] = [
@@ -252,156 +254,6 @@ const GLOB_SLIDERS: readonly SliderSpec[] = [
   { key: 'globularBright', label: 'Cluster brightness' },
 ];
 
-// The PERF section's own key subset — every one of these is a plain number on
-// `RenderSettings`, unlike `GalaxySliderKey` above which spans two bags.
-type RenderSliderKey =
-  | 'fieldDivisor'
-  | 'dustDivisor'
-  | 'extrasDivisor'
-  | 'shellsDivisor'
-  | 'digDivisor'
-  | 'youngDivisor'
-  | 'hiiNearFadeStart'
-  | 'hiiNearFadeEnd'
-  | 'starGrainFeatureScaleNear'
-  | 'starGrainFeatureScaleFar'
-  | 'starGrainWarpAmp'
-  | 'hiiQuadCap';
-
-type RenderSliderSpec = {
-  readonly key: RenderSliderKey;
-  readonly label: string;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  readonly format?: (value: number) => string;
-  readonly info: string;
-  /** The six divisor knobs are integer-stepped; the rest read fractionally. */
-  readonly round?: boolean;
-};
-
-const roundedCount = (v: number): string => String(Math.round(v));
-
-// LOD's own min-on-screen-size slider and the star-target divisor stay
-// hand-written above this table — both predate the divisor family below and
-// the LOD one drives `lod.lodApparent`, a different state bag entirely.
-const PERF_SLIDERS: readonly RenderSliderSpec[] = [
-  {
-    key: 'fieldDivisor',
-    label: 'Field target divisor',
-    min: 1,
-    max: 8,
-    step: 1,
-    format: roundedCount,
-    round: true,
-    info: 'The same trade for the ANALYTIC field, on its own target. It goes coarser than the sprites can: the field is a sum of wide Gaussians with no point-like detail to lose, and it is fill-bound, so cost falls as N². The ceiling is bloom fireflies zoomed out, not blur — the ray integral is a POINT sample with no pixel-footprint filtering, so a core narrower than a texel aliases into a value that crosses the bloom threshold.',
-  },
-  {
-    key: 'dustDivisor',
-    label: 'Dust divisor',
-    min: 1,
-    max: 8,
-    step: 1,
-    format: roundedCount,
-    round: true,
-    info: "Its own divisor, separate from the field's: the dust splat is much higher-frequency than the smooth emission field, so it needs a finer target to avoid decimating thin lanes into beads.",
-  },
-  {
-    key: 'extrasDivisor',
-    label: 'Extras divisor',
-    min: 1,
-    max: 8,
-    step: 1,
-    format: roundedCount,
-    round: true,
-    info: "hiiTex's own divisor — now home to background extras' whole HII contribution alone. An embedded shell is still small and bright by construction, so sharing a coarser target collapses it under a texel and bloom turns the spike into a firefly. 1 (full canvas) is the default for exactly that reason.",
-  },
-  {
-    key: 'shellsDivisor',
-    label: 'Shells divisor',
-    min: 1,
-    max: 8,
-    step: 1,
-    format: roundedCount,
-    round: true,
-    info: "The central galaxy's HII shells, split onto their own target/divisor — same firefly reasoning as HII target divisor above, now isolated so shells can be tuned without moving DIG or young stars.",
-  },
-  {
-    key: 'digDivisor',
-    label: 'DIG divisor',
-    min: 1,
-    max: 8,
-    step: 1,
-    format: roundedCount,
-    round: true,
-    info: "The diffuse ionized gas veil's own divisor, split off the HII tier's target: DIG is the biggest, softest quads in the tier and the worst overdraw contributor at close zoom, but it is also low-frequency, so it tolerates a much coarser target than shells/young stars do — the opposite trade from Shells/Young divisor.",
-  },
-  {
-    key: 'youngDivisor',
-    label: 'Young divisor',
-    min: 1,
-    max: 8,
-    step: 1,
-    format: roundedCount,
-    round: true,
-    info: "The central galaxy's young-stars chain, split onto its own target/divisor — same firefly reasoning as Shells divisor above: a young-stars association is small and bright, not a candidate for a coarser shared target.",
-  },
-  {
-    key: 'hiiNearFadeStart',
-    label: 'Near fade start',
-    min: 0,
-    max: 24,
-    step: 0.1,
-    format: (v) => v.toFixed(1),
-    info: "boundRadius multiple where a component the eye is approaching starts fading, instead of shading its fullscreen-fallback quad at full cost. A different perf lever from the divisors above: it removes whole components' fragment cost near the camera rather than cutting resolution everywhere.",
-  },
-  {
-    key: 'hiiNearFadeEnd',
-    label: 'Near fade end',
-    min: 0,
-    max: 16,
-    step: 0.1,
-    format: (v) => v.toFixed(1),
-    info: "boundRadius multiple where the component has fully collapsed — the physical read past this point is an unresolved wash. End >= start disables the fade. Reach is end times each component's own bound radius, so the big DIG blobs react first.",
-  },
-  {
-    key: 'starGrainFeatureScaleNear',
-    label: 'Grain feature near',
-    min: 1,
-    max: 16,
-    step: 0.5,
-    format: (v) => v.toFixed(1),
-    info: "Multiplier on the baked star-grain point's fixed sigma that sets the point's visible extent — the feature size hiiSplat/starGrain.wesl's per-octave band-limit fades against, not the bare sigma. Calibrated at close approach; deriveFrameView.ts blends this toward 'Grain feature far' as the camera pulls out.",
-  },
-  {
-    key: 'starGrainFeatureScaleFar',
-    label: 'Grain feature far',
-    min: 1,
-    max: 24,
-    step: 0.5,
-    format: (v) => v.toFixed(1),
-    info: "Same knob as 'Grain feature near', calibrated for whole-galaxy framing instead — one static value can't serve both distances.",
-  },
-  {
-    key: 'starGrainWarpAmp',
-    label: 'Grain warp amount',
-    min: 0,
-    max: 0.6,
-    step: 0.01,
-    format: (v) => v.toFixed(2),
-    info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
-  },
-  {
-    key: 'hiiQuadCap',
-    label: 'HII quad cap',
-    min: 0,
-    max: 1,
-    step: 0.01,
-    format: (v) => v.toFixed(2),
-    info: "Ceiling on an HII component's own projected quad half-extent in NDC — a close silhouette or fullscreen fallback both truncate the Gaussian's screen support at this cap, masked by the tier's grain texture and near-fade. 0 disables it, the byte-identical boot default; this is a live calibration lever, not a derived constant.",
-  },
-];
-
 function freshRng(): () => number {
   return mulberry32((Math.random() * 1e9) | 0);
 }
@@ -437,7 +289,6 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
   const dispatch = useAppDispatch();
   const galaxy = useAppSelector((state) => state.galaxy);
   const render = useAppSelector((state) => state.render);
-  const lod = useAppSelector((state) => state.lod);
   const ui = useAppSelector((state) => state.ui);
   const extras = useAppSelector((state) => state.extras);
 
@@ -464,6 +315,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
         max={max}
         step={step}
         format={spec.format}
+        displayed={spec.displayed}
         onChange={(v) =>
           dispatch(paramsPatched(patchGalaxyField(galaxy, spec.key, coerceInteger(spec.key, v))))
         }
@@ -477,25 +329,6 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
       />
     );
   };
-
-  const renderPerfSlider = (spec: RenderSliderSpec): ReactNode => (
-    <ParamSlider
-      key={spec.key}
-      label={spec.label}
-      value={render[spec.key]}
-      min={spec.min}
-      max={spec.max}
-      step={spec.step}
-      format={spec.format}
-      onChange={(v) =>
-        dispatch(
-          renderPatched({ [spec.key]: spec.round ? Math.round(v) : v } as Partial<RenderSettings>),
-        )
-      }
-      path={`render.${spec.key}`}
-      info={spec.info}
-    />
-  );
 
   return (
     <div className={styles.root}>
@@ -599,18 +432,12 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
           <DustCloudSection />
         </CollapsibleSection>
 
-        {/* Everything the sprite generator still drives, one fold below the
-            analytic model it's being replaced by — the star bag is scheduled
-            for deletion (see `docs/research/milky-way/goal-and-history.md`),
-            and this group is how its remaining usefulness (a reference to
-            compare against) stays reachable without scrolling past the
-            active work above it. The header pill is `render.spriteField`,
-            symmetric with ANALYTIC MODEL's — but unlike that one it gates
-            only the legacy STAR half, same as the checkbox it replaces: the
-            legacy DUST half keeps its OWN pill on DUST (LEGACY) below
-            (`createGalaxyEngine.ts`'s frame-loop comment spells out why the
-            two were never one switch — dust gates upstream, at generation,
-            not the draw list this one empties). */}
+        {/* Everything the sprite generator drives, one fold below the analytic
+            model: a reference to compare against. The header pill is
+            `render.spriteField`, symmetric with ANALYTIC MODEL's, but it gates
+            only the legacy STAR half: the legacy DUST half keeps its OWN pill
+            on DUST (LEGACY) below, because dust gates upstream, at
+            generation, not the draw list this one empties. */}
         <CollapsibleSection
           title="LEGACY MODEL"
           open={ui.openSections.legacyModel}
@@ -669,9 +496,8 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
             </CollapsibleSection>
           )}
 
-          {/* Sprite-generated clusters, not analytic — the legacy model's own
-              globular population, so it moved in here with the rest of what
-              the sprite generator drives. */}
+          {/* Sprite-generated clusters, not analytic: the legacy model's own
+              globular population. */}
           <CollapsibleSection
             title="GLOBULAR CLUSTERS"
             open={ui.openSections.glob}
@@ -731,13 +557,12 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
             onChange={(v) => dispatch(renderPatched({ bloomThreshold: v }))}
             path="render.bloomThreshold"
           />
-          {/* The star-pass block. These are the app's `MilkyWayTuning` knobs,
-              over the app's own ranges (`src/data/milkyWay/milkyWaySliderFields.ts`),
+          {/* The star-pass block. These are the app's `MilkyWayCloudTuning` knobs,
+              over the app's own ranges (`src/layers/milkyWay/tuning/data/milkyWayCloudSliderFields.ts`),
               driving the app's own `milkyWay/sprites/` shaders — so a number read
               off this panel can be typed straight into the app's DebugPanel.
-              `Star size` and `Star intensity` keep this tool's narrower spike
-              ranges: they predate the shared shaders and are the two knobs the
-              reference-gallery auto-fit drives. */}
+              `Star size` and `Star intensity` keep this tool's narrower ranges:
+              they are the two knobs the reference-gallery auto-fit drives. */}
           <ParamSlider
             label="Star size"
             value={render.sizeScale}
@@ -802,7 +627,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
         <FadeSection readout={fade} />
 
         {/* Saturation, vignette, and the gamma encode have NO app counterpart.
-            They drive the tool-only `grade.wesl` trailer, which is skipped
+            They drive the tool-only `grade/` trailer, which is skipped
             entirely while all three sit at the identity defaults shown here —
             so out of the box this tool's image is the app's image. They stay
             available because matching reference astrophotography sometimes
@@ -859,53 +684,7 @@ function ControlsPanel({ fade, orientationDiagnostics }: ControlsPanelProps): Re
           </div>
         </CollapsibleSection>
 
-        <CollapsibleSection
-          title="PERFORMANCE (LOD)"
-          open={ui.openSections.perf}
-          onToggle={() => dispatch(sectionToggled('perf'))}
-          copyPayload={{
-            lod: { lodApparent: lod.lodApparent },
-            render: {
-              aggregateDivisor: render.aggregateDivisor,
-              fieldDivisor: render.fieldDivisor,
-              dustDivisor: render.dustDivisor,
-              extrasDivisor: render.extrasDivisor,
-              shellsDivisor: render.shellsDivisor,
-              digDivisor: render.digDivisor,
-              youngDivisor: render.youngDivisor,
-              hiiNearFadeStart: render.hiiNearFadeStart,
-              hiiNearFadeEnd: render.hiiNearFadeEnd,
-              starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
-              starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
-              starGrainWarpAmp: render.starGrainWarpAmp,
-              hiiQuadCap: render.hiiQuadCap,
-            },
-          }}
-        >
-          <ParamSlider
-            label="LOD · min on-screen size"
-            value={lod.lodApparent}
-            min={0}
-            max={0.2}
-            step={0.001}
-            format={(v) => v.toFixed(3)}
-            onChange={(v) => dispatch(lodPatched({ lodApparent: v }))}
-            path="lod.lodApparent"
-            info="View-dependent: hides sprites smaller than the threshold on screen right now, and brightens the survivors so the field's total light holds. Higher = faster, especially with many galaxies. Fly in and they reappear. 0 disables the cull."
-          />
-          <ParamSlider
-            label="Star target divisor"
-            value={render.aggregateDivisor}
-            min={1}
-            max={6}
-            step={1}
-            format={(v) => String(Math.round(v))}
-            onChange={(v) => dispatch(renderPatched({ aggregateDivisor: Math.round(v) }))}
-            path="render.aggregateDivisor"
-            info="Stars render into an offscreen at 1/N the canvas and are bilinearly added back into HDR, so their fragment cost — the actual wall — falls as N². 1 is full resolution, the reference the reconstruction has to be judged against. Moving it reallocates that target and rescales the two px knobs above, which clamp in its pixels."
-          />
-          {PERF_SLIDERS.map(renderPerfSlider)}
-        </CollapsibleSection>
+        <PerfSection />
 
         <CollapsibleSection
           title="MULTIPLE GALAXIES"

@@ -46,6 +46,8 @@
  */
 
 import type { EngineState } from '../../../@types/engine/state/EngineState';
+import { ready } from '../../gpu/ready';
+import { drawPickBufferOverlay } from '../../gpu/renderers/pickDebugOverlay/render/draw/drawPickBufferOverlay';
 
 /**
  * Narrow dep bag for the overlay helper — only the GPU handles it actually
@@ -63,7 +65,7 @@ export type DrawPickDebugOverlayDeps = {
  *
  * Returns immediately (no-op) when:
  *   - `overlays['pick-buffer']` is off
- *   - `pickProgram` or `pickDebugOverlay` is null
+ *   - `pickProgram`, `pickDebugOverlay` or `pickCodes` is null
  *   - `pickProgram.renderForDebug()` returns an empty array (engine not ready
  *     to pick, or no slab has an enabled pickable layer)
  *
@@ -75,13 +77,17 @@ export function drawPickDebugOverlay(state: EngineState, deps: DrawPickDebugOver
   if (
     !state.settings.debug.overlays['pick-buffer'] ||
     state.gpu.pickProgram === null ||
-    state.gpu.pickDebugOverlay === null
+    state.gpu.pickDebugOverlay === null ||
+    state.pickCodes === null
   ) {
     return;
   }
 
   const pickTextures = state.gpu.pickProgram.renderForDebug();
   if (pickTextures.length === 0) return;
+  // A dev overlay outside the frame rows: no row declares it, so it waits out its own compile.
+  const overlay = ready(deps.device, state.gpu.pickDebugOverlay);
+  if (overlay === null) return;
 
   const overlayEncoder = deps.device.createCommandEncoder({
     label: 'pick-debug-overlay-encoder',
@@ -103,8 +109,10 @@ export function drawPickDebugOverlay(state: EngineState, deps: DrawPickDebugOver
   // overlay rebuilds its bind group per `draw`, so multiple draws into one pass
   // are safe; the premultiplied OVER blend lets nearer slabs composite over
   // farther ones (background texels pack to 0 → alpha 0 → no-op).
+  // 0 is never a real code, so a Gaia-less engine dims nothing.
+  const gaiaCode = state.pickCodes.codeIfAsked('starCatalog', 'gaiaStars') ?? 0;
   for (const pickTex of pickTextures) {
-    state.gpu.pickDebugOverlay.draw(overlayPass, pickTex.createView());
+    drawPickBufferOverlay(overlayPass, overlay, pickTex.createView(), gaiaCode);
   }
   overlayPass.end();
   deps.device.queue.submit([overlayEncoder.finish()]);

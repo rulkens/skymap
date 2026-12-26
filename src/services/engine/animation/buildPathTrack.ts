@@ -1,69 +1,7 @@
-/**
- * buildPathTrack — compile a `flyPath`'s waypoints into an evaluable `PathTrack`.
- *
- * This is where the flythrough cinematography lives. It runs ONCE at clip
- * compile time and returns a `sample(localSec)` closure the per-frame evaluator
- * calls. Four concerns are kept separate (decomplected) and composed here:
- *
- *   1. **Geometry — the EYE flies a centripetal Catmull-Rom** through the knots
- *      `[liveEye, ...waypoints]` (knot 0 is the camera's current world position,
- *      so the path flies out of wherever the camera is). The CAMERA rides the
- *      spline — we do NOT orbit it around a splined target: a trailing eye curls
- *      a loop around each waypoint when the framing distance is comparable to the
- *      gaps between groups (the "slingshot"). With the eye ON the curve it never
- *      swings around anything. Knot TIMES are spaced by chord-length^0.5
- *      (centripetal, α=0.5): uniform spacing overshoots when knots are unevenly
- *      spaced (a far start, tight groups), while centripetal provably never cusps
- *      or self-intersects.
- *
- *   2. **Aim — look down the path** ("toward the place it's moving to") with a
- *      built-in align-in. The camera turns to face its direction of travel: at
- *      each knot we take the path's forward tangent (chord through neighbouring
- *      knots) and convert it to the (yaw, pitch) that AIMS along it
- *      (`orbitAnglesLookingAlong`), splined as the aim channels. Because the
- *      first leg can be long (a cosmic fly-in), easing the aim across the WHOLE
- *      leg turns too slowly to "arrive" looking at the first waypoint; instead a
- *      short fixed `ALIGN_SEC` window blends from the LIVE orientation into the
- *      forward aim, so the camera snaps to face the journey early, then tracks
- *      the path. The blend starts at the live pose (no aim pop on handoff). A
- *      waypoint may pin `yaw`/`pitch` to override the forward default. The
- *      look-at `target` the renderer needs is derived back from eye + aim.
- *      With `lookAhead > 0` the aim instead points from the eye toward the eye
- *      `lookAhead` seconds AHEAD on the path: a causal flythrough then flies
- *      straight in looking head-on, and leads toward the next subject the instant
- *      the path bends past a waypoint (supersedes per-waypoint aim pins). A
- *      `passBy` config flies the eye PAST interior subjects rather than through
- *      them: the interior knots are offset laterally off-centre so each subject
- *      slides by instead of being rammed.
- *
- *   3. **Arc-length reparametrisation (scale space)** — raw spline parameter is
- *      not perceptually uniform: lerping it blows through the near field and
- *      crawls in the far. We sample the curve, measure arc length in SCALE
- *      space — lateral motion normalised by distance (angular size) plus radial
- *      motion in log-distance — and invert it, so equal progress is equal
- *      perceived motion.
- *
- *   4. **Timing** — per-leg `over` seconds set when the camera reaches each
- *      waypoint. Unpinned legs split the remaining time by arc-length share
- *      (uniform speed, the default). A monotone cubic through (cumulativeTime,
- *      arcFraction) maps time → progress without ever drifting backward, and the
- *      global `ease` warps the whole leg's accel/decel on top (rest at the ends
- *      for a clean dwell handoff).
- *
- *   5. **Dwell (`linger` + `lingerSec`)** — a sustained slow-down window around
- *      each target that ADDS wall-clock time (see `buildDwellWarp`). The camera
- *      cruises at constant speed, then crawls across a plateau near each waypoint
- *      — slow before it swims into view, slow after — settling on `totalSec ≥
- *      over`. It is a pure wall→base time remap layered under the envelope; the
- *      geometry is untouched.
- *
- * Over-pinned legs (pinned seconds ≥ total) throw here, loudly, at compile time.
- */
-
-import type { CameraPose } from '../../../@types/camera/CameraPose';
-import type { PathTrack } from '../../../@types/animation/compiledClip/PathTrack';
+import type { CameraPose } from '../../../@types/camera/pose/CameraPose';
+import type { CompositeTrack } from '../../../@types/animation/compiledClip/CompositeTrack';
 import type { Ease } from '../../../@types/animation/Ease';
-import type { Vec3 } from '../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { Mat3 } from '../../../@types/math/Mat3';
 import type { SplineConfig } from '../../../@types/animation/SplineConfig';
 import type { PassByConfig } from '../../../@types/animation/PassByConfig';
@@ -71,12 +9,12 @@ import type { PassByDir } from '../../../@types/animation/PassByDir';
 import { catmullRomNonUniform } from '../../../utils/math/catmullRomNonUniform';
 import { causalHermiteNonUniform } from '../../../utils/math/causalHermiteNonUniform';
 import { monotoneCubic } from '../../../utils/math/monotoneCubic';
-import { orbitAnglesLookingAlong } from '../../../utils/camera/orbitAnglesLookingAlong';
-import { yawPitchToDir } from '../../../utils/camera/yawPitchToDir';
-import { imagePlaneBasis } from '../../../utils/camera/imagePlaneBasis';
-import { frameUp } from '../../../utils/camera/frameUp';
+import { orbitAnglesLookingAlong } from '../../../utils/camera/orbitPose/orbitAnglesLookingAlong';
+import { yawPitchToDir } from '../../../utils/camera/orbitPose/yawPitchToDir';
+import { imagePlaneBasis } from '../../../utils/camera/orbitPose/imagePlaneBasis';
+import { frameUp } from '../../../utils/camera/orbitPose/frameUp';
 import { rotateVec3ByTightMat3 } from '../../../utils/math/rotateVec3ByTightMat3';
-import { lerp } from '../../../utils/math/lerp';
+import { lerp } from '../../../../packages/shared/src/utils/math/lerp';
 import { trapezoidEase } from '../../../utils/math/trapezoidEase';
 import { buildDwellWarp } from './buildDwellWarp';
 import {
@@ -86,7 +24,8 @@ import {
   DEFAULT_PASS_BY_DIR,
 } from './pathDefaults';
 import { EASE } from './ease';
-import type { PathSample } from '../../../@types/animation/compiledClip/PathSample';
+import type { CompositeSample } from '../../../@types/animation/compiledClip/CompositeSample';
+import type { RawPathPose } from '../../../@types/animation/RawPathPose';
 
 /** A waypoint after focus resolution — always concrete (`at` + `distance`). */
 type AtWaypoint = {
@@ -218,7 +157,71 @@ function passByDirVec(
   }
 }
 
-export function buildPathTrack(params: BuildParams): PathTrack {
+// A flyPath's arc length couples all four aim/position channels; roll stays with the base layer.
+const FLY_PATH_CHANNELS: CompositeTrack['channels'] = ['target', 'distance', 'yaw', 'pitch'];
+
+/**
+ * compile a `flyPath`'s waypoints into an evaluable `CompositeTrack`.
+ *
+ * This is where the flythrough cinematography lives. It runs ONCE at clip
+ * compile time and returns a `sample(localSec)` closure the per-frame evaluator
+ * calls. Four concerns are kept separate (decomplected) and composed here:
+ *
+ *   1. **Geometry — the EYE flies a centripetal Catmull-Rom** through the knots
+ *      `[liveEye, ...waypoints]` (knot 0 is the camera's current world position,
+ *      so the path flies out of wherever the camera is). The CAMERA rides the
+ *      spline — we do NOT orbit it around a splined target: a trailing eye curls
+ *      a loop around each waypoint when the framing distance is comparable to the
+ *      gaps between groups (the "slingshot"). With the eye ON the curve it never
+ *      swings around anything. Knot TIMES are spaced by chord-length^0.5
+ *      (centripetal, α=0.5): uniform spacing overshoots when knots are unevenly
+ *      spaced (a far start, tight groups), while centripetal provably never cusps
+ *      or self-intersects.
+ *
+ *   2. **Aim — look down the path** ("toward the place it's moving to") with a
+ *      built-in align-in. The camera turns to face its direction of travel: at
+ *      each knot we take the path's forward tangent (chord through neighbouring
+ *      knots) and convert it to the (yaw, pitch) that AIMS along it
+ *      (`orbitAnglesLookingAlong`), splined as the aim channels. Because the
+ *      first leg can be long (a cosmic fly-in), easing the aim across the WHOLE
+ *      leg turns too slowly to "arrive" looking at the first waypoint; instead a
+ *      short fixed `ALIGN_SEC` window blends from the LIVE orientation into the
+ *      forward aim, so the camera snaps to face the journey early, then tracks
+ *      the path. The blend starts at the live pose (no aim pop on handoff). A
+ *      waypoint may pin `yaw`/`pitch` to override the forward default. The
+ *      look-at `target` the renderer needs is derived back from eye + aim.
+ *      With `lookAhead > 0` the aim instead points from the eye toward the eye
+ *      `lookAhead` seconds AHEAD on the path: a causal flythrough then flies
+ *      straight in looking head-on, and leads toward the next subject the instant
+ *      the path bends past a waypoint (supersedes per-waypoint aim pins). A
+ *      `passBy` config flies the eye PAST interior subjects rather than through
+ *      them: the interior knots are offset laterally off-centre so each subject
+ *      slides by instead of being rammed.
+ *
+ *   3. **Arc-length reparametrisation (scale space)** — raw spline parameter is
+ *      not perceptually uniform: lerping it blows through the near field and
+ *      crawls in the far. We sample the curve, measure arc length in SCALE
+ *      space — lateral motion normalised by distance (angular size) plus radial
+ *      motion in log-distance — and invert it, so equal progress is equal
+ *      perceived motion.
+ *
+ *   4. **Timing** — per-leg `over` seconds set when the camera reaches each
+ *      waypoint. Unpinned legs split the remaining time by arc-length share
+ *      (uniform speed, the default). A monotone cubic through (cumulativeTime,
+ *      arcFraction) maps time → progress without ever drifting backward, and the
+ *      global `ease` warps the whole leg's accel/decel on top (rest at the ends
+ *      for a clean dwell handoff).
+ *
+ *   5. **Dwell (`linger` + `lingerSec`)** — a sustained slow-down window around
+ *      each target that ADDS wall-clock time (see `buildDwellWarp`). The camera
+ *      cruises at constant speed, then crawls across a plateau near each waypoint
+ *      — slow before it swims into view, slow after — settling on `totalSec ≥
+ *      over`. It is a pure wall→base time remap layered under the envelope; the
+ *      geometry is untouched.
+ *
+ * Over-pinned legs (pinned seconds ≥ total) throw here, loudly, at compile time.
+ */
+export function buildPathTrack(params: BuildParams): CompositeTrack {
   const { start, startSec, over, ease, waypoints, align, rampSec, linger, frameBasis } = params;
   // Normalize the basis + its causal-only knobs. centripetal carries neither, so
   // turnDelay is irrelevant and lookAhead is forced to 0 (no lead); the causal
@@ -258,7 +261,7 @@ export function buildPathTrack(params: BuildParams): PathTrack {
   // the live camera with no positional pop. `dir` decodes frame-LOCAL; rotate
   // into world by `frameBasis` (tight column-major product, mirroring
   // `updatePosition.ts`) so this knot lands where the renderer's eye actually is.
-  const liveDir = rotateVec3ByTightMat3(yawPitchToDir(start.yaw, start.pitch), frameBasis);
+  const liveDir = rotateVec3ByTightMat3(frameBasis, yawPitchToDir(start.yaw, start.pitch));
   const liveEye: Vec3 = [
     start.target[0] + start.distance * liveDir[0],
     start.target[1] + start.distance * liveDir[1],
@@ -432,8 +435,7 @@ export function buildPathTrack(params: BuildParams): PathTrack {
     return seg;
   };
 
-  type Raw = { tx: number; ty: number; tz: number; ld: number; yaw: number; pitch: number };
-  const poseAtTau = (t: number): Raw => {
+  const poseAtTau = (t: number): RawPathPose => {
     const seg = segOf(t);
     return {
       tx: evalCh(exTx, seg, t),
@@ -606,7 +608,7 @@ export function buildPathTrack(params: BuildParams): PathTrack {
     };
   };
 
-  const sample = (localSec: number): PathSample => {
+  const sample = (localSec: number): CompositeSample => {
     const t = paramAtLocalSec(localSec);
     const pose = poseAtTau(t);
     const aim = aheadAim(localSec, pose.yaw, pose.pitch);
@@ -622,7 +624,7 @@ export function buildPathTrack(params: BuildParams): PathTrack {
     // into world by `frameBasis` — so to land the eye on (tx,ty,tz) we set
     // target = eye − distance · dir, through the same rotation.
     const dist = Math.exp(pose.ld);
-    const dir = rotateVec3ByTightMat3(yawPitchToDir(yawV, pitchV), frameBasis);
+    const dir = rotateVec3ByTightMat3(frameBasis, yawPitchToDir(yawV, pitchV));
     return {
       target: [pose.tx - dist * dir[0], pose.ty - dist * dir[1], pose.tz - dist * dir[2]],
       distance: dist,
@@ -631,5 +633,5 @@ export function buildPathTrack(params: BuildParams): PathTrack {
     };
   };
 
-  return { startSec, endSec: startSec + totalSec, sample };
+  return { startSec, endSec: startSec + totalSec, channels: FLY_PATH_CHANNELS, sample };
 }

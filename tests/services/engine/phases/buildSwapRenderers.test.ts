@@ -1,138 +1,96 @@
+import { fake } from '../../../helpers/fake';
 /**
- * buildSwapRenderers — the re-runnable seam for the eight
+ * buildSwapRenderers — the re-runnable seam for the
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory
  * builds a real `GPURenderPipeline` against `device`, which JSDOM's stub
- * `GPUDevice` can't service — mocked so the run completes and its
- * `state.gpu.*` writes + label-director wiring can be observed directly.
+ * `GPUDevice` can't service — mocked so the run completes and the returned
+ * set can be checked against the untouched `state.gpu.*`.
  * Importing this file also imports the REST of `GPU_HANDLE_ROWS`'s
- * factories transitively; those stay unmocked safely because only the 8
+ * factories transitively; those stay unmocked safely because only the
  * flagged rows' `construct` ever runs here.
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import type { LabelRenderer } from '../../../../src/services/gpu/renderers/labels/@types/LabelRenderer';
+import type { Label3DRenderer } from '../../../../src/services/gpu/renderers/labels3d/@types/Label3DRenderer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
 function makeStub() {
   return { destroy: vi.fn() };
 }
 
-vi.mock('../../../../src/services/gpu/renderers/labels/labelRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/labels/render/labelRenderer', () => ({
   createLabelRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/renderers/labels/markerLineRenderer', () => ({
-  createMarkerLineRenderer: vi.fn(() => makeStub()),
-}));
-vi.mock('../../../../src/services/gpu/renderers/devTools/debugLineRenderer', () => ({
+vi.mock('../../../../src/services/gpu/renderers/devTools/render/debugLineRenderer', () => ({
   createDebugLineRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/renderers/selectionRing/selectionRingRenderer', () => ({
-  createSelectionRingRenderer: vi.fn(() => makeStub()),
+vi.mock('../../../../src/services/gpu/renderers/letterbox/render/letterboxRenderer', () => ({
+  createLetterboxRenderer: vi.fn(() => makeStub()),
 }));
-vi.mock('../../../../src/services/gpu/passes/pickDebugOverlay', () => ({
-  createPickDebugOverlay: vi.fn(() => makeStub()),
+vi.mock(
+  '../../../../src/services/gpu/renderers/selectionRing/render/selectionRingRenderer',
+  () => ({
+    createSelectionRingRenderer: vi.fn(() => makeStub()),
+  }),
+);
+vi.mock(
+  '../../../../src/services/gpu/renderers/pickDebugOverlay/render/pickDebugOverlayRenderer',
+  () => ({
+    createPickDebugOverlayRenderer: vi.fn(() => makeStub()),
+  }),
+);
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/compositorRenderer', () => ({
+  createCompositorRenderer: vi.fn(() => makeStub()),
 }));
 
 // Imported AFTER the mocks so buildSwapRenderers picks up the mocked factories.
 import { buildSwapRenderers } from '../../../../src/services/engine/phases/buildSwapRenderers';
 
 /**
- * The eight handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
- * `uiCtx` / `fontAtlases` inputs it reads, plus one NOT-flagged row
- * (`horizonShellRenderer`) — the untouched-identity proof's subject.
+ * The six handle keys `buildSwapRenderers` owns on `state.gpu.*`, plus the
+ * `uiCtx` input it reads, plus one NOT-flagged row
+ * (`label3DRenderer`) — the untouched-identity proof's subject.
  */
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
+    layerTargets: [],
     gpu: {
       // No `format` — `state.gpu.uiCtx` omits it (see EngineGpuHandles);
       // `buildSwapRenderers` composes the live value in itself.
       uiCtx: {
-        device: { __mockDevice: true },
-        context: { __mockContext: true },
-        canvas: { __mockCanvas: true },
+        device: {},
+        context: {},
+        canvas: {},
       },
-      fontAtlases: { __mockAtlases: true },
-      labelRenderer: null,
-      markerLineRenderer: null,
+      labelRendererCosmo: null,
       debugLineRenderer: null,
+      letterboxRenderer: null,
       selectionRingRenderer: null,
       pickDebugOverlay: null,
-      foregroundLabelRenderer: null,
-      foregroundMarkerLineRenderer: null,
-      horizonShellRenderer: makeStub(),
+      compositorTonemap: null,
+      compositorFilm: null,
+      labelRendererNear: null,
+      label3DRenderer: fake<Label3DRenderer>({}),
     },
-    subsystems: {
-      cosmoLabelDirector: {
-        attachRenderers: vi.fn(),
-      },
-      foregroundLabelDirector: {
-        attachRenderers: vi.fn(),
-      },
-    },
-  } as unknown as EngineState;
+  });
 }
 
 describe('buildSwapRenderers', () => {
-  it('destroys the previous renderers before replacing them', () => {
+  // applySwapFormat's tests mock this module, so only here does a build that
+  // tears down or overwrites the live set (the old frame-loop window) fail.
+  it('builds a fresh set without destroying or replacing the live renderers', async () => {
     const state = makeState();
-    buildSwapRenderers(state, 'bgra8unorm');
+    const destroy = vi.fn();
+    const live = fake<LabelRenderer>({ resources: { uniforms: fake<GPUBuffer>({ destroy }) } });
+    state.gpu.labelRendererCosmo = live;
 
-    const firstRound = {
-      labelRenderer: state.gpu.labelRenderer,
-      markerLineRenderer: state.gpu.markerLineRenderer,
-      debugLineRenderer: state.gpu.debugLineRenderer,
-      selectionRingRenderer: state.gpu.selectionRingRenderer,
-      pickDebugOverlay: state.gpu.pickDebugOverlay,
-      foregroundLabelRenderer: state.gpu.foregroundLabelRenderer,
-      foregroundMarkerLineRenderer: state.gpu.foregroundMarkerLineRenderer,
-    } as const;
+    const built = await buildSwapRenderers(state, 'rgba16float');
 
-    buildSwapRenderers(state, 'rgba16float');
-
-    for (const [key, prevHandle] of Object.entries(firstRound)) {
-      const stub = prevHandle as unknown as { destroy: ReturnType<typeof vi.fn> };
-      expect(stub.destroy).toHaveBeenCalledTimes(1);
-      const current = state.gpu[key as keyof typeof firstRound];
-      expect(current).not.toBe(prevHandle);
-    }
-  });
-
-  it('re-attaches the label director to the new renderers', () => {
-    const state = makeState();
-    buildSwapRenderers(state, 'bgra8unorm');
-    const firstLabelRenderer = state.gpu.labelRenderer;
-    const firstMarkerLineRenderer = state.gpu.markerLineRenderer;
-
-    buildSwapRenderers(state, 'rgba16float');
-
-    const attachRenderers = state.subsystems.cosmoLabelDirector.attachRenderers as ReturnType<
-      typeof vi.fn
-    >;
-    // Must be re-wired onto the SECOND-round instances — attaching the stale
-    // first-round refs would leave the director drawing into destroyed
-    // buffers, so labels/marker-lines would silently stop appearing. Read the
-    // LAST call's actual args (not `not.toHaveBeenCalledWith`, which would
-    // also inspect the first, legitimately-first-round call) and check both
-    // that they match the final field values and that they are NOT the
-    // first-round instances.
-    const [lastLabelArg, lastMarkerArg] = attachRenderers.mock.calls.at(-1)!;
-    expect(lastLabelArg).toBe(state.gpu.labelRenderer);
-    expect(lastMarkerArg).toBe(state.gpu.markerLineRenderer);
-    expect(lastLabelArg).not.toBe(firstLabelRenderer);
-    expect(lastMarkerArg).not.toBe(firstMarkerLineRenderer);
-  });
-
-  it("a non-swap-format row's handle identity is unchanged across a rebuild", () => {
-    const state = makeState();
-    const horizonShellRenderer = state.gpu.horizonShellRenderer;
-
-    buildSwapRenderers(state, 'bgra8unorm');
-    buildSwapRenderers(state, 'rgba16float');
-
-    // Proves the rebuildOnSwapFormat filter is exact, not a superset: a row
-    // absent from GPU_HANDLE_ROWS's flagged 8 must survive two rebuilds
-    // untouched — same reference, destroy() never called.
-    const stub = horizonShellRenderer as unknown as { destroy: ReturnType<typeof vi.fn> };
-    expect(state.gpu.horizonShellRenderer).toBe(horizonShellRenderer);
-    expect(stub.destroy).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
+    expect(state.gpu.labelRendererCosmo).toBe(live);
+    expect(built.get('labelRendererCosmo')).toBeDefined();
+    expect(built.get('labelRendererCosmo')).not.toBe(live);
+    expect(built.has('label3DRenderer')).toBe(false);
   });
 });

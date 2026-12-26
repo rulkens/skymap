@@ -3,8 +3,8 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { initialState } from './initialState';
-import type { BlackHoleId } from '../../../../@types/data/blackHole/BlackHoleId';
-import type { BlackHolesSettings } from '../../../../@types/settings/BlackHolesSettings';
+import type { BlackHoleId } from '../../@types/BlackHoleId';
+import type { BlackHolesSettings } from '../../@types/BlackHolesSettings';
 
 export const blackHolesSlice = createSlice({
   name: 'settings/blackHoles',
@@ -15,7 +15,7 @@ export const blackHolesSlice = createSlice({
       blackHoles,
       action: PayloadAction<{ id: BlackHoleId; enabled: boolean }>,
     ) => {
-      blackHoles.items[action.payload.id] = { labelEnabled: action.payload.enabled };
+      blackHoles.items[action.payload.id].labelEnabled = action.payload.enabled;
     },
   },
 });

@@ -5,7 +5,7 @@
  * ### Why a saga and why only exitTakeover aborts
  *
  * `exitTakeover` is the only abort signal because the tour's clip@95 camera
- * driver swallows drag input: a stray `beginDrag` or `commitCameraPose`
+ * driver swallows drag input: a stray `inputGestureStarted` or `commitCameraPose`
  * should NOT stop the show — the user must dispatch `exitTakeover` explicitly.
  *
  * ### Scene preparation is the first beat's job
@@ -41,9 +41,12 @@ import { computeSceneEntering } from './computeSceneEntering';
 import { exitTakeover } from '../takeover/takeoverActions';
 import { tourStarted, tourEnded } from './tourSlice';
 import { clearSelection } from '../selection/selectionSlice';
+import { pause } from '../time/timeSlice';
 import { mergeSnapshot } from '../settings/mergeSnapshotAction';
 import { mergeSettingsSnapshot } from '../settings/mergeSettingsSnapshot';
 import { captureSettings } from '../scene/captureSettings';
+import { setFovYRad } from '../camera/cameraIntentSlice';
+import { DEFAULT_FOV_Y_RAD } from '../../services/engine/camera/framing/cameraFraming';
 import type { RootState } from '../../store/types';
 import type { Tour } from '../../@types/animation/tour/Tour';
 import type { BeatRange } from '../../@types/animation/tour/BeatRange';
@@ -60,11 +63,11 @@ import type { BeatRange } from '../../@types/animation/tour/BeatRange';
  * externally rejected has no equivalent guarantee: the caller must set up a
  * separate teardown path. Here the finally handles both paths with one clause.
  *
- * Only exitTakeover stops the tour. Camera-input actions (`beginDrag`,
+ * Only exitTakeover stops the tour. Camera-input actions (`inputGestureStarted`,
  * `commitCameraPose`, …) must NOT abort the run — the clip@95 driver owns
  * the camera during playback and input actions arrive but have no effect on
  * tour progression. Adding a camera-input `take` here would incorrectly end
- * the tour on any background orbit-controls event.
+ * the tour on any background `inputGestureStarted`.
  */
 export function* tourBodySaga(tour: Tour, range?: BeatRange): Generator {
   // Reset the tour's own bookkeeping (beat position). The takeover source,
@@ -78,6 +81,10 @@ export function* tourBodySaga(tour: Tour, range?: BeatRange): Generator {
   // the tour's. `select` is deliberately NOT restored: like `hover`, it is
   // ephemeral UI state (see `captureScene`).
   yield* put(clearSelection());
+
+  // The clock holds still for the whole run; only a beat's `clockTo` cue moves it. The
+  // bracket captured the viewer's clock before this body ran and puts it back on exit.
+  yield* put(pause({ nowMs: performance.now() }));
 
   try {
     yield* race({
@@ -116,13 +123,16 @@ export function* tourBodySaga(tour: Tour, range?: BeatRange): Generator {
           const live = yield* select((s: RootState) => s.settings);
           const baseline = mergeSettingsSnapshot(live, baselineSettings);
           yield* put(mergeSnapshot(computeSceneEntering(baseline, tour.beats, i)));
+          // Beats are authored at the default lens, which left the settings
+          // fold with the lens: each beat re-pins it, as the fold did.
+          yield* put(setFovYRad(DEFAULT_FOV_Y_RAD));
 
           // A windowed take opening mid-tour (from > 0) has just re-created
           // the past in one dispatch — but the store change is not what the
-          // viewer sees: the visibility bridge animates source fades (~600 ms)
+          // viewer sees: the visibility sync animates source fades (~600 ms)
           // and the label-fade envelope (~300 ms) plays the folded diff as a
           // dissolve. On film the reconstruction must read as "already
-          // happened", so the window's opening beat waits for those bridges
+          // happened", so the window's opening beat waits for those ramps
           // to finish before its clip starts. Only the FIRST entry needs it:
           // every later fold reproduces cues that just played (a visual
           // no-op), a Prev back to `from` is a live in-tour transition, and a
@@ -136,12 +146,14 @@ export function* tourBodySaga(tour: Tour, range?: BeatRange): Generator {
           if (firstEntry && range !== undefined && from > 0) {
             yield* delay(FOLD_SETTLE_MS);
           }
+          // The run's first beat is the cold load: it waits for its scene to settle.
+          const awaitSettled = firstEntry;
           firstEntry = false;
 
           // Delegate (not `call`) so the typed `BeatOutcome` return flows back;
           // cancellation from the outer `exit` race still propagates through the
           // yield* into the in-flight worker.
-          const outcome = yield* visitBeatSaga(tour.beats[i]!, i);
+          const outcome = yield* visitBeatSaga(tour.beats[i]!, i, { awaitSettled });
           // Prev clamps at the window's start (beat 0 on a full run) — a
           // windowed take never steps outside its range.
           i = outcome === 'prev' ? Math.max(from, i - 1) : i + 1;

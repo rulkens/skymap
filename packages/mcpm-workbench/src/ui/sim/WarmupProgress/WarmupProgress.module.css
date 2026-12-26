@@ -1,0 +1,32 @@
+.root {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-tertiary);
+}
+
+.track {
+  block-size: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--surface-badge);
+}
+
+/* Scaled, not resized: the fill moves on every iteration, and transform runs no layout. */
+.fill {
+  block-size: 100%;
+  background: var(--color-accent);
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SCENE_ANCHORS } from '../../../src/data/bodies/sceneAnchors';
-import { SCENE_STARS } from '../../../src/data/bodies/sceneStars';
+import { SCENE_STARS } from '../../../src/layers/starCatalog/bodies/sceneStars';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
 import { raDecDistToCartesian } from '../../../src/utils/math/raDecDistToCartesian';
 
@@ -19,7 +19,7 @@ describe('SCENE_ANCHORS', () => {
 
   it('every famous star seed has a matching anchor', () => {
     // Totality: a seed with no anchor has no snapshot entry, so
-    // `positionedVisibleStars`' lookup would miss and the star would draw at
+    // the frame context's scene-body lookup would miss and the star would draw at
     // whatever a fallback chose — the origin, on top of the Sun. This is what
     // makes that lookup's non-null assertion safe.
     const anchorIds = new Set(SCENE_ANCHORS.map((anchor) => anchor.id));

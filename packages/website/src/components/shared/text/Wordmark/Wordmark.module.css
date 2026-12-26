@@ -1,0 +1,23 @@
+/* The viewBox is 4.05 by 1.13 of the face's size, so in em the drawing sets like the word. */
+.root {
+  display: block;
+  width: 4.05em;
+  height: 1.13em;
+  overflow: visible;
+}
+
+.word {
+  font-family: var(--font-family-display);
+  font-weight: var(--weight-display);
+  fill: currentColor;
+}
+
+.ring {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* The front arc's dark edge, so it reads where it crosses the white strokes. */
+.halo {
+  stroke: color-mix(in srgb, var(--color-bg) 70%, transparent);
+}

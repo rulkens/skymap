@@ -1,26 +1,29 @@
 /**
  * AssetWiringRow — one fetchable asset's lifecycle contract. `createLayers`
- * composes core's rows with every Layer's into `state.assetRows`; `wireSlots`
- * walks that list to build the slot table. A row that tracks a sibling's
+ * composes every Layer's rows into `state.assetRows`, and the demand
+ * loop walks that list. A row that tracks a sibling's
  * demand/priority/request is a `CompanionAssetRow`, folded into one of these.
+ * `Key` narrows to the authoring Layer's own key type; core reads it as `AssetKey`.
  */
 
 import type { AssetKey } from './AssetKey';
-import type { AssetSlot } from './AssetSlot';
-import type { SlotDeps } from './SlotDeps';
-import type { DemandCtx } from './DemandCtx';
-import type { Tier } from '../data/Tier';
+import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
+import type { AssetDemand } from './AssetDemand';
+import type { AssetReqCtx } from './AssetReqCtx';
+import type { VisibilityAddress } from '../animation/VisibilityAddress';
 
-export type AssetWiringRow<T = unknown, R = unknown> = {
-  key: AssetKey;
+export type AssetWiringRow<T = unknown, R = unknown, Key extends AssetKey = AssetKey> = {
+  key: Key;
   /**
-   * Pure constructor: builds + subscribes + RETURNS the slot. Must NOT write
-   * `state.assetSlots` and must NOT call `slot.load()` — `wireSlots` does both.
+   * The slot this row drives, minted by the Layer that authors the row (in its
+   * `create` or its `assets`) and never loaded by it:
+   * `reevaluateDemand` owns when a slot loads.
    */
-  factory: (deps: SlotDeps) => AssetSlot<T, R>;
-  /** Build the request from the current tier (void/empty for tier-agnostic). */
-  req: (tier: Tier) => R;
-  demand: (ctx: DemandCtx) => boolean;
+  slot: AssetSlot<T, R>;
+  /** Build the request from the tier and settings (void/empty for neither). */
+  req: (ctx: AssetReqCtx) => R;
+  /** When the slot loads and releases, read by `evaluateAssetDemand`. */
+  demand: AssetDemand;
   /**
    * Fetch rank on the one bounded-concurrency queue; LOWER is fetched first,
    * ranked by relevance to the camera's scale rung with payload size folded
@@ -29,15 +32,12 @@ export type AssetWiringRow<T = unknown, R = unknown> = {
    */
   priority: number;
   /**
-   * The evict edge, checked while the slot is `ready`. Omitted ⇒ never evict.
-   * Separate from `!demand` so the two edges carry hysteresis: both are false
-   * in the band between load and evict radius, which `!demand` cannot encode.
+   * The visibility address (and item) this slot's data draws. Its target stays 0 until the
+   * slot has a committed value, and every notification from the slot recomputes it, so a
+   * commit fades the thing in and a `release()` fades it out. Only a slot that holds one
+   * item's whole drawn data gates.
    */
-  release?: (ctx: DemandCtx) => boolean;
-  /**
-   * `'external'` when the slot is minted outside the registry (point sources,
-   * body textures — built directly in `wireSlots`). The construction pass
-   * skips these; the demand loop still evaluates their `demand`/`req`.
-   */
-  built?: 'external';
+  readonly gates?:
+    | VisibilityAddress
+    | { readonly address: VisibilityAddress; readonly item: string };
 };

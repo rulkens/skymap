@@ -7,6 +7,8 @@
  * the union and narrows to `string` only for a LITERAL key.
  */
 
+import { bmngMonthKey } from './bmngMonthKey';
+import { BMNG_VINTAGE } from './bmngVintage';
 import type { BodyTextureId } from '../../../src/@types/data/BodyTextureId';
 import type { RingTextureId } from '../../../src/@types/data/RingTextureId';
 import type { TextureKind } from '../../../src/@types/data/TextureKind';
@@ -24,11 +26,14 @@ export type TextureSourceEntry = {
   readonly chroma?: RawDataKey;
   /** `'icq'`: `native` is a Gaskell shape-model point cloud, rasterised to a
    *  radius heightfield instead of read as an image. `'floatDem'`: a Float32
-   *  height GeoTIFF with longitude 0 at its left edge. */
-  readonly format?: 'icq' | 'floatDem';
+   *  height GeoTIFF with longitude 0 at its left edge. `'isisDem'`: a Float32
+   *  ISIS cube DEM whose left-edge longitude comes from its own label. */
+  readonly format?: 'icq' | 'floatDem' | 'isisDem';
   /** Source east longitude minus texture east longitude at the same spot (the
    *  frames differ: prime-meridian constants, or a DEM's own registration). */
   readonly lonOffsetDeg?: number;
+  /** The source is pure black where nothing was imaged: paint it with the mean colour at build. */
+  readonly fillBlack?: true;
 };
 
 // Uranus/Neptune keep a `devFilename` though their native IS the 2k file: fetch
@@ -38,7 +43,7 @@ export const TEXTURE_SOURCES = {
   mercury: { surface: { native: 'textures.sssMercury8k', devFilename: '2k_mercury.jpg' } },
   venus: { surface: { native: 'textures.sssVenus4k', devFilename: '2k_venus_atmosphere.jpg' } },
   earth: {
-    surface: { native: 'textures.nasaBmng', devKey: 'textures.nasaBmngDev' },
+    surface: { native: bmngMonthKey(BMNG_VINTAGE.month), devKey: 'textures.nasaBmngDev' },
     night: { native: 'textures.earthNight' },
     material: { native: 'textures.earthWaterMask' },
     // `normal`'s `native` is the ELEVATION heightfield, not the normal map's own
@@ -82,6 +87,24 @@ export const TEXTURE_SOURCES = {
   },
   rhea: { surface: { native: 'textures.nasaRhea' } },
   iapetus: { surface: { native: 'textures.nasaIapetus' } },
+  // Schenk's Uranian cubes share one control network per moon, so mosaic and DEM register at 0.
+  miranda: {
+    surface: { native: 'textures.schenkMirandaMosaic' },
+    normal: { native: 'textures.schenkMirandaDem', format: 'isisDem', lonOffsetDeg: 0 },
+  },
+  ariel: {
+    surface: { native: 'textures.schenkArielMosaic' },
+    normal: { native: 'textures.schenkArielDem', format: 'isisDem', lonOffsetDeg: 0 },
+  },
+  umbriel: { surface: { native: 'textures.schenkUmbrielMosaic' } },
+  titania: {
+    surface: { native: 'textures.schenkTitaniaMosaic' },
+  },
+  oberon: { surface: { native: 'textures.schenkOberonMosaic' } },
+  triton: {
+    surface: { native: 'textures.usgsTriton', fillBlack: true },
+    normal: { native: 'textures.schenkTritonDem', format: 'isisDem', lonOffsetDeg: 0 },
+  },
   'saturn-ring': {
     surface: { native: 'textures.sssRing', devFilename: '2k_saturn_ring_alpha.png' },
   },

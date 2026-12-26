@@ -1,6 +1,6 @@
 /**
  * SkyCaptureRuntime — cross-frame memory for ONE sky row's bake.
- * Single-writer: only `scheduleSkyCaptures` writes it, only the row's
+ * Written by `scheduleSkyCaptures`, and by `finishCubemapCapture` to forget an incomplete bake; only the row's
  * `allocateWhen` (`renderTargets.ts`) reads it.
  *
  * Both `last…` fields are LAST-frame values, not live ones: `allocateWhen` runs
@@ -24,4 +24,6 @@ export type SkyCaptureRuntime = {
   bakedSettings: EngineSettingsState | null;
   /** The row's own memory of `state.contentVersion` at its last bake; same null sentinel. */
   bakedContentVersion: number | null;
+  /** Frame clock of the last sweep, settled or not; null while the band is shut. */
+  lastBakeAtMs: number | null;
 };

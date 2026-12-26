@@ -5,17 +5,18 @@
  * the sphere-to-datum gap (+6,190 m) so heights land on the scene's datum.
  */
 
-import type { LonLatBounds } from '../../../src/@types/scene/LonLatBounds';
+import type { LonLatBounds } from '../../../src/layers/body/surfaceTiles/format/@types/LonLatBounds';
 import {
   MARS_DATUM_OFFSET_M,
   MARS_IAU_SPHERE_RADIUS_M,
-} from '../../../src/data/bodies/marsSurfaceParams';
+} from '../../../src/layers/body/surfaceTiles/format/data/marsSurfaceParams';
 import { SCENE_PLANETS } from '../../../src/data/bodies/scenePlanets';
 import { SURFACE_FIXED_SITES } from '../../../src/data/bodies/surfaceFixedSites';
-import { SURFACE_TILE_PX } from '../../../src/data/bodies/surfaceTileParams';
-import { SURFACE_TILE_REGISTRY } from '../../../src/data/bodies/surfaceTileRegistry';
-import { TIER_LADDER } from '../../../src/data/tierLadder';
-import { baseLevelForTier } from '../../../src/utils/surfaceTiles/baseLevelForTier';
+import { WHOLE_GLOBE_BOUNDS } from '../../../src/layers/body/surfaceTiles/format/data/wholeGlobeBounds';
+import { SURFACE_TILE_PX } from '../../../src/layers/body/surfaceTiles/format/data/surfaceTileParams';
+import { SURFACE_TILE_REGISTRY } from '../../../src/layers/body/surfaceTiles/format/data/surfaceTileRegistry';
+import { TIER_LADDER } from '../../../packages/shared/src/data/tierLadder';
+import { baseLevelForTier } from '../../../src/layers/body/surfaceTiles/format/utils/baseLevelForTier';
 import { rawDataPath, type RawDataKey } from '../../utils/io/rawDataRegistry';
 import { heightLatticeStepDeg } from '../../utils/textures/heightLatticeStepDeg';
 import { surfaceTileBounds } from '../../utils/scene/surfaceTileBounds';
@@ -37,8 +38,9 @@ import { MARS_VIKING_DELIGHT, MARS_VIKING_GRADE } from './marsAlbedoRecipe';
 const TILE_ROOT = SURFACE_TILE_REGISTRY.mars.manifestKey;
 
 /** Bump on any re-bake that changes pixels (see `earthSurfaceBake`). v2: the
- *  tuned de-light + grade recipe (`marsAlbedoRecipe.ts`). */
-const TILE_PREFIX = `${TILE_ROOT}/v2`;
+ *  tuned de-light + grade recipe (`marsAlbedoRecipe.ts`). v3: horizon tiles moved
+ *  to 129 posts (#1179) after older horizon bytes were already on R2 under v2. */
+const TILE_PREFIX = `${TILE_ROOT}/v3`;
 
 /** The compiled `reliefM` `heliocentricPlanet` gave Mars — read here so
  *  `assertInsideReliefM` catches a site's real DTM range landing outside it. */
@@ -79,11 +81,6 @@ const DATUM_CHECK_LIMIT_M = 200;
 const GUSEV_GREY_STRETCH = [10, 206] as const;
 const ENDEAVOUR_GREY_STRETCH = [58, 247] as const;
 
-/** The global mosaics' headers put the outer edges ±0.004° past ±180/±90
- *  (pixel-size rounding on Viking's 256 px/° grid, 92160/360); the true grid
- *  is exactly global. */
-const WHOLE_GLOBE: LonLatBounds = { west: -180, east: 180, south: -90, north: 90 };
-
 const RAD_TO_DEG = 180 / Math.PI;
 
 /** An equirectangular (lat_ts 0, lon0 0) GeoTIFF on the IAU sphere, from its
@@ -120,7 +117,9 @@ function viking(maxLevel: number): SurfaceImagerySource {
       path: rawDataPath('viking.mdim21'),
       width: 92160,
       height: 46080,
-      bounds: WHOLE_GLOBE,
+      // The header's edges sit ±0.004° past ±180/±90 (pixel-size rounding
+      // on Viking's 256 px/° grid, 92160/360); the true grid is exactly global.
+      bounds: WHOLE_GLOBE_BOUNDS,
     },
     maxLevel,
   });
@@ -136,7 +135,7 @@ function mola(): HeightSource {
       path: rawDataPath('mola.dem463'),
       width: 46080,
       height: 23040,
-      bounds: WHOLE_GLOBE,
+      bounds: WHOLE_GLOBE_BOUNDS,
     },
     nodata: -32768,
     offsetM: MARS_DATUM_OFFSET_M,
@@ -388,6 +387,7 @@ async function bands({ dev }: { dev: boolean }): Promise<readonly SurfaceBakeBan
           mola(),
           MARS_VIKING_DELIGHT,
           MARS_VIKING_GRADE,
+          MARS_IAU_SPHERE_RADIUS_M,
         ),
         minLevel: BAKE_MIN_LEVEL,
       },
@@ -400,6 +400,7 @@ async function bands({ dev }: { dev: boolean }): Promise<readonly SurfaceBakeBan
     globalHeight,
     MARS_VIKING_DELIGHT,
     MARS_VIKING_GRADE,
+    MARS_IAU_SPHERE_RADIUS_M,
   );
   const sites: SurfaceBakeBand[] = [];
   for (const site of marsSites()) sites.push(await siteBand(site, global, globalHeight));

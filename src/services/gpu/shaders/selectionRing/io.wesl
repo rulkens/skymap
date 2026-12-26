@@ -1,7 +1,7 @@
 // selectionRing/io.wesl — shared struct definitions for the selection-ring
 // renderer.  Imported by vertex.wesl + fragment.wesl; bindings themselves
 // are re-declared in the consuming files (WESL has no global state — same
-// pattern as markerLines/io.wesl).
+// pattern as debugLines/io.wesl).
 //
 // ## Uniform layout (two UBOs, two bindings)
 //
@@ -9,11 +9,7 @@
 //   + viewportPx + 2 reserved pads).  Drives world-space to clip projection
 //   and the px to clip-space conversion for corner expansion.
 //
-// @group(0) @binding(1): SelectionRingUniforms (32 bytes):
-//   bytes  0..11  worldPos       vec3<f32> — the selected galaxy's world Mpc
-//   bytes 12..15  ringRadiusPx   f32       — CPU-computed pixel radius
-//   bytes 16..19  alpha          f32       — CPU-computed stroke opacity
-//   bytes 20..31  (implicit pad to the struct's 16-byte alignment)
+// @group(0) @binding(1): SelectionRingUniforms (32 bytes).
 //
 // Two uniform bindings rather than one concatenated struct so the per-frame
 // upload writes only the 32-byte selection tail when the camera hasn't
@@ -21,9 +17,9 @@
 //
 // ## Why no per-instance attributes
 //
-// One instance per frame at most.  The vertex stage reads 'u.sel.worldPos'
+// One instance per frame at most.  The vertex stage reads 'sel.worldPos'
 // from the uniform and uses '@builtin(vertex_index)' to pick its corner
-// via 'quadCorner(vi)'.  No vertex buffer needed beyond the implicit
+// via 'quadCorner(vertexIndex)'.  No vertex buffer needed beyond the implicit
 // 6-vertex non-indexed draw.
 
 import package::lib::camera::CameraUniforms;
@@ -32,8 +28,7 @@ struct SelectionRingUniforms {
   // World-space position of the selected galaxy in Mpc.  Projected to
   // clip space via the shared CameraUniforms viewProj.
   worldPos: vec3<f32>,
-  // Final on-screen ring radius in CSS pixels.  CPU-computed as
-  // 'max(pointSizePx, apparentPxRadius) * 8'.
+  // Final on-screen ring radius in pixels, CPU-computed by 'selectionRingRadiusPx'.
   ringRadiusPx: f32,
   // Stroke opacity, 1 = opaque.  The layer dims the ring as its subject grows
   // past the viewport ('overflowFade'); the annulus itself has no opinion.

@@ -1,7 +1,7 @@
 # Milliquas raw data — quasar / AGN catalogue
 
 This directory holds the **Milliquas v8** catalogue (Flesch 2023), the
-upstream input to Skymap's quasar layer.  Nothing in this directory is
+upstream input to CosmoMap's quasar layer.  Nothing in this directory is
 committed to git apart from this README; the catalogue is pulled fresh
 on demand from <https://quasars.org/> via the fetcher script.
 
@@ -54,8 +54,9 @@ before regenerating any `.bin` artefacts that depend on it.
 
 ## License
 
-Milliquas is **free for research and visualisation use**.  Cite Flesch
-(2023) in any derived work:
+Neither the catalogue's page nor its ReadMe states a licence. The ReadMe asks:
+"Please cite as Milliquas v8, Flesch, E.W. 2023,OJAp,6,49. (arXiv:2308.01505)"
+(<https://quasars.org/Milliquas-ReadMe.txt>, read 2026-10-07):
 
 > Flesch, E. W. 2023, "The Million Quasars (Milliquas) Catalog,
 > Version 8" — <https://arxiv.org/abs/2308.01505>

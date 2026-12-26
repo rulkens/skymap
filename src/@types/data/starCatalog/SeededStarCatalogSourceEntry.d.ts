@@ -13,12 +13,10 @@ import type { SourceEntryBase } from '../SourceEntryBase';
  * requests a `.bin` that doesn't exist.
  *
  * Unlike the Gaia bin it DOES bear labels: the map's star names caption the
- * final descent through `foregroundLabelsPass`.
+ * final descent through the `labels-near` pass.
  */
 export type SeededStarCatalogSourceEntry = SourceEntryBase & {
   readonly type: 'starCatalog';
-  /** Stable numeric tag; registry key only — not persisted, not packed. */
-  readonly code: number;
   /** Always null: this catalog is seeded in code, not loaded from disk. */
   readonly binBaseName: null;
 };

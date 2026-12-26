@@ -12,33 +12,36 @@
  * row → no tween; a `zoneOfAvoidance` row (the band has no position) is the
  * same kind of no-op, filtered right after the null check.
  *
- * getContext is read INSIDE the worker (per-action), like watchSelectionWakeSaga and
- * watchTierSaga, because the engine registers its saga context AFTER the root saga
- * forks.
+ * getContext is read INSIDE the worker (per-action), like watchSelectionWakeSaga,
+ * because the engine registers its saga context AFTER the root saga forks.
  */
 import { takeLatest, take, getContext, put, select } from 'typed-redux-saga';
 
 import { updateSelectionFocus } from './selectionSlice';
-import { startCameraTween } from '../camera/cameraSlice';
+import { startCameraTween } from '../camera/cameraIntentSlice';
 import { focusTweenDescriptor } from '../camera/focusTweenDescriptor';
-import { ROW_FOCUSABLE } from '../../services/engine/helpers/rowFocusable';
+import { selectionKindOf } from '../../services/engine/selection/selectionKindOf';
 import { bodyMovesThisFrame } from '../../utils/scene/bodyMovesThisFrame';
 import { suspendDuringClip } from './suspendDuringClip';
-import { engineStatusChanged, engineStructureCountsChanged } from '../engine/engineSlice';
-import { selectOrientation } from '../settings/selectors';
+import { engineStatusChanged, factsReported } from '../engine/engineSlice';
+import { selectStructureBulk } from '../engine/selectors';
+import { DEFAULT_FOV_Y_RAD } from '../../services/engine/camera/framing/cameraFraming';
+import { selectFocusMoves, selectOrientation } from '../settings/selectors';
 import { selectTimeState } from '../time/selectors';
 import { deriveSimDays } from '../../utils/time/deriveSimDays';
+import { resolveFocusMotion } from '../../utils/camera/focusMotion/resolveFocusMotion';
+import { focusMotionRowOf } from '../../services/engine/camera/clips/focusMotionRowOf';
 import type { SagaContext } from '../../store/types';
+import { selectSkyView } from '../sky/selectors/selectSkyView';
 
 export function* watchFocusTweenSaga() {
   yield* takeLatest(
     updateSelectionFocus,
     suspendDuringClip(function* (action) {
-      const resolveDeps = yield* getContext<SagaContext['resolveDeps']>('resolveDeps');
       const selection = yield* getContext<SagaContext['selection']>('selection');
       const cameraRuntime = yield* getContext<SagaContext['cameraRuntime']>('cameraRuntime');
 
-      // A cut lands with no move; `navigateSaga` commits its framing.
+      // A cut's caller places the camera itself.
       if (action.meta.transition === 'cut') return;
 
       // A focus that resolves before `wireInput` runs has no camera to fly yet.
@@ -46,29 +49,13 @@ export function* watchFocusTweenSaga() {
         yield* take(engineStatusChanged);
       }
 
-      // A structure deep link resolves its ref statically at bootstrap (a
-      // durable id), before its backing store is fed, so the row comes back
-      // null until that store's first commit. `NOT_YET_LOADED` states the one
-      // rule ("is this ref's store still empty?") once, keyed on `ref.type` —
-      // each entry pairs the store-empty predicate with the action that
-      // pulses the instant the store is fed. A garbage id/index (row null
-      // with the store already fed) falls through to the no-op below rather
-      // than waiting for a pulse that never recurs. `takeLatest` discards this
-      // waiter if a newer focus supersedes it.
-      type Deferral = {
-        empty(): boolean;
-        pulse: typeof engineStructureCountsChanged;
-      };
-      const NOT_YET_LOADED: Partial<Record<NonNullable<typeof action.payload>['type'], Deferral>> =
-        {
-          structure: {
-            empty: () => resolveDeps().structures.loaded?.() === false,
-            pulse: engineStructureCountsChanged,
-          },
-        };
-      // `ref.type` never changes across retries, so the deferral (if any) is
-      // looked up once; only `empty()` is re-polled per pulse.
-      const deferral = action.payload ? NOT_YET_LOADED[action.payload.type] : undefined;
+      // A structure deep link resolves statically at bootstrap, so its row is
+      // null until the store is fed. It waits only while the bulk slot is
+      // loading: an idle (undemanded), ready or failed slot will not fill the
+      // row, so a garbage id falls through to the no-op below. `bulk` is re-read
+      // after every `factsReported`, which pulses for every Layer's facts.
+      // `takeLatest` discards this waiter if a newer focus supersedes it.
+      const waitsOnBulk = action.payload?.type === 'structure';
 
       // Off-frame resolve — same `deriveSimDays(time, nowMs)` derivation
       // `watchGoHomeSaga` uses, so a body row's position matches where the
@@ -80,8 +67,8 @@ export function* watchFocusTweenSaga() {
         action.payload,
         deriveSimDays(yield* select(selectTimeState), performance.now()),
       );
-      while (row === null && deferral?.empty()) {
-        yield* take(deferral.pulse);
+      while (row === null && waitsOnBulk && (yield* select(selectStructureBulk)) === 'loading') {
+        yield* take(factsReported);
         row = selection.extractRow(
           action.payload,
           deriveSimDays(yield* select(selectTimeState), performance.now()),
@@ -89,29 +76,33 @@ export function* watchFocusTweenSaga() {
       }
       if (row === null) return;
 
-      // Some rows (the zone-of-avoidance band today) have no focus target —
-      // ROW_FOCUSABLE is exhaustive over SelectionRow['type'], so a future
-      // non-focusable arm fails to compile there until declared, instead of
-      // silently reaching focusFraming's throw. This is the ONE place every
-      // `updateSelectionFocus` dispatch funnels through (InfoCard,
-      // double-click, keyboard shortcut, deep link, tour restore), so it's
-      // the enforcement site for that invariant: a no-op here, not a crash
+      // Some kinds (the zone-of-avoidance band today) declare no focus. This is
+      // the ONE place every `updateSelectionFocus` dispatch funnels through
+      // (InfoCard, double-click, keyboard shortcut, deep link, tour restore), so
+      // it's the enforcement site: a no-op here, not `framingPose`'s throw
       // inside the saga worker.
-      if (!ROW_FOCUSABLE[row.type]) return;
-
-      // A body the follow rows WILL handle is followed, not tweened — the
-      // tween compiles fixed vec3 endpoints and cannot track a body the sim clock
-      // moves. Gate on `bodyMovesThisFrame` rather than a bare `row.type ===
-      // 'body'`: a focused S-star is a `starCatalog` row, not a body row, but
-      // the sim clock still moves it, so a type-only gate would miss it and
-      // tween a moving target instead of following it.
-      if (bodyMovesThisFrame(row)) return;
+      if (selectionKindOf(row.type).focus === null) return;
 
       // Known ready since the wait above; re-read rather than reuse, since a
       // long catalog defer can move `from`/`fovYRad` in the meantime.
       const runtime = cameraRuntime()!;
+      // The standing lens is the sky's own (wheel, head turn): a fly that starts there leaves
+      // it, so it frames for and eases to the default, as the scroll-out lift does.
+      const lens = (yield* select(selectSkyView)) === null ? runtime.fovYRad : DEFAULT_FOV_Y_RAD;
+      // Frozen here, at dispatch: a style flip or slider drag mid-flight never bends this move.
+      const motion = resolveFocusMotion(yield* select(selectFocusMoves), lens);
+
+      // The motion row decides whether a moving body is tweened.
+      // Gate on `bodyMovesThisFrame`, not `row.type === 'body'`: a focused
+      // S-star is a `starCatalog` row the sim clock still moves.
+      if (bodyMovesThisFrame(row) && !focusMotionRowOf(motion).tweensMovingBodies) return;
+
       const frame = yield* select(selectOrientation);
-      yield* put(startCameraTween(focusTweenDescriptor(row, runtime.from, runtime.fovYRad, frame)));
+      yield* put(
+        startCameraTween(
+          focusTweenDescriptor(row, runtime.from, runtime.fovYRad, lens, motion, frame),
+        ),
+      );
     }),
   );
 }

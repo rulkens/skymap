@@ -6,8 +6,9 @@
 // so there is no real entry-point depth to project).
 
 import package::zoneOfAvoidance::io::Uniforms;
-import package::zoneOfAvoidance::io::VsOut;
+import package::lib::ndcQuad::NdcQuadOut;
 import package::zoneOfAvoidance::band::bandDensityMask;
+import package::lib::analyticSphere::SpherePickOut;
 import package::lib::fadeUniforms::applyFade;
 
 // Sentinel depth for a fragment with no real single-point distance (the
@@ -23,26 +24,21 @@ const PICK_FALLBACK_DEPTH: f32 = 0.999999;
 // PERCEPTIBLE band and doesn't shrink/grow with the intensity slider.
 const DENSITY_MASK_FLOOR: f32 = 0.02;
 
-@group(0) @binding(0) var<uniform> u: Uniforms;
-
-struct PickFSOut {
-  @location(0) id: vec4<u32>,
-  @builtin(frag_depth) depth: f32,
-};
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
 
 @fragment
-fn fsPick(input: VsOut) -> PickFSOut {
-  let densityMask = bandDensityMask(u, input.ndc, input.clipPos.xy);
+fn fsPick(input: NdcQuadOut) -> SpherePickOut {
+  let densityMask = bandDensityMask(uniforms, input.ndc, input.clipPos.xy);
   if (densityMask <= DENSITY_MASK_FLOOR) {
     discard;
   }
-  let alpha = applyFade(u.intensity * densityMask, u.fadeAlpha);
+  let alpha = applyFade(uniforms.intensity * densityMask, uniforms.fadeAlpha);
   if (alpha <= 0.0) {
     discard;
   }
 
-  var out: PickFSOut;
-  out.id = vec4<u32>(u.packedId, 0u, 0u, 0u);
+  var out: SpherePickOut;
+  out.id = vec4<u32>(uniforms.packedId, 0u, 0u, 0u);
   out.depth = PICK_FALLBACK_DEPTH;
   return out;
 }

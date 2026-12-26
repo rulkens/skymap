@@ -8,14 +8,14 @@
 import type { SampledDepth } from '../../../@types/engine/frame/SampledDepth';
 import type { ReadyFrameContext } from '../../../@types/engine/frame/ReadyFrameContext';
 import type { SampledDepthBinding } from '../../../@types/rendering/SampledDepthBinding';
-import { sampledDepthKmFrame } from '../../../utils/camera/sampledDepthKmFrame';
+import { sampledDepthKmFrame } from '../../../utils/camera/bodyCompose/sampledDepthKmFrame';
 
 export function sampledDepthBinding(
-  sampledDepth: SampledDepth | undefined,
+  sampledDepth: SampledDepth | null,
   bodyPose: ReadyFrameContext['bodyPose'],
   renderTargets: ReadyFrameContext['renderTargets'],
 ): SampledDepthBinding {
-  if (sampledDepth === undefined) {
+  if (sampledDepth === null) {
     return { frame: null, view: renderTargets.farDepthView() };
   }
   const frame = sampledDepthKmFrame(sampledDepth.row, bodyPose);

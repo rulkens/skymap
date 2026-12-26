@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { rawDataPath } from '../utils/io/rawDataRegistry';
+import type { WsoDownloadJob } from '../@types/fetch/WsoDownloadJob';
 
 const WSO_BASE = 'http://wso.stanford.edu';
 const FIRST_ROTATION = 1642;
@@ -18,9 +19,7 @@ const CONCURRENCY = 4;
 const REQUEST_TIMEOUT_MS = 60_000;
 const MAX_ATTEMPTS = 3;
 
-type Job = { readonly url: string; readonly outPath: string };
-
-async function download({ url, outPath }: Job): Promise<boolean> {
+async function download({ url, outPath }: WsoDownloadJob): Promise<boolean> {
   if (existsSync(outPath) && statSync(outPath).size > 0) return true;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
@@ -38,8 +37,8 @@ async function download({ url, outPath }: Job): Promise<boolean> {
   return false;
 }
 
-async function runPool(jobs: readonly Job[]): Promise<Job[]> {
-  const failed: Job[] = [];
+async function runPool(jobs: readonly WsoDownloadJob[]): Promise<WsoDownloadJob[]> {
+  const failed: WsoDownloadJob[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < jobs.length) {
@@ -53,10 +52,13 @@ async function runPool(jobs: readonly Job[]): Promise<Job[]> {
 
 async function main(): Promise<void> {
   const synopticDir = rawDataPath('wso.synoptic');
-  const tilts: Job = { url: `${WSO_BASE}/Tilts.html`, outPath: rawDataPath('wso.tilts') };
+  const tilts: WsoDownloadJob = {
+    url: `${WSO_BASE}/Tilts.html`,
+    outPath: rawDataPath('wso.tilts'),
+  };
   if (!(await download(tilts))) throw new Error('fetchWso: the tilt table is required');
 
-  const chart = (model: 'R250' | 'S', cr: number): Job => ({
+  const chart = (model: 'R250' | 'S', cr: number): WsoDownloadJob => ({
     url: `${WSO_BASE}/synoptic/WSO-${model}.${cr}.txt`,
     outPath: join(synopticDir, `WSO-${model}.${cr}.txt`),
   });

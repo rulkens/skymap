@@ -4,20 +4,20 @@
  * reached in `ARRIVAL_TIMEOUT_MS`, or that names nothing, lands home instead
  * and the arrival reports why. `ready` and the veil read only the outcome.
  */
-import { call, delay, put, race, take } from 'typed-redux-saga';
+import { call, delay, getContext, put, race, take } from 'typed-redux-saga';
 import type { Action } from '@reduxjs/toolkit';
 
 import { arrivalPending, arrived, arrivalFailed } from './arrivalSlice';
 import { navigateSaga } from '../navigation/navigateSaga';
-import { applyLinkClockAndFrameSaga } from '../navigation/applyLinkClockAndFrameSaga';
+import { applyLinkSettingsSaga } from '../navigation/applyLinkSettingsSaga';
 import { liveCameraRuntimeSaga } from '../navigation/liveCameraRuntimeSaga';
 import { clearSelection } from '../selection/selectionSlice';
 import { engineStatusChanged } from '../engine/engineSlice';
 import { goLiveNowAction } from '../time/goLiveNowAction';
-import { afterTwoFrames } from '../../services/animation/afterTwoFrames';
 import { ARRIVAL_TIMEOUT_MS } from '../../data/arrival/arrivalTimeoutMs';
 import type { ArrivalState } from '../../@types/state/arrival/ArrivalState';
 import type { LinkIntent } from '../../@types/url/LinkIntent';
+import type { SagaContext } from '../../store/types';
 
 const HOME: LinkIntent = { view: { kind: 'home' } };
 
@@ -31,7 +31,7 @@ export function* arrivalSaga() {
   // the store's orientation, and one seeded in another frame re-encodes the
   // arrival's commit on frame 1.
   if (intent.t === undefined) yield* put(goLiveNowAction());
-  yield* call(applyLinkClockAndFrameSaga, intent);
+  yield* call(applyLinkSettingsSaga, intent);
   // The backstop measures reaching the subject, not booting the engine.
   const { error } = yield* race({
     runtime: call(liveCameraRuntimeSaga),
@@ -42,7 +42,8 @@ export function* arrivalSaga() {
     return;
   }
   const { done } = yield* race({
-    done: call(navigateSaga, { view: intent.view }, 'cut' as const),
+    // The whole intent: an exhibit opens at a linked `t` only if it sees one (re-landing it is a no-op).
+    done: call(navigateSaga, intent, 'cut' as const),
     timeout: delay(ARRIVAL_TIMEOUT_MS),
   });
   const failure: ArrivalState['reason'] =
@@ -53,6 +54,7 @@ export function* arrivalSaga() {
     yield* put(clearSelection());
     yield* call(navigateSaga, HOME, 'cut' as const);
   }
-  yield* call(afterTwoFrames);
+  const nextFrame = yield* getContext<SagaContext['nextFrame']>('nextFrame');
+  yield* call(nextFrame);
   yield* put(failure === undefined ? arrived() : arrivalFailed(failure));
 }

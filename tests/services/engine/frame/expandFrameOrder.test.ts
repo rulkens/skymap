@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * expandFrameOrder — the authored `FRAME_ORDER` plus this frame's inputs into
  * the step list the executor walks.
@@ -14,44 +15,38 @@ import { COSMO, NEAR0, deriveSlabs } from '../../../../src/services/engine/frame
 import type { CaptureFaceInput } from '../../../../src/@types/engine/frame/CaptureFaceInput';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
+import type { DepthSampledPasses } from '../../../../src/@types/engine/frame/DepthSampledPasses';
 import type { FrameStep } from '../../../../src/@types/engine/frame/FrameStep';
 import type { FrameStepSpec } from '../../../../src/@types/engine/frame/FrameStepSpec';
 import type { FrameInputs } from '../../../../src/services/engine/frame/expandFrameOrder';
 import type { ToneMap } from '../../../../src/@types/rendering/ToneMap';
-import type { OrbitCamera } from '../../../../src/@types/camera/OrbitCamera';
-import { symmetricFrustum } from '../../../../src/utils/camera/symmetricFrustum';
+import type { OrbitCamera } from '../../../../src/@types/camera/orbitCamera/OrbitCamera';
+import { symmetricFrustum } from '../../../../src/utils/camera/frustum/symmetricFrustum';
 
-const TONE: ToneMap = { exposure: 1.5, curve: 4, hdrKnee: 0, hdrHeadroom: 0 };
+const TONE: ToneMap = { exposure: 1.5, curve: 4, hdrKnee: 0, hdrHeadroom: 0, film: null };
 
-/** The roster a step resolved. */
 function namesOf(step: FrameStep | undefined): readonly string[] {
   return step !== undefined && step.kind === 'render' ? step.passes.map((p) => p.name) : [];
 }
 
-/** The authored timing-slot suffix a step carries, if any. */
 function slotOf(step: FrameStep | undefined): string | undefined {
   return step !== undefined && step.kind === 'render' ? step.slot : 'no step';
 }
 
-/** A sky row's face: no body row to draw. */
 function skyFace(face: CubeFace): CaptureFaceInput {
   return { face, bodySlabs: [] };
 }
 
-/** A fake row is enough: expansion reads only `name`. */
 function fakePass(name: string): ContentPass {
   return {
     name,
+    drawRenderers: () => ({}),
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };
 }
 
-/**
- * The COMPOSED pass list `createLayers` writes: core's registry plus a name-only
- * stub for every authored name a Layer contributes (Ruling 2). Expansion reads
- * only `name`, so the stubs are enough to exercise the roster.
- */
+/** The COMPOSED pass list `createLayers` writes: core's registry plus a name-only stub per Layer-contributed authored name. */
 const COMPOSED_PASSES: readonly ContentPass[] = [
   ...CONTENT_PASSES,
   ...FRAME_ORDER_PASS_NAMES.filter((name) => !CONTENT_PASSES.some((p) => p.name === name)).map(
@@ -59,7 +54,6 @@ const COMPOSED_PASSES: readonly ContentPass[] = [
   ),
 ];
 
-/** The real order + composed registry, with only the per-frame lists varied. */
 function program(over: Partial<FrameInputs> = {}): readonly FrameStep[] {
   return expandFrameOrder(FRAME_ORDER, COMPOSED_PASSES, {
     tone: TONE,
@@ -72,8 +66,8 @@ function program(over: Partial<FrameInputs> = {}): readonly FrameStep[] {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -81,8 +75,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 describe('expandFrameOrder', () => {
@@ -104,17 +98,16 @@ describe('expandFrameOrder', () => {
 
     expect(hdrNear0).toHaveLength(1);
     const merged = hdrNear0[0];
-    expect(namesOf(merged)).toEqual([
-      'milky-way-upsample',
-      'milky-way',
-      'local-bubble',
-      'star-points',
-      'star-catalog',
-      'star-upsample',
-      'constellations',
-      'body-glints',
-      'black-hole-marker',
-    ]);
+    // The two authored hdr·NEAR0 lines (the lens line sits between them), joined in order.
+    const authored = FRAME_ORDER.filter(
+      (line) =>
+        line.kind === 'render' &&
+        line.target === 'hdr' &&
+        line.slab === NEAR0 &&
+        line.depth === undefined,
+    ).flatMap((line) => (line.kind === 'render' ? line.passes : []));
+    const composed = new Set(COMPOSED_PASSES.map((p) => p.name));
+    expect(namesOf(merged)).toEqual(authored.filter((name) => composed.has(name)));
     // The merged step bills the bare group key, as today: the roster line
     // authors no slot, and the merge keeps the first line's.
     expect(slotOf(merged)).toBeUndefined();
@@ -156,7 +149,7 @@ describe('expandFrameOrder', () => {
     expect(targets.slice(0, 3)).toEqual([
       `cosmic-web-density·${COSMO}`,
       `hdr·${COSMO}`,
-      `star-aggregates·0`,
+      `extinction·${NEAR0}`,
     ]);
   });
 
@@ -191,12 +184,8 @@ describe('expandFrameOrder', () => {
 
 describe('expandFrameOrder — the per-frame fan-outs', () => {
   it('emits a COSMO capture step alongside NEAR0 per requested face, row by row', () => {
-    // The fixed opt-in roster spans both slabs — `point-sprites`/
-    // `textured-disks` (COSMO), `star-aggregates`/`star-catalog` (NEAR0) — and a
-    // render step is the unit of pass encoding, so each requested face must get
-    // ONE step per slab. A NEAR0-only step would leave the COSMO half of the
-    // roster permanently undrawn. The line names several rows, which bake one
-    // after the other in the order named.
+    // The fixed opt-in roster spans both slabs, and a render step is the unit of pass encoding,
+    // so each requested face gets ONE step per slab; a NEAR0-only step would leave the COSMO half undrawn.
     const steps = program({
       captureFaces: new Map([
         ['sgrAStar', [skyFace(0), skyFace(2)]],
@@ -213,17 +202,15 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
       [NEAR0, 'sgrAStar', 0],
       [COSMO, 'sgrAStar', 2],
       [NEAR0, 'sgrAStar', 2],
-      [COSMO, 'solarSystem', 1],
+      // Stars-only roster: an empty COSMO list emits no COSMO step.
       [NEAR0, 'solarSystem', 1],
     ]);
-    // The captures ride the PRELUDE compute pair, ahead of every other render
+    // The captures ride the PRELUDE computes, ahead of every other render
     // step, so a same-frame lensing draw can sample a cubemap this frame
-    // actually wrote. `aerial-perspective` is SCENE's own compute now (a
-    // perView row) and so lands after every PRELUDE step, including these.
-    expect(steps[0]).toEqual({ kind: 'compute', name: 'flow' });
-    expect(steps[1]).toEqual({ kind: 'compute', name: 'sky-view' });
-    expect(steps[2]).toBe(capture[0]);
-    expect(steps[capture.length + 2]).toEqual({ kind: 'compute', name: 'aerial-perspective' });
+    // actually wrote.
+    const firstCapture = steps.indexOf(capture[0]!);
+    expect(firstCapture).toBeGreaterThan(0);
+    expect(steps.slice(0, firstCapture).every((step) => step.kind === 'compute')).toBe(true);
   });
 
   it("expands a face's body slabs into depth-clearing capture steps after its COSMO/NEAR0 pair", () => {
@@ -326,7 +313,6 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
     });
   });
 
-  /** One foreground line over `chain`, every name a fake pass. */
   function foreground(
     chain: readonly number[],
     bodyPasses: Extract<FrameStepSpec, { kind: 'foreground' }>['bodyPasses'],
@@ -357,16 +343,22 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
   });
 
   it('the real body roster samples depth after every opaque row and both shells', () => {
-    // The two rows in the marker READ that depth: the contact decals project
-    // onto it, and the atmosphere shell classifies each ray by it. Anything
-    // that stamps depth must therefore be listed before them, and only the
-    // meshes — which want the shell already drawn behind them — after.
+    // The marker's passes READ that depth (decals project onto it, the atmosphere shell classifies
+    // each ray by it), so whatever stamps depth is listed before the marker and only the meshes,
+    // which want the shell already drawn behind them, after. Names come from the roster itself.
+    const roster = FRAME_ORDER.flatMap((spec) =>
+      spec.kind === 'foreground' ? [spec.bodyPasses] : [],
+    )[0]!;
+    const at = roster.findIndex((entry) => typeof entry !== 'string');
+    const marker = roster[at] as DepthSampledPasses;
     const steps = program({ foregroundChain: [3] });
     const first = steps.findIndex(
       (step) => step.kind === 'render' && step.target === 'foreground:0',
     );
-    expect(namesOf(steps[first + 1])).toEqual(['contact-shadows', 'atmosphere-shell']);
-    expect(namesOf(steps[first + 2])).toEqual(['mesh-bodies']);
+    expect(at).toBeGreaterThan(0);
+    expect(namesOf(steps[first])).toEqual(roster.slice(0, at));
+    expect(namesOf(steps[first + 1])).toEqual(marker.sampleDepth);
+    expect(namesOf(steps[first + 2])).toEqual(roster.slice(at + 1));
   });
 
   it('refuses a body roster with a second marker', () => {
@@ -396,9 +388,6 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
   });
 
   it('emits an (hdr, slab) lens step per entry, after (hdr, NEAR0) and before the foreground chain', () => {
-    // Positioned so the lens's OVER blend occludes the (hdr, NEAR0) roster
-    // already accumulated above it, and so the unwarped POST_LENSING line lands
-    // on top of it.
     const steps = program({ bodyRowSlabs: { lens: [4], insideAtmosphere: [] } });
     const rosterIdx = steps.findIndex(
       (step) => step.kind === 'render' && step.target === 'hdr' && step.slab === NEAR0,
@@ -416,8 +405,6 @@ describe('expandFrameOrder — the per-frame fan-outs', () => {
   });
 
   it('a render line with a BodyRowSource slab expands once per resolved row', () => {
-    // Painter order is the frame's, not the index's: the rows come out in the
-    // order the list holds them, so a nearer row drawn second stays second.
     const steps = program({ bodyRowSlabs: { lens: [3, 2], insideAtmosphere: [] } });
     expect(
       steps

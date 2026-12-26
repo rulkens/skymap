@@ -25,17 +25,17 @@
 import { createSelector } from '@reduxjs/toolkit';
 
 import { engineRoute } from '../../store/constants';
+import { selectHdrEnabled } from '../settings/selectors';
 import type { RootState } from '../../store/types';
 import type { CoreEngineSliceState } from '../../@types/store/CoreEngineSliceState';
 import type { EngineSliceState } from '../../@types/store/EngineSliceState';
 import type { EngineStatus } from '../../@types/engine/EngineStatus';
 import type { ScaleInfo } from '../../@types/engine/ScaleInfo';
-import type { SourceType } from '../../@types/data/SourceType';
+import type { SourceId } from '../../@types/data/SourceId';
 import type { StructureId } from '../../@types/data/structure/StructureId';
 import type { LoadProgressState } from '../../@types/loading/LoadProgressState';
 import type { ProvenanceCounts } from '../../@types/engine/ProvenanceCounts';
 import type { FamousGalaxyMetaEntry } from '../../@types/loading/FamousGalaxyMetaEntry';
-import type { FamousStarMetaEntry } from '../../@types/loading/FamousStarMetaEntry';
 import type { StructureSearchEntry } from '../../@types/engine/StructureSearchEntry';
 import type { AliasIndexEntry } from '../../@types/engine/AliasIndexEntry';
 import type { LayerSearchEntry } from '../../@types/engine/layer/LayerSearchEntry';
@@ -47,43 +47,52 @@ const selectEngine = (state: RootState): CoreEngineSliceState => state[engineRou
  * `createLayers` when the engine bootstraps, so it is absent for the first
  * frames the shell renders. The reducer cannot seed it (that import closes D1's
  * module cycle), so the absence is read here rather than asserted away — and the
- * cast lives here, so `Partial` is the only typed path to a facts key.
+ * cast lives here, so `Partial` is the only typed path to a facts key. Exported for
+ * a Layer's own `ui/` selectors, whose fact types core must not import.
  */
-const selectEngineFacts = (state: RootState): Partial<EngineSliceState> =>
+export const selectEngineFacts = (state: RootState): Partial<EngineSliceState> =>
   selectEngine(state) as Partial<EngineSliceState>;
 
 /** Stable identities for the pre-seed window, so a subscriber sees no spurious change. */
 const NO_FAMOUS_META: readonly FamousGalaxyMetaEntry[] = [];
-const NO_FAMOUS_STARS_META: readonly FamousStarMetaEntry[] = [];
-const NO_PROVENANCE: Partial<Record<SourceType, ProvenanceCounts>> = {};
+const NO_PROVENANCE: Partial<Record<SourceId, ProvenanceCounts>> = {};
 const NO_ALIAS_INDEX: readonly AliasIndexEntry[] = [];
+const NO_STRUCTURE_COUNTS: Partial<Record<StructureId, number>> = {};
+const NO_STRUCTURE_SEARCH_LIST: readonly StructureSearchEntry[] = [];
 
 export const selectEngineStatus = (state: RootState): EngineStatus => selectEngine(state).status;
 
 export const selectScale = (state: RootState): ScaleInfo => selectEngine(state).scale;
 
-export const selectSourceCounts = (state: RootState): Partial<Record<SourceType, number>> =>
+export const selectSourceCounts = (state: RootState): Partial<Record<SourceId, number>> =>
   selectEngine(state).sourceCounts;
 
+/** The structure Layer's counts, on the pre-seed contract of `selectFamousGalaxiesMeta`. */
 export const selectStructureCounts = (state: RootState): Partial<Record<StructureId, number>> =>
-  selectEngine(state).structureCounts;
+  selectEngineFacts(state).structure?.counts ?? NO_STRUCTURE_COUNTS;
+
+/**
+ * The structure Layer's bulk-slot status; `'idle'` before the seed, as an
+ * undemanded slot must not hold a focus deferral.
+ */
+export const selectStructureBulk = (state: RootState) =>
+  selectEngineFacts(state).structure?.bulk ?? 'idle';
 
 /** The galaxyCatalog Layer's published tally (Ruling 12), empty until its first catalog lands. */
 export const selectProvenanceCounts = (
   state: RootState,
-): Partial<Record<SourceType, ProvenanceCounts>> =>
+): Partial<Record<SourceId, ProvenanceCounts>> =>
   selectEngineFacts(state).galaxyCatalog?.provenanceCounts ?? NO_PROVENANCE;
 
 export const selectLoadProgress = (state: RootState): LoadProgressState | null =>
   selectEngine(state).loadProgress;
 
 /**
- * The command palette's structure search index — published by
- * `wireStructureProjection` at boot (anchors) and on every later group
- * change (the bulk catalog landing or clearing).
+ * The command palette's structure search index, a structure Layer fact on the
+ * same pre-seed contract: the anchors from boot, the bulk catalog once it lands.
  */
 export const selectStructureSearchList = (state: RootState): readonly StructureSearchEntry[] =>
-  selectEngine(state).structureSearchList;
+  selectEngineFacts(state).structure?.searchList ?? NO_STRUCTURE_SEARCH_LIST;
 
 /**
  * Every Layer's published palette rows, flattened for the ranker. The one
@@ -121,12 +130,9 @@ export const selectAliasIndex = (state: RootState): readonly AliasIndexEntry[] =
 export const selectStructureMemberCount = (state: RootState): number | null =>
   selectEngineFacts(state).galaxyCatalog?.structureMemberCount ?? null;
 
-/**
- * Famous-star metadata sidecar, published as a starCatalog fact, on the same
- * pre-seed contract as `selectFamousGalaxiesMeta`.
- */
-export const selectFamousStarsMeta = (state: RootState): readonly FamousStarMetaEntry[] =>
-  selectEngineFacts(state).starCatalog?.famousStarsMeta ?? NO_FAMOUS_STARS_META;
+/** Why the Debug panel's last star chunk-pool resize failed, or null. */
+export const selectStarChunkSlotsError = (state: RootState): string | null =>
+  selectEngineFacts(state).starCatalog?.chunkSlotsError ?? null;
 
 /**
  * Live distance (Mpc) from the camera to the focused scene body, or null when no
@@ -145,3 +151,13 @@ export const selectFocusedBodyDistanceMpc = (state: RootState): number | null =>
  * so a monitor swap mid-session is observable, not just the boot snapshot.
  */
 export const selectHdrCapable = (state: RootState): boolean => selectEngine(state).hdrCapable;
+
+/**
+ * The swap-chain format the store wants now: HDR when the display is capable
+ * and the user enabled it, else the platform's preferred SDR format. The
+ * engine's stale-rebuild check and the swap-format saga both read this.
+ */
+export const selectDesiredSwapFormat = (state: RootState): GPUTextureFormat =>
+  selectHdrCapable(state) && selectHdrEnabled(state)
+    ? 'rgba16float'
+    : navigator.gpu.getPreferredCanvasFormat();

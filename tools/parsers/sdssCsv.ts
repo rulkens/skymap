@@ -32,9 +32,8 @@
  *   them inside the row loop.
  */
 
-import { Source } from '../../src/data/sources';
 import { arcsecToKpc } from '../../src/utils/math/arcsecToKpc';
-import { redshiftToDistanceMpc } from '../../src/utils/math/redshiftToDistanceMpc';
+import { redshiftToDistanceMpc } from '../../packages/shared/src/utils/math/redshiftToDistanceMpc';
 import { isPlausibleMagnitude } from '../utils/math/isPlausibleMagnitude';
 import { nonCommentLines, type ParsedRecord } from './common';
 
@@ -288,7 +287,7 @@ export function parseSdssCsv(rawText: string): SdssCsvResult {
     }
 
     records.push({
-      source: Source.SDSS,
+      source: 'sdss',
       objID,
       ra,
       dec,

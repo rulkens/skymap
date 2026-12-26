@@ -1,3 +1,4 @@
+import { fake } from '../fake';
 /**
  * makeCameraSimHarness — the shared runFrame-sim fixture: one Redux store,
  * one EngineState (gpu stubbed so `deriveFrameContext`'s ready gate bails
@@ -9,19 +10,32 @@
  */
 
 import { configureStore } from '@reduxjs/toolkit';
+import createSagaMiddleware from 'redux-saga';
 
 import { rootReducer } from '../../../src/store/rootReducer';
-import { CONTROL_SCHEMES } from '../../../src/services/engine/camera/controlSchemes';
-import { NEAR_CLIP_MPC, FAR_CLIP_MPC } from '../../../src/services/engine/camera/cameraFraming';
+import { composeControlSchemes } from '../../../src/services/engine/camera/composeControlSchemes';
+import { APP_EXHIBIT_REGISTRY } from '../../../src/compositions/appExhibits';
+import {
+  NEAR_CLIP_MPC,
+  FAR_CLIP_MPC,
+} from '../../../src/services/engine/camera/framing/cameraFraming';
 import { seedCameraRuntime } from '../../../src/services/engine/camera/seedCameraRuntime';
-import { createInputAggregator } from '../../../src/services/engine/subsystems/inputAggregator';
 import { createClipPlayer } from '../../../src/services/engine/subsystems/clipPlayer';
 import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
 import { runFrame } from '../../../src/services/engine/frame/runFrame';
-import { commitCameraPose } from '../../../src/state/camera/cameraSlice';
+import { liveWorldPose } from '../../../src/services/engine/helpers/liveWorldPose';
+import { liveUpBasisQuat } from '../../../src/services/engine/camera/orientation/liveUpBasisQuat';
+import { commitCameraPose, setFovYRad } from '../../../src/state/camera/cameraIntentSlice';
 import { setSelectionRow } from '../../../src/state/selectionRows/selectionRowsSlice';
 import { setSimDays, pause } from '../../../src/state/time/timeSlice';
-import { absoluteArm } from '../../../src/utils/camera/absoluteArm';
+import {
+  inputSourceAttached,
+  inputGestureStarted,
+  inputMoved,
+  inputGestureEnded,
+} from '../../../src/state/input/inputSlice';
+import { WHEEL_ZOOM_K } from '../../../src/data/input/wheelZoomK';
+import { absoluteArm } from '../../../src/utils/camera/arms/absoluteArm';
 import { bodyDriverGeometry } from '../../../src/utils/scene/bodyDriverGeometry';
 import { SCENE_CELESTIAL_BODIES } from '../../../src/data/bodies/sceneCelestialBodies';
 import { DEFAULT_ORIENTATION } from '../../../src/data/defaults';
@@ -33,12 +47,16 @@ import type { SimBodyId } from './SimBodyId';
 import type { CameraSimHarnessOptions } from './CameraSimHarnessOptions';
 import type { BodyState } from '../../../src/@types/scene/BodyState';
 import type { CameraEpochs } from '../../../src/@types/engine/camera/CameraEpochs';
-import type { CameraPose } from '../../../src/@types/camera/CameraPose';
+import type { CameraPose } from '../../../src/@types/camera/pose/CameraPose';
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
-import type { FramedCameraPose } from '../../../src/@types/camera/FramedCameraPose';
-import type { InputGestureEvent } from '../../../src/@types/camera/InputGestureEvent';
+import type { FramedCameraPose } from '../../../src/@types/camera/pose/FramedCameraPose';
+import type { HeldIntent } from '../../../src/@types/input/HeldIntent';
+import type { UnitPoint } from '../../../src/@types/input/UnitPoint';
 import type { RunFrameDeps } from '../../../src/@types/engine/frame/RunFrameDeps';
-import type { Vec2 } from '../../../src/@types/math/Vec2';
+import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
+import { datumOnlyTerrainHeight } from '../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
+import { asSceneBodyId } from '../../../src/utils/scene/asSceneBodyId';
+import { bodyRowAt } from '../../../src/utils/scene/bodyRowAt';
 
 export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
   const {
@@ -48,6 +66,7 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     bootHR = 10,
     neutralDistance = 100,
     realClipPlayer = false,
+    sagas = [],
   } = options;
   const fovYRad = (fovDeg * Math.PI) / 180;
 
@@ -58,27 +77,33 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     distance: neutralDistance,
   };
 
-  const store = configureStore({ reducer: rootReducer });
+  const sagaMiddleware = createSagaMiddleware();
+  const store = configureStore({
+    reducer: rootReducer,
+    middleware: (getDefault) => getDefault().concat(sagaMiddleware),
+  });
+  for (const saga of sagas) sagaMiddleware.run(saga);
   store.dispatch(setSimDays({ simDays: CONST_J2000, nowMs: 0 }));
   store.dispatch(pause({ nowMs: 0 }));
   // Dispatched before the seed below, matching production's boot order —
   // `seedCameraRuntime` copies `base`, so the runtime's first frame reads
   // this commit as an outside one (see its header).
   store.dispatch(commitCameraPose(absoluteArm(neutralPose)));
+  store.dispatch(setFovYRad(fovYRad));
 
   const bodies: ReadonlyMap<string, BodyState> = deriveBodyStates(CONST_J2000);
   const radiusM = (id: SimBodyId): number =>
     SCENE_CELESTIAL_BODIES.find((b) => b.id === id)!.surface.datumRadiusM;
 
-  const state = {
-    settings: { camera: { fovDeg }, orientation: DEFAULT_ORIENTATION },
-    gpu: { galaxyPointRenderer: null, renderTargets: null },
+  const state = fake<EngineState>({
+    settings: { orientation: DEFAULT_ORIENTATION },
+    gpu: { renderTargets: null },
     subsystems: {
       scheduler: { requestRender: () => {}, requestIdleFrame: () => {} },
       clipPlayer: { tick: (clipEpoch: CameraEpochs['clip']) => ({ clipEpoch }) },
-      inputAggregator: createInputAggregator(),
     },
     booted: true,
+    terrainHeightAt: datumOnlyTerrainHeight,
     cameraRuntime: seedCameraRuntime({
       state: store.getState(),
       projection: { fovYRad, aspect: 1, near: NEAR_CLIP_MPC, far: FAR_CLIP_MPC },
@@ -90,7 +115,16 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     get selectionRows() {
       return store.getState().selectionRows;
     },
-  } as unknown as EngineState;
+  });
+  // As `engine.ts` registers it, so a saga reading the live camera sees this harness's.
+  sagaMiddleware.setContext({
+    cameraRuntime: () => ({
+      from: liveWorldPose(state),
+      fovYRad: state.cameraRuntime.outputs.projection.fovYRad,
+      aspect: state.cameraRuntime.outputs.projection.aspect,
+      upBasisQuat: liveUpBasisQuat(state.cameraRuntime),
+    }),
+  });
   if (realClipPlayer) {
     state.subsystems.clipPlayer = createClipPlayer({
       store,
@@ -99,7 +133,7 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     });
   }
 
-  const deps = {
+  const deps = fake<RunFrameDeps>({
     canvas: {
       width: canvasSize,
       height: canvasSize,
@@ -107,11 +141,12 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
       clientHeight: canvasSize,
     },
     cb: { store },
+    readRoot: () => store.getState(),
     device: {},
     context: {},
     timingService: {},
-    controlSchemes: CONTROL_SCHEMES,
-  } as unknown as RunFrameDeps;
+    controlSchemes: composeControlSchemes(Object.values(APP_EXHIBIT_REGISTRY)),
+  });
 
   /** Commit `framed` to the store and re-seed the runtime from it. */
   const seedPose = (framed: FramedCameraPose): void => {
@@ -126,20 +161,15 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
   /** Dispatch a focus row for `id` off its real seeded position, or clear it. */
   const focus = (id: SimBodyId | null): void => {
     if (id === null) {
-      store.dispatch(setSelectionRow({ slot: 'focus', row: null }));
+      store.dispatch(setSelectionRow({ slot: 'focus', row: null, id: null }));
       return;
     }
     const body = bodies.get(id)!;
     store.dispatch(
       setSelectionRow({
         slot: 'focus',
-        row: {
-          type: 'body',
-          id,
-          label: id[0]!.toUpperCase() + id.slice(1),
-          positionMpc: [body.positionMpc[0]!, body.positionMpc[1]!, body.positionMpc[2]!],
-          driver: bodyDriverGeometry(id),
-        },
+        row: bodyRowAt(id, [body.positionMpc[0]!, body.positionMpc[1]!, body.positionMpc[2]!]),
+        id: null,
       }),
     );
   };
@@ -164,14 +194,59 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
   const frame = (count = 1): void => {
     for (let i = 0; i < count; i += 1) tick((now += 16));
   };
-  /** Push a raw recognizer event onto the aggregator (no frame advance). */
-  const push = (event: InputGestureEvent): void => {
-    state.subsystems.inputAggregator.push(event);
+  // The canvas as the one input source, square like the canvas. Positions are
+  // canvas px, converted to units here as the canvas adapter does; `held`
+  // remembers the last point, so each move's delta runs from the one before.
+  store.dispatch(inputSourceAttached({ source: 'canvas', aspect: 1 }));
+  const unitOf = (px: Readonly<Vec2>): UnitPoint => ({
+    x: px[0] / canvasSize,
+    y: px[1] / canvasSize,
+  });
+  let held: { intent: HeldIntent; lastPx: Readonly<Vec2> } | null = null;
+
+  /** Open a gesture at `px` (no frame advance). */
+  const press = (intent: HeldIntent, px: Readonly<Vec2>): void => {
+    store.dispatch(inputGestureStarted({ source: 'canvas', intent }));
+    held = { intent, lastPx: px };
   };
-  /** One wheel notch at `cursorPx`: push + two frames, the shape needed to
-   * fully fold a notch into the register. */
-  const wheel = (deltaY: number, cursorPx: Vec2 = [50, 50]): void => {
-    push({ kind: 'wheel', deltaY, duringGesture: false, xPx: cursorPx[0], yPx: cursorPx[1] });
+  /** Move the held pointer to `px`; a no-op with no gesture open. */
+  const moveTo = (px: Readonly<Vec2>): void => {
+    if (held === null) return;
+    const dx = (px[0] - held.lastPx[0]) / canvasSize;
+    const dy = (px[1] - held.lastPx[1]) / canvasSize;
+    const motion = {
+      intent: held.intent,
+      dx,
+      dy,
+      ratio: 1,
+      at: unitOf(px),
+      held: true,
+      eventMs: now,
+    };
+    store.dispatch(inputMoved({ source: 'canvas', motion: [motion] }));
+    held.lastPx = px;
+  };
+  const release = (): void => {
+    store.dispatch(inputGestureEnded({ source: 'canvas' }));
+    held = null;
+  };
+  /** One wheel notch at `cursorPx` (no frame advance); held while a gesture is open. */
+  const notch = (deltaY: number, cursorPx: Readonly<Vec2> = [50, 50]): void => {
+    const ratio = Math.exp(deltaY * WHEEL_ZOOM_K);
+    const motion = {
+      intent: 'zoom',
+      dx: 0,
+      dy: 0,
+      ratio,
+      at: unitOf(cursorPx),
+      held: held !== null,
+      eventMs: now,
+    } as const;
+    store.dispatch(inputMoved({ source: 'canvas', motion: [motion] }));
+  };
+  /** One notch plus two frames, the shape needed to fully fold a notch into the register. */
+  const wheel = (deltaY: number, cursorPx: Readonly<Vec2> = [50, 50]): void => {
+    notch(deltaY, cursorPx);
     frame(2);
   };
 
@@ -188,7 +263,10 @@ export function makeCameraSimHarness(options: CameraSimHarnessOptions = {}) {
     focus,
     tick,
     frame,
-    push,
+    press,
+    moveTo,
+    release,
+    notch,
     wheel,
     nowMs,
   };

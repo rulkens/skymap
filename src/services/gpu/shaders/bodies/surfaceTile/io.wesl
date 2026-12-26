@@ -11,12 +11,13 @@
 // cross-check: a field reorder on one side alone scrambles every drawn
 // patch with no compiler signal.
 //
-// The two vec4s must stay BEFORE 'heightSlotOrigin': a vec2<u32> declared
-// earlier pads the record past its 80-byte stride (spec section 7's
-// field-order note). Reordering the five scalars keeps the stride but
-// re-maps offsets 12..31 with no compiler signal -- the layout test's
-// per-field assertions are the only guard. 'heightCells' at 76 fills what
-// was the struct's trailing pad, so the stride is still 80.
+// The three vec4s (32..79) must stay BEFORE 'heightSlotOrigin': a
+// vec2<u32> declared earlier pads the record past its 112-byte stride (spec
+// section 7's field-order note). Reordering the five scalars keeps the
+// stride but re-maps offsets 12..31 with no compiler signal -- the layout
+// test's per-field assertions are the only guard. 'heightSlotOrigin' (80),
+// 'edgeCoarser' (88) and 'heightCells' (92) fill 80..95 exactly, and
+// 'horizonRect' (96..111) starts on the next 16-byte boundary.
 //
 // 'datumRadiusM' is deliberately absent: it is the per-draw uniform
 // 'SurfaceTileUniforms.radiusM' (offset 76), since one body is engaged per
@@ -48,6 +49,10 @@ struct PatchInstance {
   // 'SurfaceCutTile.albedo.fallback === null's CPU-side encoding, so the
   // fragment always has a valid second rect to sample.
   fallbackRect: vec4<f32>,
+  // The leaf's sub-rect of its deepest resident NIGHT tile ('SurfaceCutTile.
+  // night'), flattened the same way; all zero when none is resident, and the
+  // fragment reads the zero scale as 'use the whole-globe night map'.
+  nightRect: vec4<f32>,
   // Post origin of this leaf's SUB-RECT in the height atlas: its resident
   // height tile's slot origin plus 'SurfaceCutTile.height.originPosts', so a
   // leaf flattened into an ancestor's slot (R14) needs no second field. Posts
@@ -61,12 +66,16 @@ struct PatchInstance {
   // bit -- no stride meets it, and the skirt (on every edge, R15) hides it.
   edgeCoarser: u32,
   // Cells across the sub-rect above: 128 >> levelDelta, so 128 on a leaf
-  // drawing its own tile. Fills what was the record's trailing pad.
+  // drawing its own tile.
   heightCells: u32,
+  // The leaf's sub-rect of its horizon tile ('SurfaceCutTile.standalone.horizon') in
+  // POST uv ('horizonPostRect.ts'), not slot uv like the rects above. All zero for
+  // 'empty' or "none resident": the lookup then reads fully lit.
+  horizonRect: vec4<f32>,
 };
 
 // VSOut mirrors the shape of bodies/earth/io.wesl: clip position, an
-// intra-tile uv, and a local normal/tangent pair for lighting parity with
+// intra-tile uv, and a local datum/shading normal pair for lighting parity with
 // the base globe's PBR path. 'normalLocal' is forwarded RAW (unnormalized)
 // the same way earth/vertex.wesl forwards its local position -- the fragment
 // renormalizes after interpolation. 'atlasUvOrigin'/'atlasUvScale' are
@@ -76,13 +85,15 @@ struct PatchInstance {
 // 'viewDirLocal' is NOT flat: it is 'worldPosRelCam' (small, f64-composed
 // then narrowed once) rotated into the local frame per vertex, forwarded
 // raw for the fragment to normalize -- the cancellation-free replacement
-// for 'camPosLocal - Ng', which subtracts two near-unit f32 vectors and
+// for 'camPosLocal - geometricNormal', which subtracts two near-unit f32 vectors and
 // degenerates at metre-scale altitude (see vertex.wesl).
 struct VSOut {
   @builtin(position) clip: vec4<f32>,
   @location(0) uv: vec2<f32>,
   @location(1) normalLocal: vec3<f32>,
-  @location(2) tangent: vec3<f32>,
+  // The height-cell shading normal, taken per VERTEX and interpolated: per
+  // fragment it cost 16 height reads a pixel, over half the tile pass on a phone.
+  @location(2) shadingNormal: vec3<f32>,
   @location(3) @interpolate(flat) atlasUvOrigin: vec2<f32>,
   @location(4) @interpolate(flat) atlasUvScale: vec2<f32>,
   @location(5) viewDirLocal: vec3<f32>,
@@ -91,13 +102,10 @@ struct VSOut {
   @location(6) @interpolate(flat) fallbackUvOrigin: vec2<f32>,
   @location(7) @interpolate(flat) fallbackUvScale: vec2<f32>,
   @location(8) @interpolate(flat) fadeWeight: f32,
-  // What the fragment needs to take its normal from the height cell it lies
-  // in: the leaf's lattice as (origin.xy, cells) -- one location rather than
-  // two, since a sub-rect origin without its cell count addresses nothing --
-  // and the patch's (dLon, dLat) to turn a cell step into metres. Per-tile
-  // constants, so flat; a u32 cannot interpolate at all.
-  @location(9) @interpolate(flat) heightLattice: vec3<u32>,
-  @location(10) @interpolate(flat) patchSpanRad: vec2<f32>,
+  // PatchInstance's 'nightRect', forwarded whole: (origin.xy, scale.xy).
+  @location(9) @interpolate(flat) nightRect: vec4<f32>,
+  // PatchInstance's 'horizonRect', forwarded whole like 'nightRect'.
+  @location(10) @interpolate(flat) horizonRect: vec4<f32>,
 };
 
 // SurfaceTileUniforms — one record per draw call, shared by every instance
@@ -125,38 +133,9 @@ struct VSOut {
 // cancellation-free replacement, kept for the same reason it was needed
 // before).
 //
-// Byte layout (std140; the sibling-trick pattern 'lib/sphere.wesl' uses
-// throughout -- each vec3's trailing 4-byte pad is filled by the next
-// real scalar; 'sunDirLocal' is declared before 'sunIrradiance' so it
-// lands on a 16-byte boundary with no padding gap):
-//
-//   offset   0..63:  vp                  mat4x4<f32>
-//   offset  64..75:  rotCol0             vec3<f32>
-//   offset  76..79:  radiusM             f32
-//   offset  80..91:  rotCol1             vec3<f32>
-//   offset  92..95:  meshResolution      u32
-//   offset  96..107: rotCol2             vec3<f32>
-//   offset 108..111: roughnessBase       f32
-//   offset 112..123: camPosRelBodyM      vec3<f32>
-//   offset 124..127: f0                  f32
-//   offset 128..139: sunDirLocal         vec3<f32>
-//   offset 140..143: sunIrradiance       f32
-//   offset 144..147: ambientLight        f32
-//   offset 148..151: oceanRoughness      f32
-//   offset 152..155: cloudShadowStrength f32
-//   offset 156..159: cloudShellRadius    f32
-//   offset 160..163: debugLodOverlay     f32
-//   offset 164..167: noDisplacement      f32
-//   offset 168..171: noSkirts            f32
-//   offset 172..175: padding (true padding -- struct rounds to the mat4x4's
-//                     16-byte alignment; nothing writes these bytes)
-//   total: 176 bytes.
-//
-// The CPU side uploads 44 f32 words via a mixed Float32Array/Uint32Array
-// DataView (only 'meshResolution', word 23, is written as a u32; word 43
-// is left as the scratch ArrayBuffer's zero fill). The single source of
-// truth for that packing is 'writeSurfaceTileUniforms' in
-// 'surfaceTileLayout.ts'.
+// Each vec3's trailing 4-byte pad is filled by the next real scalar (the sibling
+// trick 'lib/sphere.wesl' uses throughout); 'sunDirLocal' is declared before
+// 'sunIrradiance' so it lands on a 16-byte boundary with no padding gap.
 struct SurfaceTileUniforms {
   vp: mat4x4<f32>,
   rotCol0: vec3<f32>,
@@ -184,4 +163,6 @@ struct SurfaceTileUniforms {
   // multiplying: 0 * NaN is NaN, so a scale could never rule the height out.
   noDisplacement: f32,
   noSkirts: f32,
+  // The sun disc's angular radius from this body: the horizon shadow's penumbra.
+  sunAngularRadiusRad: f32,
 };

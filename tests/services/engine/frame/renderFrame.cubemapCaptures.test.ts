@@ -1,3 +1,8 @@
+import { fake } from '../../../helpers/fake';
+import type { DeepPartial } from '../../../helpers/@types/DeepPartial';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
+import type { CaptureFrame } from '../../../../src/@types/engine/frame/CaptureFrame';
+import type { NotReadyFrameContext } from '../../../../src/@types/engine/frame/NotReadyFrameContext';
 /**
  * renderFrame — the cubemap-capture hand-off, end to end.
  *
@@ -47,25 +52,26 @@ vi.mock('../../../../src/services/engine/frame/finishCubemapCapture', () => ({
 }));
 
 import { renderFrame } from '../../../../src/services/engine/frame/renderFrame';
+import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
+import { skyCapturesInBand } from '../../../../src/services/engine/frame/skyCapturesInBand';
 import { createFramePlannerResultStore } from '../../../../src/services/engine/frame/createFramePlannerResultStore';
 import { CONTENT_PASSES } from '../../../../src/services/engine/frame/passes';
-import { starAggregatesPass } from '../../../../src/layers/starCatalog/passes/starAggregatesPass';
-import { starPointsPass } from '../../../../src/layers/starCatalog/passes/starPointsPass';
-import { starCatalogPass } from '../../../../src/layers/starCatalog/passes/starCatalogPass';
-import { starAggregateUpsamplePass } from '../../../../src/layers/starCatalog/passes/starAggregateUpsamplePass';
-import { starSpheresPass } from '../../../../src/layers/starCatalog/passes/starSpheresPass';
-import { fieldStarSpherePass } from '../../../../src/layers/starCatalog/passes/fieldStarSpherePass';
+import { starAggregatesPass } from '../../../../src/layers/starCatalog/survey/passes/starAggregatesPass';
+import { starPointsPass } from '../../../../src/layers/starCatalog/seededStars/passes/starPointsPass';
+import { starCatalogPass } from '../../../../src/layers/starCatalog/survey/passes/starCatalogPass';
+import { starAggregateUpsamplePass } from '../../../../src/layers/starCatalog/survey/passes/starAggregateUpsamplePass';
+import { starSpheresPass } from '../../../../src/layers/starCatalog/resolvedStars/passes/starSpheresPass';
+import { fieldStarSpherePass } from '../../../../src/layers/starCatalog/resolvedStars/passes/fieldStarSpherePass';
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import type { FrameContentPlanner } from '../../../../src/@types/engine/frame/FrameContentPlanner';
-import { PRELUDE } from '../../../../src/data/rendering/frameSections';
+import { PRELUDE, SCENE } from '../../../../src/data/rendering/frameSections';
 import { stubPlannersFor } from '../../../helpers/frame/stubPlannersFor';
 import { GALACTIC_CENTRE_ANCHOR } from '../../../../src/data/places/galacticCentre';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import {
-  ALL_CUBE_FACES,
-  CUBEMAP_CAPTURES,
-  SKY_CAPTURE_KEYS,
-} from '../../../../src/data/rendering/cubemapCaptures';
+  APP_CUBEMAP_CAPTURE_REGISTRY,
+  APP_SKY_CAPTURE_KEYS,
+} from '../../../../src/compositions/appCubemapCaptures';
 import { makeCubemapCaptureRuntimes } from '../../../helpers/engine/makeCubemapCaptureRuntimes';
 import type { CaptureFace } from '../../../../src/@types/engine/frame/CaptureFace';
 import type { CaptureFaceContexts } from '../../../../src/@types/engine/frame/CaptureFaceContexts';
@@ -76,9 +82,15 @@ import type { EngineState } from '../../../../src/@types/engine/state/EngineStat
 import type { StarCatalogRuntime } from '../../../../src/layers/starCatalog/@types/StarCatalogRuntime';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
 import type { SkyCaptureKey } from '../../../../src/@types/rendering/SkyCaptureKey';
+import {
+  ALL_CUBE_FACES,
+  CORE_CUBEMAP_CAPTURES,
+} from '../../../../src/data/rendering/cubemapCaptures';
 
 /** Every sky row's target id, so the mock serves whichever row bakes. */
-const CAPTURE_TARGET_IDS = SKY_CAPTURE_KEYS.map((key) => CUBEMAP_CAPTURES[key].target);
+const CAPTURE_TARGET_IDS: readonly string[] = APP_SKY_CAPTURE_KEYS.map(
+  (key) => APP_CUBEMAP_CAPTURE_REGISTRY[key].target,
+);
 
 // The starCatalog Layer's own passes join core's in the real program
 // (`createLayers`) — folded in here too, since the sky-capture roster names
@@ -99,11 +111,7 @@ const PASSES = [
 // settling/awake" cases below seed their vote straight into `ctx.snapshot.plans`
 // instead (`makeCtx`), which OR-folds with these no-op votes fine.
 const STUB_PLANNERS: readonly FrameContentPlanner<unknown>[] = [
-  {
-    name: 'structure-markers',
-    scope: 'perView',
-    plan: () => ({ value: [], awake: false, settling: false }),
-  },
+  ...stubPlannersFor(SCENE),
   ...stubPlannersFor(PRELUDE),
 ];
 
@@ -132,10 +140,12 @@ function programFaces(): readonly CubeFace[] {
   return [...new Set(faces)].sort();
 }
 
-function makeState(overrides: Partial<EngineState> = {}): EngineState {
-  return {
+function makeState(overrides: DeepPartial<EngineState> = {}): EngineState {
+  return fake<EngineState>({
     // renderFrame looks up VIEW_RIGS[viewRig] for the program to walk.
     viewRig: 'mono',
+    frameIndex: 0,
+    perViewPlanMemory: new Map(),
     slabRows: [],
     // No mesh renderer ⇒ the probe scheduler idles; the sky sweeps are the subject here.
     gpu: { focusUniform: null, meshBodyRenderer: null },
@@ -143,7 +153,8 @@ function makeState(overrides: Partial<EngineState> = {}): EngineState {
       tonemap: { exposure: 1, curve: 0 },
       hdr: { enabled: false, knee: 0, headroom: 0 },
       bloom: { enabled: false },
-      debug: { renderStrategy: 'auto' },
+      film: { enabled: false },
+      debug: { renderStrategy: 'auto', disabledPasses: {} },
     },
     selection: { hover: null, select: null, focus: null },
     tier: 'medium',
@@ -153,7 +164,7 @@ function makeState(overrides: Partial<EngineState> = {}): EngineState {
     passes: PASSES,
     planners: STUB_PLANNERS,
     ...overrides,
-  } as unknown as EngineState;
+  });
 }
 
 /** `drawCamPos` at the anchor itself ⇒ distance 0 ⇒ deep inside the lensing band (fullAt = 100 AU). */
@@ -161,14 +172,15 @@ function makeCtx(
   drawCamPos: readonly [number, number, number],
   faceSizePx = 256,
   layers: { awake?: boolean; settling?: boolean } = {},
+  nowMs = 1000,
 ): FrameView {
   // Frame-owned (`ReadyFrameContext`): `scheduleSkyCaptures` reads these off
   // `ctx.snapshot.x`, so they nest under `snapshot`, not the view's own `ctx.x`.
-  const renderTargets = {
+  const renderTargets = fake<RenderTargets>({
     reconcile: vi.fn(),
     specOf: (id: string) => {
       if (CAPTURE_TARGET_IDS.includes(id)) return { fixedSizePx: { size: faceSizePx, layers: 6 } };
-      if (id === 'swap') return { format: 'bgra8unorm' };
+      if (id === 'swap') return { format: 'bgra8unorm' as const };
       throw new Error(`mock renderTargets: no spec row for '${id}'`);
     },
     // The sweep reads the ALLOCATED size, not the spec's `fixedSizePx.size`
@@ -177,7 +189,7 @@ function makeCtx(
       if (CAPTURE_TARGET_IDS.includes(id)) return { width: faceSizePx, height: faceSizePx };
       throw new Error(`mock renderTargets: no allocated size for '${id}'`);
     },
-  };
+  });
   // A Layer's vote, seeded straight into the store the way `runPlanSteps`
   // would fold a real planner's `PlannerResult` in — `scheduleSkyCaptures` reads
   // the OR-fold (`plans.settling`), not any one planner's own row.
@@ -185,24 +197,28 @@ function makeCtx(
   const layerVotePlanner: FrameContentPlanner<void> = {
     name: '__test-layer-vote',
     scope: 'once',
-    plan: () => ({ value: undefined, awake: false, settling: false }),
+    plan: () => ({ value: undefined, awake: false, settling: false, loading: false }),
   };
   plans.put(layerVotePlanner, undefined, {
     value: undefined,
     awake: layers.awake ?? false,
     settling: layers.settling ?? false,
+    loading: false,
   });
-  return {
+  const bodyStates = deriveBodyStates(0);
+  return fake<FrameView>({
     snapshot: {
+      bodyStates,
       isReady: true,
       slabBodyCandidates: [],
       simDays: 0,
-      nowMs: 1000,
+      nowMs,
       focus: {},
       renderTargets,
       // Frame-wide: which targets hold this frame's content — the executor
       // unions into this as it opens each render step.
       renderedTargets: new Set<string>(),
+      skyCapturesInBand: skyCapturesInBand(drawCamPos, bodyStates),
       plans,
     },
     drawCamPos,
@@ -211,7 +227,7 @@ function makeCtx(
     cam: { distance: 1 },
     slabs: [],
     canvasSize: { width: 800, height: 600 },
-  } as unknown as FrameView;
+  });
 }
 
 function makeInput(ctx: FrameView, state: EngineState) {
@@ -240,7 +256,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   beforeEach(() => {
     executeFrameMock.mockClear();
     cubemapCaptureFrameMock.mockReset();
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: true } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<CaptureFrame>({ isReady: true }));
     deriveViewMock.mockClear();
     scheduleMock.mockClear();
     finishMock.mockClear();
@@ -249,8 +265,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   it('derives one frame via cubemapCaptureFrame(eye=camera), then each face via deriveView(faceViewSpec(faceSizePx=row size)), and threads the map into executeFrame', () => {
     const faceCtxByFace = new Map<CubeFace, FrameView>();
     deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) => {
-      const face = (spec.slot - CUBEMAP_CAPTURES.sgrAStar.viewSlotBase) as CubeFace;
-      const ctx = { __face: face } as unknown as FrameView;
+      const face = (spec.slot - APP_CUBEMAP_CAPTURE_REGISTRY.sgrAStar.viewSlotBase) as CubeFace;
+      const ctx = fake<FrameView>({});
       faceCtxByFace.set(face, ctx);
       return ctx;
     });
@@ -270,7 +286,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     // second capture row would otherwise inherit the lens's.
     expect(cubemapCaptureFrameMock.mock.calls[0]![0]).toMatchObject({
       eyeMpc: camPos,
-      nearMpc: CUBEMAP_CAPTURES.sgrAStar.nearMpc,
+      nearMpc: APP_CUBEMAP_CAPTURE_REGISTRY.sgrAStar.nearMpc,
     });
 
     // Six faces off that one frame, each stamped with the row's slot base and size.
@@ -278,11 +294,13 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     for (const call of deriveViewMock.mock.calls) {
       const spec = call[2] as ViewSpec;
       expect(spec.sizePx).toEqual({ width: 256, height: 256 });
-      expect(spec.slot - CUBEMAP_CAPTURES.sgrAStar.viewSlotBase).toBeGreaterThanOrEqual(0);
+      expect(spec.slot - APP_CUBEMAP_CAPTURE_REGISTRY.sgrAStar.viewSlotBase).toBeGreaterThanOrEqual(
+        0,
+      );
     }
     expect(
       deriveViewMock.mock.calls
-        .map((c) => (c[2] as ViewSpec).slot - CUBEMAP_CAPTURES.sgrAStar.viewSlotBase)
+        .map((c) => (c[2] as ViewSpec).slot - APP_CUBEMAP_CAPTURE_REGISTRY.sgrAStar.viewSlotBase)
         .sort((a, b) => a - b),
     ).toEqual([...ALL_CUBE_FACES]);
 
@@ -363,7 +381,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
       'solarSystem',
       'probe',
     ]);
-    expect(finishMock).toHaveBeenCalledWith('solarSystem', state, input.device);
+    expect(finishMock).toHaveBeenCalledWith('solarSystem', state, input.device, false);
     // Every face's submit precedes every finish; the frame's submit follows.
     const submit = input.device.queue.submit as unknown as ReturnType<typeof vi.fn>;
     const submitOrder = submit.mock.invocationCallOrder;
@@ -374,7 +392,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('omits every face from the hand-off map when cubemapCaptureFrame is not ready, and leaves bakedSettings unset so the next frame retries', () => {
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: false } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<NotReadyFrameContext>({ isReady: false }));
     const state = makeState();
     const ctx = makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc);
     renderFrame(makeInput(ctx, state));
@@ -387,7 +405,7 @@ describe('renderFrame — cubemap-capture hand-off', () => {
 
     // Next frame retries the full sweep, since nothing was ever baked.
     cubemapCaptureFrameMock.mockClear();
-    cubemapCaptureFrameMock.mockReturnValue({ isReady: false } as unknown as FrameView);
+    cubemapCaptureFrameMock.mockReturnValue(fake<NotReadyFrameContext>({ isReady: false }));
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc), state));
     expect(cubemapCaptureFrameMock).toHaveBeenCalledTimes(1);
   });
@@ -425,9 +443,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a second in-band frame with the same state and a moved camera captures nothing', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -454,15 +471,14 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('roster settling (fades animating) forces a sweep every frame, one more on the settle edge, then none once settled', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     let fadesAnimating = true;
     const state = makeState({
       subsystems: { fades: { isAnyAnimating: () => fadesAnimating } },
-    } as unknown as Partial<EngineState>);
+    });
 
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc), state)); // band entry ⇒ bakes (settling).
     deriveViewMock.mockClear();
@@ -484,17 +500,16 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a Layer alone still settling (fades settled) forces a sweep on an otherwise unchanged frame', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     // A Layer still settling — seeded straight into `ctx.snapshot.plans` the
     // way a real planner's vote would OR-fold in.
     const state = makeState({
       subsystems: { fades: { isAnyAnimating: () => false } },
-    } as unknown as Partial<EngineState>);
-    const settling = { settling: true };
+    });
+    const settling = { settling: true, loading: false };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, settling), state)); // band entry ⇒ bakes.
     deriveViewMock.mockClear();
 
@@ -507,14 +522,13 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     // Flow advects for as long as it is enabled and sits in no capture roster.
     // Reading its keep-alive vote as "still settling" re-baked all six faces
     // EVERY frame for the whole session — the defect this pins.
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState({
       subsystems: { fades: { isAnyAnimating: () => false } },
-    } as unknown as Partial<EngineState>);
+    });
     const awake = { awake: true };
     renderFrame(makeInput(makeCtx(GALACTIC_CENTRE_ANCHOR.positionMpc, 256, awake), state)); // band entry ⇒ bakes.
     expect(state.cubemapCaptures.sgrAStar.bakedSettings).not.toBeNull();
@@ -526,9 +540,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('replacing settings with a new (same-content) object triggers a full six-face sweep', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -544,9 +557,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a content-version bump alone triggers a full six-face sweep', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();
@@ -560,9 +572,8 @@ describe('renderFrame — cubemap-capture hand-off', () => {
   });
 
   it('a row with rebakeOnSettings false bakes on band entry and ignores a settings replacement until the band re-enters', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     // At the Sun: inside `solarSystem`'s band and far outside the lens's, so
@@ -583,10 +594,48 @@ describe('renderFrame — cubemap-capture hand-off', () => {
     expect(deriveViewMock).toHaveBeenCalledTimes(6);
   });
 
+  it('a row with a settling re-bake cap re-bakes a still-settling roster at most once per cap', () => {
+    // A thumbnail's 400 ms fade lands every few frames while the view turns; uncapped,
+    // each one re-drew the whole galaxy cloud six times for a sky only probes sample.
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
+    );
+    const atTheSun: readonly [number, number, number] = [0, 0, 0];
+    const settling = { settling: true };
+    const cap = CORE_CUBEMAP_CAPTURES.solarSystem.settlingRebakeMinMs;
+    const state = makeState();
+
+    renderFrame(makeInput(makeCtx(atTheSun, 256, settling, 1000), state)); // band entry ⇒ bakes.
+    expect(handedOffContexts('solarSystem').size).toBe(6);
+    deriveViewMock.mockClear();
+
+    renderFrame(makeInput(makeCtx(atTheSun, 256, settling, 1000 + cap - 1), state));
+    expect(deriveViewMock).not.toHaveBeenCalled();
+
+    renderFrame(makeInput(makeCtx(atTheSun, 256, settling, 1000 + cap), state));
+    expect(deriveViewMock).toHaveBeenCalledTimes(6);
+  });
+
+  it('a sky row unticked in the DebugPanel bakes nothing, and bakes on the first ticked frame', () => {
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
+    );
+    const atTheSun: readonly [number, number, number] = [0, 0, 0];
+    const state = makeState();
+    state.settings.debug.disabledPasses = { 'solarSystem·capture': true };
+
+    renderFrame(makeInput(makeCtx(atTheSun), state)); // band entry while unticked.
+    expect(deriveViewMock).not.toHaveBeenCalled();
+    executeFrameMock.mockClear();
+
+    state.settings.debug.disabledPasses = {};
+    renderFrame(makeInput(makeCtx(atTheSun), state));
+    expect(handedOffContexts('solarSystem').size).toBe(6);
+  });
+
   it('band close then re-entry triggers a full six-face sweep', () => {
-    deriveViewMock.mockImplementation(
-      (_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
-        ({ __face: spec.slot }) as unknown as FrameView,
+    deriveViewMock.mockImplementation((_snapshot: unknown, _cam: unknown, spec: ViewSpec) =>
+      fake<FrameView>({}),
     );
 
     const state = makeState();

@@ -9,33 +9,37 @@
 import type { Mat4 } from 'wgpu-matrix';
 import { mat4d } from 'wgpu-matrix';
 
-import type { OrbitCamera } from '../../../@types/camera/OrbitCamera';
-import type { ViewFrustum } from '../../../@types/camera/ViewFrustum';
+import type { OrbitCamera } from '../../../@types/camera/orbitCamera/OrbitCamera';
+import type { ViewFrustum } from '../../../@types/camera/projection/ViewFrustum';
 import type { FrameStep } from '../../../@types/engine/frame/FrameStep';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { Slab } from '../../../@types/engine/frame/Slab';
 import type { SlabView } from '../../../@types/engine/frame/SlabView';
-import type { Vec2 } from '../../../@types/math/Vec2';
-import type { Vec3 } from '../../../@types/math/Vec3';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { BodyPoseProvider } from '../../../@types/engine/camera/BodyPoseProvider';
 import type { ChainRow } from '../../../@types/scene/ChainRow';
 import type { SlabRow } from '../../../@types/engine/frame/SlabRow';
 import { RENDER_ORIGIN_MPC } from '../../../data/renderOrigin';
 import { SCALE_UNITS } from '../../../data/scaleUnits';
-import { computeForegroundViewProj } from '../../../utils/camera/computeForegroundViewProj';
-import { frustumPerspectiveF64 } from '../../../utils/camera/frustumPerspectiveF64';
-import { foregroundFrustum, MIN_NEAR_M, NEAR_RATIO } from '../../../utils/camera/foregroundFrustum';
-import { imagePlaneBasis } from '../../../utils/camera/imagePlaneBasis';
-import { frameUp } from '../../../utils/camera/frameUp';
-import { projectToScreenPx } from '../../../utils/camera/projectToScreenPx';
+import { computeForegroundViewProj } from '../../../utils/camera/projection/computeForegroundViewProj';
+import { frustumPerspectiveF64 } from '../../../utils/camera/frustum/frustumPerspectiveF64';
+import {
+  foregroundFrustum,
+  MIN_NEAR_M,
+  NEAR_RATIO,
+} from '../../../utils/camera/frustum/foregroundFrustum';
+import { imagePlaneBasis } from '../../../utils/camera/orbitPose/imagePlaneBasis';
+import { frameUp } from '../../../utils/camera/orbitPose/frameUp';
+import { projectToScreenPx } from '../../../utils/camera/projection/projectToScreenPx';
 import { bodyApparentDiameterPx } from '../../../utils/scene/bodyApparentDiameterPx';
 import { chainOverlapViolations } from '../../../utils/regions/chainOverlapViolations';
 import { PROXY_SCALE } from '../../../utils/scene/proxyScale';
 import { nearestSphereFaceM } from '../../../utils/occlusion/nearestSphereFaceM';
 import { timingSlotForView } from '../../../utils/frame/timingSlotForView';
 import type { HostFrameSphere } from '../../../@types/scene/HostFrameSphere';
-import type { ImagePlaneBasis } from '../../../@types/camera/ImagePlaneBasis';
-import { orbitForwardOf } from '../../../utils/camera/orbitForwardOf';
+import type { ImagePlaneBasis } from '../../../@types/camera/pose/ImagePlaneBasis';
+import { orbitForwardOf } from '../../../utils/camera/orbitPose/orbitForwardOf';
 
 /** Near-field slab: origin-relative near-Earth bodies (Sun, Earth), drawn in f64. */
 export const NEAR0 = 0;
@@ -65,22 +69,20 @@ export function groupKeyOf(step: Extract<FrameStep, { kind: 'render' }>): string
   return `${base}·${slabName(step.slab)}`;
 }
 
-// Body rows and capture faces are appended because both draw the same pass more
-// than once per frame against one `(target, slab)` — without them the passes attach
-// the same query pair and the last silently overwrites the rest. `viewId` is the
-// drawing view's own name (`timingSlotForView`'s doc): the canvas contributes no
-// suffix, a capture face's `<key>:<face>` keeps its six faces apart.
+// Body rows are appended because they draw the same pass more than once per frame
+// against one `(target, slab)` — without them the passes attach the same query pair
+// and the last silently overwrites the rest. `viewId` is the drawing view's own name
+// (`timingSlotForView`'s doc): the canvas contributes no suffix. Cubemap captures
+// never reach here — they bill `captureTimingSlotName`.
 export function passTimingSlotName(passName: string, slabIndex: number, viewId: string): string {
   const base = isBodySlabIndex(slabIndex) ? `${passName}·${slabName(slabIndex)}` : passName;
   return timingSlotForView(base, viewId);
 }
 
-// The same disambiguation one level up, for the STEP's own slot: six capture steps
-// share one `(target, slab)` — the array layer they write is not part of that key —
-// so `groupKeyOf` alone collides across faces. `slot` is the authored suffix
-// (`RenderStepSpec.slot`) that separates several `FRAME_ORDER` lines sharing one
-// group; the line without one owns the bare key. `viewId` rides on top of that,
-// same rule as `passTimingSlotName`.
+// The same disambiguation one level up, for the STEP's own slot: `slot` is the
+// authored suffix (`RenderStepSpec.slot`) that separates several `FRAME_ORDER` lines
+// sharing one group; the line without one owns the bare key. `viewId` rides on top
+// of that, same rule as `passTimingSlotName`.
 export function renderStepTimingSlotName(groupKey: string, viewId: string, slot?: string): string {
   const withSlot = slot === undefined ? groupKey : `${groupKey}·${slot}`;
   return timingSlotForView(withSlot, viewId);
@@ -398,5 +400,6 @@ export function slabViewOf(ctx: FrameView, slabIndex: number): SlabView {
     vp: Float32Array.from(slab.vp),
     camPos: [ctx.drawCamPos[0], ctx.drawCamPos[1], ctx.drawCamPos[2]],
     viewportPx: [ctx.canvasSize.width, ctx.canvasSize.height],
+    window: { originPx: [0, 0], sizePx: [ctx.canvasSize.width, ctx.canvasSize.height] },
   };
 }

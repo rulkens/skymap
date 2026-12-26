@@ -7,7 +7,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { initialState } from './initialState';
-import type { StarCatalogId } from '../../../../@types/data/starCatalog/StarCatalogId';
+import type { StarCatalogId } from '../../@types/StarCatalogId';
 
 export const starCatalogsSlice = createSlice({
   name: 'settings/starCatalogs',
@@ -58,6 +58,9 @@ export const starCatalogsSlice = createSlice({
     setStarCatalogAggregateIntensityCap: (starCatalogs, action: PayloadAction<number>) => {
       starCatalogs.aggregateIntensityCap = action.payload;
     },
+    setStarCatalogChunkSlotsOverride: (starCatalogs, action: PayloadAction<number | null>) => {
+      starCatalogs.chunkSlotsOverride = action.payload;
+    },
     setStarCatalogVisible: (
       starCatalogs,
       action: PayloadAction<{ id: StarCatalogId; enabled: boolean }>,
@@ -83,6 +86,7 @@ export const {
   setStarCatalogExposureMidX,
   setStarCatalogExposureFarX,
   setStarCatalogAggregateIntensityCap,
+  setStarCatalogChunkSlotsOverride,
   setStarCatalogVisible,
   setStarCatalogLabelEnabled,
 } = starCatalogsSlice.actions;

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * visitBeatSaga tests — integration tests over a real store + saga middleware,
  * following the reconcile saga harness pattern.
@@ -39,19 +40,26 @@ import { CANCEL } from '@redux-saga/core';
 
 import { rootReducer } from '../../../src/store/rootReducer';
 import { visitBeatSaga } from '../../../src/state/tour/visitBeatSaga';
+import { SCENE_SETTLE_TIMEOUT_MS } from '../../../src/state/tour/sceneSettleTimeoutMs';
 import { advanceTour, prevBeat, togglePause } from '../../../src/state/tour/tourActions';
 import type { BeatData } from '../../../src/@types/animation/tour/BeatData';
 import { selectionResolverOver } from '../../support/selectionResolverOver';
-import { Source } from '../../../src/data/sources';
-import type { GalaxyRowFixture } from '../../support/selectionResolverOver';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
+import { FAMOUS_GALAXY_NAMES } from '../../../src/layers/galaxyCatalog/famousGalaxies/data/famousGalaxyNames.generated';
+import type { GalaxyRowFixture, StructureRowFixture } from '../../support/selectionResolverOver';
 import type { LiveCameraRuntime } from '../../../src/store/types';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import { flyAndFocusOnClip } from '../../../src/state/tour/flyAndFocusOnClip';
 import { dwellDrift } from '../../../src/state/tour/dwellDrift';
 import { focusId } from '../../../src/utils/animation/focusId';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
+import { clockTo } from '../../../src/state/tour/clockTo';
+import { watchClockToSaga } from '../../../src/state/tour/watchClockToSaga';
+import { pause, setSimDays } from '../../../src/state/time/timeSlice';
+import { deriveSimDays } from '../../../src/utils/time/deriveSimDays';
+import { installAppSelectionKinds } from '../../support/installAppSelectionKinds';
+
+installAppSelectionKinds();
 
 // CANCEL is typed as `string` in @redux-saga/core, but its runtime value is a
 // Symbol. Cast so we can use it as a property key on the drift Promise stub.
@@ -88,21 +96,19 @@ const CAMERA_RUNTIME: LiveCameraRuntime = {
 };
 
 // Structure resolved by id immediately — no catalog needed.
-const STRUCTURE_DEPS: ResolveDeps = {
-  structures: {
-    byId: (id) =>
-      ({
-        type: 'structure',
-        id,
-        name: 'Test Structure',
-        category: 'cluster',
-        worldPos: [1, 2, 3] as [number, number, number],
-        physicalRadiusMpc: 1,
-        apparentRadiusMpc: 2,
-        featured: true,
-      }) as const,
-    byCategory: () => [],
-  },
+const STRUCTURES: StructureRowFixture = {
+  byId: (id) =>
+    ({
+      type: 'structure',
+      id,
+      name: 'Test Structure',
+      category: 'galaxy-cluster',
+      worldPos: [1, 2, 3] as [number, number, number],
+      physicalRadiusMpc: 1,
+      apparentRadiusMpc: 2,
+      featured: true,
+    }) as const,
+  byCategory: () => [],
 };
 
 // ─── Beat fixtures ───────────────────────────────────────────────────────────
@@ -111,7 +117,7 @@ const STRUCTURE_DEPS: ResolveDeps = {
 const milkyWayClip: ClipData = flyAndFocusOnClip(focusId('milkyWay'));
 const milkyWayBeat: BeatData = {
   enterClip: milkyWayClip,
-  caption: { title: 'Our galaxy' },
+  caption: { title: 'Our galaxy', lines: ['x'] },
   dwellClip: dwellDrift(5),
 };
 
@@ -119,11 +125,11 @@ const milkyWayBeat: BeatData = {
 // (null-caption) short-dwell beat in the timeout test.
 const narrationClip: ClipData = { start: 'live', timeline: [] };
 
-// A clip with a structure focus id — resolves immediately (structures are always in deps).
-const structureClip: ClipData = flyAndFocusOnClip(focusId('cluster-virgo'));
+// A clip with a structure focus id — resolves immediately (the store stub always has it).
+const structureClip: ClipData = flyAndFocusOnClip(focusId('galaxy-cluster-virgo'));
 const structureBeat: BeatData = {
   enterClip: structureClip,
-  caption: { title: 'Virgo Cluster' },
+  caption: { title: 'Virgo Cluster', lines: ['x'] },
   dwellClip: dwellDrift(3),
 };
 
@@ -133,7 +139,7 @@ type PlayClipStub = ReturnType<typeof vi.fn<(clip: ClipData) => Promise<void>>>;
 
 function buildStore(opts: {
   playClip?: PlayClipStub;
-  resolveDeps?: ResolveDeps;
+  structures?: StructureRowFixture;
   cameraRuntime?: LiveCameraRuntime | null;
 }) {
   const sagaMiddleware = createSagaMiddleware();
@@ -145,12 +151,11 @@ function buildStore(opts: {
   const playClipFn: PlayClipStub =
     opts.playClip ??
     (vi.fn<(clip: ClipData) => Promise<void>>().mockResolvedValue(undefined) as PlayClipStub);
-  const deps = opts.resolveDeps ?? STRUCTURE_DEPS;
+  const structures = opts.structures ?? STRUCTURES;
   const cam = opts.cameraRuntime !== undefined ? opts.cameraRuntime : CAMERA_RUNTIME;
 
   sagaMiddleware.setContext({
-    resolveDeps: () => deps,
-    selection: selectionResolverOver(deps),
+    selection: selectionResolverOver(structures),
     cameraRuntime: () => cam,
     playClip: (clip: ClipData) => playClipFn(clip),
   });
@@ -187,45 +192,43 @@ describe('visitBeatSaga', () => {
 
     let cloudLoaded = false;
 
-    const FAMOUS_ID = 'm87';
-    const CLOUD: GalaxyCatalog = makeGalaxyCatalog(1, {
-      positions: new Float32Array([1, 0, 0]),
-      spectroscopicZ: new Float32Array([0.01]),
-      magU: new Float32Array([18]),
-      magG: new Float32Array([17]),
-      magR: new Float32Array([16]),
-      magI: new Float32Array([16]),
-      magZ: new Float32Array([16]),
-      objIDs: new BigUint64Array([1n]),
-      diameterKpc: new Float32Array([30]),
-      axisRatio: new Float32Array([1]),
+    // A famous cloud names its rows only at the compiled-in table's length; every row is row 0.
+    const FAMOUS_ID = FAMOUS_GALAXY_NAMES[0]!.id;
+    const ROWS = FAMOUS_GALAXY_NAMES.length;
+    const filled = (value: number) => new Float32Array(ROWS).fill(value);
+    const CLOUD: GalaxyCatalog = makeGalaxyCatalog(ROWS, {
+      positions: Float32Array.from({ length: ROWS * 3 }, (_, i) => (i % 3 === 0 ? 1 : 0)),
+      spectroscopicZ: filled(0.01),
+      magU: filled(18),
+      magG: filled(17),
+      magR: filled(16),
+      magI: filled(16),
+      magZ: filled(16),
+      diameterKpc: filled(30),
+      axisRatio: filled(1),
     });
 
-    const lazyDeps: ResolveDeps = {
-      structures: { byId: () => null, byCategory: () => [] },
-    };
+    const lazyStructures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
     // Read LIVE: the beat's readiness gate must clear only once the cloud lands.
-    const lazyGalaxies = {
+    const lazyGalaxies = fake<GalaxyRowFixture>({
       get catalogs() {
-        return cloudLoaded ? new Map([[Source.FamousGalaxy, CLOUD]]) : new Map();
+        return cloudLoaded ? new Map([['famousGalaxy', CLOUD]]) : new Map();
       },
-      famousMeta: [{ id: FAMOUS_ID, name: 'M87', pgc: 41361 }],
-    } as unknown as GalaxyRowFixture;
+    });
 
     const famousBeat: BeatData = {
       enterClip: flyAndFocusOnClip(focusId(FAMOUS_ID)),
-      caption: { title: 'M87' },
+      caption: { title: 'M87', lines: ['x'] },
       dwellClip: dwellDrift(3),
     };
 
     const playClipMock = flyThenBlockingDrift(true);
-    const { sagaMiddleware } = buildStore({ playClip: playClipMock, resolveDeps: lazyDeps });
+    const { sagaMiddleware } = buildStore({ playClip: playClipMock, structures: lazyStructures });
 
     // Camera runtime is dynamic; override the context with a closure read.
     let currentRuntime: LiveCameraRuntime | null = null;
     sagaMiddleware.setContext({
-      resolveDeps: () => lazyDeps,
-      selection: selectionResolverOver(lazyDeps, lazyGalaxies),
+      selection: selectionResolverOver(lazyStructures, lazyGalaxies),
       cameraRuntime: () => currentRuntime,
       playClip: (clip: ClipData) => playClipMock(clip),
     });
@@ -251,7 +254,7 @@ describe('visitBeatSaga', () => {
 
   it('passes the resolved clip to playClip — no id-bearing cues remain', async () => {
     const playClipMock = flyThenBlockingDrift(true);
-    const { sagaMiddleware } = buildStore({ playClip: playClipMock, resolveDeps: STRUCTURE_DEPS });
+    const { sagaMiddleware } = buildStore({ playClip: playClipMock, structures: STRUCTURES });
 
     sagaMiddleware.run(visitBeatSaga, structureBeat, 0);
 
@@ -405,6 +408,35 @@ describe('visitBeatSaga', () => {
     expect(outcome).toBe('next');
   });
 
+  it('the tour pause holds a timed clockTo mid-run', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    const JD = 2_460_000;
+    // The dwell stands in for a clip whose `scene(clockTo(…))` cue fires as it starts.
+    let dispatch: (action: ReturnType<typeof clockTo>) => void = () => {};
+    let n = 0;
+    const playClip = vi.fn<(clip: ClipData) => Promise<void>>().mockImplementation(() => {
+      if (++n === 1) return Promise.resolve();
+      dispatch(clockTo({ simDays: JD + 1, overSec: 30 }));
+      return new Promise<void>(() => {});
+    });
+    const { store, sagaMiddleware } = buildStore({ playClip });
+    dispatch = store.dispatch;
+    sagaMiddleware.run(watchClockToSaga);
+    store.dispatch(setSimDays({ simDays: JD, nowMs: performance.now() }));
+    store.dispatch(pause({ nowMs: performance.now() }));
+    const at = () => deriveSimDays(store.getState().time, performance.now());
+    const beat: BeatData = { ...milkyWayBeat, enterClip: narrationClip, dwellClip: dwellDrift(60) };
+
+    sagaMiddleware.run(visitBeatSaga, beat, 0);
+    await vi.advanceTimersByTimeAsync(5_000);
+    store.dispatch(togglePause());
+    const held = at();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(held).toBeGreaterThan(JD);
+    expect(at()).toBe(held);
+  });
+
   // ── (8) advanceTour while paused resolves to 'next' ───────────────────────
 
   it("returns 'next' when advanceTour arrives while paused", async () => {
@@ -433,7 +465,10 @@ describe('visitBeatSaga', () => {
     const playClipMock = flyThenBlockingDrift(true);
     const { store, sagaMiddleware } = buildStore({ playClip: playClipMock });
 
-    const clipLessBeat: BeatData = { caption: { title: 'Still here' }, dwellClip: dwellDrift(5) };
+    const clipLessBeat: BeatData = {
+      caption: { title: 'Still here', lines: ['x'] },
+      dwellClip: dwellDrift(5),
+    };
     sagaMiddleware.run(visitBeatSaga, clipLessBeat, 1);
 
     await flush();
@@ -449,7 +484,7 @@ describe('visitBeatSaga', () => {
 
   it('a flyAndFocusOnClip beat resolves its focusId cue to a concrete focus ref', async () => {
     const playClipMock = flyThenBlockingDrift(true);
-    const { sagaMiddleware } = buildStore({ playClip: playClipMock, resolveDeps: STRUCTURE_DEPS });
+    const { sagaMiddleware } = buildStore({ playClip: playClipMock, structures: STRUCTURES });
 
     sagaMiddleware.run(visitBeatSaga, structureBeat, 0);
 
@@ -465,7 +500,53 @@ describe('visitBeatSaga', () => {
     expect(focusCues.length).toBeGreaterThan(0);
     expect(focusCues[0]).toEqual({
       kind: 'focus',
-      ref: { type: 'structure', id: 'cluster-virgo' },
+      ref: { type: 'structure', id: 'galaxy-cluster-virgo' },
     });
+  });
+
+  // ── (11) the cold-load gate: after the fly lands, before caption + dwell ──
+
+  it('awaitSettled holds the dwell after the fly lands until the scene has settled', async () => {
+    vi.useFakeTimers();
+    let settled = false;
+    const playClipMock = flyThenBlockingDrift(true);
+    const { store, sagaMiddleware } = buildStore({ playClip: playClipMock });
+    sagaMiddleware.setContext({ sceneSettled: () => settled });
+
+    sagaMiddleware.run(visitBeatSaga, milkyWayBeat, 0, { awaitSettled: true });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playClipMock).toHaveBeenCalledTimes(1);
+    expect(store.getState().tour.dwellNonce).toBe(0);
+
+    settled = true;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(store.getState().tour.dwellNonce).toBe(1);
+  });
+
+  it('the gate gives up after SCENE_SETTLE_TIMEOUT_MS, so a tile that never lands cannot hang the tour', async () => {
+    vi.useFakeTimers();
+    const playClipMock = flyThenBlockingDrift(true);
+    const { store, sagaMiddleware } = buildStore({ playClip: playClipMock });
+    sagaMiddleware.setContext({ sceneSettled: () => false });
+
+    sagaMiddleware.run(visitBeatSaga, milkyWayBeat, 0, { awaitSettled: true });
+    await vi.advanceTimersByTimeAsync(SCENE_SETTLE_TIMEOUT_MS - 200);
+    expect(store.getState().tour.dwellNonce).toBe(0);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(store.getState().tour.dwellNonce).toBe(1);
+  });
+
+  it("advanceTour during the gate returns 'next' without starting the dwell", async () => {
+    vi.useFakeTimers();
+    const playClipMock = flyThenBlockingDrift(true);
+    const { store, sagaMiddleware } = buildStore({ playClip: playClipMock });
+    sagaMiddleware.setContext({ sceneSettled: () => false });
+
+    const task = sagaMiddleware.run(visitBeatSaga, milkyWayBeat, 0, { awaitSettled: true });
+    await vi.advanceTimersByTimeAsync(300);
+    store.dispatch(advanceTour());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await task.toPromise()).toBe('next');
+    expect(store.getState().tour.dwellNonce).toBe(0);
   });
 });

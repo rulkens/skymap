@@ -1,9 +1,7 @@
 import type { GalaxyCatalogSourceEntry } from '../../../@types/data/galaxyCatalog/GalaxyCatalogSourceEntry';
-import { Source } from '../../../data/source';
 
 export const SDSS_ENTRY = {
   type: 'galaxyCatalog',
-  code: Source.SDSS,
   id: 'sdss',
   label: 'SDSS',
   binBaseName: 'sdss',
@@ -15,16 +13,16 @@ export const SDSS_ENTRY = {
   maxDistMpc: 3000,
   bandLabels: { u: 'u', g: 'g', r: 'r', i: 'i', z: 'z' },
   colourSpec: { slotA: 'u', slotB: 'g', rangeMin: 0.5, rangeMax: 2.0, kPerZ: 3.0 },
+  // u−r: the canonical red-sequence/blue-cloud discriminator (Strateva et al. 2001).
+  typeColour: { slotA: 'u', slotB: 'r', thresholds: 'u-r' },
   // r-band spec completeness limit (SDSS DR1+).
   mLim: 17.77,
   // Blanton et al. 2003, r-band LF for the spec sample.
   schechter: { mStar: -21.18, alpha: -1.16, phiStar: 0.0093 },
   iauPrefix: 'SDSS',
-  // small drops SDSS entirely to keep the mobile GPU budget;
-  // medium caps at ~156k brightest. large caps at the pre-2026-08 point
-  // budget: the raw CSV is now the complete DR17 pull (~970k rows — the old
-  // file was a SkyServer 500k truncation with a fake sky hole), and the cap
-  // keeps the large tier at the scale every perf number was measured at.
+  // small drops SDSS entirely to keep the mobile GPU budget; medium caps at
+  // ~156k brightest; large caps at 500k, the scale every perf number was
+  // measured at (the raw CSV is the complete ~970k-row DR17 pull).
   tierTargets: { small: 0, medium: 156_000, large: 500_000 },
   // SDSS wins crossMatch priority over GLADE, so local galaxies inside the
   // SDSS footprint land in this bucket and the M_abs cap drops nearly all of
@@ -35,4 +33,5 @@ export const SDSS_ENTRY = {
   sbBoost: 1.0,
   falloffHalfMpc: 1000,
   priority: 60,
+  durableId: { prefix: 'sdss', rank: 0 },
 } as const satisfies GalaxyCatalogSourceEntry;

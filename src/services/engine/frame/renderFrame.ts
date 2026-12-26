@@ -1,11 +1,3 @@
-/**
- * renderFrame — the per-frame command-encoder lifecycle: steps accumulate into
- * one pending program per view, flushed (executed, then submitted) only when
- * the next batch's view differs — the only place the `queue.writeBuffer` race
- * (`docs/RENDERER.md`) applies. Mono's one view never differs, so the whole
- * frame lands in a single submit, as today.
- */
-
 import type { FrameStep } from '../../../@types/engine/frame/FrameStep';
 import type { FrameStepSpec } from '../../../@types/engine/frame/FrameStepSpec';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
@@ -13,6 +5,7 @@ import type { RenderFrameInput } from '../../../@types/engine/frame/RenderFrameI
 import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy';
 import { executeFrame } from './executeFrame';
 import { expandFrameOrder } from './expandFrameOrder';
+import type { CubemapCaptureKey } from '../../../@types/rendering/CubemapCaptureKey';
 import { finishCubemapCapture } from './finishCubemapCapture';
 import { partitionCaptureSteps } from './partitionCaptureSteps';
 import { resolveStrategy } from './resolveStrategy';
@@ -23,19 +16,27 @@ import { runPlanSteps } from './runPlanSteps';
 import { scheduleCubemapCaptures } from './scheduleCubemapCaptures';
 import { VIEW_RIGS } from '../../../data/rendering/viewRigs';
 
-export function renderFrame(input: RenderFrameInput): void {
+/**
+ * the per-frame command-encoder lifecycle: steps accumulate into
+ * one pending program per view, flushed (executed, then submitted) only when
+ * the next batch's view differs — the only place the `queue.writeBuffer` race
+ * (`docs/RENDERER.md`) applies. Mono's one view never differs, so the whole
+ * frame lands in a single submit, as today.
+ *
+ * Returns whether any step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote.
+ */
+export function renderFrame(input: RenderFrameInput): boolean {
   const { canvas, views, state, device, context, timingService, renderedTargets } = input;
+  state.frameIndex += 1;
 
-  // The shared cluster-focus uniform, before any pass or the later pick submit
+  // The shared focus uniform, before any pass or the later pick submit
   // reads it; blend=0 at rest makes the per-vertex multiplier a no-op.
   state.gpu.focusUniform?.write(canvas.snapshot.focus);
 
   const swapView = context.getCurrentTexture().createView();
 
-  // One timing window spans every submit below (faces, and every flushed
-  // batch): the query set is shared and `endFrame` resolves the whole of it,
-  // so a face pass's or a view's timestamps land in the same readback as the
-  // frame's.
+  // One timing window spans every submit below: the query set is shared and
+  // `endFrame` resolves the whole of it.
   const timingCtx = timingService.beginFrame();
   // 'auto' = per-layer timed passes when timing is on, else the merged
   // tile-local passes OVER blends need on Apple Silicon.
@@ -53,15 +54,16 @@ export function renderFrame(input: RenderFrameInput): void {
     curve: state.settings.tonemap.curve,
     hdrKnee: hdrOn ? state.settings.hdr.knee : 0,
     hdrHeadroom: hdrOn ? state.settings.hdr.headroom : 0,
+    film: state.settings.film.enabled
+      ? { grade: state.settings.film.grade, seed: state.frameIndex >>> 0 }
+      : null,
   };
   // The master bloom toggle is the ONLY bloom value that shapes the step
   // list; strength/threshold are read live by the bloom passes each draw.
   const bloomEnabled = state.settings.bloom.enabled;
 
-  // Every once-scope section's plan rows, in program order, ahead of the
-  // capture scheduler below (it reads the settling vote) and before any
-  // encoder exists. A perView section's own plan rows run per-view, inside
-  // the section loop, ahead of that view's first GPU step.
+  // Once-scope plan rows run ahead of the capture scheduler (it reads the settling
+  // vote) and before any encoder exists; perView rows run inside the section loop.
   const program = VIEW_RIGS[state.viewRig].program;
   for (const section of program) {
     if (section.scope === 'once') {
@@ -84,6 +86,7 @@ export function renderFrame(input: RenderFrameInput): void {
     ),
   );
   const shared = {
+    device,
     state,
     strategy,
     timing: timingService,
@@ -99,22 +102,33 @@ export function renderFrame(input: RenderFrameInput): void {
       bloomEnabled,
       foregroundChain: foregroundChainOrder(viewCtx.slabs),
       captureFaces,
-      bodyRowSlabs: bodyRowSlabs(state, viewCtx),
+      bodyRowSlabs: bodyRowSlabs(viewCtx),
     });
 
-  // The batch building up for `currentView` — several sections' steps land in
-  // ONE encoder as long as the view encoding into it doesn't change (`===`;
-  // mono's rig hands back `canvas` itself for every section, so this never
-  // changes and the whole frame lands in one submit, exactly as before the
-  // rig split).
+  // This frame's per-view planner values, installed for next frame's `prev` as the last statement.
+  // A view id or planner absent this frame never enters it, so it drops out of the memory.
+  const nextPlanMemory = new Map<string, Map<string, unknown>>();
+
+  // The rows each view has written this frame, by view id: a view's steps can span several
+  // batches (its perView sections interleave with the other views'), and a `samples` step
+  // reads what its own view wrote in any of them.
+  const writtenByView = new Map<string, Set<string>>();
+  const writtenIn = (view: FrameView): Set<string> => {
+    let written = writtenByView.get(view.id);
+    if (written === undefined) {
+      written = new Set();
+      writtenByView.set(view.id, written);
+    }
+    return written;
+  };
+
+  // Several sections' steps share ONE encoder while the view stays `===`; mono's rig
+  // returns `canvas` for every section, so the whole frame is one submit.
+  let pipelinesPending = false;
   let pending: FrameStep[] = [];
   let currentView: FrameView | null = null;
 
-  /** Execute + submit whatever's pending. `executeFrame`'s own per-run first-touch
-   *  bookkeeping is private to each call; the frame-wide "does target X hold this
-   *  frame's content" fact every overlay pass reads lives on `canvas.snapshot`,
-   *  shared by every view, so a `perView` section's draws are visible to the
-   *  `once` overlays with no folding-back needed here. */
+  /** Execute + submit whatever's pending. The frame-wide "does target X hold content" fact lives on `canvas.snapshot`, shared by every view. */
   const flush = (isFinal: boolean): void => {
     if (currentView === null) {
       if (!isFinal) return;
@@ -126,7 +140,14 @@ export function renderFrame(input: RenderFrameInput): void {
     }
     const view = currentView;
     const encoder = device.createCommandEncoder();
-    executeFrame({ ...shared, ctx: view, encoder, program: pending });
+    pipelinesPending =
+      executeFrame({
+        ...shared,
+        ctx: view,
+        encoder,
+        program: pending,
+        writtenInView: writtenIn(view),
+      }) || pipelinesPending;
     if (isFinal) timingService.endFrame(timingCtx, encoder);
     device.queue.submit([encoder.finish()]);
     pending = [];
@@ -148,27 +169,43 @@ export function renderFrame(input: RenderFrameInput): void {
       const steps = expand(section.steps, canvas);
       const { faces, frame } = partitionCaptureSteps(steps);
       if (faces.length > 0) {
-        // A capture face always gets its own encoder and submit, ahead of
-        // the running batch — flush that out of the way first so a body
-        // drawn for both never shares a submission (docs/RENDERER.md).
+        // A capture face gets its own submit, so flush the running batch first: a body
+        // drawn for both must never share a submission (docs/RENDERER.md).
         flush(false);
+        // A face whose row was still compiling drew without it: its capture is incomplete.
+        const incomplete = new Set<CubemapCaptureKey>();
         for (const face of faces) {
           const faceEncoder = device.createCommandEncoder();
-          executeFrame({ ...shared, ctx: canvas, encoder: faceEncoder, program: face.steps });
+          const facePending = executeFrame({
+            ...shared,
+            ctx: canvas,
+            encoder: faceEncoder,
+            program: face.steps,
+            writtenInView: writtenIn(canvas),
+          });
+          if (facePending) incomplete.add(face.key);
+          pipelinesPending = facePending || pipelinesPending;
           device.queue.submit([faceEncoder.finish()]);
         }
         for (const key of new Set(faces.map((face) => face.key))) {
-          finishCubemapCapture(key, state, device);
+          finishCubemapCapture(key, state, device, incomplete.has(key));
         }
       }
       accumulate(canvas, frame);
     } else {
       for (const view of views) {
-        runPlanSteps(section.steps, state.planners, { scope: 'perView', view }, state);
+        runPlanSteps(
+          section.steps,
+          state.planners,
+          { scope: 'perView', view, previous: state.perViewPlanMemory, next: nextPlanMemory },
+          state,
+        );
         accumulate(view, expand(section.steps, view));
       }
     }
   }
 
   flush(true);
+  state.perViewPlanMemory = nextPlanMemory;
+  return pipelinesPending;
 }

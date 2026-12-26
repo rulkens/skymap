@@ -1,118 +1,87 @@
+import type { EngineState } from '../../../@types/engine/state/EngineState';
+import type { RunFrameDeps } from '../../../@types/engine/frame/RunFrameDeps';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
+import type { FrameReadoutCtx } from '../../../@types/engine/frame/FrameReadoutCtx';
+
+import { orientDeltasWatched, recordOrientDeltas } from '../camera/orientation/orientDeltas';
+import { stepCameraRuntime } from '../camera/stepCameraRuntime';
+import { cameraDofAnglesOf } from '../camera/debug/cameraDofAnglesOf';
+import { mainViewSpec } from '../../../utils/camera/viewRig/mainViewSpec';
+import { ORIENTATION_FRAMES } from '../../../data/orientation/orientationFrames';
+import { resizeCanvasToDisplay } from '../../../../packages/shared/src/services/gpu/device';
+import { canvasDpr } from '../../../utils/browser/canvasDpr';
+import { shouldKeepTicking } from '../helpers/shouldKeepTicking';
+import { runLabel3DProducers } from './runLabel3DProducers';
+import { runLabelDirector } from './runLabelDirector';
+import { COSMO, NEAR0 } from './slabs';
+import { deriveFrameContext } from './frameContext';
+import { deriveView } from './deriveView';
+import { stillAnchorOf } from '../../../utils/frame/stillAnchorOf';
+import { frameContextInputOf } from './frameContextInputOf';
+import { frameBodyStates } from './frameBodyStates';
+import { renderFrame } from './renderFrame';
+import { VIEW_RIGS } from '../../../data/rendering/viewRigs';
+import { drawPickDebugOverlay } from './drawPickDebugOverlay';
+import { FRAME_READOUT_ROWS } from './readouts/frameReadoutRows';
+import { reevaluateDemand } from '../wiring/reevaluateDemand';
+import { deriveSimDays } from '../../../utils/time/deriveSimDays';
+import { selectTimeState, selectIsLiveTicking } from '../../../state/time/selectors';
+import { cpuSpans } from '../../../utils/perf/cpuSpans';
+import { encodeSelectionPick } from '../../../utils/selection/encodeSelectionPick';
+import { pendingToInputSteps } from '../../../utils/input/pendingToInputSteps';
+import { selectPendingInput } from '../../../state/input/selectors';
+import { selectViewCoverPx } from '../../../state/viewCover/selectors';
+import { NO_INSETS_PX } from '../../../data/layout/noInsetsPx';
+import { inputConsumed } from '../../../state/input/inputSlice';
+import { hostOf } from '../camera/arms/hostOf';
+import { selectionKindShown } from '../presentation/selectionKindShown';
+import { isRecedingFocusRow } from '../../../utils/selection/isRecedingFocusRow';
+
 /**
- * runFrame — the per-frame body of the render loop; `engine.ts` constructs the
+ * Idle-tick cadence for a LIVE sim clock, ms. At the 127 km tile standoff the
+ * viewport spans ~147 km, so a 3 s tick is a visible ~8 px terminator jump on a
+ * 900 px canvas; 500 ms holds it under 1.5 px. One-shot `requestIdleFrame`, not
+ * `setInterval`, which double-schedules against real wakes.
+ */
+const LIVE_IDLE_TICK_MS = 500;
+
+/**
+ * the per-frame body of the render loop; `engine.ts` constructs the
  * deps (`RunFrameDeps`), this module consumes them. The clip tick is the FIRST
  * statement by contract. Then: the sim instant and body snapshot →
  * `stepCameraRuntime` (the camera as one pure step over the frame's ONE store
  * snapshot) → THE one `state.cameraRuntime` assignment → the step's actions,
  * in order → the frame context, the planners, the GPU dispatch and the
- * keep-ticking vote. Non-camera dispatches (scale bar, body distance) stay here.
+ * keep-ticking vote. Non-camera store facts go through `FRAME_READOUT_ROWS`.
+ *
+ * `nowMs` is `performance.now()`-shaped, passed in so tests drive the timing.
  */
-
-import type { EngineState } from '../../../@types/engine/state/EngineState';
-import type { RunFrameDeps } from '../../../@types/engine/frame/RunFrameDeps';
-import type { SurfaceCutTile } from '../../../@types/scene/SurfaceCutTile';
-import type { BodyId } from '../../../@types/data/body/BodyId';
-import type { SurfaceTileBodyId } from '../../../@types/data/SurfaceTileBodyId';
-import type { BodyState } from '../../../@types/scene/BodyState';
-import type { Slab } from '../../../@types/engine/frame/Slab';
-import type { SlabFrame } from '../../../@types/engine/frame/SlabFrame';
-import type { Vec2 } from '../../../@types/math/Vec2';
-
-import { orientDeltasWatched, recordOrientDeltas } from '../camera/orientDeltas';
-import { stepCameraRuntime } from '../camera/stepCameraRuntime';
-import { cameraDofAnglesOf } from '../camera/cameraDofAnglesOf';
-import { mainViewSpec } from '../../../utils/camera/mainViewSpec';
-import { ORIENTATION_FRAMES } from '../../../data/orientation/orientationFrames';
-import { resizeCanvasToDisplay } from '../../gpu/device';
-import { shouldKeepTicking } from '../helpers/shouldKeepTicking';
-import { runLabel3DProducers } from './runLabel3DProducers';
-import { deriveFrameContext } from './frameContext';
-import { deriveView } from './deriveView';
-import { frameContextInputOf } from './frameContextInputOf';
-import { deriveBodyStates } from './deriveBodyStates';
-import { sceneBodyStates } from './sceneBodyStates';
-import { bodySurfaceTier } from '../../../utils/bodyTextures/bodySurfaceTier';
-import { baseLevelForTier } from '../../../utils/surfaceTiles/baseLevelForTier';
-import { surfaceTilesEngaged } from '../../../utils/surfaceTiles/surfaceTilesEngaged';
-import { SURFACE_TILE_REGISTRY } from '../../../data/bodies/surfaceTileRegistry';
-import { prepareBodySurfaceFrame } from './passes/earthPass';
-import { slabViewOf } from './slabs';
-import { cutSurfaceTiles } from '../../../utils/surfaceTiles/cutSurfaceTiles';
-import { terrainHeightAtOf } from '../../../utils/surfaceTiles/terrainHeightAtOf';
-import { deriveSourceMasks } from './deriveSourceMasks';
-import { renderFrame } from './renderFrame';
-import { VIEW_RIGS } from '../../../data/rendering/viewRigs';
-import { drawPickDebugOverlay } from './drawPickDebugOverlay';
-import { reevaluateDemand } from '../wiring/reevaluateDemand';
-import { computeScaleInfo } from '../helpers/scaleBar';
-import { engineScaleChanged, engineBodyDistanceReported } from '../../../state/engine/engineSlice';
-import { deriveSimDays } from '../../../utils/time/deriveSimDays';
-import { selectTimeState, selectIsLiveTicking } from '../../../state/time/selectors';
-import { throttleByTime } from '../../../utils/throttle/throttleByTime';
-import { distanceMpc } from '../../../utils/math/distanceMpc';
-import { selectionDriver } from '../../../utils/selection/selectionDriver';
-import { SKY_VIEW_LUT_SIZE_BY_TIER } from '../../../data/bodies/skyViewLutSizeByTier';
-
-/**
- * Scale-bar width, CSS px. Must stay under the ScaleBar panel's ~145 px content
- * box (it hugs the TimeBar pill; see ScaleBar.module.css) or the legend clamps.
- */
-const SCALE_TARGET_PX = 120;
-
-/**
- * ~4 Hz gate for the InfoCard's live distance row. Module scope on purpose: a
- * per-frame `throttleByTime(250)` would reset its closure and defeat itself.
- */
-const publishBodyDistanceGate = throttleByTime(250);
-
-/**
- * Idle-tick cadence for a LIVE sim clock, ms. The terminator sweeps 0.00417°·T
- * of ground per tick; at the 127 km tile standoff the viewport spans ~147 km, so
- * a 3 s tick is a visible ~8 px jump on a 900 px canvas — 500 ms holds it under
- * 1.5 px at every altitude. A one-shot `requestIdleFrame`, not `setInterval`:
- * an interval fires unconditionally and double-schedules against real wakes.
- */
-const LIVE_IDLE_TICK_MS = 500;
-
-/** `nowMs` is `performance.now()`-shaped, passed in so tests drive the timing. */
 export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number): void {
-  // First statement, by contract: scene cues fired here (fade / show / hide /
-  // focus) are in the store before this frame derives masks, demand or the pose,
-  // and a frameTween a cue dispatches is seen by this frame's basis.
+  // First statement, by contract: cues fired here are in the store before this frame
+  // derives demand or the pose, and a cue's frameTween is seen by this frame's basis.
   const { clipEpoch } = state.subsystems.clipPlayer.tick(state.cameraRuntime.epochs.clip, nowMs);
 
-  // The masks are a per-frame projection of settings + fade opacity, never a
-  // hand-maintained mirror; demand itself reads settings directly. Sampled at
-  // THIS frame's nowMs — not the registry's last-ticked clock, which the frame
-  // tail's `fades.tick(nowMs)` (below) only advances to AFTER this call.
-  const masks = deriveSourceMasks(state, nowMs);
   reevaluateDemand(state);
 
-  // `reconcile` runs unconditionally (canvas size AND every state-driven scale
-  // feed it) and reallocates only rows whose pixel size moved; `renderTargets`
-  // is null until initGpu. The resize is the backing store's side effect, not
-  // the camera's; the step is handed the aspect it produced.
+  // `reconcile` runs unconditionally and reallocates only rows whose pixel size moved;
+  // `renderTargets` is null until initGpu. The step is handed the aspect it produced.
   resizeCanvasToDisplay(deps.canvas);
   state.gpu.renderTargets?.reconcile(state, {
     width: deps.canvas.width,
     height: deps.canvas.height,
   });
 
-  state.gpu.atmosphereShellRenderer?.reconcile({
-    skyViewLutSize: SKY_VIEW_LUT_SIZE_BY_TIER[state.tier],
-  });
+  // The frame's ONE store snapshot. The camera step runs before `deriveFrameContext`
+  // so a camera-only-ready frame still makes progress before the missing-GPU return.
+  const stored = deps.readRoot();
+  const canvasPx: Vec2 = [deps.canvas.clientWidth || 1, deps.canvas.clientHeight || 1];
+  const pending = selectPendingInput(stored);
+  const steps = pendingToInputSteps(pending, canvasPx);
 
-  // The frame's ONE store snapshot. The camera step runs before
-  // `deriveFrameContext` so a camera-only-ready frame still makes motion
-  // progress before the missing-GPU early return.
-  const steps = state.subsystems.inputAggregator.drain();
-  const stored = deps.cb.store.getState();
-
-  // The sim instant is derived BEFORE the step: the follow driver aims at where
-  // the body is this frame, and `deriveBodyStates` is memoised one-deep, so
-  // this call primes the map every later reader gets by reference.
+  // Derived BEFORE the step: the follow driver aims at where the body is this frame. The
+  // ONE placement of the moving selection; the frame context takes this same Map.
   const simDays = deriveSimDays(selectTimeState(stored), nowMs);
-  const bodyStates = deriveBodyStates(simDays) as ReadonlyMap<BodyId, BodyState>;
+  const bodyStates = frameBodyStates(stored, state.selectionKindRows, simDays);
 
   const {
     next,
@@ -124,204 +93,150 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
     nowMs,
     simDays,
     rootState: stored,
-    canvasPx: [deps.canvas.clientWidth || 1, deps.canvas.clientHeight || 1],
+    canvasPx,
+    // Only the mono rig's one view is the canvas the covers sit over.
+    coverPx: state.viewRig === 'mono' ? selectViewCoverPx(stored) : NO_INSETS_PX,
     aspect: deps.canvas.width / deps.canvas.height,
     steps,
     bodies: bodyStates,
-    terrainHeightAt: terrainHeightAtOf(state.subsystems.surfaceTiles),
+    terrainHeightAt: state.terrainHeightAt,
     clipEpoch,
-    drivers: deps.controlSchemes.skymap.drivers,
+    schemes: deps.controlSchemes,
   });
   // The runtime is installed BEFORE any action reaches the store (ruled): a
   // listener fired by a commit sees this frame's register, not last frame's.
   state.cameraRuntime = next;
   for (const action of actions) deps.cb.store.dispatch(action);
+  // Same task as the read above, so no source dispatch can land in between.
+  if (pending.length > 0) deps.cb.store.dispatch(inputConsumed());
   if (requestRender) state.subsystems.scheduler.requestRender();
 
   const upBasis = next.outputs.upBasis;
   const poseBasis = ORIENTATION_FRAMES[stored.settings.orientation];
 
-  // The debug panel's Δ/peak columns, at FRAME rate: its 4 Hz poll averages
-  // ~15 frames into one reading, which is precisely how a per-frame decay
-  // passes for a per-notch one. Gated on the panel being mounted — the
-  // derivation walks the body roster, which nobody who never opens it pays for.
+  // The debug panel's Δ/peak columns at FRAME rate: its 4 Hz poll averages ~15 frames,
+  // which lets a per-frame decay pass for a per-notch one. Gated on the panel being
+  // mounted: the derivation walks the body roster.
   if (orientDeltasWatched()) {
     recordOrientDeltas(
       cameraDofAnglesOf({
-        storedFrame: rootState.camera.base.frame,
+        storedFrame: rootState.camera.intent.base.frame,
         worldPose,
         poseBasis,
         upBasis,
         bodyStates,
         rememberedTiltRad: next.tilt.rememberedTiltRad,
-        tuning: rootState.camera.tuning,
+        tuning: rootState.camera.intent.tuning,
       }),
     );
   }
 
-  // The camera assembly + altitude line, shared with `pickFrameContext`:
-  // `nowMs`/`visibleSourceMask`/`poseBasis`/`upBasis`/`simDays` are the only
-  // fields the two callers vary on purpose; everything else reads off `state`
-  // identically — safe to call here because `state.cameraRuntime = next` above
-  // already made `state`'s view of the runtime THIS frame's.
+  // Shared with `pickFrameContext`; only the time, the bases and the body snapshot vary
+  // between callers. Safe here because `state.cameraRuntime = next` above already
+  // made `state`'s runtime THIS frame's.
   const { input, cam } = frameContextInputOf(state, {
     worldPose,
     nowMs,
-    visibleSourceMask: masks.draw,
     poseBasis,
     upBasis,
     simDays,
+    bodyStates,
   });
 
-  // `clientWidth`/`clientHeight` are CSS px; backing-store `width`/`height`
-  // silently breaks the bar on retina.
-  if (state.booted) {
-    const scaleInfo = computeScaleInfo({
-      cam: { distance: input.altitudeMpc, fovYRad: cam.fovYRad },
-      canvasSize: { width: deps.canvas.clientWidth, height: deps.canvas.clientHeight },
-      targetPx: SCALE_TARGET_PX,
-    });
-    if (scaleInfo !== null) {
-      deps.cb.store.dispatch(engineScaleChanged(scaleInfo));
-    }
-  }
-
-  // This frame's one `renderedTargets` fact — minted here so `runFrame` can
-  // hand the SAME mutable `Set` to `renderFrame` below, while every pass sees
-  // only the narrower `ReadonlySet` riding `snapshot.renderedTargets`.
+  // Minted here so `renderFrame` gets the SAME mutable `Set`; passes see only the
+  // `ReadonlySet` on `snapshot.renderedTargets`.
   const renderedTargets = new Set<string>();
   // The 'not ready' branch is the window before cam + GPU handles populate.
   const snapshot = deriveFrameContext(state, input, renderedTargets);
+  // Ahead of the ready return: each row gates on `booted`/`isReady` itself.
+  const frame: FrameReadoutCtx = {
+    nowMs,
+    booted: state.booted,
+    isReady: snapshot.isReady,
+    canvasCssPx: { width: deps.canvas.clientWidth, height: deps.canvas.clientHeight },
+    camPosMpc: cam.position,
+    fovYRad: cam.fovYRad,
+    frustum: next.outputs.frustum,
+    framed: next.register.pose,
+    host: hostOf(next.register.pose.frame, {
+      bodies: bodyStates,
+      poseBasis,
+      upBasis,
+      terrainHeightAt: state.terrainHeightAt,
+    }),
+    altitudeMpc: input.altitudeMpc,
+    focusRow: state.selectionRows.focus,
+    bodyStates,
+    stored,
+  };
+  for (const row of FRAME_READOUT_ROWS) row.publish(frame, deps.cb.store.dispatch);
   if (!snapshot.isReady) {
     // Bootstrap populates the handles without waking any channel: keep polling.
     state.subsystems.scheduler.requestRender();
     return;
   }
 
-  // The frame's views, once — mono is `[canvas]` itself. `deriveView` reads
-  // no stamp: focus/focusBlend/plans live only on `snapshot`, reached
-  // by reference from every view, so this can run ahead of them. It must
-  // still run ahead of the view-dependent planner below (surface cut) and
-  // every Layer's `frame` hook so they can walk every view's frustum without
-  // re-deriving this per planner.
-  const canvas = deriveView(
-    snapshot,
-    cam,
-    mainViewSpec(cam, { width: deps.canvas.width, height: deps.canvas.height }),
+  // The frame's views, once (mono is `[canvas]`). `deriveView` reads no stamp, so it can
+  // run ahead of focus/plans, and must run ahead of every planner row so each can walk
+  // every view's frustum.
+  const canvasSpec = mainViewSpec(
+    { width: deps.canvas.width, height: deps.canvas.height },
+    state.cameraRuntime.outputs.frustum,
+    canvasDpr(deps.canvas),
   );
-  // The rig hands back specs, not views (`ViewRig.views`'s doc): deriving them
-  // HERE, off the one `snapshot` every other view already shares, is what
-  // makes the shared-snapshot invariant structural rather than a rig author's
-  // promise.
+  const canvas = deriveView(snapshot, cam, canvasSpec, state.previousViews.get(canvasSpec.id));
+  // The rig hands back specs; deriving views HERE, off the one shared `snapshot`,
+  // makes the shared-snapshot invariant structural.
   const viewSpecs = VIEW_RIGS[state.viewRig].views(canvas, state);
   const views =
     viewSpecs === null || viewSpecs.length === 0
       ? [canvas]
-      : viewSpecs.map((spec) => deriveView(snapshot, cam, spec));
+      : viewSpecs.map((spec) => deriveView(snapshot, cam, spec, state.previousViews.get(spec.id)));
+  // `vp` is minted fresh per derivation (`computeViewProj`), so holding it needs no copy.
+  state.previousViews = new Map(
+    [canvas, ...views].map((view) => [
+      view.id,
+      stillAnchorOf(state.previousViews.get(view.id), view),
+    ]),
+  );
+  // View ids exist only now, after `reconcile`: retained rows keep a texture per view id.
+  snapshot.renderTargets.reconcileViews(
+    state,
+    views.map((view) => view.id),
+  );
+  // Next pass's size gates measure against this frame's views.
+  state.drawPxPerRad = views.reduce((max, view) => Math.max(max, view.drawPxPerRad), 0);
 
-  // `produceFocusUniforms(nowMs)` TICKS the focus fade, so it runs EXACTLY ONCE
+  // `produceFocus(nowMs)` TICKS the focus fade, so it runs EXACTLY ONCE
   // per frame, before every consumer of the blend (label director, markers,
   // render settings); all of them read the captured value, never a fresh call.
   const focusRow = state.selectionRows.focus;
-  const focusedStructure = focusRow !== null && focusRow.type === 'structure' ? focusRow : null;
-  state.subsystems.structureFocus.update(focusedStructure, nowMs);
-  const focusUniforms = state.subsystems.structureFocus.produceFocusUniforms(nowMs);
-  snapshot.focusBlend = focusUniforms.blend;
-  snapshot.focus = focusUniforms;
-
-  // Camera→focused-body distance for the InfoCard (the store-boundary rule:
-  // React never reads the engine snapshot). Null unless an orbital body in this
-  // frame's snapshot is focused.
-  if (publishBodyDistanceGate(nowMs)) {
-    let focusedBodyDistanceMpc: number | null = null;
-    const focusId = selectionDriver(focusRow)?.poseId ?? null;
-    if (focusId !== null) {
-      const bodyState = sceneBodyStates(state, canvas).get(focusId);
-      if (bodyState !== undefined) {
-        focusedBodyDistanceMpc = distanceMpc(canvas.drawCamPos, bodyState.positionMpc);
-      }
-    }
-    deps.cb.store.dispatch(engineBodyDistanceReported(focusedBodyDistanceMpc));
-  }
-
-  // The tile planner keys off the ENGAGED body's own slab row (no row =
-  // already culled, and membership in the registry is the "this body
-  // tiles" predicate — never a literal bodyId), so tiles and layer never
-  // disagree about whether that body is on screen. A slab exists only for a
-  // body `sceneBodyPartition` actually iterated, so its presence already
-  // implies the body itself is seeded; no separate null check needed.
-  const surfaceTiles = state.subsystems.surfaceTiles;
-  const surfaceTileSlab = canvas.slabs.find(
-    (
-      slab,
-    ): slab is Slab & {
-      frame: Extract<SlabFrame, { kind: 'body-m' }> & { hostId: SurfaceTileBodyId };
-    } => slab.frame.kind === 'body-m' && slab.frame.hostId in SURFACE_TILE_REGISTRY,
+  state.subsystems.recedingFocus.update(
+    state.selection.focus,
+    isRecedingFocusRow(focusRow) ? focusRow : null,
+    nowMs,
   );
-  if (surfaceTiles !== null && surfaceTileSlab !== undefined) {
-    const bodyId = surfaceTileSlab.frame.hostId;
-    // The same slab view `earthPass.draw` samples into.
-    const surfaceTilesView = slabViewOf(canvas, surfaceTileSlab.index);
-    if (surfaceTilesEngaged(state, canvas, surfaceTilesView)) {
-      // The tier off the COMMITTED texture slot, so a swap in flight cannot make
-      // the planner believe in detail that is not on the GPU yet.
-      const baseLevel = baseLevelForTier(bodyId, bodySurfaceTier(state, bodyId));
-      const params = surfaceTiles.plannerParams(bodyId, baseLevel);
-      // `setLastCut` runs unconditionally so a tier swap in flight draws
-      // nothing stale rather than last frame's cut.
-      let cut: readonly SurfaceCutTile[] = [];
-      if (params !== null) {
-        const prepared = prepareBodySurfaceFrame(state, canvas, surfaceTilesView);
-        if (prepared !== null) {
-          // Each view's own body slab vp AND viewport (mono: `canvas`'s, the
-          // memo hit above), so one cut and one fetch queue cover every view
-          // the frame draws — an XR eye sized differently than the main view
-          // scales its own NDC against its own target, not a shared one.
-          const rigViews: { viewProjLocal: Float64Array; viewportPx: Readonly<Vec2> }[] = [];
-          for (const view of views) {
-            const slab = view.slabs.find(
-              (s) => s.frame.kind === 'body-m' && s.frame.hostId === bodyId,
-            );
-            if (slab === undefined) continue;
-            const viewSlabView = slabViewOf(view, slab.index);
-            const viewPrepared = prepareBodySurfaceFrame(state, view, viewSlabView);
-            if (viewPrepared !== null)
-              rigViews.push({
-                viewProjLocal: viewPrepared.mvpLocal,
-                viewportPx: viewSlabView.viewportPx,
-              });
-          }
-          // One walk yields both the draw cut and the fetch requests.
-          const result = cutSurfaceTiles({
-            ...params,
-            camPosLocalM: prepared.pose.eyeRelBodyM,
-            views: rigViews,
-            radiusM: prepared.radiusM,
-            reliefM: prepared.body.surface.reliefM,
-            residentSlot: surfaceTiles.residentSlot,
-          });
-          cut = result.cut;
-          surfaceTiles.update({ bodyId, plan: result.requests });
-        }
-      }
-      surfaceTiles.setLastCut(cut);
-    }
-  }
+  // A focus recedes the scene only while its subject's kind is shown, measured at the frame camera.
+  const focus = state.subsystems.recedingFocus.produceFocus(nowMs, (ref) =>
+    selectionKindShown(state, canvas, ref.type),
+  );
+  snapshot.focus = focus.uniforms;
+  snapshot.focusBlend = focus.blend;
+  snapshot.focusPickId = encodeSelectionPick(state.selectionKindRows, focus.ref);
 
-  // Outside the gate: `isAnimating()` is true while the manifest is in flight,
-  // before the layer can engage — voting only on engaged frames would sleep
-  // the loop mid-fetch.
-  const surfaceTilesAnimating = surfaceTiles?.isAnimating() ?? false;
-
-  // Before the GPU dispatch (they upload the label buffers). Three statements,
-  // not `a() || b() || c()`: each call FLUSHES as a side effect and `||`
+  // Before the GPU dispatch (they upload the label buffers). Separate statements,
+  // not `a() || b() || c()`: each call uploads as a side effect and `||`
   // short-circuits.
-  const cosmoLabelsAnimating = state.subsystems.cosmoLabelDirector.runFrame(state, canvas);
-  const nearLabelsAnimating = state.subsystems.foregroundLabelDirector.runFrame(state, canvas);
+  const cosmoStartMs = cpuSpans.on ? performance.now() : 0;
+  const cosmoLabelsAnimating = runLabelDirector(state, canvas, COSMO);
+  if (cpuSpans.on) cpuSpans.add('labels:cosmo', cosmoStartMs);
+  const nearStartMs = cpuSpans.on ? performance.now() : 0;
+  const nearLabelsAnimating = runLabelDirector(state, canvas, NEAR0);
+  if (cpuSpans.on) cpuSpans.add('labels:near0', nearStartMs);
   const label3DAnimating = runLabel3DProducers(state, canvas);
   const labelsAnimating = cosmoLabelsAnimating || nearLabelsAnimating || label3DAnimating;
 
-  renderFrame({
+  const pipelinesPending = renderFrame({
     canvas,
     views,
     state,
@@ -332,28 +247,38 @@ export function runFrame(state: EngineState, deps: RunFrameDeps, nowMs: number):
   });
 
   // After the submit as a latency choice only; it owns its own encoder with
-  // `loadOp: 'load'`. Hover picking is pointer-driven (hoverPickDriver).
+  // `loadOp: 'load'`. Hover and select picks run in `createPickDriver`.
   drawPickDebugOverlay(state, deps);
 
   // Render-on-demand. Tick the FadeRegistry BEFORE the predicate reads
   // isAnyAnimating: tick is the single resolution site for fadeTo promises, so
   // without it awaited fade-outs (catalog visibility, tier swaps) hang forever.
   state.subsystems.fades.tick(nowMs);
-  const keepTicking = shouldKeepTicking(state, rootState, nowMs, {
-    surfaceTilesAnimating,
-    labelsAnimating,
-    probeDue: state.cubemapCaptures.probe.due,
-    // Read AFTER `renderFrame`: every planner row — core's and every Layer's
-    // — ran inside it, so this is this frame's whole OR-fold, not a stale
-    // pre-render snapshot.
-    layersAwake: snapshot.plans.awake,
-  });
+  state.fadesAnimating = state.subsystems.fades.isAnyAnimating(nowMs) || labelsAnimating;
+  state.layersLoading = snapshot.plans.loading;
+  state.pipelinesPending = pipelinesPending;
+  const keepTicking = shouldKeepTicking(
+    state,
+    rootState,
+    nowMs,
+    {
+      labelsAnimating,
+      probeDue: state.cubemapCaptures.probe.due,
+      // Read AFTER `renderFrame`: every planner row ran inside it.
+      layersAwake: snapshot.plans.awake || pipelinesPending,
+    },
+    deps.controlSchemes[next.scheme].drivers,
+  );
 
+  const probeOwedInMs = state.cubemapCaptures.probe.refreshOwedInMs;
   if (keepTicking) {
     state.subsystems.scheduler.requestRender();
   } else if (selectIsLiveTicking(rootState)) {
     // At rest with a live sim clock: a coarse heartbeat (see LIVE_IDLE_TICK_MS)
     // the scheduler ignores while a frame is already queued.
     state.subsystems.scheduler.requestIdleFrame(LIVE_IDLE_TICK_MS);
+  } else if (probeOwedInMs !== null) {
+    // At rest with a probe older than this frame: one wake when it falls due.
+    state.subsystems.scheduler.requestIdleFrame(probeOwedInMs);
   }
 }

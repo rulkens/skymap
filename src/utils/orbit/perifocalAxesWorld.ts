@@ -6,12 +6,12 @@
  * of the row's reference plane (`elements.plane`, default `ECLIPTIC_FRAME`).
  * Scalar arithmetic on the six entries we need beats assembling two 3×3
  * matrices: a once-per-orbit derivation, and the closed forms are standard.
- * Orientation only, so ellipses and hyperbolas share it unchanged.
+ * Orientation only, so it does not depend on eccentricity.
  */
 
 import type { OrbitalElements } from '../../@types/scene/OrbitalElements';
 import type { OrbitPlaneFrame } from '../../@types/scene/OrbitPlaneFrame';
-import type { Vec3 } from '../../@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { ECLIPTIC_FRAME } from '../../data/bodies/orbitPlaneFrames';
 
 /**
@@ -28,7 +28,12 @@ function frameToWorld(frame: OrbitPlaneFrame, vx: number, vy: number, vz: number
   ];
 }
 
-export function perifocalAxesWorld(elements: OrbitalElements): {
+export function perifocalAxesWorld(
+  elements: Pick<
+    OrbitalElements,
+    'inclinationRad' | 'ascendingNodeRad' | 'argPeriapsisRad' | 'plane'
+  >,
+): {
   readonly pWorld: Vec3;
   readonly qWorld: Vec3;
 } {

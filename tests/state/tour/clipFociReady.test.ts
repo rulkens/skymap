@@ -12,10 +12,11 @@
 
 import { describe, it, expect } from 'vitest';
 import { clipFociReady } from '../../../src/state/tour/clipFociReady';
-import { selectionResolverOver } from '../../support/selectionResolverOver';
+import {
+  selectionResolverOver,
+  type StructureRowFixture,
+} from '../../support/selectionResolverOver';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
-import type { FamousGalaxyMetaEntry } from '../../../src/@types/loading/FamousGalaxyMetaEntry';
 import {
   moveTargetId,
   dollyToId,
@@ -38,31 +39,14 @@ import type { FocusId } from '../../../src/@types/animation/FocusId';
 // Brand a string as FocusId for authoring use in tests.
 const id = (s: string): FocusId => s as FocusId;
 
-// Deps where no catalog is loaded and famousMeta is empty — any
-// famous or galaxy id resolves to null.
-const emptyDeps: ResolveDeps = {
-  structures: { byId: () => null, byCategory: () => [] },
-};
-const emptyResolver = selectionResolverOver(emptyDeps);
+// Deps where no catalog is loaded — any famous or galaxy id resolves to null.
+const emptyStructures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
+const emptyResolver = selectionResolverOver(emptyStructures);
 
-// FamousGalaxyMetaEntry stub for 'm87'. The famous branch of resolveFocusId
-// scans famousMeta for .id === 'm87'; if found AND the FamousGalaxy
-// cloud is loaded, it returns a ref. With no cloud loaded, it returns null.
-// Only the `id` field is consulted by resolveFocusId; the other required fields
-// are stubbed with minimal values so the type cast is safe.
-const m87Meta: FamousGalaxyMetaEntry = {
-  id: 'm87',
-  names: ['M87'],
-  description: '',
-  type: 'elliptical',
-};
-
-// Deps with m87 in famousMeta but NO FamousGalaxy cloud loaded.
-// resolveFocusId returns null for 'm87' — the catalog is absent.
-const depsM87NotLoaded: ResolveDeps = {
-  structures: { byId: () => null, byCategory: () => [] },
-};
-const m87NotLoadedResolver = selectionResolverOver(depsM87NotLoaded);
+// 'm87' is a compiled-in famous id, but NO FamousGalaxy cloud is loaded:
+// resolveFocusId answers pending for it — the catalog has not landed.
+const structuresM87NotLoaded: StructureRowFixture = { byId: () => null, byCategory: () => [] };
+const m87NotLoadedResolver = selectionResolverOver(structuresM87NotLoaded);
 
 // ─── flyToClip-shaped clip for 'm87' ─────────────────────────────────────────
 //
@@ -83,8 +67,8 @@ const m87FlyClip: ClipData = {
 
 describe('clipFociReady', () => {
   it('clipFociReady is false when a famous id is not yet loaded', () => {
-    // m87 appears in famousMeta but the FamousGalaxy cloud is absent.
-    // resolveFocusId returns null for 'm87', so the predicate must return false.
+    // m87 is a compiled-in famous id but the FamousGalaxy cloud is absent.
+    // resolveFocusId answers pending for 'm87', so the predicate must return false.
     expect(clipFociReady(m87FlyClip, m87NotLoadedResolver)).toBe(false);
   });
 
@@ -99,7 +83,7 @@ describe('clipFociReady', () => {
 
     const virgoLookClip: ClipData = {
       start: 'live',
-      timeline: [lookAtId(id('cluster-virgo-m87'), 3)],
+      timeline: [lookAtId(id('galaxy-cluster-virgo-m87'), 3)],
     };
     expect(clipFociReady(virgoLookClip, emptyResolver)).toBe(true);
   });
@@ -115,26 +99,26 @@ describe('clipFociReady', () => {
 
     const virgoSpinClip: ClipData = {
       start: 'live',
-      timeline: [spinToId(id('cluster-virgo-m87'), { over: 3 })],
+      timeline: [spinToId(id('galaxy-cluster-virgo-m87'), { over: 3 })],
     };
     expect(clipFociReady(virgoSpinClip, emptyResolver)).toBe(true);
   });
 
   it('clipFociReady is true for a structure id', () => {
     // Structure ids resolve by format alone — resolveFocusId returns a
-    // SelectionRef without consulting catalogs or famousMeta. The
+    // hit without consulting catalogs or famous ids. The
     // readiness gate must return true regardless of what deps contains.
     const structureClip: ClipData = {
       start: 'live',
       timeline: [
         all([
-          moveTargetId(id('cluster-virgo-m87'), 5, 'easeInOutCubic'),
-          dollyToId(id('cluster-virgo-m87'), 5, { ease: 'easeInOutCubic' }),
-          focus(id('cluster-virgo-m87')),
+          moveTargetId(id('galaxy-cluster-virgo-m87'), 5, 'easeInOutCubic'),
+          dollyToId(id('galaxy-cluster-virgo-m87'), 5, { ease: 'easeInOutCubic' }),
+          focus(id('galaxy-cluster-virgo-m87')),
         ]),
       ],
     };
-    // emptyDeps has no catalogs or famousMeta, but structure ids bypass both.
+    // emptyDeps has no catalogs, but structure ids bypass them.
     expect(clipFociReady(structureClip, emptyResolver)).toBe(true);
   });
 

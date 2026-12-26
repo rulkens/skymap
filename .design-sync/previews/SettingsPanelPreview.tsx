@@ -8,7 +8,7 @@
  * the default collapsed header strip with the tier chip.
  */
 import type { ReactNode } from 'react';
-import { SettingsPanelPreview } from 'skymap';
+import { SettingsPanelPreview } from 'cosmomap';
 
 function Frame({ children }: { children: ReactNode }) {
   return (

@@ -1,0 +1,43 @@
+.root {
+  composes: section from '../../../components/fieldset.module.css';
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
+}
+
+/* A row of its own: beside two buttons the count left the box. */
+.facts span {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.facts button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--font-size-md);
+}
+
+.width {
+  display: grid;
+  grid-template-columns: 1fr 3.5ch;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.widthPreview {
+  background: var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.key {
+  composes: key from '../../../../../../src/components/common/keyHint.module.css';
+}

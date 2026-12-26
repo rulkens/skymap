@@ -25,19 +25,29 @@
  */
 
 import { stepRate } from '../../utils/time/stepRate';
+import { shortcutKeys } from '../../utils/input/shortcutKeys';
 import { logCameraState } from '../camera/logCameraState';
 import { goHome } from '../selection/goHome';
+import { focusSelected } from '../selection/focusSelected';
+import { clearSelection, updateSelectionSelect } from '../selection/selectionSlice';
 import { selectSelectedRef } from '../selection/selectors';
-import { clearSelection, updateSelectionFocus } from '../selection/selectionSlice';
 import { selectTourActive } from '../tour/selectors';
 import { advanceTour, prevBeat, togglePause } from '../tour/tourActions';
 import { exitTakeover } from '../takeover/takeoverActions';
+import { selectSkyView } from '../sky/selectors/selectSkyView';
+import { selectSkyEntry } from '../sky/selectors/selectSkyEntry';
+import { enterSkyHere } from '../sky/actions/enterSkyHere';
 import { selectPaletteOpen } from '../ui/selectors';
 import { setPaletteOpen, toggleDebugPanelOpen, toggleUiHidden } from '../ui/uiSlice';
 import { selectTimeState } from '../time/selectors';
 import { pause, resume, setRate } from '../time/timeSlice';
 import { goLiveNowAction } from '../time/goLiveNowAction';
+import type { RootState } from '../../store/types';
+import { toggleControlScheme } from '../settings/core/cameraControlsSlice';
 import type { KeyboardShortcut } from '../../@types/state/input/KeyboardShortcut';
+
+const stepSpeed = (s: RootState, step: -1 | 1) =>
+  setRate({ rateIndex: stepRate(s, step), nowMs: performance.now() });
 
 export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
   { keys: 'command+k,ctrl+k', run: () => setPaletteOpen(true), preventDefault: true },
@@ -46,22 +56,27 @@ export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
     run: (s) => (selectPaletteOpen(s) ? null : setPaletteOpen(true)),
     preventDefault: true,
   },
-  // `exitTakeover` ends whatever runs — a tour, an exhibit, a registry clip, or
-  // the debug path replay — and is a no-op when nothing does.
-  { keys: 'escape', run: () => [clearSelection(), exitTakeover()] },
+  // An open card closes first, focus kept (R11). Otherwise `exitTakeover` ends whatever runs — a tour, an
+  // exhibit, a registry clip, sky mode, or the debug path replay — as the person's own leave,
+  // so sky mode restores (or lifts off when standing with no takeover); nothing running, a no-op.
+  // Standing never clears focus: the sky arm releases the moment focus leaves its body.
   {
-    keys: 'f',
+    keys: 'escape',
     run: (s) => {
-      const ref = selectSelectedRef(s);
-      return ref ? updateSelectionFocus(ref) : null;
+      if (selectSelectedRef(s) !== null) return updateSelectionSelect(null);
+      if (selectSkyView(s) !== null) return exitTakeover({ restore: true });
+      return [clearSelection(), exitTakeover({ restore: true })];
     },
   },
+  { keys: 's', run: (s) => (selectSkyEntry(s) === null ? null : enterSkyHere()) },
+  { keys: 'f', run: () => focusSelected() },
   { keys: 'h,e', run: () => goHome() },
   { keys: 'tab', run: () => toggleUiHidden(), preventDefault: true },
   { keys: 'l', run: () => logCameraState() },
   { keys: 'd', run: () => toggleDebugPanelOpen() },
-  { keys: '[', run: (s) => setRate({ rateIndex: stepRate(s, -1), nowMs: performance.now() }) },
-  { keys: ']', run: (s) => setRate({ rateIndex: stepRate(s, +1), nowMs: performance.now() }) },
+  // A running exhibit's section kinds may claim a key first (`watchKeyboardEventsSaga`).
+  { keys: '[', run: (s) => stepSpeed(s, -1) },
+  { keys: ']', run: (s) => stepSpeed(s, +1) },
   {
     keys: '\\',
     run: (s) =>
@@ -70,6 +85,7 @@ export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
         : pause({ nowMs: performance.now() }),
   },
   { keys: 'shift+n', run: () => goLiveNowAction() },
+  { keys: 'shift+c', run: () => toggleControlScheme() },
   // Tour keys — always registered, gated on an active tour by `run` (returns
   // null outside a tour). `preventDefault` is OMITTED: Space must stay free to
   // activate a focused button and the arrow keys must stay free to scroll,
@@ -81,7 +97,7 @@ export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
 
 export const SHORTCUTS_BY_KEY: Record<string, KeyboardShortcut> = KEYBOARD_SHORTCUTS.reduce(
   (byKey, shortcut) => {
-    for (const key of shortcut.keys.split(',')) byKey[key] = shortcut;
+    for (const key of shortcutKeys(shortcut.keys)) byKey[key] = shortcut;
     return byKey;
   },
   {} as Record<string, KeyboardShortcut>,

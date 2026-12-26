@@ -1,0 +1,47 @@
+/*
+ * BottomStack.module.css — owns the custom properties the phone's bottom
+ * elements offset themselves by. All resolve from tokens, so no measuring.
+ */
+
+.root {
+  --bottom-stack-height: var(--dock-height);
+  --sheet-lift: 0px;
+  /* The scale slot's tallest content (two label lines, ScaleBracket.module.css) and its gaps:
+     what sits bottom centre stacks above it, since the bracket's label reaches the centre at 400 px. */
+  --scale-clearance: calc(
+    2 * var(--space-4) + 2 * var(--font-size-md) * var(--line-height-tight) + var(--space-2)
+  );
+}
+
+.timeOpen {
+  --bottom-stack-height: calc(var(--dock-height) + var(--time-row-height));
+}
+
+.hasSheet {
+  --sheet-lift: var(--mobile-sheet-peek);
+}
+
+.column {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-bottom-stack);
+  display: flex;
+  flex-direction: column;
+}
+
+/* The resting cover: the dock plus a resting sheet's peek. The time row and a
+   pulled-open sheet are transient, so they never change it. */
+.coverProbe {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: var(--dock-height);
+  pointer-events: none;
+}
+
+.restingSheet {
+  height: calc(var(--dock-height) + var(--mobile-sheet-peek));
+}

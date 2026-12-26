@@ -38,7 +38,7 @@ the box's UTM image is a rotated quadrilateral, so two corners are not enough
 ## API key
 
 Same key as the GeoDanmark ortho and Punktsky harvests: login-keychain item
-`skymap-datafordeler-apikey`, read in-process, never printed and never placed
+`cosmomap-datafordeler-apikey`, read in-process, never printed and never placed
 in a logged URL. A freshly created key returns 401 for up to ~20 minutes per
 gateway node.
 

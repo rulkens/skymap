@@ -3,7 +3,7 @@
  * are the two canonical bake-time atlas constants; `labels/vertex.wesl` and
  * `labels3d/vertex.wesl` each carry an unguarded `ATLAS_EM_PX` copy (and
  * `labels/vertex.wesl` additionally carries `DISTANCE_RANGE_PX`, used for its
- * outline-fringe math — `labels3d/vertex.wesl` has no outline pass, so it
+ * outline math — `labels3d/vertex.wesl` has no outline pass, so it
  * doesn't mirror that one) with only a must-match comment. `?static` linking
  * injects no values, so nothing else catches one shader drifting from the TS
  * source — same discipline as the sibling `*.parity.test.ts` suites in this
@@ -33,16 +33,16 @@ function extractDistanceRangePx(linkedSource: string, label: string): number {
 
 describe('labels vertex shaders ↔ ATLAS_FONT_SIZE parity', () => {
   it('labels/vertex.wesl ATLAS_EM_PX matches ATLAS_FONT_SIZE', () => {
-    expect(extractAtlasEmPx(vertexLinked, 'labels/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
+    expect(extractAtlasEmPx(vertexLinked.code, 'labels/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
   });
 
   it('labels3d/vertex.wesl ATLAS_EM_PX matches ATLAS_FONT_SIZE', () => {
-    expect(extractAtlasEmPx(vertex3dLinked, 'labels3d/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
+    expect(extractAtlasEmPx(vertex3dLinked.code, 'labels3d/vertex.wesl')).toBe(ATLAS_FONT_SIZE);
   });
 });
 
 describe('labels/vertex.wesl ↔ DISTANCE_RANGE_PX parity', () => {
   it('labels/vertex.wesl DISTANCE_RANGE_PX matches DISTANCE_RANGE_PX', () => {
-    expect(extractDistanceRangePx(vertexLinked, 'labels/vertex.wesl')).toBe(DISTANCE_RANGE_PX);
+    expect(extractDistanceRangePx(vertexLinked.code, 'labels/vertex.wesl')).toBe(DISTANCE_RANGE_PX);
   });
 });

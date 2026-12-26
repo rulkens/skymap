@@ -1,32 +1,38 @@
 /**
  * The galaxy-catalog Layer: nine point sources, their renderers, the thumbnail
- * LOD chain, the Galaxies settings section, `watchPaletteWakeSaga` (its own
+ * LOD chain, the Galaxies settings section, the galaxy InfoCard, the
+ * provenance debug section, `watchPaletteWakeSaga` (its own
  * demand trigger's wake) and every contribution they make to a frame. No
  * `targets`.
  */
 
 import { defineLayer } from '../../services/engine/layer/defineLayer';
-import { COSMO } from '../../services/engine/frame/slabs';
 import { galaxyCatalogLayerSettings } from './state/slices';
+import { galaxyCatalogVisibility } from './visibility';
 import { GALAXY_CATALOG_SOURCE_ROWS } from './sources/galaxyCatalogSourceRows';
 import { create } from './create';
 import { destroy } from './destroy';
 import { galaxyCatalogPlanner } from './frame';
-import { galaxyCatalogAssetRows } from './load/galaxyCatalogAssetRows';
-import { galaxyCatalogSourceCounts } from './load/galaxyCatalogSourceCounts';
-import { galaxyPointSpritesPass } from './passes/galaxyPointSpritesPass';
-import { proceduralDisksPass } from './passes/proceduralDisksPass';
-import { texturedDisksPass } from './passes/texturedDisksPass';
-import { galaxyCatalogFadeRows } from './present/galaxyCatalogFadeRows';
-import { galaxyCatalogSelectionRow } from './present/galaxyCatalogSelectionRow';
-import { produceFamousGalaxyLabels } from './present/produceFamousGalaxyLabels';
-import { watchPaletteWakeSaga } from './sagas/watchPaletteWakeSaga';
-import GalaxiesSectionContainer from './ui/GalaxiesSectionContainer';
+import { galaxyDisksPlanner } from './disks/present/galaxyDisksPlanner';
+import { galaxyCatalogAssetRows } from './records/load/galaxyCatalogAssetRows';
+import { galaxyCatalogSourceCounts } from './records/load/galaxyCatalogSourceCounts';
+import { galaxyPointSpritesPass } from './pointSprites/passes/galaxyPointSpritesPass';
+import { proceduralDisksPass } from './disks/procedural/passes/proceduralDisksPass';
+import { texturedDisksPass } from './disks/textured/passes/texturedDisksPass';
+import { galaxyCatalogSelectionRow } from './selection/galaxyCatalogSelectionRow';
+import { galaxyCatalogSelectionKinds } from './selection/kinds';
+import { famousGalaxyLabelSource } from './famousGalaxies/present/famousGalaxyLabelSource';
+import { watchPaletteWakeSaga } from './aliases/sagas/watchPaletteWakeSaga';
+import GalaxiesSectionContainer from './controls/ui/GalaxiesSectionContainer';
+import GalaxyDetailCardContainer from './card/ui/GalaxyDetailCardContainer';
+import CompactCardContainer from './card/ui/CompactCardContainer';
+import GalaxyProvenanceSectionContainer from './provenance/ui/GalaxyProvenanceSectionContainer';
 import type { GalaxyCatalogFacts } from './@types/GalaxyCatalogFacts';
 
 export const galaxyCatalogLayer = defineLayer({
   name: 'galaxyCatalog',
   settings: galaxyCatalogLayerSettings,
+  visibility: galaxyCatalogVisibility,
   sources: GALAXY_CATALOG_SOURCE_ROWS,
   facts: {
     famousMeta: [],
@@ -44,13 +50,24 @@ export const galaxyCatalogLayer = defineLayer({
   assets: galaxyCatalogAssetRows,
   sagas: [watchPaletteWakeSaga],
   sourceCounts: galaxyCatalogSourceCounts,
-  fades: galaxyCatalogFadeRows,
   guides: (runtime) => ({
-    screenLabels: [
-      { id: 'famousLabels', slab: COSMO, produceLabels: produceFamousGalaxyLabels(runtime) },
-    ],
+    screenLabels: [famousGalaxyLabelSource(runtime)],
   }),
-  selection: (runtime) => [galaxyCatalogSelectionRow(runtime)],
-  planners: (runtime) => [galaxyCatalogPlanner(runtime)],
-  ui: [{ slot: 'main', content: GalaxiesSectionContainer }],
+  selection: {
+    kinds: galaxyCatalogSelectionKinds,
+    rows: (runtime) => [galaxyCatalogSelectionRow(runtime)],
+  },
+  planners: (runtime) => [galaxyCatalogPlanner(runtime), galaxyDisksPlanner(runtime)],
+  ui: [
+    { slot: 'main', content: GalaxiesSectionContainer, title: 'Galaxies' },
+    { slot: 'debug', content: GalaxyProvenanceSectionContainer },
+    {
+      slot: 'detailCard',
+      content: {
+        type: 'galaxyCatalog',
+        Detail: GalaxyDetailCardContainer,
+        Compact: CompactCardContainer,
+      },
+    },
+  ],
 });

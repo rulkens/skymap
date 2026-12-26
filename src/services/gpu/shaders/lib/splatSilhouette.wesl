@@ -1,151 +1,292 @@
-// lib/splatSilhouette.wesl — shader-math derivation file (exceeds the usual
-// comment budget on that basis): the per-component silhouette-quad vertex
-// math shared by the analytic Milky Way field's splat passes: fieldSplat/vertex.wesl
-// and hiiSplat/vertex.wesl (one quad per EMISSION component) and
-// dustMap/vertex.wesl (one quad per DUST component). All draw instanced
-// quads sized to a Gaussian's own screen footprint from the same camera
-// basis; this is that footprint, extracted so the vertex stages cannot
-// drift apart.
+// lib/splatSilhouette.wesl — shader-math derivation file (over the comment
+// budget on that basis): one Gaussian component's silhouette quad, shared by
+// the Milky Way field's splat vertex stages (fieldSplat, hiiSplat, dustMap)
+// so they cannot drift apart. The footprint is that of the CUT ELLIPSOID
+// (p - centre)^T M (p - centre) <= cut^2, met with that of the TRUNCATION
+// SPHERE |p - centre| <= SPLAT_CUT * boundRadius.
+// tests/helpers/splatSilhouette/ holds a TS twin of the bound, and
+// tests/services/gpu/shaders/splatSilhouette.bound.test.ts sweeps it.
 
-const SPLAT_CUT: f32 = 4.5;
+import package::lib::camera::ndcFromTangent;
 
-// splatNdc — one corner's NDC of a component's silhouette quad.
-//
-//   corner      — the unit-quad corner from quadCorner(vi), in [-1,1]^2
-//   xv, yv, zv  — the component centre's VIEW-space offset from the eye
-//                 (across camRight, across camUp, along camFwd)
-//   r           — the component's boundRadius (world-space max sigma)
-//   tanHalfFov, aspect, shift — the camera's projection terms (io.wesl's
-//                 params.xyz), used to map view-space tangent slopes to NDC
-//   capHalfNdc  — screen-space quad cap (the quad-cap lever), io.wesl's perf.x; 0 disables
-//
-// capHalfNdc truncates the returned quad's own half-extent, which truncates
-// the Gaussian's screen support — fragments outside the smaller quad are
-// simply not shaded. Accepted for the HII tiers only (the header lane that
-// carries a nonzero cap): their grain texture and the existing near-fade
-// already mask a cut edge, the same argument SPLAT_CUT's own 4.5-not-3
-// choice above makes. The fragment stage reconstructs its ray FROM the
-// interpolated NDC position, so shrinking the quad changes only which
-// pixels get shaded, not the fs. The fullscreen fallback below re-centers on
-// the component's own projected centre rather than returning 'corner'
-// outright, guarded by zv > 1e-4: behind that plane the centre's own
-// projection is unstable (dividing by a near-zero or negative zv), and the
-// near-fade already collapses the deepest of those before this is reached.
-//
-// A silhouette cone only exists once the eye clears the blob's bounding
-// sphere by a margin (cut sigma); inside that margin — including "behind"
-// — every ray through the pixel can still graze the ellipsoid, so the
-// correct footprint is the whole screen. zv < 1.3*r is the cheap,
-// conceptually-named version of that same test; the cut*r check right
-// below is what actually has to hold for the sqrt below to be real, and
-// subsumes it (cut > 1.3).
 // 4.5, not 3: the quad edge clips the Gaussian at the cut, and for the
 // wide disc and halo components a 3-sigma clip truncates at a visible
 // 1 percent step (the eye reads a hard edge in a smooth HDR gradient long
 // before it reads the level). exp(-10.1) at 4.5 sigma is 4e-5 -- below
 // anything the target can show.
+const SPLAT_CUT: f32 = 4.5;
+
+// A slope bound that does not exist (the footprint runs off to infinity).
+const SPLAT_UNBOUNDED: f32 = 1e30;
+// Relative growth of the ellipsoid's bound, on top of one texel: f32 error
+// in it must never be what clips a footprint.
+const SPLAT_PAD: f32 = 1e-3;
+// The eye this close (relative) to an axis projection's edge counts as inside it.
+const SPLAT_DISC_FLOOR: f32 = 1e-5;
+// The ellipsoid's near point this close (relative) to the camera plane
+// counts as touching it: that root's slope is unbounded.
+const SPLAT_DEPTH_FLOOR: f32 = 1e-6;
+
+// 2 * pi: a Gaussian's column through its centre is amplitude * sqrt(2 pi) * sigma.
+const SPLAT_TAU: f32 = 6.283185307;
+
+// The view axes (right, up, forward) carried through the component's inverse
+// Cholesky factor, in boundRadius units: |axis|^2 is the variance along it,
+// the dot of two is their covariance.
+//
+// With Sigma = M^-1 and c the centre in view axes, a plane through the eye
+// with normal n touches the cut ellipsoid iff (n.c)^2 = cut^2 * n^T Sigma n.
+// Sigma never appears as a matrix: with M = L L^T, |L^-1 n|^2 = n^T Sigma n,
+// so these axes give every entry as a dot product, and every 2x2 minor as a
+// cross product, with no cancellation for a thin component or a far one.
+struct SplatAxes {
+  right: vec3<f32>,
+  up: vec3<f32>,
+  forward: vec3<f32>,
+}
+
+// L^-1 * direction, for the lower-triangular L packed as (l00, l11, l22) and
+// (l10, l20, l21).
+fn choleskySolve(direction: vec3<f32>, pivots: vec3<f32>, below: vec3<f32>) -> vec3<f32> {
+  let first = direction.x / pivots.x;
+  let second = (direction.y - below.x * first) / pivots.y;
+  let third = (direction.z - below.y * first - below.z * second) / pivots.z;
+  return vec3<f32>(first, second, third);
+}
+
+// splatAxes — SplatAxes of one component. M is scaled by boundRadius^2
+// first, so its entries sit near 1 whatever the world unit. An M that is
+// not positive definite in f32 falls back to the unit sphere, which is the
+// component's truncation sphere in these units.
+fn splatAxes(
+  invCovDiagonal: vec3<f32>,
+  invCovOffDiagonal: vec3<f32>,
+  boundRadius: f32,
+  camRight: vec3<f32>,
+  camUp: vec3<f32>,
+  camFwd: vec3<f32>,
+) -> SplatAxes {
+  let radiusSq = boundRadius * boundRadius;
+  let diagonal = invCovDiagonal * radiusSq;
+  let offDiagonal = invCovOffDiagonal * radiusSq;
+
+  let pivot0 = sqrt(diagonal.x);
+  let below10 = offDiagonal.x / pivot0;
+  let below20 = offDiagonal.y / pivot0;
+  let pivot1 = sqrt(diagonal.y - below10 * below10);
+  let below21 = (offDiagonal.z - below20 * below10) / pivot1;
+  let pivot2 = sqrt(diagonal.z - below20 * below20 - below21 * below21);
+
+  var axes: SplatAxes;
+  // Written so a NaN pivot (the sqrt of a negative) fails the test.
+  if (!(pivot0 > 0.0 && pivot1 > 0.0 && pivot2 > 0.0)) {
+    axes.right = camRight;
+    axes.up = camUp;
+    axes.forward = camFwd;
+    return axes;
+  }
+  let pivots = vec3<f32>(pivot0, pivot1, pivot2);
+  let below = vec3<f32>(below10, below20, below21);
+  axes.right = choleskySolve(camRight, pivots, below);
+  axes.up = choleskySolve(camUp, pivots, below);
+  axes.forward = choleskySolve(camFwd, pivots, below);
+  return axes;
+}
+
+// splatCutSq — the squared cut past which a component's column is under
+// 'cutFloor', never above SPLAT_CUT^2. A ray at squared Mahalanobis distance
+// q integrates at most peak * exp(-q / 2); 'density' is the amplitude times
+// all that scales it on its way to the target. 0 back: the whole component
+// is under the floor. A floor of 0 turns the adaptive cut off.
+//
+// The largest variance is bounded by tr(Sigma^4)^(1/4): no eigen-solve, at
+// most 3^(1/4) too large (0.27 on the squared cut), and the same from every
+// view, so the cut does not breathe as the camera turns.
+fn splatCutSq(axes: SplatAxes, boundRadius: f32, density: f32, cutFloor: f32) -> f32 {
+  let fullCutSq = SPLAT_CUT * SPLAT_CUT;
+  if (!(cutFloor > 0.0)) {
+    return fullCutSq;
+  }
+  let whitened = mat3x3<f32>(axes.right, axes.up, axes.forward);
+  let covariance = transpose(whitened) * whitened;
+  let covarianceSq = covariance * covariance;
+  let largestVariance = sqrt(sqrt(
+    dot(covarianceSq[0], covarianceSq[0])
+      + dot(covarianceSq[1], covarianceSq[1])
+      + dot(covarianceSq[2], covarianceSq[2]),
+  ));
+  let peak = density * boundRadius * sqrt(SPLAT_TAU * largestVariance);
+  // The max keeps a zero-amplitude record's log finite.
+  return clamp(2.0 * log(max(peak / cutFloor, 1e-30)), 0.0, fullCutSq);
+}
+
+// tangentInterval — the slope interval (lo, hi) that the in-front part of
+// the cut ellipsoid covers on one screen axis; lo > hi when nothing is in
+// front. The 'across' arguments are along that axis, the 'depth' ones along
+// the gaze; a sphere passes the unit axes themselves.
+//
+// In that axis's plane the ellipsoid projects to an ellipse, and with
+// A = c c^T - cut^2 * Sigma the tangent lines through the eye have slopes t
+// solving A00 - 2 t A02 + t^2 A22 = 0. Three cases:
+//   - the eye inside the ellipse (discriminant <= 0): no bound;
+//   - both tangent points in front of the camera plane: the two slopes;
+//   - one in front (the ellipse straddles the plane): that slope bounds one
+//     side, and the footprint runs to infinity on the ellipse's side of it.
+// A tangent point is in front iff (centerAcross - t * centerDepth) *
+// (A02 - t * A22) > 0, and A02 - t * A22 is -/+ the discriminant's root at
+// the two slopes.
+fn tangentInterval(
+  cutSq: f32,
+  centerAcross: f32,
+  centerDepth: f32,
+  axisAcross: vec3<f32>,
+  axisDepth: vec3<f32>,
+) -> vec2<f32> {
+  let dualAcross = centerAcross * centerAcross - cutSq * dot(axisAcross, axisAcross);
+  let dualCross = centerAcross * centerDepth - cutSq * dot(axisAcross, axisDepth);
+  let covDepth = dot(axisDepth, axisDepth);
+  let dualDepth = centerDepth * centerDepth - cutSq * covDepth;
+
+  // A02^2 - A00 * A22 = cutSq * (leverSq - areaSq), a difference of two
+  // squares rather than of two products near c^4.
+  let lever = centerDepth * axisAcross - centerAcross * axisDepth;
+  let area = cross(axisDepth, axisAcross);
+  let leverSq = dot(lever, lever);
+  let areaSq = cutSq * dot(area, area);
+  if (leverSq - areaSq <= SPLAT_DISC_FLOOR * (leverSq + areaSq)) {
+    return vec2<f32>(-SPLAT_UNBOUNDED, SPLAT_UNBOUNDED);
+  }
+  let discRoot = sqrt(cutSq * (leverSq - areaSq));
+
+  // The two slopes as stable/A22 (swept: it runs off to infinity as A22
+  // passes through 0) and A00/stable (steady through it).
+  let rootSign = select(-1.0, 1.0, dualCross >= 0.0);
+  let stable = dualCross + rootSign * discRoot;
+  let slopeSteady = dualAcross / stable;
+  let sideSteady = centerAcross - slopeSteady * centerDepth;
+  let frontSteady = sideSteady * rootSign > 0.0;
+  var slopeSwept = 0.0;
+  var sideSwept = 0.0;
+  var frontSwept = false;
+  if (abs(dualDepth) > SPLAT_DEPTH_FLOOR * (centerDepth * centerDepth + cutSq * covDepth)) {
+    slopeSwept = stable / dualDepth;
+    sideSwept = centerAcross - slopeSwept * centerDepth;
+    frontSwept = sideSwept * rootSign < 0.0;
+  }
+
+  if (frontSwept && frontSteady) {
+    return vec2<f32>(min(slopeSwept, slopeSteady), max(slopeSwept, slopeSteady));
+  }
+  if (frontSteady) {
+    return select(vec2<f32>(-SPLAT_UNBOUNDED, slopeSteady), vec2<f32>(slopeSteady, SPLAT_UNBOUNDED), sideSteady > 0.0);
+  }
+  if (frontSwept) {
+    return select(vec2<f32>(-SPLAT_UNBOUNDED, slopeSwept), vec2<f32>(slopeSwept, SPLAT_UNBOUNDED), sideSwept > 0.0);
+  }
+  return vec2<f32>(1.0, -1.0);
+}
+
+// splatNdc — one corner's NDC of a component's silhouette quad.
+//
+//   centerView  — the centre's view-space offset from the eye (across
+//                 camRight, across camUp, along camFwd)
+//   boundRadius — the truncation sphere's radius over SPLAT_CUT. The sphere
+//                 contains the ellipsoid when this is the largest sigma; a
+//                 builder that stores less truncates its components early
+//                 (youngStarChain.ts)
+//   cut         — the Mahalanobis radius of the ellipsoid the footprint
+//                 must cover, per component (splatCutSq); the fragment's
+//                 own cut must not exceed it. The sphere stays at SPLAT_CUT
+//                 whatever this is.
+//   frustum     — (tanLeft, tanRight, tanDown, tanUp), io.wesl's frustum
+//
+// The fragment stage reconstructs its ray FROM the interpolated NDC
+// position, so the quad's shape changes only which pixels get shaded, not
+// the fs. What comes back is nothing (the off-clip corner (2, 2): behind the
+// camera, outside the frustum, or no part of the ellipsoid in front of the
+// camera plane) or the axis-aligned rectangle where the ellipsoid's and the
+// sphere's tangentInterval()s meet, clamped to the screen. It is the whole
+// screen only when the eye is inside both axis projections of both bodies,
+// which an eye inside both always is.
 fn splatNdc(
   corner: vec2<f32>,
-  xv: f32,
-  yv: f32,
-  zv: f32,
-  r: f32,
-  tanHalfFov: f32,
-  aspect: f32,
-  shift: f32,
-  capHalfNdc: f32,
+  centerView: vec3<f32>,
+  boundRadius: f32,
+  axes: SplatAxes,
+  cut: f32,
+  frustum: vec4<f32>,
+  texelNdc: vec2<f32>,
 ) -> vec2<f32> {
-  let bound = SPLAT_CUT * r;
-  // Fully behind the camera: the forward ray never gets within cut sigma of
-  // the blob, so its contribution is below the truncation the cut already
-  // accepts. Collapse the quad to nothing rather than falling through to the
-  // fullscreen branch — from inside the disc, half the mixture is behind the
-  // eye at any moment, and each one would otherwise cost a fullscreen pass.
-  if (zv < -bound) {
-    return vec2<f32>(2.0, 2.0);
+  let collapsed = vec2<f32>(2.0, 2.0);
+  // A dead record has no footprint, and no unit to scale by; neither has a
+  // component wholly under its floor (splatCutSq's 0).
+  if (!(boundRadius > 0.0) || !(cut > 0.0)) {
+    return collapsed;
   }
-  // Eye inside or nearly inside the bounding sphere, or inside either
-  // per-axis tangent cylinder: no silhouette exists and the honest footprint
-  // is the whole screen.
-  let discX = xv * xv + zv * zv - bound * bound;
-  let discY = yv * yv + zv * zv - bound * bound;
-  let denom = zv * zv - bound * bound;
+  let bound = SPLAT_CUT * boundRadius;
+  // The truncation sphere fully behind the camera: from inside the disc,
+  // half the mixture is behind the eye at any moment. Subsumed by the
+  // intervals below; kept as the cheap way out.
+  if (centerView.z < -bound) {
+    return collapsed;
+  }
 
-  // Angular cull: zv < 1.3*r below only catches a component the eye is NEAR in
-  // depth. A component far off-axis at any zv (everything the camera just flew
-  // past, at a disc-plane pose) slips past that test and falls all the way to
-  // 'return corner' — a fullscreen quad for something no frustum ray comes
-  // within SPLAT_CUT sigma of. Test whether the eye-to-bound-sphere tangent cone
-  // (half-angle thetaC) can intersect the frustum's own cone (half-angle
-  // halfDiag) at all; skip when the eye is inside the bound sphere (dist2 <=
-  // bound^2), where discX/discY below are already <= 0 (xv^2+zv^2 <= bound^2 -
-  // yv^2 <= bound^2, same for Y) and force the honest fullscreen return anyway.
-  let dist2 = xv * xv + yv * yv + zv * zv;
-  let boundSq = bound * bound;
-  if (dist2 > boundSq) {
+  // Angular cull on the truncation sphere: the eye-to-sphere tangent cone
+  // (half-angle thetaC) against the frustum's own cone (half-angle
+  // halfDiag). The rectangle test below is exact for the footprint's
+  // bounding box, but a half-infinite box can cross a frustum its curved
+  // footprint never enters, and this catches those.
+  let dist2 = dot(centerView, centerView);
+  if (dist2 > bound * bound) {
     let distEye = sqrt(dist2);
-    let sinThetaC = bound / distEye; // < 1: dist2 > boundSq => distEye > bound.
+    let sinThetaC = bound / distEye; // < 1: dist2 > bound^2.
     let cosThetaC = sqrt(max(0.0, 1.0 - sinThetaC * sinThetaC));
-    let cosA = zv / distEye; // signed: negative when the centre trails the eye.
+    let cosA = centerView.z / distEye; // signed: negative when the centre trails the eye.
 
-    // Diagonal frustum half-tangent. The fs's own ray reconstruction (this
-    // file's callers) is d = camRight*(ndc.x+shift)*tanHalfFov*aspect +
-    // camUp*ndc.y*tanHalfFov + camFwd — so shift re-centres the x tangent
-    // range to [(shift-1), (shift+1)]*tanHalfFov*aspect over ndc.x in [-1,1];
-    // its farthest-from-axis edge is tanHalfFov*aspect*(1+|shift|), which is
-    // what tanHalfX below bounds (a widening, not the tighter true half-width,
-    // so the cone we test against is never narrower than the real frustum's).
-    let tanHalfX = tanHalfFov * aspect * (1.0 + abs(shift));
-    let tanHalfDiag = sqrt(tanHalfX * tanHalfX + tanHalfFov * tanHalfFov);
+    // Diagonal frustum half-tangent: each axis's farthest-from-axis edge, so
+    // an off-centre window widens the cone.
+    let tanHalf = max(abs(frustum.xz), abs(frustum.yw));
+    let tanHalfDiag = sqrt(tanHalf.x * tanHalf.x + tanHalf.y * tanHalf.y);
     let cosHalfDiag = 1.0 / sqrt(1.0 + tanHalfDiag * tanHalfDiag);
     let sinHalfDiag = tanHalfDiag * cosHalfDiag;
 
-    // Cull iff angle(centerDir, camFwd) > halfDiag + thetaC, i.e.
-    // cosA < cos(halfDiag + thetaC), expanded by the angle-sum identity so no
-    // acos/asin is needed. Continuous through zv < 0 (cosA negative, "beside or
-    // behind the depth plane"): the fully-behind case (zv < -bound) already
-    // returned above, so only the "beside" half reaches here, and the identity
-    // holds for any angle in [0, pi] without a separate branch.
-    // Conservative: a culled sphere's ENTIRE tangent cone misses the frustum's
-    // entire cone, so no frustum ray comes within SPLAT_CUT sigma of it —
-    // its true contribution is already below the truncation SPLAT_CUT accepts
-    // everywhere else, so dropping it is image-identical, not an approximation.
+    // Cull iff angle(centerDir, camFwd) > halfDiag + thetaC, expanded by the
+    // angle-sum identity so no acos/asin is needed.
     if (cosA < cosHalfDiag * cosThetaC - sinHalfDiag * sinThetaC) {
-      return vec2<f32>(2.0, 2.0);
+      return collapsed;
     }
   }
 
-  if (zv < 1.3 * r || denom <= 1e-6 || discX <= 0.0 || discY <= 0.0) {
-    if (capHalfNdc > 0.0 && zv > 1e-4) {
-      let ndcC = vec2<f32>(xv / zv / (tanHalfFov * aspect) - shift, yv / zv / tanHalfFov);
-      return ndcC + corner * capHalfNdc;
-    }
-    return corner;
+  let center = centerView / boundRadius;
+  let cutSq = cut * cut;
+  let ellipsoidX = tangentInterval(cutSq, center.x, center.z, axes.right, axes.forward);
+  let ellipsoidY = tangentInterval(cutSq, center.y, center.z, axes.up, axes.forward);
+  let sphereCutSq = SPLAT_CUT * SPLAT_CUT;
+  let unitDepth = vec3<f32>(0.0, 0.0, 1.0);
+  let sphereX = tangentInterval(sphereCutSq, center.x, center.z, vec3<f32>(1.0, 0.0, 0.0), unitDepth);
+  let sphereY = tangentInterval(sphereCutSq, center.y, center.z, vec3<f32>(0.0, 1.0, 0.0), unitDepth);
+  let ellipsoidLo = vec2<f32>(ellipsoidX.x, ellipsoidY.x);
+  let ellipsoidHi = vec2<f32>(ellipsoidX.y, ellipsoidY.y);
+  let sphereLo = vec2<f32>(sphereX.x, sphereY.x);
+  let sphereHi = vec2<f32>(sphereX.y, sphereY.y);
+  if (any(ellipsoidLo > ellipsoidHi) || any(sphereLo > sphereHi)) {
+    return collapsed;
   }
 
-  // Exact per-axis silhouette of the bounding sphere: the two tangent lines
-  // from the eye to the circle of radius bound centred (xv, zv) in the
-  // x-z plane have slopes (xv*zv +- bound*sqrt(discX)) / denom, and same in
-  // y-z. This replaces the on-axis approximation r/(zv*tan), which
-  // under-covers off-axis blobs by up to 1/cos^2(theta) and read as the
-  // field darkening toward the screen edges.
-  let sX = bound * sqrt(discX);
-  let sY = bound * sqrt(discY);
-  let txLo = (xv * zv - sX) / denom;
-  let txHi = (xv * zv + sX) / denom;
-  let tyLo = (yv * zv - sY) / denom;
-  let tyHi = (yv * zv + sY) / denom;
-
-  // Tangent space -> NDC via the same tanHalfFov/aspect/shift split the
-  // fragment stage inverts back into a ray.
-  let ndcXLo = txLo / (tanHalfFov * aspect) - shift;
-  let ndcXHi = txHi / (tanHalfFov * aspect) - shift;
-  let ndcYLo = tyLo / tanHalfFov;
-  let ndcYHi = tyHi / tanHalfFov;
-  let mid = vec2<f32>(ndcXLo + ndcXHi, ndcYLo + ndcYHi) * 0.5;
-  var half = vec2<f32>(ndcXHi - ndcXLo, ndcYHi - ndcYLo) * 0.5;
-  if (capHalfNdc > 0.0) {
-    half = min(half, vec2<f32>(capHalfNdc, capHalfNdc));
+  // Only the ellipsoid's bound is padded. The sphere's edge is where an
+  // early truncation shows (1 percent of the peak at 3 sigma), so a texel
+  // more of it is a visible ring round every compact component.
+  let ellipsoidNdcLo = ndcFromTangent(ellipsoidLo, frustum);
+  let ellipsoidNdcHi = ndcFromTangent(ellipsoidHi, frustum);
+  let pad = texelNdc + SPLAT_PAD * min(ellipsoidNdcHi - ellipsoidNdcLo, vec2<f32>(4.0));
+  let ndcLo = max(ellipsoidNdcLo - pad, ndcFromTangent(sphereLo, frustum));
+  let ndcHi = min(ellipsoidNdcHi + pad, ndcFromTangent(sphereHi, frustum));
+  if (any(ndcLo > ndcHi) || any(ndcLo > vec2<f32>(1.0)) || any(ndcHi < vec2<f32>(-1.0))) {
+    return collapsed;
   }
+  let screenLo = max(ndcLo, vec2<f32>(-1.0));
+  let screenHi = min(ndcHi, vec2<f32>(1.0));
+  let mid = 0.5 * (screenLo + screenHi);
+  let half = 0.5 * (screenHi - screenLo);
   return mid + corner * half;
 }

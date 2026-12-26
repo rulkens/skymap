@@ -1,18 +1,22 @@
 # `data/raw/mcpm/` — MCPM Cosmic Web ingest
 
-Three downsampled `.npy` tiers of the SDSS DR17 Cosmic Slime VAC
-`SDSS_z_44-476mpc` cube (Wilde et al. 2023). Used by
-`tools/buildMcpmVolume.ts` to emit `public/data/mcpm-{small,medium,large}.scfd`.
+The SDSS DR17 Cosmic Slime VAC `SDSS_z_44-476mpc` cube (Wilde et al. 2023) as
+`.npy` tiers: three downsampled ones (`_d2`, `_d4`, `_d8`), which
+`tools/volumes/buildVolumePyramid.ts` turns into the pyramid `public/data/volume-pyramid/v2/mcpm.*`,
+and the native `_d1`, which `tools/volumes/buildVolumeBricks.ts` cuts into its level-0 bricks.
 
-This directory is gitignored. Contributors download the pre-extracted
-`.npy` files from R2; only the maintainer runs the extractor.
+This directory is gitignored. Contributors download the three downsampled
+tiers from R2; only the maintainer runs the extractor, and only their machine
+holds `_d1` (2.49 GB, not mirrored).
 
 ## Contributor (every full data rebuild)
+
+`build-mcpm` needs basisu (see docs/DATA.md).
 
 ```bash
 mkdir -p data/raw/mcpm
 for f in mcpm_sdss_d8.npy mcpm_sdss_d4.npy mcpm_sdss_d2.npy; do
-  curl -L -o "data/raw/mcpm/$f" "https://skymap-data.rulkens.com/data/raw/mcpm/$f"
+  curl -L -o "data/raw/mcpm/$f" "https://data.cosmomap.org/data/raw/mcpm/$f"
 done
 npm run build-mcpm
 ```
@@ -36,14 +40,17 @@ mkdir -p data/raw/mcpm
 curl -L -o data/raw/mcpm/trace.bin.bz2 \
   https://data.sdss.org/sas/dr17/env/EBOSS_LSS/mcpm/v1_0_1/datacube/SDSS_z_44-476mpc/trace.bin.bz2
 
-# 3. Extract + downsample (peak RAM ≈ 10 GB for the 712×1200×728 f32 cube)
-.venv/bin/python tools/extractMcpmCube.py
+# 3. Extract + downsample (peak RAM ≈ 10 GB for the 712×1200×728 f32 cube).
+#    Also writes the native mcpm_sdss_d1.npy (712 × 1200 × 728 f32, 2.49 GB)
+#    for the volume bricks; it is not mirrored to R2.
+.venv/bin/python tools/volumes/extractMcpmCube.py
 
-# 4. Build the .scfd files locally
+# 4. Build the pyramid and the level-0 bricks locally (needs basisu, see docs/DATA.md)
 npm run build-mcpm
+npm run build-mcpm-bricks
 
-# 5. Upload .npy tiers + .scfd outputs to R2 (idempotent)
-npm run sync-r2
+# 5. Upload the d2/d4/d8 tiers + pyramid and brick outputs to R2 (idempotent; d1 stays local)
+npm run sync-r2-secure
 ```
 
 ### Why a project-local venv (not conda, not system pip)

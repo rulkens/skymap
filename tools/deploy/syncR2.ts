@@ -10,20 +10,32 @@
  */
 import { fileURLToPath } from 'node:url';
 import { readEnvProductionValue } from '../utils/io/readEnvProductionValue';
-import type { R2SyncGroup } from './r2/R2SyncGroup';
+import type { R2SyncGroup } from './@types/R2SyncGroup';
+import { publishOfflineInventory } from './r2/publishOfflineInventory';
 import { collectDataFiles } from './r2/collectDataFiles';
 import { collectDataManifest } from './r2/collectDataManifest';
 import { collectSurfaceTileManifest } from './r2/collectSurfaceTileManifest';
 import { collectSurfaceTiles } from './r2/collectSurfaceTiles';
+import { collectOctreeChunks } from './r2/collectOctreeChunks';
+import { OCTREE_CATALOGS } from './r2/octreeCatalogs';
 import { collectExtraFiles, missingExtraFiles } from './r2/collectExtraFiles';
 import { collectHiResImages } from './r2/collectHiResImages';
 import { collectMeshSources } from './r2/collectMeshSources';
+import { collectCloudInputs } from './r2/collectCloudInputs';
 import { collectTextureImages } from './r2/collectTextureImages';
+import { DATA_FAMILIES } from './r2/dataFamilies';
+import { groupByDataFamily } from './r2/groupByDataFamily';
+import { formatDryRunListing } from './r2/formatDryRunListing';
 import { purgeCloudflareCache } from './r2/purgeCloudflareCache';
 import { MISSING_CREDENTIALS_HELP, readRcloneCredentials } from './r2/rcloneEnv';
 import { syncGroup, type R2SyncContext } from './r2/syncGroup';
+import { immutableKeyClashReport } from './r2/immutableKeyClashReport';
+import { listRemoteHashes } from './r2/listRemoteHashes';
+import { hashLocalFiles } from './r2/hashLocalFiles';
+import { refusesOverwrite } from './r2/refusesOverwrite';
 import { RAW_DATA } from '../utils/io/rawDataRegistry';
-import { SURFACE_TILE_REGISTRY } from '../../src/data/bodies/surfaceTileRegistry';
+import { SURFACE_TILE_REGISTRY } from '../../src/layers/body/surfaceTiles/format/data/surfaceTileRegistry';
+import { OCTREE_FAMILIES } from '../../src/data/octree/octreeFamilies';
 
 const DATA_DIR = 'public/data';
 const HIRES_DIR = 'public/data/images/famous-hires';
@@ -46,22 +58,33 @@ const NO_CACHE = 'public, max-age=0, must-revalidate';
 const R2_PUBLIC_URL = readEnvProductionValue('VITE_DATA_BASE_URL');
 
 function buildGroups(): R2SyncGroup[] {
+  const dataFiles = groupByDataFamily(collectDataFiles(DATA_DIR));
   return [
-    {
-      label: 'public/data',
-      files: collectDataFiles(DATA_DIR),
-      transport: { kind: 'wrangler' },
-      // Every upload here is content-hashed by build-data-manifest, so the
-      // bytes at a given key never change — no TTL to wait out, no purge to run.
-      cacheControl: IMMUTABLE,
-      purge: false,
-    },
+    // Every upload here is content-hashed by build-data-manifest, so the
+    // bytes at a given key never change — no TTL to wait out, no purge to run.
+    ...DATA_FAMILIES.flatMap((family): R2SyncGroup[] => {
+      const files = dataFiles.get(family);
+      if (files === undefined) return [];
+      return [
+        {
+          label: `public/data: ${family.label}`,
+          files,
+          transport: { kind: 'wrangler' },
+          cacheControl: IMMUTABLE,
+          purge: false,
+          gzipOnWire: family.gzipOnWire,
+          offline: true,
+        },
+      ];
+    }),
     {
       label: 'Hi-res famous-galaxy images',
       files: collectHiResImages(HIRES_DIR),
       transport: { kind: 'wrangler' },
       cacheControl: DAY,
       purge: true,
+      gzipOnWire: false,
+      offline: true,
     },
     {
       label: 'Planet-surface textures',
@@ -69,6 +92,8 @@ function buildGroups(): R2SyncGroup[] {
       transport: { kind: 'wrangler' },
       cacheControl: DAY,
       purge: true,
+      gzipOnWire: false,
+      offline: true,
     },
     {
       label: 'Extra files',
@@ -76,27 +101,76 @@ function buildGroups(): R2SyncGroup[] {
       transport: { kind: 'wrangler' },
       cacheControl: DAY,
       purge: true,
+      gzipOnWire: false,
+      offline: false,
     },
     // `no-cache`, not immutable: an edited `.blend` is re-saved under the same
-    // key, so an immutable header would hand a restore the pre-edit bytes.
+    // key, so an immutable header would hand a restore the pre-edit bytes. `bulk`
+    // because rclone uploads multipart: wrangler refuses files over 300 MiB (Vesta's mosaic).
     {
       label: 'Mesh sources',
       files: collectMeshSources(RAW_DATA['meshes.dir'].path),
-      transport: { kind: 'wrangler' },
+      transport: {
+        kind: 'bulk',
+        localRoot: RAW_DATA['meshes.dir'].path,
+        keyRoot: RAW_DATA['meshes.dir'].path,
+        refuseOverwrite: false,
+      },
       cacheControl: NO_CACHE,
       purge: false,
+      gzipOnWire: false,
+      offline: false,
     },
-    // One tiles group per `SURFACE_TILE_REGISTRY` row, EVERY one of them
-    // before EVERY manifest group below — a row whose bake never ran
-    // contributes `[]` from both collectors, so a Mars-less checkout still
-    // builds this table today with exactly Earth's two groups.
+    // The nightly clouds leg fetches these from here, not NASA (fetch-cloud-inputs). Immutable
+    // because textures.sha256 pins every byte: a changed file would fail that check anyway.
+    {
+      label: 'Cloud bake inputs',
+      files: collectCloudInputs('.'),
+      transport: {
+        kind: 'bulk',
+        localRoot: RAW_DATA['textures.dir'].path,
+        keyRoot: RAW_DATA['textures.dir'].path,
+        refuseOverwrite: false,
+      },
+      cacheControl: IMMUTABLE,
+      purge: false,
+      gzipOnWire: false,
+      offline: false,
+    },
+    // One tiles group per `SURFACE_TILE_REGISTRY` row, all before every manifest
+    // group below; a row whose bake never ran contributes `[]` from both collectors.
     ...Object.values(SURFACE_TILE_REGISTRY).map(
       ({ manifestKey }): R2SyncGroup => ({
         label: `Surface tiles (${manifestKey})`,
         files: collectSurfaceTiles(IMAGES_DIR, manifestKey),
-        transport: { kind: 'bulk', localRoot: IMAGES_DIR, keyRoot: 'data/images' },
+        transport: {
+          kind: 'bulk',
+          localRoot: IMAGES_DIR,
+          keyRoot: 'data/images',
+          refuseOverwrite: true,
+        },
         cacheControl: IMMUTABLE,
         purge: false,
+        gzipOnWire: false,
+        offline: true,
+      }),
+    ),
+    // Content-hashed by the bake and named only by their index, which the data manifest
+    // below points at. The roots are the epoch dir, so a second index's subtree rides here too.
+    ...OCTREE_CATALOGS.map(
+      (catalog): R2SyncGroup => ({
+        label: `Octree chunks (${catalog.family}/${catalog.name})`,
+        files: collectOctreeChunks(DATA_DIR, catalog),
+        transport: {
+          kind: 'bulk',
+          localRoot: `public/data/${OCTREE_FAMILIES[catalog.family].dataPrefix}`,
+          keyRoot: `data/${OCTREE_FAMILIES[catalog.family].dataPrefix}`,
+          refuseOverwrite: false,
+        },
+        cacheControl: IMMUTABLE,
+        purge: false,
+        gzipOnWire: true,
+        offline: true,
       }),
     ),
     // Each row's manifest is the pointer the runtime reads to discover that
@@ -110,6 +184,8 @@ function buildGroups(): R2SyncGroup[] {
         transport: { kind: 'wrangler' },
         cacheControl: DAY,
         purge: true,
+        gzipOnWire: true,
+        offline: true,
       }),
     ),
     // Must stay last of all: it's the pointer the runtime reads to resolve
@@ -122,24 +198,59 @@ function buildGroups(): R2SyncGroup[] {
       transport: { kind: 'wrangler' },
       cacheControl: NO_CACHE,
       purge: true,
+      // Manifests are JSON, which gzip shrinks.
+      gzipOnWire: true,
+      offline: true,
     },
   ];
 }
 
 async function main(): Promise<void> {
   const groups = buildGroups();
+  const rcloneCredentials = readRcloneCredentials();
+  const dryRun = process.argv.includes('--dry-run');
   const total = groups.reduce((n, g) => n + g.files.length, 0);
-  if (total === 0) {
-    console.error(`No matching files in ${DATA_DIR}.  Run npm run build-tiers first.`);
-    process.exit(1);
+  if (dryRun) {
+    for (const line of formatDryRunListing(groups)) console.log(line);
+    // stderr from here on, so the listing on stdout stays byte-stable (see formatDryRunListing).
+    if (rcloneCredentials === null) {
+      console.error(
+        'Immutable-key preflight skipped: no R2 S3 credentials (sync-r2-secure loads them).',
+      );
+      return;
+    }
+  } else {
+    if (total === 0) {
+      console.error(`No matching files in ${DATA_DIR}.  Run npm run build-tiers first.`);
+      process.exit(1);
+    }
+    const needsRclone = groups.some((g) => g.transport.kind === 'bulk' && g.files.length > 0);
+    if (needsRclone && rcloneCredentials === null) {
+      console.error(MISSING_CREDENTIALS_HELP);
+      process.exit(1);
+    }
   }
 
-  const rcloneCredentials = readRcloneCredentials();
-  const needsRclone = groups.some((g) => g.transport.kind === 'bulk' && g.files.length > 0);
-  if (needsRclone && rcloneCredentials === null) {
-    console.error(MISSING_CREDENTIALS_HELP);
+  // One listing of every key this run compares, shared by the preflight and the
+  // wrangler skip; a bulk group that may overwrite diffs inside rclone instead.
+  const compared = groups.filter((g) => g.transport.kind === 'wrangler' || refusesOverwrite(g));
+  const remoteHashes =
+    rcloneCredentials === null
+      ? null
+      : listRemoteHashes(
+          compared.flatMap((g) => g.files.map((f) => f.r2Key)),
+          BUCKET,
+          rcloneCredentials,
+        );
+  // A key not on R2 uploads regardless, so with a listing only keys already there get hashed.
+  const localHashes = hashLocalFiles(compared, (key) => remoteHashes?.has(key) ?? true);
+  const clashes =
+    remoteHashes === null ? [] : immutableKeyClashReport(groups, localHashes, remoteHashes);
+  if (clashes.length > 0) {
+    for (const line of clashes) console.error(line);
     process.exit(1);
   }
+  if (dryRun) return;
 
   console.log(
     `Syncing ${total} file(s) to r2://${BUCKET}/data/\n` +
@@ -150,6 +261,8 @@ async function main(): Promise<void> {
     bucket: BUCKET,
     publicUrl: R2_PUBLIC_URL,
     rcloneCredentials,
+    remoteHashes,
+    localHashes,
   };
   // Every key we wrote that the CDN must be told about. Groups whose content
   // is immutable by construction stay out of this list on purpose.
@@ -161,6 +274,7 @@ async function main(): Promise<void> {
     uploaded += result.uploaded;
     delegated += result.delegated;
   }
+  const inventoryError = publishOfflineInventory(groups, touchedKeys, BUCKET, NO_CACHE);
 
   const missing = missingExtraFiles();
   if (missing.length > 0) {
@@ -183,6 +297,11 @@ async function main(): Promise<void> {
     console.log('  nothing changed — edge cache already current.');
   } else {
     await purgeCloudflareCache(touchedKeys, R2_PUBLIC_URL);
+  }
+
+  if (inventoryError !== null) {
+    console.error(`\n✗ Offline inventory not published: ${inventoryError}`);
+    process.exit(1);
   }
 }
 

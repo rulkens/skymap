@@ -9,7 +9,7 @@
 
 import type { GeodeticAnchor } from '../../../src/@types/geo/GeodeticAnchor';
 import type { Mat3 } from '../../../src/@types/math/Mat3';
-import type { Tier } from '../../../src/@types/data/Tier';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
 import type { MeshTierSource } from '../../meshes/@types/MeshTierSource';
 
 export type MeshSourceEntry = {
@@ -27,6 +27,9 @@ export type MeshSourceEntry = {
   /** Present iff an `anchored` `SurfaceFixedSite` uses this key: the source's
    *  real-world anchor. */
   readonly georeferenced?: GeodeticAnchor;
+  /** `'source'` keeps the source frame's origin instead of recentring on the
+   *  surface centroid: a shape model's origin is the centre of mass its orbit tracks. */
+  readonly origin?: 'source';
 };
 
 /**
@@ -104,5 +107,49 @@ export const MESH_SOURCES: Readonly<Record<string, MeshSourceEntry>> = {
       'Contains skråfoto © Klimadatastyrelsen (CC BY 4.0); photogrammetry by Alexander Rulkens',
     // Already authored in the body frame (+X east, +Z up) — no remap.
     georeferenced: { latDeg: 55.67, lonDeg: 12.53, heightM: 18.53 },
+  },
+  phobos: {
+    // One 150k-triangle mesh for both tiers; they differ in atlas size only. The
+    // relief atlas carries the rest of the 3.1M-facet surface.
+    tiers: { small: { raw: 'meshes.phobos' }, medium: { raw: 'meshes.phobos' } },
+    licence: 'NASA PDS (no licence stated); USGS public domain',
+    attribution:
+      'Shape: R. Gaskell (PSI), Phobos shape model M003, NASA PDS / NAIF. Colour: Viking Orbiter mosaic, DLR control, USGS Astrogeology',
+    // Shape models live in the IAU body frame; the prebake's glTF export turned
+    // Blender's +Z-up into glTF +Y-up, so body = (x, -z, y) of the source.
+    bodyFromSource: [1, 0, 0, 0, 0, 1, 0, -1, 0],
+    origin: 'source',
+  },
+  deimos: {
+    tiers: { small: { raw: 'meshes.deimos' } },
+    licence: 'NASA PDS (no licence stated)',
+    attribution: 'Shape: P. Thomas (Cornell), Deimos shape model K005, NASA PDS / NAIF',
+    bodyFromSource: [1, 0, 0, 0, 0, 1, 0, -1, 0],
+    origin: 'source',
+  },
+  vesta: {
+    tiers: { small: { raw: 'meshes.vesta' }, medium: { raw: 'meshes.vesta' } },
+    licence: 'NASA PDS (no licence stated); USGS mosaic (no licence stated, cite the authors)',
+    attribution:
+      'Shape: Dawn Gravity Team (R. Park, JPL), Vesta shape model icq0512, NASA PDS / NAIF. Colour: Dawn FC HAMO mosaic, NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS Astrogeology',
+    bodyFromSource: [1, 0, 0, 0, 0, 1, 0, -1, 0],
+    origin: 'source',
+  },
+  ceres: {
+    tiers: { small: { raw: 'meshes.ceres' }, medium: { raw: 'meshes.ceres' } },
+    licence: 'NASA PDS (no licence stated); USGS mosaic (no licence stated, cite the authors)',
+    attribution:
+      'Shape: Dawn Gravity Team (R. Park, JPL), Ceres shape model icq0256, NASA PDS / NAIF. Colour: Dawn FC DLR mosaic, NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS Astrogeology',
+    bodyFromSource: [1, 0, 0, 0, 0, 1, 0, -1, 0],
+    origin: 'source',
+  },
+  bennu: {
+    // Small only: its 4096 relief atlas was 15 MB, for texels finer than an approach resolves.
+    tiers: { small: { raw: 'meshes.bennu' } },
+    licence: 'NASA PDS (no licence stated); USGS public domain',
+    attribution:
+      'Shape: OSIRIS-REx Altimetry Working Group (O. Barnouin, JHU/APL), Bennu shape model v020 from OLA, NASA PDS / NAIF. Colour: ShapeV20 normal-albedo mosaic (Golish et al. 2021), NASA/University of Arizona, USGS Astrogeology',
+    bodyFromSource: [1, 0, 0, 0, 0, 1, 0, -1, 0],
+    origin: 'source',
   },
 };

@@ -5,7 +5,7 @@ conic impostor: f64 CPU homography, exact conic distance in the fragment, ribbon
 bounding geometry). Every link fetched and verified live at compile time; dead links
 were dropped rather than cited unread. Headline finding: **no public write-up combines
 orbit rendering with an analytic conic impostor — the field uniformly tessellates
-polylines** (adaptive or not), so skymap's approach is a genuine departure, and the
+polylines** (adaptive or not), so CosmoMap's approach is a genuine departure, and the
 hard parts (camera on the curve, projective fold, sub-pixel width) have to be solved
 here rather than looked up.
 
@@ -22,14 +22,14 @@ here rather than looked up.
   https://wwwtyro.net/2019/11/18/instanced-lines.html — one-draw-call caps+joins.
 - **Instanced Line Rendering Part II: Alpha Blending** — Rye Terrell, 2021.
   https://wwwtyro.net/2021/10/01/instanced-lines-part-2.html — fixes overlap
-  double-blending by moving vertices so geometry never overlaps. Skymap solved this
+  double-blending by moving vertices so geometry never overlaps. CosmoMap solved this
   fragment-side with an E-ownership discard, then deleted it with the rest of the
   fold machinery; where sag-widened quads overlap under the one/one blend, this
   vertex-side construction is the prior art to reach for.
 - **Robust Polyline Rendering with WebGL** — Dan Bagnell, Cesium, 2013.
   https://cesium.com/blog/2013/04/22/robust-polyline-rendering-with-webgl/ — the
   canonical near-plane fix: clip segment endpoints against the near plane in eye
-  space before screen-space extrusion — per segment, in the vertex stage. Skymap
+  space before screen-space extrusion — per segment, in the vertex stage. CosmoMap
   tried exactly that and could not make it robust; it now clips once per orbit on
   the CPU instead, in closed form, because a conic's clip-w is a sinusoid in E and
   the visible part is therefore a single interval no segment can straddle.
@@ -89,7 +89,7 @@ Folklore, not literature — no rigorous primary source found (documented absenc
 - **Drawing Nice Orbits** — Quentin Santos, 2021. https://qsantos.fr/2021/01/28/drawing-nice-orbits/
   — non-uniform ellipse tessellation by tangent angle; concedes perspective breaks it
   (4096 segments for close-ups) — the polyline counterpoint motivating our approach,
-  and the reference for curvature-adaptive sample spacing if skymap's fixed 96
+  and the reference for curvature-adaptive sample spacing if CosmoMap's fixed 96
   samples ever prove too coarse near a projected turning point.
 - **Drawing Curved Lines in Space** — Guy Cirino, 2024.
   https://blogofsomeguy.com/a/orbitallines/ — three failed/partial iterations of orbit

@@ -15,13 +15,13 @@
  * helper would split one two-line normalisation across two files to save nothing.
  *
  * The value passes through raw — no `decodeURIComponent`. That is deliberate and
- * matches `parseHashParams`'s encoding policy: skymap's hashes are un-encoded
- * slugs (`focus=cluster-virgo-m87`, `t=2026-07-29T12:00:00.000Z`), and decoding
+ * matches `parseHashParams`'s encoding policy: cosmomap's hashes are un-encoded
+ * slugs (`focus=galaxy-cluster-virgo-m87`, `t=2026-07-29T12:00:00.000Z`), and decoding
  * them would change the bytes of every deep link already in circulation.
  *
  * ### The `typeof window` guard is load-bearing, not SSR insurance
  *
- * Skymap does not server-render, which makes this branch look like dead
+ * CosmoMap does not server-render, which makes this branch look like dead
  * defensive code that a tidy-up could delete. Deleting it breaks the test suite.
  * `createAppStore` forks `mainSaga`, and the hash read saga performs its arrival
  * read as soon as the saga context is registered rather than lazily on an action —

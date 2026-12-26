@@ -16,11 +16,11 @@ import { Provider } from 'react-redux';
 
 import CameraStateSection from '../../../src/components/DebugPanel/CameraStateSection';
 import { rootReducer } from '../../../src/store/rootReducer';
-import { setCameraTuning } from '../../../src/state/camera/cameraSlice';
+import { setCameraTuning } from '../../../src/state/camera/cameraIntentSlice';
 import { encodeFramedPose } from '../../../src/utils/url/encodeFramedPose';
-import type { CameraDebugSnapshot } from '../../../src/@types/camera/CameraDebugSnapshot';
-import type { BodyId } from '../../../src/@types/data/body/BodyId';
+import type { CameraDebugSnapshot } from '../../../src/@types/camera/debug/CameraDebugSnapshot';
 import { QUIET_CAMERA_DEBUG_SNAPSHOT } from '../../fixtures/camera/quietCameraDebugSnapshot';
+import { asSurfaceSiteId } from '../../../src/utils/scene/asSurfaceSiteId';
 
 afterEach(() => {
   delete (navigator as { clipboard?: unknown }).clipboard;
@@ -76,7 +76,7 @@ describe('CameraStateSection', () => {
   });
 
   it('copies the same share URL the l-key logs, independent of the copy-all feedback', async () => {
-    vi.stubGlobal('location', { origin: 'https://skymap.test', pathname: '/', search: '' });
+    vi.stubGlobal('location', { origin: 'https://cosmomap.test', pathname: '/', search: '' });
     const writeText = vi.fn((_text: string) => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
@@ -84,7 +84,7 @@ describe('CameraStateSection', () => {
     fireEvent.click(getByText('copy URL'));
 
     const url = writeText.mock.calls[0]![0] as string;
-    expect(url.startsWith('https://skymap.test/#')).toBe(true);
+    expect(url.startsWith('https://cosmomap.test/#')).toBe(true);
     expect(url).toContain(`pose=${encodeFramedPose(SNAP.framed)}`);
     // The click resolves the clipboard promise on a microtask; findByText waits for it.
     expect(await findByText('copied ✓')).toBeTruthy();
@@ -106,11 +106,16 @@ describe('CameraStateSection', () => {
     const siteSnap: CameraDebugSnapshot = {
       ...SNAP,
       framed: {
-        frame: { site: 'curiosity' as BodyId },
-        pose: { siteId: 'curiosity' as BodyId, headingRad: 0.7, elevationRad: 0.2, rangeM: 12 },
+        frame: { site: asSurfaceSiteId('curiosity') },
+        pose: {
+          siteId: asSurfaceSiteId('curiosity'),
+          headingRad: 0.7,
+          elevationRad: 0.2,
+          rangeM: 12,
+        },
       },
       sitePose: {
-        siteId: 'curiosity' as BodyId,
+        siteId: asSurfaceSiteId('curiosity'),
         headingRad: 0.7,
         elevationRad: 0.2,
         rangeM: 12,

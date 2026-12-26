@@ -6,24 +6,23 @@
  * `JSON.stringify` precision, not `toFixed`, or a metre-scale altitude rounds away.
  */
 
-import type { FramedCameraPose } from '../../../@types/camera/FramedCameraPose';
-import type { OrbitCamera } from '../../../@types/camera/OrbitCamera';
-import type { SelectionRow } from '../../../@types/engine/SelectionRow';
-import type { SurfaceTileDebugSnapshot } from '../../../@types/scene/SurfaceTileDebugSnapshot';
-import { pivotRadiusMpc } from '../camera/pivotRadiusMpc';
-import { frameKey } from '../camera/rungs/frameKey';
-import { isBodyArm } from '../camera/rungs/isBodyArm';
-import { isSiteArm } from '../camera/rungs/isSiteArm';
-import { bodyFixedEyeM } from '../../../utils/camera/bodyFixedEyeM';
+import type { FramedCameraPose } from '../../../@types/camera/pose/FramedCameraPose';
+import type { OrbitCamera } from '../../../@types/camera/orbitCamera/OrbitCamera';
+import { pivotRadiusMpc } from '../camera/framing/pivotRadiusMpc';
+import { frameKey } from '../camera/arms/frameKey';
+import { isBodyArm } from '../camera/arms/body/isBodyArm';
+import { isSiteArm } from '../camera/arms/site/isSiteArm';
+import { bodyFixedEyeM } from '../../../utils/camera/surfaceFrame/bodyFixedEyeM';
 import { distanceMpc } from '../../../utils/math/distanceMpc';
 import { SCALE_UNITS } from '../../../data/scaleUnits';
+import type { SelectionRowBase } from '../../../@types/engine/selection/SelectionRowBase';
+import type { PlacedRow } from '../../../@types/engine/selection/PlacedRow';
 
 export function logCameraState(
   cam: OrbitCamera | null,
   canvas: HTMLCanvasElement,
-  focusRow: SelectionRow | null,
+  focusRow: SelectionRowBase | null,
   simDays: number,
-  earthSubCamera: SurfaceTileDebugSnapshot['subCamera'] = null,
   framed: FramedCameraPose | null = null,
 ): void {
   if (!cam) {
@@ -36,12 +35,15 @@ export function logCameraState(
   if (
     pivotMpc !== null &&
     focusRow !== null &&
-    (focusRow.type === 'body' || focusRow.type === 'starCatalog')
+    (focusRow.type === 'body' ||
+      focusRow.type === 'craft' ||
+      focusRow.type === 'earthScene' ||
+      focusRow.type === 'starCatalog')
   ) {
     // Measured from world positions directly, not `cam.distance` (target-to-
     // camera, which a follow-pan offset can pull away from the body's center)
     // — so a target/body mismatch shows up as a gap between the two numbers.
-    const cameraToBodyCenterMpc = distanceMpc(cam.position, focusRow.positionMpc);
+    const cameraToBodyCenterMpc = distanceMpc(cam.position, (focusRow as PlacedRow).positionMpc);
     derived = {
       cameraToBodyCenterMpc,
       altitudeMeters: ((cameraToBodyCenterMpc - pivotMpc) / SCALE_UNITS.KM_TO_MPC) * 1000,
@@ -76,7 +78,6 @@ export function logCameraState(
     focus: focusRow,
     pivotRadiusMpc: pivotMpc,
     derived,
-    earthSubCamera,
   };
 
   console.log('[engine] camera state (full precision):', JSON.stringify(out, null, 2));

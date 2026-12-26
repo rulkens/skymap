@@ -4,9 +4,10 @@
  * SettingsPanel. 1.0 is the unit intensity baseline.
  */
 
-import type { ConstellationsSettings } from '../../../../@types/settings/ConstellationsSettings';
+import type { ConstellationsSettings } from '../../@types/ConstellationsSettings';
 
 export const initialState: ConstellationsSettings = {
   enabled: false,
+  labelEnabled: true,
   intensity: 1.0,
 };

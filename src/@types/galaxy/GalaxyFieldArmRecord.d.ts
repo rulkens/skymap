@@ -1,6 +1,6 @@
 /**
  * GalaxyFieldArmRecord — one arm's personality/meander/clump/wave lanes, read
- * back out of `gen.armTable` (`generationUboLayout.ts`'s `armTable` array) in
+ * back out of `gen.armTable` (`generationUniformsLayout.ts`'s `armTable` array) in
  * the exact field order `generate.wesl`'s `armStarSample` consumes them.
  *
  * `age` (lane 7) is the one field the sprite shader does NOT consume: it
@@ -15,8 +15,8 @@ export type GalaxyFieldArmRecord = {
   /**
    * Log-radius (armRidgeAngle's `logR`, 0 at `armStartRadius`) where THIS
    * arm's rendered span begins — an ordinary arm's is
-   * `log(ARM_SPAN_START_FRAC)` (`armRidgeGeometry.ts`). A spur
-   * (`armSpurGeometry.ts`) sets its own: the log-radius of the root it grows
+   * `log(ARM_SPAN_START_FRAC)` (`armSpanStartFrac.ts`). A spur
+   * (`buildArmSpurs.ts`) sets its own: the log-radius of the root it grows
    * from on its parent, not the galaxy-wide default. Not read by
    * `armStarSample` — v1 has no spurs.
    */

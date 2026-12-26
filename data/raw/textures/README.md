@@ -16,14 +16,14 @@ command rather than by hand.
 | Field      | Value                                                                             |
 | ---------- | --------------------------------------------------------------------------------- |
 | Fetch date | _(pending — filled by the maintainer's first full pull from `main`)_              |
-| Full size  | ~1.1 GB (~700 MB of native body tiers + the ~421 MB BMNG quadrant set)            |
+| Full size  | ~1.4 GB (~700 MB body tiers, ~421 MB BMNG, ~216 MB Black Marble, ~87 MB chroma)   |
 | Dev subset | ~7 MB (`--dev`: 2k SSS variants + 5400×2700 BMNG)                                 |
 | Checksums  | `textures.sha256` — one `<hex>  <filename>` line per file, written on first fetch |
 
 ## How to obtain
 
 ```
-npm run fetch-textures -- --confirm   # full ~1.1 GB pull (size-gated)
+npm run fetch-textures -- --confirm   # full ~1.4 GB pull (size-gated)
 npm run fetch-textures -- --dev        # ~7 MB visual-check subset, no confirm
 ```
 
@@ -59,7 +59,7 @@ Venus atmosphere, that makes three bodies whose "full pull" is already the 4k
 tier, not a downsample of an 8k raw. Uranus/Neptune's native file _is_ the 2k
 tier, so the dev subset reuses it (never fetched twice).
 
-## NASA Blue Marble Next Generation — Earth (public domain; credit "NASA Earth Observatory")
+## NASA Blue Marble Next Generation — Earth (NASA media guidelines; credit "NASA Earth Observatory")
 
 Topography+bathymetry imagery. **Pulled vintage: August 2004.**
 
@@ -68,7 +68,7 @@ cloud-screened composite of many MODIS Terra passes over that month. Which month
 you pull is therefore a visible choice, not a version number. August was picked
 for a green northern hemisphere.
 
-Every month is published twice over, and skymap uses both publications:
+Every month is published twice over, and CosmoMap uses both publications:
 
 - the **21600×10800 whole-globe equirect**, which `build-textures` tiers into
   Earth's `surface` map (the whole-globe base texture), and
@@ -88,6 +88,15 @@ URL and attribution string reads it from there.
 | ---------- | ------------------------------------------- | ----------- | ---------------- |
 | Full pull  | `world.topo.bathy.200408.3x21600x10800.jpg` | 21600×10800 | 27,216,225 bytes |
 | Dev subset | `world.topo.bathy.200408.3x5400x2700.jpg`   | 5400×2700   | 2,308,163 bytes  |
+
+### The other eleven months (cloud bake ice mask)
+
+`npm run fetch-cloud-inputs -- --confirm` also pulls the other eleven 21600×10800 equirects
+(`world.topo.bathy.2004MM.3x21600x10800.jpg`, about 30 MB each, 360 MB for all twelve). It pulls
+them and the clouds TIFF below from CosmoMap's R2 mirror (`data/raw/textures/<file>`, see
+`docs/DEPLOY.md`), not NASA, and refuses any file `textures.sha256` does not pin. The cloud bake cuts its ice mask from the month matching the bake date. The app never reads them: it
+uses only the vintage month above. One table (`tools/utils/io/BMNG_MONTHS.ts`) describes the
+twelve; same NASA media guidelines and credit.
 
 ### Quadrants (the surface tile pyramid's source)
 
@@ -133,7 +142,7 @@ diffuse) and stores the ocean flag in G — see `buildTextures.ts`.
 | --------- | --------------------------------- | ----------- | ----- | --------------- |
 | Full pull | `world.watermask.21600x10800.png` | 21600×10800 | gray  | 4,463,359 bytes |
 
-Original source: NASA NEO Blue Marble Next Generation landmask (public domain,
+Original source: NASA NEO Blue Marble Next Generation landmask (NASA media guidelines,
 credit NASA Earth Observatory). NASA has since retired the NEO bluemarble
 archive (`neo.gsfc.nasa.gov/archive/bluemarble/…` now 404s), and the relocated
 science.nasa.gov BMNG collection dropped the mask files entirely — neither the
@@ -161,11 +170,36 @@ check needs the full source.
 | Full pull | `BlackMarble_2016_3km.jpg` | 13500×6750 | 8,106,233 bytes |
 
 Credit: **NASA Earth Observatory / NASA's Goddard Space Flight Center**, Suomi
-NPP VIIRS (Black Marble 2016). Public domain. Verified live 2026-07-19
+NPP VIIRS (Black Marble 2016). NASA media guidelines: generally not subject to copyright in the United States. Verified live 2026-07-19
 (HTTP 200, `image/jpeg`, 8,106,233 bytes).
 
 ```
-https://eoimages.gsfc.nasa.gov/images/imagerecords/144000/144898/BlackMarble_2016_3km.jpg
+https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_3km.jpg
+```
+
+### Quadrants at 500 m (the surface tile pyramid's night source)
+
+The same A-D / 1-2 layout as the BMNG quadrants above: eight 21600×21600 JPGs
+compositing to 86400×43200 (about 464 m per texel), read by the night product of
+`build-surface-tiles` (levels z3-z7). Full pull only. Credit: **NASA Earth
+Observatory / NASA Goddard Space Flight Center**, Suomi NPP VIIRS. Verified live
+2026-11-06; sha256 per file is in `textures.sha256`.
+
+| File | Extent (lon × lat) | Size |
+| ---- | ------------------ | ---- |
+| `BlackMarble_2016_A1.jpg` | -180..-90 × 0..90 | 30,825,698 bytes |
+| `BlackMarble_2016_A2.jpg` | -180..-90 × -90..0 | 7,830,664 bytes |
+| `BlackMarble_2016_B1.jpg` | -90..0 × 0..90 | 29,472,401 bytes |
+| `BlackMarble_2016_B2.jpg` | -90..0 × -90..0 | 21,337,236 bytes |
+| `BlackMarble_2016_C1.jpg` | 0..90 × 0..90 | 59,097,456 bytes |
+| `BlackMarble_2016_C2.jpg` | 0..90 × -90..0 | 13,553,256 bytes |
+| `BlackMarble_2016_D1.jpg` | 90..180 × 0..90 | 39,122,860 bytes |
+| `BlackMarble_2016_D2.jpg` | 90..180 × -90..0 | 14,400,257 bytes |
+
+Quadrant total: 215,639,828 bytes (~216 MB). Same upstream directory as the 3 km file:
+
+```
+https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_<Q>.jpg
 ```
 
 ## Earth elevation map — NASA Visible Earth "Topography" (GEBCO_08)
@@ -182,7 +216,7 @@ shipped** as a runtime texture. Full-pull only — no dev variant.
 | Full pull | `gebco_08_rev_elev_21600x10800.png` | 21600×10800 | gray  | 18,414,843 bytes |
 
 Credit: **NASA Earth Observatory (Visible Earth)**, imagery by Jesse Allen using
-`GEBCO_08` grid data. Public domain. Verified live 2026-07-19 (HTTP 200,
+`GEBCO_08` grid data. NASA media guidelines: generally not subject to copyright in the United States. Verified live 2026-07-19 (HTTP 200,
 `image/png`, 18,414,843 bytes). The smaller 5400×2700 variant 404s — the full-res
 file is the only source. Checksum: _(pending — filled by the fetch task)_.
 
@@ -192,12 +226,12 @@ https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73934/gebco_08_rev_elev
 
 ## Earth clouds map — NASA Visible Earth Blue Marble cloud composite
 
-Earth's `clouds` map (cloud shell, sRGB colour + luminance-derived alpha → PNG)
-is NASA's **Blue Marble** cloud composite — a white-cloud-on-black equirect with
-**no alpha channel**. `build-textures` derives opacity from luminance (white
-cloud → opaque, black sky → clear) and keeps the RGB as the cloud colour (see
-`writeCloudTier.ts`); it ships segmented as `earth-clouds-<px>.png` at the
-`large` (8k) tier (spec §9.1). sharp reads TIFF natively (the USGS moon sources
+Earth's `clouds` map (cloud shell, one grey channel → lossy WebP) is NASA's
+**Blue Marble** cloud composite — a white-cloud-on-black equirect with **no
+alpha channel**. Its grey is the coverage: `build-textures` writes it as one
+grey channel at quality 80, the daily cloud bake's format (see
+`writeCloudTier.ts`), and ships it as `earth-clouds-grey-<px>.webp` up to the
+`large` (8k) tier. sharp reads TIFF natively (the USGS moon sources
 are already `.tif`). Full-pull only — no dev variant.
 
 The 2048px JPG variant is too small for the 8k ceiling, and the two 21600px
@@ -208,7 +242,7 @@ TIFF is the right source.
 | --------- | ------------------------- | --------- | ---------------- |
 | Full pull | `cloud_combined_8192.tif` | 8192×4096 | 35,870,468 bytes |
 
-Credit: **NASA Goddard Space Flight Center** (Reto Stöckli). Public domain.
+Credit: **NASA Goddard Space Flight Center** (Reto Stöckli). NASA media guidelines: generally not subject to copyright in the United States.
 Verified live 2026-07-19 (HTTP 200, `image/tiff`, 35,870,468 bytes). Checksum:
 _(pending — filled by the fetch task)_.
 
@@ -216,7 +250,7 @@ _(pending — filled by the fetch task)_.
 https://eoimages.gsfc.nasa.gov/images/imagerecords/57000/57747/cloud_combined_8192.tif
 ```
 
-## USGS Astrogeology — moons (public domain; credit "NASA/USGS")
+## USGS Astrogeology — moons (terms per record, see ATTRIBUTIONS.md; credit "NASA/USGS")
 
 Plain 8-bit GeoTIFFs (no ISIS toolchain needed; sharp/libvips reads TIFF
 directly). Full pull only — no dev variant. Base:
@@ -229,8 +263,22 @@ directly). Full pull only — no dev variant. Base:
 | Ganymede | `Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m.tif` | 11520×5760 | RGB   | —                                                                    |
 | Callisto | `Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif`      | 15138×7569 | gray  | tinted in build (no global colour; near-uniform)                     |
 | Enceladus | `Enceladus_Cassini_mosaic_global_110m.tif`              | 14401×7201 | gray  | tinted + lifted in build (relief-shading mosaic, no albedo; blurred wedge NW and smeared N pole acceptable) |
+| Triton   | `Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif`          | 14138×7069 | RGB   | Schenk 2014 Voyager 2 mosaic (PIA18668, LPI), east-positive longitude, 0 at the centre column. Northern 39% is pure black (polar night): painted with the mean non-black colour at source resolution (`fillBlack`); colours otherwise untouched |
 
-## NASA Photojournal — Saturn mid-sized moons (public domain; credit "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute")
+### Schenk 2021 Triton topographic map (cite Schenk et al. 2021, Remote Sensing 13, 3476)
+
+`schenk-neptunian-satellites/tndem-Thr-cyl_TA_Tds91.cub` (70 MB), from the USRA
+Houston Repository item "Topographic map of Triton from shape-from-shading
+information" (`https://repository.hou.usra.edu/items/97fc385d-8a66-4120-b3b7-f35562877a94`),
+a manual browser download. Cite Schenk, P., et al. (2021), "Triton: Topography and
+Geology of a Probable Ocean World with Comparison to Pluto and Charon", _Remote
+Sensing_ 13, 3476; no licence is stated, so it is not public domain. Same ISIS layout
+as the Uranian cubes, but REGIONAL: 6493x2636 px at 600 m, lon -70..95, lat -21..46,
+heights -1.45..1.48 km, half the pixels NULL. The build places it into a whole-globe
+grid from the label's `UpperLeftCornerY` and `PixelResolution` before binning, and
+bakes the normal map at 8192 px (1.04 km per texel, no upsampling of the 600 m data).
+
+## NASA Photojournal — Saturn mid-sized moons (NASA media guidelines; credit "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute")
 
 Paul Schenk's 2014 Cassini ISS colour maps. Base:
 `https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia18/pia<n>/PIA<n>.tif`
@@ -249,7 +297,7 @@ mirror); the build rolls them back (`antimeridianCentred`).
 | Rhea    | `PIA18438.tif` | 12015×6008  | RGB   | greyed, tinted + lifted                             |
 | Iapetus | `PIA18436.tif` | 11741×5871  | RGB   | greyed, tinted; two-terrain albedo fit, small lift  |
 
-### Gaskell shape models: Mimas, Tethys, Dione (public domain; credit "Robert Gaskell / NASA PDS Small Bodies Node")
+### Gaskell shape models: Mimas, Tethys, Dione (no licence stated in the readmes; credit "Robert Gaskell / NASA PDS Small Bodies Node")
 
 `<body>_quad512q.tab` (~60 MB each, `https://sbnarchive.psi.edu/pds4/non_mission/gaskell.<body>.shape-model/data/<body>_quad512q.tab`):
 ASCII, line 1 = Q (512), then 6·(Q+1)² body-fixed `x y z` lines in km. Not a
@@ -278,6 +326,44 @@ LEFT edge, so it is rolled to the centre column), fills the nodata cells from
 their neighbours and Sobel-bakes Enceladus's `normal` map. Its content sits
 0.35° east of the 110 m mosaic texture (cross-correlation), encoded as
 `lonOffsetDeg: 0.35` in `textureSources.ts`.
+
+### Schenk 2020 Uranian satellite mosaics and DEMs (cite Schenk 2020, hdl:20.500.11753/1687)
+
+Repository page: `https://repository.hou.usra.edu/handle/20.500.11753/1687`
+(USRA Houston Repository). The readme there states no licence; it asks users to
+cite and to contact the author, so this is not public domain. The files are a
+manual browser download (no stable direct URLs), kept in
+`schenk-uranian-satellites/` and listed in `textures.sha256` by basename. Only
+the `.cub` files are read; the `.jpg` previews and `aaReadMe_uranian_MAP_DEM.txt`
+sit beside them for reference.
+
+| Moon    | Mosaic                       | Size (MB) | DEM                          | Size (MB) |
+| ------- | ---------------------------- | --------- | ---------------------------- | --------- |
+| Miranda | `mumap-cyl-180180.cub`       | 82.0      | `mudem-ZT-cyl.cub`           | 82.0      |
+| Ariel   | `aumap-cyl-180180.cub`       | 26.8      | `audem-ZTL-cyl-180180.cub`   | 26.7      |
+| Umbriel | `uumap-cyl-180180.cub`       | 2.0       | none                         |           |
+| Titania | `tumap-cyl-180180.cub`       | 6.0       | none                         |           |
+| Oberon  | `oumap-cyl-180180.cub`       | 1.9       | none                         |           |
+
+ISIS cubes: tiled, 32-bit Real, little-endian, one band, simple cylindrical.
+`readIsisCube` maps the "special pixel" values to NaN and takes the left edge
+longitude from the label (`CenterLongitude + UpperLeftCornerX / EquatorialRadius`).
+All mosaics start at -180 (to within 0.22° of pixel rounding), so the centre
+column is longitude 0 like the other body textures: no roll, `lonOffsetDeg: 0`.
+The Miranda DEM starts at 0° instead, which the DEM binning's built-in half-turn
+roll absorbs. The mosaics are values proportional to reflectance (0 = black); the build
+scales them so the mean of the valid pixels equals the moon's geometric albedo
+(`scenePlanets.ts`), sRGB-encodes, clamps hot pixels (the maximum is four times
+the 99.5th percentile) and fills the unseen half with the albedo, so it renders
+as flat grey. The mosaics are narrower than the usual tier ladder (Titania 1722 px,
+Oberon 957, Umbriel 919), so they are written at native width under the `small`
+filename and never upscaled.
+
+The DEMs hold the same Voyager 2 coverage as the mosaics (Miranda 43% of the
+globe, Ariel 32%; Ariel only in the south). Ariel's cube
+also carries limb-profile arcs, thin slivers beside the stereo coverage; the build
+drops valid regions smaller than 5% of the largest before binning. Texels
+without DEM coverage get a flat normal, so relief stops at the coverage edge.
 
 **Titan is intentionally absent, and the search is closed.** Re-checked
 2026-08-18 across the USGS mosaic bucket (every Titan product is ISS 938 nm or

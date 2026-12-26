@@ -1,6 +1,6 @@
 /**
  * Faithful parse of the `polyphy-trace` v1 sidecar JSON — the cross-repo
- * contract between the PolyPhy fork's exporter and skymap's importer.
+ * contract between the PolyPhy fork's exporter and cosmomap's importer.
  * Validates rules 2-5 only (existence + npy cross-checks are the
  * builder's job). `voxelSizeMpc` comes back per-axis, uncollapsed — the
  * cubic-voxel collapse is builder-side (spec Decision 3).
@@ -8,27 +8,11 @@
  * Schema: docs/superpowers/specs/2026-08-10-rhizome-scfd-importer-design.md
  */
 
-import type { ScalarFieldFrameKind } from '../../src/@types/data/volume/ScalarFieldFrameKind';
-import type { Vec3 } from '../../src/@types/math/Vec3';
-import type { PackedTraceInputLayout } from '../../src/utils/volume/packLogTraceVoxels';
-
-export type PolyphyTraceSidecar = {
-  readonly dims: Vec3;
-  readonly originMpc: Vec3;
-  /** Per-axis voxel edge length, Mpc. Not collapsed — see spec Decision 3. */
-  readonly voxelSizeMpc: Vec3;
-  readonly frame: ScalarFieldFrameKind;
-  readonly valueUnits?: string;
-  /**
-   * How the paired `.npy`'s bytes are laid out — same vocabulary
-   * `packLogTraceVoxels` already uses. Optional: sidecars written before this
-   * field existed omit it, and `compareTraceCubes.ts` treats that as unknown
-   * rather than defaulting (a silent default is the X1 bug this field exists
-   * to prevent — see final-review.md §A/X1).
-   */
-  readonly voxelOrder?: PackedTraceInputLayout;
-  readonly provenance?: Record<string, unknown>;
-};
+import type { ScalarFieldFrameKind } from '../../packages/shared/src/@types/data/volume/ScalarFieldFrameKind';
+import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
+import type { PackedTraceInputLayout } from '../../packages/shared/src/utils/volume/packLogTraceVoxels';
+import type { PolyphyTraceSidecar } from '../@types/parsers/PolyphyTraceSidecar';
+import type { TraceSidecarFile } from '../../packages/shared/src/@types/data/volume/TraceSidecarFile';
 
 // Exhaustive record (cf. FRAME_KIND_TO_ID at scalarFieldFormat.ts:81) rather
 // than an array literal — a union growth that forgets a member here is a
@@ -69,7 +53,8 @@ export function parsePolyphyTraceSidecar(text: string): PolyphyTraceSidecar {
   if (typeof raw !== 'object' || raw === null) {
     throw new Error('parsePolyphyTraceSidecar: sidecar is not a JSON object');
   }
-  const obj = raw as Record<string, unknown>;
+  // Untrusted until each key is checked below; Partial because every key may be absent.
+  const obj = raw as Partial<Record<keyof TraceSidecarFile, unknown>>;
 
   if (!('format' in obj)) {
     throw new Error(

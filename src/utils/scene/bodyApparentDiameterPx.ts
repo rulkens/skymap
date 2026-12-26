@@ -3,11 +3,10 @@
  * on-screen pixels at the current camera distance.
  *
  * This is the ONE place the "body record → apparent pixel size" composition
- * lives: the three LOD gates that decide a body's presentation each frame — the
- * star point↔sphere split (`partitionStarsByResolution`), the planet sub-pixel
- * cull (`planetsPass`), and the body glint↔mesh split
- * (`partitionBodiesByPresentation`) — all read the same physical size the same
- * way. Before this helper each site re-spelled the identical
+ * lives: the LOD gates that decide a body's presentation each frame — the one
+ * scene-body point/glint↔sphere/mesh sort (`partitionBodiesByPresentation`) and
+ * the planet sub-pixel cull (`planetsPass`) — all read the same physical size
+ * the same way. Before this helper each site re-spelled the identical
  * `hypot → diameterKm→kpc → apparentSizePx` block; a fix to any of them (a unit
  * factor, a degenerate guard) had to be mirrored across three copies or they
  * would silently disagree about which bodies are sub-pixel.
@@ -24,7 +23,7 @@
  * into this one boundary.
  */
 
-import type { Vec3 } from '../../@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { SCALE_UNITS } from '../../data/scaleUnits';
 import { apparentSizePx } from '../math/apparentSizePx';
 
@@ -38,7 +37,7 @@ export function bodyApparentDiameterPx(input: {
   const dx = positionMpc[0] - camPosMpc[0];
   const dy = positionMpc[1] - camPosMpc[1];
   const dz = positionMpc[2] - camPosMpc[2];
-  const distanceMpc = Math.hypot(dx, dy, dz);
+  const distanceMpc = Math.sqrt(dx * dx + dy * dy + dz * dz);
   // Camera inside the body — maximally resolved, so hand every threshold a value
   // that clears it (see the docblock). This is the single home for what used to
   // be three copies of the distance-0 guard.

@@ -4,6 +4,7 @@ Split rule: scene content is saved here; bake artefacts stay in meshPrebake.py.
 Run:  npm run import-mesh -- <key>   (Blender 5.2 LTS; not run in CI)
 """
 
+import math
 import os
 import sys
 
@@ -14,7 +15,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 SOURCE_UV = "source"
 
 
-def source(filename, frame=None, drop_materials=(), scale=1.0, materials=None, weld=None):
+def source(filename, frame=None, drop_materials=(), scale=1.0, materials=None, weld=None,
+           rock=None):
     return {
         "filename": filename,
         # Modellers author in whatever unit suits them — Hubble in inches — and
@@ -23,7 +25,8 @@ def source(filename, frame=None, drop_materials=(), scale=1.0, materials=None, w
         # NASA's documentary models type every surface matte whatever it is
         # made of. Per-material `metallic` / `roughness` / `gain` (Base Color
         # multiplier) / `bump` (metres of relief per unit of the colour map's
-        # luminance, for a source with no normal map) Principled overrides.
+        # luminance, for a source with no normal map) / `classify` (texel rules,
+        # see classify_texels()) Principled overrides.
         "materials": materials or {},
         # None = the file's saved transforms; an int = that animation frame. The
         # deploy animations park the rover STOWED at their own frame 0, so a
@@ -35,11 +38,39 @@ def source(filename, frame=None, drop_materials=(), scale=1.0, materials=None, w
         "drop_materials": set(drop_materials),
         # Merge-by-distance threshold in metres, or None to skip (see weld()).
         "weld": weld,
+        # A shape model's material, which the OBJ does not carry: `{"constant": rgb}`
+        # or `lonlat_albedo(...)`; None for an authored model (see dress_shape_model()).
+        "rock": rock,
     }
 
 
+def lonlat_albedo(filename, lon_offset_deg, mean_albedo):
+    """A planetocentric, east-positive equirect mosaic whose left edge is longitude
+    -180, sampled `lon_offset_deg` east of each surface point (its measured
+    registration against the shape's relief) and rescaled so its median is
+    `mean_albedo` — the body's seed, so the mesh reads as bright as the sphere did.
+    A mosaic whose left edge is 0 instead takes 180 more."""
+    return {"image": filename, "lon_offset_deg": lon_offset_deg, "mean_albedo": mean_albedo}
+
+
 SOURCES = {
-    "voyager": source("Voyager Probe (B).glb"),
+    # One photo atlas (tex_01) carries every part but the dish, so its texels
+    # are classed by colour over a dielectric default. Bare aluminium stays in
+    # that default: in the photos it is the same neutral grey as shaded white
+    # paint, and a grey-means-metal rule took both. Bump does the foil crinkle.
+    # The dish (tex_02_AO) and its backing (tex_02_AO_dark) are white paint.
+    "voyager": source("Voyager Probe (B).glb", materials={
+        "tex_01": dict(metallic=0.0, roughness=0.5, bump=0.02, classify=[
+            # Black MLI and paint: a matte dielectric.
+            dict(val=(0, 0.25), metallic=0.0, roughness=0.6),
+            # Gold and amber: aluminised Kapton, a tinted mirror. The Golden
+            # Record shares its hue and saturation, so it lands here too; the
+            # low value floor keeps the record's shadowed half.
+            dict(hue=(0.04, 0.16), sat=(0.45, 1), val=(0.03, 1), metallic=0.8, roughness=0.3),
+        ]),
+        "tex_02_AO": dict(roughness=0.8),
+        "tex_02_AO_dark": dict(roughness=0.8),
+    }),
     "perseverance": source("Mars 2020 Perseverance Rover.glb", frame=120),
     "curiosity": source("Curiosity Rover (MSL) (Clean).blend", frame=206,
                         drop_materials=("pivot", "shadow2")),
@@ -57,7 +88,25 @@ SOURCES = {
         "hbltel_3": dict(metallic=0.8, roughness=0.35, bump=0.04),
     }),
     "petunias": source("petunias.glb", weld=0.0002, drop_materials=("material",)),
+    # Shape models: km, already in the IAU body frame (+X sub-host, +Z pole), origin
+    # at the centre of mass.
+    "phobos": source("PHOBOS_M003_GAS_V01.OBJ", scale=1000.0, rock=lonlat_albedo(
+        "Phobos_Viking_Mosaic_40ppd_DLRcontrol.tif", 4.5, (0.30, 0.29, 0.28))),
+    "deimos": source("DEIMOS_K005_THO_V01.OBJ", scale=1000.0,
+                     rock={"constant": (0.32, 0.30, 0.28)}),
+    # Vesta's and Bennu's maps are pre-shrunk to 8192 px with their NoData filled (README).
+    "vesta": source("dawn_vesta_grv_icq0512_v1.obj", scale=1000.0, rock=lonlat_albedo(
+        "Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd.8192.png", 0.0, (0.45, 0.43, 0.40))),
+    "ceres": source("dawn_ceres_grv_icq0256_v2.obj", scale=1000.0, rock=lonlat_albedo(
+        "Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif", 180.0, (0.30, 0.29, 0.28))),
+    "bennu": source("bennu_g_00880mm_alt_obj_0000n00000_v020.obj", scale=1000.0,
+                    rock=lonlat_albedo("Bennu_global_ShapeV20_GndControl_ROLOphase_ALBEDO_8bit_v6.8192.png",
+                                       180.0, (0.30, 0.29, 0.28))),
 }
+
+# The mosaic is resampled to this before it is packed: a 4096 atlas over Phobos
+# never resolves the source's 0.24 km texels, and the .blend stays small.
+ROCK_IMAGE_PX = (8192, 4096)
 
 
 def log(msg):
@@ -68,6 +117,10 @@ def log(msg):
 def load(path):
     if path.endswith(".blend"):
         bpy.ops.wm.open_mainfile(filepath=path)
+    elif path.lower().endswith(".obj"):
+        # Identity axes: the shape model's body frame (+Z pole) IS the scene's +Z-up.
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.wm.obj_import(filepath=path, forward_axis="Y", up_axis="Z")
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=path, merge_vertices=True)
@@ -152,12 +205,83 @@ def override_materials(cfg):
                     for link in list(socket.links):
                         tree.links.remove(link)
                     socket.default_value = values[socket_name.lower()]
+            if "classify" in values:
+                classify_texels(tree, node, values["classify"])
             if "bump" in values:
                 bump_from_base_colour(tree, node, values["bump"])
             if "gain" in values:
                 multiply_base_colour(tree, node, values["gain"])
             applied += 1
     return applied
+
+
+def classify_texels(tree, principled, rules):
+    """Generated metallic and roughness maps for a photo atlas that packs metal
+    and dielectric parts into one material. Each rule (`hue` / `sat` / `val`
+    ranges in 0..1, display-encoded) fades in over the sockets' scalar values,
+    later rules winning, so the bake reads the maps like authored ones."""
+    import numpy as np
+    base = principled.inputs["Base Color"]
+    tex = base.links[0].from_node if base.links else None
+    if tex is None or tex.type != "TEX_IMAGE":
+        raise RuntimeError("import: classify needs a Base Color image to read texels from")
+    width, height = tex.image.size
+    px = np.empty(width * height * 4, dtype=np.float32)
+    tex.image.pixels.foreach_get(px)
+    hsv = rgb_to_hsv(px.reshape(-1, 4)[:, :3])
+    maps = {name: np.full(width * height, principled.inputs[name].default_value, dtype=np.float32)
+            for name in ("Metallic", "Roughness")}
+    for rule in rules:
+        weight = np.ones(width * height, dtype=np.float32)
+        for channel, key in enumerate(("hue", "sat", "val")):
+            if key in rule:
+                weight *= soft_band(hsv[:, channel], *rule[key])
+        for name, values in maps.items():
+            values += (rule[name.lower()] - values) * weight
+    for name, values in maps.items():
+        image = bpy.data.images.new("%s_%s" % (tex.image.name, name.lower()), width, height, alpha=False)
+        image.colorspace_settings.name = "Non-Color"
+        rgba = np.repeat(values[:, None], 4, axis=1)
+        rgba[:, 3] = 1.0
+        image.pixels.foreach_set(rgba.ravel())
+        image.pack()
+        node = tree.nodes.new("ShaderNodeTexImage")
+        node.image = image
+        node.interpolation = tex.interpolation
+        node.extension = tex.extension
+        if tex.inputs["Vector"].links:
+            tree.links.new(node.inputs["Vector"], tex.inputs["Vector"].links[0].from_socket)
+        socket = principled.inputs[name]
+        for link in list(socket.links):
+            tree.links.remove(link)
+        tree.links.new(socket, node.outputs["Color"])
+
+
+# Half-width of a classify edge: a hard threshold aliases into stair-stepped
+# class borders across the atlas.
+CLASSIFY_SOFTNESS = 0.04
+
+
+def soft_band(x, lo, hi):
+    """1 inside [lo, hi], 0 outside; a bound at the 0 or 1 end of the scale is open."""
+    import numpy as np
+
+    def step(edge):
+        t = np.clip((x - edge + CLASSIFY_SOFTNESS) / (2 * CLASSIFY_SOFTNESS), 0.0, 1.0)
+        return t * t * (3 - 2 * t)
+    return (step(lo) if lo > 0 else 1.0) * (1 - step(hi) if hi < 1 else 1.0)
+
+
+def rgb_to_hsv(rgb):
+    import numpy as np
+    top = rgb.max(axis=1)
+    span = top - rgb.min(axis=1)
+    safe = np.maximum(span, 1e-6)
+    r, g, b = rgb.T
+    hue = np.where(top == r, ((g - b) / safe) % 6,
+                   np.where(top == g, (b - r) / safe + 2, (r - g) / safe + 4)) / 6
+    sat = np.where(top > 0, span / np.maximum(top, 1e-6), 0.0)
+    return np.stack([np.where(span > 0, hue, 0.0), sat, top], axis=1)
 
 
 def bump_from_base_colour(tree, principled, relief_m):
@@ -314,6 +438,92 @@ def pack_images():
     return len(missing)
 
 
+def rock_image(directory, rock):
+    """The mosaic as an sRGB colour map whose median decodes to `mean_albedo`
+    (linear), capped at the 99.7th percentile so a saturated or no-data spike
+    stays a spike rather than setting the scale."""
+    import numpy as np
+    source = bpy.data.images.load(os.path.join(directory, rock["image"]))
+    source.scale(*ROCK_IMAGE_PX)
+    px = np.empty(ROCK_IMAGE_PX[0] * ROCK_IMAGE_PX[1] * 4, dtype=np.float32)
+    source.pixels.foreach_get(px)
+    bpy.data.images.remove(source)
+    grey = px.reshape(-1, 4)[:, 0]
+    valid = grey > 1.0 / 255
+    median = np.median(grey[valid])
+    ratio = np.clip(grey / median, 0.0, np.percentile(grey[valid], 99.7) / median)
+    ratio[~valid] = 1.0
+    out = np.ones((grey.size, 4), dtype=np.float32)
+    for c in range(3):
+        linear = np.clip(ratio * rock["mean_albedo"][c], 0.0, 1.0)
+        out[:, c] = np.where(linear <= 0.0031308, 12.92 * linear,
+                             1.055 * np.power(linear, 1 / 2.4) - 0.055)
+    # A NEW image, packed from memory: edits to the file-backed one are dropped
+    # when `pack_all` re-reads it from disk, which shipped the raw mosaic once.
+    image = bpy.data.images.new("rock_albedo", *ROCK_IMAGE_PX, alpha=False)
+    image.colorspace_settings.name = "sRGB"
+    image.pixels.foreach_set(out.ravel())
+    image.pack()
+    return image
+
+
+def rock_material(directory, rock):
+    """Principled rock (roughness 1, metallic 0). An image is looked up by the
+    planetocentric longitude/latitude of each shading point's OBJECT coordinates:
+    the shape has no UVs, and a direction is all an equirect mosaic needs."""
+    mat = bpy.data.materials.new("rock")
+    mat.use_nodes = True
+    tree = mat.node_tree
+    bsdf = tree.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if "constant" in rock:
+        bsdf.inputs["Base Color"].default_value = (*rock["constant"], 1.0)
+        return mat
+
+    def op(name, a, b=None, value=None):
+        node = tree.nodes.new("ShaderNodeMath")
+        node.operation = name
+        tree.links.new(node.inputs[0], a)
+        if b is not None:
+            tree.links.new(node.inputs[1], b)
+        elif value is not None:
+            node.inputs[1].default_value = value
+        return node.outputs[0]
+
+    xyz = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(xyz.inputs[0], tree.nodes.new("ShaderNodeTexCoord").outputs["Object"])
+    x, y, z = xyz.outputs
+    lon = op("ARCTAN2", y, x)
+    lat = op("ARCTAN2", z, op("SQRT", op("ADD", op("MULTIPLY", x, x), op("MULTIPLY", y, y))))
+    # Left edge at -180: u = lon/2pi + 1/2, shifted east by the registration offset.
+    u = op("FRACT", op("ADD", op("MULTIPLY", lon, value=1 / (2 * math.pi)),
+                       value=0.5 + rock["lon_offset_deg"] / 360))
+    v = op("ADD", op("MULTIPLY", lat, value=1 / math.pi), value=0.5)
+    uv = tree.nodes.new("ShaderNodeCombineXYZ")
+    tree.links.new(uv.inputs[0], u)
+    tree.links.new(uv.inputs[1], v)
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = rock_image(directory, rock)
+    tex.extension = "REPEAT"
+    tree.links.new(tex.inputs["Vector"], uv.outputs[0])
+    tree.links.new(bsdf.inputs["Base Color"], tex.outputs["Color"])
+    return mat
+
+
+def dress_shape_model(scene, directory, rock):
+    """The OBJ arrives as one material-less, flat-shaded object: give it the rock
+    and smooth normals (the relief bake measures slopes against the smooth surface)."""
+    mat = rock_material(directory, rock)
+    meshes = [o for o in scene.objects if o.type == "MESH"]
+    for obj in meshes:
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+    select(meshes)
+    bpy.ops.object.shade_smooth()
+    return len(meshes)
+
+
 def main():
     key = sys.argv[-1]
     if key not in SOURCES:
@@ -328,6 +538,8 @@ def main():
     if cfg["frame"] is not None:
         scene.frame_set(cfg["frame"])
     log("%s: loaded %s at frame %s" % (key, cfg["filename"], cfg["frame"]))
+    if cfg["rock"] is not None:
+        log("dressed %d shape-model meshes in rock" % dress_shape_model(scene, directory, cfg["rock"]))
     log("colour management: %d images decoded as sRGB, %d relinked" % fix_colour_management())
     log("dropped %d rival material outputs" % unify_shader_outputs())
     log("overrode %d materials" % override_materials(cfg))

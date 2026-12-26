@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * shouldKeepTicking — the render-on-demand keep-alive predicate. An animated
  * Layer (e.g. flow, mid-advection) must keep the loop ticking INDEPENDENTLY
@@ -14,41 +15,43 @@
 import { describe, it, expect } from 'vitest';
 
 import { shouldKeepTicking } from '../../../../src/services/engine/helpers/shouldKeepTicking';
-import { absoluteArm } from '../../../../src/utils/camera/absoluteArm';
+import { CAMERA_DRIVERS } from '../../../../src/services/engine/camera/drivers/cameraDrivers';
+import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { RootState } from '../../../../src/store/types';
 
 /**
- * A RootState carrying the two slices shouldKeepTicking reads: the camera slice
- * and the time slice. Both default to their AT-REST value — camera still, clock
+ * A RootState carrying the slices shouldKeepTicking reads: camera, input (the
+ * held gesture) and time. All default to their AT-REST value — camera still, clock
  * live (so `selectIsManualPlaying` is false); a case flips exactly one.
  */
 function rootWithCamera(
   over: {
-    dragging?: boolean;
+    gestureHeld?: boolean;
     tween?: unknown;
     autoRotateActive?: boolean;
     timeMode?: 'live' | 'manual';
     paused?: boolean;
   } = {},
 ): RootState {
-  return {
+  return fake<RootState>({
     camera: {
-      dragging: over.dragging ?? false,
-      tween: over.tween ?? null,
-      autoRotate: { active: over.autoRotateActive ?? false },
-      clip: null,
-      clipId: null,
-      frameTween: null,
-      // The auto-rotate term is arm-gated (see `selectCameraActive`), so the
-      // fixture carries the at-rest arm every real store boots with.
-      base: absoluteArm({ target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 }),
+      intent: {
+        tween: over.tween ?? null,
+        autoRotate: { active: over.autoRotateActive ?? false },
+        clip: null,
+        frameTween: null,
+        // The auto-rotate term is arm-gated (see `selectCameraActive`), so the
+        // fixture carries the at-rest arm every real store boots with.
+        base: absoluteArm({ target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 }),
+      },
     },
+    input: { owner: over.gestureHeld ? 'canvas' : null },
     time: {
       mode: over.timeMode ?? 'live',
       paused: over.paused ?? false,
     },
-  } as unknown as RootState;
+  });
 }
 
 /** At-rest camera — the default for tests exercising the EngineState terms. */
@@ -56,7 +59,6 @@ const restingRoot = rootWithCamera();
 
 /** No in-frame animation vote — the default for every case but the vote ones. */
 const NO_ANIM = {
-  surfaceTilesAnimating: false,
   labelsAnimating: false,
   probeDue: false,
   layersAwake: false,
@@ -73,10 +75,8 @@ function makeState(over: {
   followWinner?: boolean;
   followSaturated?: boolean | null;
 }): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      galaxyPointRenderer: null,
-      galaxyPickRenderer: null,
       renderTargets: null,
     },
     booted: false,
@@ -90,32 +90,39 @@ function makeState(over: {
           : { saturated: over.followSaturated },
     },
     subsystems: {
-      texturedDisks: null,
       fades: { isAnyAnimating: () => over.fadesAnimating ?? false },
-      structureFocus: { isAwake: () => over.focusAwake ?? false },
+      recedingFocus: { isAwake: () => over.focusAwake ?? false },
     },
-  } as unknown as EngineState;
+  });
 }
 
 describe('shouldKeepTicking', () => {
   it('at rest (camera at rest, no fades/focus) → false', () => {
     const state = makeState({});
-    expect(shouldKeepTicking(state, restingRoot, 1000, NO_ANIM)).toBe(false);
+    expect(shouldKeepTicking(state, restingRoot, 1000, NO_ANIM, CAMERA_DRIVERS)).toBe(false);
   });
 
-  it('a dragging camera → true (selectCameraActive)', () => {
+  it('a held gesture → true (selectCameraActive)', () => {
     const state = makeState({});
-    expect(shouldKeepTicking(state, rootWithCamera({ dragging: true }), 1000, NO_ANIM)).toBe(true);
+    expect(
+      shouldKeepTicking(
+        state,
+        rootWithCamera({ gestureHeld: true }),
+        1000,
+        NO_ANIM,
+        CAMERA_DRIVERS,
+      ),
+    ).toBe(true);
   });
 
   it('a fade animating → true', () => {
     const state = makeState({ fadesAnimating: true });
-    expect(shouldKeepTicking(state, restingRoot, 1000, NO_ANIM)).toBe(true);
+    expect(shouldKeepTicking(state, restingRoot, 1000, NO_ANIM, CAMERA_DRIVERS)).toBe(true);
   });
 
-  it('structure-focus fade awake → true', () => {
+  it('focus fade awake → true', () => {
     const state = makeState({ focusAwake: true });
-    expect(shouldKeepTicking(state, restingRoot, 1000, NO_ANIM)).toBe(true);
+    expect(shouldKeepTicking(state, restingRoot, 1000, NO_ANIM, CAMERA_DRIVERS)).toBe(true);
   });
 
   it('manual clock playing → true even with everything else at rest', () => {
@@ -129,6 +136,7 @@ describe('shouldKeepTicking', () => {
         rootWithCamera({ timeMode: 'manual', paused: false }),
         1000,
         NO_ANIM,
+        CAMERA_DRIVERS,
       ),
     ).toBe(true);
   });
@@ -140,7 +148,13 @@ describe('shouldKeepTicking', () => {
     // deliberately absent from this predicate.
     const state = makeState({});
     expect(
-      shouldKeepTicking(state, rootWithCamera({ timeMode: 'live', paused: false }), 1000, NO_ANIM),
+      shouldKeepTicking(
+        state,
+        rootWithCamera({ timeMode: 'live', paused: false }),
+        1000,
+        NO_ANIM,
+        CAMERA_DRIVERS,
+      ),
     ).toBe(false);
   });
 
@@ -150,26 +164,26 @@ describe('shouldKeepTicking', () => {
     // the zoom on the next interaction. Everything else is at rest, so this
     // disjunct alone must keep the loop ticking.
     const state = makeState({ followWinner: true, followSaturated: false });
-    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM)).toBe(true);
+    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM, CAMERA_DRIVERS)).toBe(true);
   });
 
   it('a SATURATED follow ease → false (steady follow must not pin 60 fps)', () => {
     // The approach handed off: steady follow of a body must fall back to the
     // coarse-idle / manual-play paths, not this predicate.
     const state = makeState({ followWinner: true, followSaturated: true });
-    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM)).toBe(false);
+    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM, CAMERA_DRIVERS)).toBe(false);
   });
 
   it('a follow row winning with no memory yet → false', () => {
     const state = makeState({ followWinner: true, followSaturated: null });
-    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM)).toBe(false);
+    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM, CAMERA_DRIVERS)).toBe(false);
   });
 
   it('an unsaturated ease but no follow row winning → false (term is winner-gated)', () => {
     // A body is focused but autoRotate/drag won the orbit terms; that driver's own
     // wake (selectCameraActive) covers it, so the follow-ease term must not fire.
     const state = makeState({ followWinner: false, followSaturated: false });
-    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM)).toBe(false);
+    expect(shouldKeepTicking(state, restingRoot, 5000, NO_ANIM, CAMERA_DRIVERS)).toBe(false);
   });
 
   it('layersAwake is a keep-alive term — true even with everything else at rest', () => {
@@ -178,8 +192,14 @@ describe('shouldKeepTicking', () => {
     // vote into this one bag entry, so the predicate need not know anything
     // about Layers itself, or about the star cut, just this bit.
     const state = makeState({});
-    expect(shouldKeepTicking(state, restingRoot, 1000, { ...NO_ANIM, layersAwake: true })).toBe(
-      true,
-    );
+    expect(
+      shouldKeepTicking(
+        state,
+        restingRoot,
+        1000,
+        { ...NO_ANIM, layersAwake: true },
+        CAMERA_DRIVERS,
+      ),
+    ).toBe(true);
   });
 });

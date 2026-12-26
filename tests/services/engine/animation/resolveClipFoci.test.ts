@@ -4,7 +4,7 @@
  * Every test exercises one contract:
  *
  *   - `moveTargetId` and `dollyToId` rewrite to concrete `setVec`/`set` actions
- *     whose `to` values come from `focusFraming`.
+ *     whose `to` values come from `arrivalFraming`.
  *   - `focusId(id)` rewrites to `{ kind: 'focus', ref }`.
  *   - `focusId(null)` rewrites to `{ kind: 'focus', ref: null }`.
  *   - Nesting under `seq`, `all`, `fork` is recursed into correctly.
@@ -12,21 +12,24 @@
  *
  * ### Fixture strategy
  *
- * We build a minimal `ResolveDeps` that resolves a single structure id
- * ('cluster-virgo') to a known `StructureInfo` record. That structure's
- * `worldPos` and `physicalRadiusMpc` are chosen so `focusFraming` returns
- * predictable values we can assert against using `structureFocusDistance`.
- * This avoids duplicating `focusFraming`'s framing math in the tests and
+ * We build a minimal structure store that resolves a single structure id
+ * ('galaxy-cluster-virgo') to a known `StructureInfo` record. That structure's
+ * `worldPos` and `physicalRadiusMpc` are chosen so `arrivalFraming` returns
+ * predictable values we can assert against using the structure kind's focus.
+ * This avoids duplicating the framing math in the tests and
  * makes the assertions self-documenting.
  *
  * `resolveFocusId` and `extractSelectionRow` are NOT mocked — we use their
  * real implementations so the chain `id → ref → row → framing` is integration-
- * tested end to end. Only the `ResolveDeps` bag itself is a fixture.
+ * tested end to end. Only the structure store itself is a fixture.
  */
 
 import { describe, it, expect } from 'vitest';
 import { resolveClipFoci } from '../../../../src/services/engine/animation/resolveClipFoci';
-import { selectionResolverOver } from '../../../support/selectionResolverOver';
+import {
+  selectionResolverOver,
+  type StructureRowFixture,
+} from '../../../support/selectionResolverOver';
 import {
   moveTargetId,
   dollyToId,
@@ -45,17 +48,20 @@ import {
   atPoint,
 } from '../../../../src/services/engine/animation/effectHelpers';
 import { focusId } from '../../../../src/utils/animation/focusId';
-import { structureFocusDistance } from '../../../../src/services/engine/camera/structureFocusDistance';
-import { yawPitchToDir } from '../../../../src/utils/camera/yawPitchToDir';
+import { arrivalFraming } from '../../../../src/services/engine/camera/framing/arrivalFraming';
+import { selectionKindOf } from '../../../../src/services/engine/selection/selectionKindOf';
+import { yawPitchToDir } from '../../../../src/utils/camera/orbitPose/yawPitchToDir';
 import { rotateVec3ByTightMat3 } from '../../../../src/utils/math/rotateVec3ByTightMat3';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
-import { GALACTIC_DISC_FORWARD } from '../../../../src/services/engine/camera/cameraFraming';
-import type { ResolveDeps } from '../../../../src/@types/engine/ResolveDeps';
+import { GALACTIC_DISC_FORWARD } from '../../../../src/services/engine/camera/framing/cameraFraming';
 import type { StructureInfo } from '../../../../src/@types/data/structure/StructureInfo';
 import type { ClipData } from '../../../../src/@types/animation/ClipData';
-import type { CameraPose } from '../../../../src/@types/camera/CameraPose';
+import type { CameraPose } from '../../../../src/@types/camera/pose/CameraPose';
 import type { Mat3 } from '../../../../src/@types/math/Mat3';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
+import { installAppSelectionKinds } from '../../../support/installAppSelectionKinds';
+
+installAppSelectionKinds();
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -74,15 +80,15 @@ const ORIGIN: [number, number, number] = [0, 0, 0];
 const POSE: CameraPose = { target: ORIGIN, yaw: 0, pitch: 0, distance: 5 };
 
 /**
- * A minimal structure that `focusFraming` will resolve to a predictable pose.
+ * A minimal structure that `arrivalFraming` will resolve to a predictable pose.
  * Using `worldPos: [10, 0, 0]` makes the `target` assertion simple.
  * `physicalRadiusMpc` is used as the framing radius (no `apparentRadiusMpc`
- * field present so `focusFraming` falls back to `physicalRadiusMpc`).
+ * field present so its placement falls back to `physicalRadiusMpc`).
  */
 const VIRGO: StructureInfo = {
   type: 'structure',
-  category: 'cluster',
-  id: 'cluster-virgo',
+  category: 'galaxy-cluster',
+  id: 'galaxy-cluster-virgo',
   name: 'Virgo Cluster',
   worldPos: [10, 0, 0],
   featured: true,
@@ -90,18 +96,23 @@ const VIRGO: StructureInfo = {
 } as StructureInfo;
 
 /**
- * `ResolveDeps` that resolves 'cluster-virgo' via the structure path used by
+ * A store that resolves 'galaxy-cluster-virgo' via the structure path used by
  * `resolveFocusId` (the `${category}-${seedId}` prefix test). No catalogs
  * are needed because no galaxy ids are tested here — only structures.
  */
-const DEPS: ResolveDeps = {
-  structures: { byId: (id) => (id === 'cluster-virgo' ? VIRGO : null), byCategory: () => [] },
+const STRUCTURES: StructureRowFixture = {
+  byId: (id) => (id === 'galaxy-cluster-virgo' ? VIRGO : null),
+  byCategory: () => [],
 };
-const RESOLVER = selectionResolverOver(DEPS);
+const RESOLVER = selectionResolverOver(STRUCTURES);
 
-// Pre-computed expected framing values (mirrors what focusFraming returns for VIRGO):
+// Pre-computed expected framing values (mirrors what arrivalFraming returns for VIRGO):
 const EXPECTED_TARGET: [number, number, number] = [10, 0, 0];
-const EXPECTED_DISTANCE = structureFocusDistance(4, FOV_Y);
+const EXPECTED_DISTANCE = arrivalFraming(
+  { type: 'structure', positionMpc: [0, 0, 0], radiusMpc: 4 },
+  selectionKindOf('structure').focus!,
+  FOV_Y,
+).distance;
 
 // ---------------------------------------------------------------------------
 // Test 1 — rewrites moveTargetId / dollyToId to concrete camera actions
@@ -109,7 +120,7 @@ const EXPECTED_DISTANCE = structureFocusDistance(4, FOV_Y);
 
 describe('resolveClipFoci rewrites moveTargetId/dollyToId to concrete camera actions', () => {
   it('all([moveTargetId, dollyToId]) resolves to all([setVec ch:target, set ch:distance])', () => {
-    const id = focusId('cluster-virgo');
+    const id = focusId('galaxy-cluster-virgo');
     const clip: ClipData = {
       timeline: [
         all([moveTargetId(id, 3, 'easeInOutCubic'), dollyToId(id, 3, { ease: 'easeInOutCubic' })]),
@@ -145,7 +156,7 @@ describe('resolveClipFoci rewrites moveTargetId/dollyToId to concrete camera act
   });
 
   it('dollyToId scale multiplies the resolved framing distance', () => {
-    const id = focusId('cluster-virgo');
+    const id = focusId('galaxy-cluster-virgo');
     const clip: ClipData = {
       timeline: [dollyToId(id, 2, { scale: 0.5 })],
     };
@@ -159,7 +170,7 @@ describe('resolveClipFoci rewrites moveTargetId/dollyToId to concrete camera act
   });
 
   it('ease and over are preserved on the resolved action', () => {
-    const id = focusId('cluster-virgo');
+    const id = focusId('galaxy-cluster-virgo');
     const clip: ClipData = {
       timeline: [moveTargetId(id, 7, 'easeInCubic')],
     };
@@ -178,15 +189,15 @@ describe('resolveClipFoci rewrites moveTargetId/dollyToId to concrete camera act
 // ---------------------------------------------------------------------------
 
 describe('resolveClipFoci rewrites a focusId cue to a focus ref cue', () => {
-  it('focusId(id) resolves to { kind:"focus", ref: SelectionRef }', () => {
-    const id = focusId('cluster-virgo');
+  it('focusId(id) resolves to { kind:"focus", ref }', () => {
+    const id = focusId('galaxy-cluster-virgo');
     const clip: ClipData = {
       timeline: [focus(id)],
     };
     const resolved = resolveClipFoci(clip, RESOLVER, FOV_Y, POSE, SIM_DAYS);
     expect(resolved.timeline[0]).toEqual({
       kind: 'focus',
-      ref: { type: 'structure', id: 'cluster-virgo' },
+      ref: { type: 'structure', id: 'galaxy-cluster-virgo' },
     });
   });
 });
@@ -210,8 +221,15 @@ describe('resolveClipFoci resolves focusId(null) to focus(null)', () => {
 // ---------------------------------------------------------------------------
 
 describe('resolveClipFoci recurses into seq/all/fork', () => {
+  it('resolveClipFoci keeps overlap', () => {
+    const clip: ClipData = { timeline: [seq([hold(1), hold(2)], { overlap: [1, 2] })] };
+    const outer = resolveClipFoci(clip, RESOLVER, FOV_Y, POSE, SIM_DAYS).timeline[0];
+    if (outer!.kind !== 'seq') throw new Error('expected seq');
+    expect(outer.overlap).toEqual([1, 2]);
+  });
+
   it('id-bearing leaf nested under seq is rewritten', () => {
-    const id = focusId('cluster-virgo');
+    const id = focusId('galaxy-cluster-virgo');
     const clip: ClipData = {
       timeline: [seq([hold(1), dollyToId(id, 2)])],
     };
@@ -243,7 +261,9 @@ describe('resolveClipFoci rewrites lookAtId to an aimAt bearing', () => {
   it('resolves to concurrent yaw/pitch tweens aiming from the orbit target at the subject', () => {
     // Virgo frames at [10,0,0]. Looking from the origin, the camera must aim
     // along +X: orbitAnglesLookingAlong([1,0,0]) → yaw −π/2, pitch 0.
-    const clip: ClipData = { timeline: [lookAtId(focusId('cluster-virgo'), 3, 'easeOutCubic')] };
+    const clip: ClipData = {
+      timeline: [lookAtId(focusId('galaxy-cluster-virgo'), 3, 'easeOutCubic')],
+    };
     const resolved = resolveClipFoci(clip, RESOLVER, FOV_Y, POSE, SIM_DAYS);
 
     const outer = resolved.timeline[0]!;
@@ -266,7 +286,7 @@ describe('resolveClipFoci rewrites lookAtId to an aimAt bearing', () => {
 
   it('the bearing is measured from the passed pose target, not the origin', () => {
     // From [10,0,10] the subject at [10,0,0] lies along −Z: yaw π, pitch 0.
-    const clip: ClipData = { timeline: [lookAtId(focusId('cluster-virgo'), 2)] };
+    const clip: ClipData = { timeline: [lookAtId(focusId('galaxy-cluster-virgo'), 2)] };
     const resolved = resolveClipFoci(
       clip,
       RESOLVER,
@@ -293,7 +313,7 @@ describe('resolveClipFoci rewrites strafeId to a lateral moveTarget', () => {
     // bearing-right (forward × worldUp) is +Z. byDeg 45 at pose distance 5 →
     // tan(45°) × 5 = 5 Mpc: the target strafes to [0,0,5].
     const clip: ClipData = {
-      timeline: [strafeId(focusId('cluster-virgo'), 45, 3, 'easeOutCubic')],
+      timeline: [strafeId(focusId('galaxy-cluster-virgo'), 45, 3, 'easeOutCubic')],
     };
     const resolved = resolveClipFoci(clip, RESOLVER, FOV_Y, POSE, SIM_DAYS);
 
@@ -308,7 +328,7 @@ describe('resolveClipFoci rewrites strafeId to a lateral moveTarget', () => {
   it('throws when the bearing is vertical (right axis undefined)', () => {
     // Subject straight above the pose target: forward ∥ worldUp, no lateral
     // direction exists. A descriptive throw beats a NaN target.
-    const clip: ClipData = { timeline: [strafeId(focusId('cluster-virgo'), 10, 3)] };
+    const clip: ClipData = { timeline: [strafeId(focusId('galaxy-cluster-virgo'), 10, 3)] };
     expect(() =>
       resolveClipFoci(clip, RESOLVER, FOV_Y, { ...POSE, target: [10, -20, 0] }, SIM_DAYS),
     ).toThrow(/vertical/);
@@ -322,10 +342,10 @@ describe('resolveClipFoci rewrites strafeId to a lateral moveTarget', () => {
 describe('resolveClipFoci throws on unresolvable id', () => {
   it('throws when a non-null focusId does not resolve', () => {
     // 'no-such-object' passes the [a-z0-9_-]+ char-class gate and routes to
-    // resolveFamous, which scans famousMeta (empty in DEPS) and returns null —
-    // the only id format for which resolveFocusId itself returns null against
-    // this fixture. Structure-prefixed ids (cluster-*, etc.) return a non-null
-    // phantom ref without any existence check, so they would not trigger the throw.
+    // resolveFamous, which finds no such compiled-in famous id —
+    // the only id format for which resolveFocusId itself misses against
+    // this fixture. Structure-prefixed ids (cluster-*, etc.) return a
+    // phantom hit without any existence check, so they would not trigger the throw.
     const id = focusId('no-such-object');
     const clip: ClipData = { timeline: [focus(id)] };
     expect(() => resolveClipFoci(clip, RESOLVER, FOV_Y, POSE, SIM_DAYS)).toThrow(/no-such-object/);
@@ -345,7 +365,10 @@ describe('resolveClipFoci resolves flyPath waypoints', () => {
     const clip: ClipData = {
       timeline: [
         flyPath(
-          [atFocus(focusId('cluster-virgo'), { over: 2 }), atPoint([5, 5, 5], 3, { pitch: 0.2 })],
+          [
+            atFocus(focusId('galaxy-cluster-virgo'), { over: 2 }),
+            atPoint([5, 5, 5], 3, { pitch: 0.2 }),
+          ],
           { over: 5, ease: 'easeInOutCubic' },
         ),
       ],
@@ -382,7 +405,7 @@ describe('resolveClipFoci resolves flyPath waypoints', () => {
       timeline: [
         flyPath(
           [
-            atFocus(focusId('cluster-virgo'), { linger: 0.8 }), // per-target brake
+            atFocus(focusId('galaxy-cluster-virgo'), { linger: 0.8 }), // per-target brake
             atPoint([5, 5, 5], 3),
           ],
           {
@@ -411,7 +434,7 @@ describe('resolveClipFoci resolves flyPath waypoints', () => {
     expect(fp.passBy).toEqual({ offset: 4, dir: 'above' });
 
     // The per-waypoint linger survives onto the resolved at-form waypoint. VIRGO
-    // is a STRUCTURE, so its pass-by radius resolves to 0 (focusFraming) — a
+    // is a STRUCTURE, so its pass-by radius resolves to 0 (arrivalFraming) — a
     // flyPath flies into a cluster, never past it — and the offset loop skips it.
     const w0 = fp.waypoints[0]!;
     if (!('at' in w0)) throw new Error('waypoint 0 should be resolved to at-form');
@@ -429,7 +452,7 @@ describe('resolveClipFoci rewrites spinToId to a bearing-aware yaw spin', () => 
     // Virgo sits at [10,0,0]; from the origin that is world +X. A nonzero live
     // yaw makes this a real test of `by`, not a coincidence of yaw already
     // being 0.
-    const id = focusId('cluster-virgo');
+    const id = focusId('galaxy-cluster-virgo');
     const livePose: CameraPose = { ...POSE, yaw: 0.5 };
     const clip: ClipData = { timeline: [spinToId(id, { over: 3 })] };
 
@@ -449,7 +472,7 @@ describe('resolveClipFoci rewrites spinToId to a bearing-aware yaw spin', () => 
   });
 
   it('honours turns: turns:-1 yields a by exactly 2π less than turns:0', () => {
-    const id = focusId('cluster-virgo');
+    const id = focusId('galaxy-cluster-virgo');
     const livePose: CameraPose = { ...POSE, yaw: 0.5 };
 
     const byDefault = resolveSpinBy(spinToId(id, { over: 3 }), livePose);
@@ -479,23 +502,19 @@ describe('resolveClipFoci rewrites spinToId to a bearing-aware yaw spin', () => 
 
     const northStar: StructureInfo = {
       type: 'structure',
-      category: 'cluster',
-      id: 'cluster-northstar',
+      category: 'galaxy-cluster',
+      id: 'galaxy-cluster-northstar',
       name: 'North Star',
       worldPos: [forward[0] * 10, forward[1] * 10, forward[2] * 10],
       featured: true,
       physicalRadiusMpc: 3,
     } as StructureInfo;
-    const deps: ResolveDeps = {
-      ...DEPS,
-      structures: {
-        byId: (sid) => (sid === 'cluster-northstar' ? northStar : null),
-        byCategory: () => [],
-      },
-    };
-    const resolver = selectionResolverOver(deps);
+    const resolver = selectionResolverOver({
+      byId: (sid) => (sid === 'galaxy-cluster-northstar' ? northStar : null),
+      byCategory: () => [],
+    });
 
-    const id = focusId('cluster-northstar');
+    const id = focusId('galaxy-cluster-northstar');
     const livePose: CameraPose = { target: [0, 0, 0], yaw: 1.0, pitch: 0, distance: 5 };
     const clip: ClipData = { timeline: [spinToId(id, { over: 3 })] };
 
@@ -520,7 +539,7 @@ describe('resolveClipFoci rewrites spinToId to a bearing-aware yaw spin', () => 
     if (effE.kind !== 'spin' || effG.kind !== 'spin') throw new Error('expected spin effects');
 
     const decodeWorld = (yaw: number, pitch: number, basis: Mat3): Vec3 =>
-      rotateVec3ByTightMat3(yawPitchToDir(yaw, pitch), basis);
+      rotateVec3ByTightMat3(basis, yawPitchToDir(yaw, pitch));
 
     const dirE = decodeWorld(livePose.yaw + effE.by, livePose.pitch, ORIENTATION_FRAMES.ecliptic);
     const dirG = decodeWorld(livePose.yaw + effG.by, livePose.pitch, ORIENTATION_FRAMES.galactic);
@@ -600,7 +619,7 @@ describe('resolveClipFoci rewrites aimAlong to an aimAt bearing', () => {
 
   it('lands the same world bearing under two different bases — the basis drops out', () => {
     // Uses the real production constant (not an arbitrary literal) so this
-    // test also exercises the exact value both `openingTitle` and
+    // test also exercises the exact value both `youAreHere` and
     // `homeAgain` depend on — precision itself is pinned separately in
     // cameraFraming.test.ts (the derivation-guard test).
     const clip: ClipData = { timeline: [aimAlong(GALACTIC_DISC_FORWARD, 3)] };
@@ -628,7 +647,7 @@ describe('resolveClipFoci rewrites aimAlong to an aimAt bearing', () => {
     const bearingOf = (outer: typeof effE, basis: Mat3) => {
       const yaw = (outer.children[0] as { to: number }).to;
       const pitch = (outer.children[1] as { to: number }).to;
-      return rotateVec3ByTightMat3(yawPitchToDir(yaw, pitch), basis);
+      return rotateVec3ByTightMat3(basis, yawPitchToDir(yaw, pitch));
     };
     const dirE = bearingOf(effE, ORIENTATION_FRAMES.ecliptic);
     const dirG = bearingOf(effG, ORIENTATION_FRAMES.galactic);

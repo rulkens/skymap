@@ -3,7 +3,7 @@
 > **Audience.** You're writing an implementation plan under `docs/superpowers/plans/`
 > via the `superpowers:writing-plans` skill (or a subagent dispatched to do so).
 >
-> **Status.** Skymap-specific addendum to the upstream `writing-plans` skill.
+> **Status.** CosmoMap-specific addendum to the upstream `writing-plans` skill.
 > Where this doc and the upstream skill disagree, **this doc wins** — the upstream
 > "complete code in every step" default produces bloated plans that rot the
 > moment the surrounding code shifts.
@@ -44,11 +44,19 @@ These four kinds of code are the contract. Include them, exactly.
 4. **Tiny before / after sketches** when the prose alone can't make the
    intended diff obvious. Keep these to a few lines each.
 5. **The `npm run move-files` invocation, spelled out, in any task that moves
-   or renames TS files.** Implementers who aren't told otherwise default to
+   or renames files.** Implementers who aren't told otherwise default to
    `git mv` + hand-editing every import path (observed, repeatedly); naming
    the tool in the task text is the only channel that reliably reaches a
    subagent, since they never load project skills. See
    `.claude/skills/refactor/SKILL.md`.
+6. **The incumbent's new name, in any task that adds a sibling variant.** A
+   second renderer, pass, handle, pipeline or producer beside an existing one
+   renames the first to its marked name in the same task: `fooCosmo` +
+   `fooNear`, never `foo` + `fooNear`. The task names both, lists the
+   incumbent's files under `Files:`, and spells out the rename command. Only
+   symbols naming the contract both variants share (the module, its type, a
+   shared planner) keep the unmarked name. An unmarked incumbent reads as "the
+   real one", and an implementer told only the newcomer's name will leave it.
 
 ## Every task carries `Files:` and, when it earns it, `review: yes`
 
@@ -203,7 +211,7 @@ internal shape changes.
 ## Why this differs from the upstream skill
 
 The upstream `writing-plans` skill targets a generic engineer "with zero
-context for our codebase and questionable taste." Skymap's implementer is
+context for our codebase and questionable taste." CosmoMap's implementer is
 usually a fresh subagent dispatched mid-session — they have the full repo,
 the spec, and the conventions docs available, and the plan's job is to
 _direct attention_, not _substitute for reading_. Pre-pasted code defeats
@@ -211,4 +219,4 @@ that: the subagent copies the snippet instead of reading the current file,
 and inherits whatever staleness the plan-author baked in.
 
 The upstream rule "complete code in every step" was right for its
-audience. For skymap subagents it's the wrong default.
+audience. For CosmoMap subagents it's the wrong default.

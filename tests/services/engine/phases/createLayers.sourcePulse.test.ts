@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * createLayers — the catalog-landed pulse core runs a Layer's `sourceCounts`
  * feed through: the count report, the content-version bump the sky capture
@@ -17,39 +18,35 @@ import {
   engineSourceCountReported,
   engineStatusChanged,
 } from '../../../../src/state/engine/engineSlice';
-import { Source } from '../../../../src/data/sources';
+import type { SourceCountReport } from '../../../../src/@types/engine/layer/SourceCountReport';
 import type { Layer } from '../../../../src/@types/engine/layer/Layer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {
-      fadeBgl: {},
-      sourceBgl: {},
-      focusBgl: {},
       focusUniform: {},
       uiCtx: { device: {}, context: {}, canvas: {}, hdrCapable: true },
     },
+    assets: {},
     subsystems: {
       fades: {},
       scheduler: { requestRender: vi.fn() },
-      cosmoLabelDirector: { registerProducer: vi.fn() },
-      foregroundLabelDirector: { registerProducer: vi.fn() },
     },
     contentVersion: 0,
     layers: [],
     layerSagaTasks: [],
     selectionKindRows: [],
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(
   layers: readonly Layer<string, unknown>[],
   dispatched: UnknownAction[],
 ): BootstrapDeps {
-  const dispatch = (action: UnknownAction): unknown => (dispatched.push(action), action);
-  return {
+  const dispatch = (action: UnknownAction): UnknownAction => (dispatched.push(action), action);
+  return fake<BootstrapDeps>({
     canvas: {},
     cb: {
       store: { dispatch, getState: () => ({}) },
@@ -61,23 +58,23 @@ function makeDeps(
     frameRef: { current: () => {} },
     allSlots: new Map(),
     phaseLocals: { device: {}, context: {}, format: 'bgra8unorm' },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 describe('createLayers — a Layer sourceCounts feed', () => {
   it('reports each count, bumps the content version and echoes a running-total ready status', async () => {
     const dispatched: UnknownAction[] = [];
-    const layer = {
+    const layer = fake<Layer<string, unknown>>({
       name: 'stub',
-      create: () => ({}),
+      create: async () => ({}),
       destroy: () => {},
       passes: () => [],
-      sourceCounts: async function* () {
-        yield { source: Source.SDSS, count: 3 };
-        yield { source: Source.TwoMRS, count: 4 };
-        yield { source: Source.Glade, count: 0 };
+      sourceCounts: async function* (): AsyncGenerator<SourceCountReport> {
+        yield { source: 'sdss', count: 3 };
+        yield { source: '2mrs', count: 4 };
+        yield { source: 'glade', count: 0 };
       },
-    } as unknown as Layer<string, unknown>;
+    });
     const state = makeState();
 
     await createLayers(state, makeDeps([layer], dispatched));
@@ -89,9 +86,9 @@ describe('createLayers — a Layer sourceCounts feed', () => {
 
     const counts = dispatched.filter(engineSourceCountReported.match).map((a) => a.payload);
     expect(counts).toEqual([
-      { source: Source.SDSS, count: 3 },
-      { source: Source.TwoMRS, count: 4 },
-      { source: Source.Glade, count: 0 },
+      { source: 'sdss', count: 3 },
+      { source: '2mrs', count: 4 },
+      { source: 'glade', count: 0 },
     ]);
 
     const statuses = dispatched.filter(engineStatusChanged.match).map((a) => a.payload);

@@ -1,32 +1,26 @@
 /**
  * HiiSection — the analytic field's HII-region tier
- * (`src/services/engine/galaxyGenerator/v2/hiiRegions.ts`): discrete
- * emission sprites with a limb-brightened shell, an embedded OB cluster
- * core, and a dust cavity they carve into the analytic dust lane. Own
- * section, own header pill (`fieldTuning.hii.enabled`).
- *
- * SHELLS, DIG and YOUNG STARS nest inside it (`variant="nested"`) rather
- * than as top-level siblings — flattening every slider alongside the
- * tier-shared ones read as one endless list. Texture scale/contrast stay in
- * the outer body: they're shared by all three nested groups.
- *
- * A slider's `bag` isn't always the group it visually sits in — SHELLS mixes
- * in `starFormation.sfActivity` alongside its own fields — so each spec
- * carries its own bag rather than the group inheriting one, dispatched
- * through the `bag`-keyed tables below (table dispatch, not a branch per
- * slider).
+ * (`src/layers/milkyWay/field/starFormation/utils/buildHiiShellsAndYoungWithSegments.ts`),
+ * under its own header pill (`fieldTuning.hii.enabled`). SHELLS, DIG and YOUNG
+ * STARS nest inside it; texture scale/contrast stay in the outer body because
+ * all three share them. A slider's `bag` isn't always the group it sits in
+ * (SHELLS mixes in `starFormation.sfActivity`), so each spec carries its own
+ * bag, dispatched through the `bag`-keyed tables below.
  */
 import type { ReactNode } from 'react';
-import type { GalaxyHiiDigTuning } from '../../../../../src/@types/galaxy/GalaxyHiiDigTuning';
-import type { GalaxyHiiShellsTuning } from '../../../../../src/@types/galaxy/GalaxyHiiShellsTuning';
-import type { GalaxyHiiTuning } from '../../../../../src/@types/galaxy/GalaxyHiiTuning';
-import type { GalaxyStarFormationParams } from '../../../../../src/@types/galaxy/GalaxyStarFormationParams';
-import type { GalaxyYoungStarsTuning } from '../../../../../src/@types/galaxy/GalaxyYoungStarsTuning';
+import type { GalaxyHiiDigTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyHiiDigTuning';
+import type { GalaxyHiiShellsTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyHiiShellsTuning';
+import type { GalaxyHiiTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyHiiTuning';
+import type { GalaxyStarFormationParams } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyStarFormationParams';
+import type { GalaxyYoungStarsTuning } from '../../../../../src/layers/milkyWay/field/starFormation/@types/GalaxyYoungStarsTuning';
+import type { RenderSettings } from '../../../@types/engine/RenderSettings';
 import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { fieldTuningPatched } from '../../state/slices/fieldTuningSlice';
+import { renderPatched } from '../../state/slices/renderSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
+import SliderGroup from '../../../../../src/components/common/SliderGroup/SliderGroup';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
-import ParamSlider from '../../../../../src/components/common/ParamSlider/ParamSlider';
+import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import styles from './HiiSection.module.css';
 
 type SliderFields = {
@@ -52,7 +46,20 @@ type HiiSliderSpec =
   | (SliderFields & {
       readonly bag: 'starFormation';
       readonly key: keyof GalaxyStarFormationParams;
+    })
+  | (SliderFields & {
+      readonly bag: 'render';
+      readonly key: keyof YoungStarsRenderKnobs;
     });
+
+type YoungStarsRenderKnobs = Pick<
+  RenderSettings,
+  | 'youngDiscFadeGone'
+  | 'youngDiscFadeFull'
+  | 'starGrainFeatureScaleNear'
+  | 'starGrainFeatureScaleFar'
+  | 'starGrainWarpAmp'
+>;
 
 const HII_BAG_PATH_PREFIX: Record<HiiSliderSpec['bag'], string> = {
   hii: 'fieldTuning.hii',
@@ -60,6 +67,7 @@ const HII_BAG_PATH_PREFIX: Record<HiiSliderSpec['bag'], string> = {
   dig: 'fieldTuning.hii.dig',
   youngStars: 'fieldTuning.hii.youngStars',
   starFormation: 'fieldTuning.starFormation',
+  render: 'render',
 };
 
 // Tier-global: shared by SHELLS, DIG and YOUNG STARS alike, so these render
@@ -314,12 +322,74 @@ const HII_YOUNG_STARS_SLIDERS: readonly HiiSliderSpec[] = [
     format: (v) => v.toFixed(2),
     info: "This tier's own share of the HII tier's shared texture breakup — independent of the shell tier's own Texture knob above.",
   },
+  // `render`, not `fieldTuning`: the band depends on the view, not the galaxy.
+  {
+    bag: 'render',
+    key: 'youngDiscFadeGone',
+    label: 'Disc fade gone',
+    min: 0,
+    max: 0.5,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: 'Distance from the eye to the disc, as a fraction of the outer radius, within which this tier is not drawn: the app shows its own stars there. Both sliders at 0 draw it everywhere.',
+  },
+  {
+    bag: 'render',
+    key: 'youngDiscFadeFull',
+    label: 'Disc fade full',
+    min: 0,
+    max: 0.5,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: "Distance from the eye to the disc, same unit, from which this tier is at full brightness. Below 'Disc fade gone' the tier switches on at that distance with no fade.",
+  },
+];
+
+const HII_YOUNG_STARS_GRAIN_SLIDERS: readonly HiiSliderSpec[] = [
+  {
+    bag: 'render',
+    key: 'starGrainFeatureScaleNear',
+    label: 'Grain feature near',
+    min: 1,
+    max: 16,
+    step: 0.5,
+    format: (v) => v.toFixed(1),
+    info: "Multiplier on the baked star-grain point's fixed sigma that sets the point's visible extent — the extent hiiSplat/starGrain.wesl compares to the pixel footprint when it picks each octave's mip level, not the bare sigma. Calibrated at close approach; the field blends this toward 'Grain feature far' as the camera pulls out.",
+  },
+  {
+    bag: 'render',
+    key: 'starGrainFeatureScaleFar',
+    label: 'Grain feature far',
+    min: 1,
+    max: 24,
+    step: 0.5,
+    format: (v) => v.toFixed(1),
+    info: "Same knob as 'Grain feature near', calibrated for whole-galaxy framing instead — one static value can't serve both distances.",
+  },
+  {
+    bag: 'render',
+    key: 'starGrainWarpAmp',
+    label: 'Grain warp amount',
+    min: 0,
+    max: 0.6,
+    step: 0.01,
+    format: (v) => v.toFixed(2),
+    info: 'Domain-warp displacement (world units) applied to the star-grain lookup before all three octaves — fixes the grain visibly repeating its own tile. Too large and the warp starts shredding the grain apart instead of just breaking the repeat; that begins around 1x the tile width.',
+  },
 ];
 
 function HiiSection(): ReactNode {
   const dispatch = useAppDispatch();
   const hii = useAppSelector((state) => state.fieldTuning.hii);
   const starFormation = useAppSelector((state) => state.fieldTuning.starFormation);
+  const render = useAppSelector((state) => state.render);
+  const youngStarsRender: YoungStarsRenderKnobs = {
+    youngDiscFadeGone: render.youngDiscFadeGone,
+    youngDiscFadeFull: render.youngDiscFadeFull,
+    starGrainFeatureScaleNear: render.starGrainFeatureScaleNear,
+    starGrainFeatureScaleFar: render.starGrainFeatureScaleFar,
+    starGrainWarpAmp: render.starGrainWarpAmp,
+  };
   const open = useAppSelector((state) => state.ui.openSections.hii);
   const shellsOpen = useAppSelector((state) => state.ui.openSections.hiiShells);
   const digOpen = useAppSelector((state) => state.ui.openSections.hiiDig);
@@ -375,6 +445,11 @@ function HiiSection(): ReactNode {
         return {
           value: starFormation[spec.key],
           patch: (v) => patchStarFormation({ [spec.key]: v } as Partial<GalaxyStarFormationParams>),
+        };
+      case 'render':
+        return {
+          value: youngStarsRender[spec.key],
+          patch: (v) => dispatch(renderPatched({ [spec.key]: v } as Partial<RenderSettings>)),
         };
     }
   };
@@ -437,10 +512,16 @@ function HiiSection(): ReactNode {
         onToggle={() => dispatch(sectionToggled('hiiYoungStars'))}
         headerToggle={hii.youngStars.enabled}
         onHeaderToggleChange={(value) => patchYoungStars({ enabled: value })}
-        copyPayload={{ fieldTuning: { hii: { youngStars: hii.youngStars } } }}
+        copyPayload={{
+          fieldTuning: { hii: { youngStars: hii.youngStars } },
+          render: youngStarsRender,
+        }}
         variant="nested"
       >
         <div className={styles.root}>{HII_YOUNG_STARS_SLIDERS.map(renderHiiSlider)}</div>
+        <SliderGroup title="Grain">
+          {HII_YOUNG_STARS_GRAIN_SLIDERS.map(renderHiiSlider)}
+        </SliderGroup>
       </CollapsibleSection>
     </CollapsibleSection>
   );

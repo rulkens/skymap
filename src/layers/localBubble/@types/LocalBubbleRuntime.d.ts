@@ -5,9 +5,9 @@
  * renderer without a null check.
  */
 
-import type { AssetSlot } from '../../../@types/loading/AssetSlot';
-import type { ShellMesh } from '../../../@types/data/shellMesh/ShellMesh';
-import type { LocalBubbleRenderer } from '../../../@types/rendering/LocalBubbleRenderer';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { ShellMesh } from './ShellMesh';
+import type { LocalBubbleRenderer } from '../shell/@types/LocalBubbleRenderer';
 
 export type LocalBubbleRuntime = {
   readonly renderer: LocalBubbleRenderer;

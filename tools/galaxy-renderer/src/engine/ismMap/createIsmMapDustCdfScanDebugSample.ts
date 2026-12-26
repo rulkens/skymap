@@ -8,7 +8,12 @@
  * fixture via ismMapRingMeans, so the GPU scan and the CPU reference can
  * never disagree about what the ring means ARE.
  */
-import { createIsmMapDustCdfScan } from '../../../../../src/services/gpu/renderers/galaxyField/ismMap/createIsmMapDustCdfScan';
+import { createPlacementRenderer } from '../../../../../src/layers/milkyWay/field/placement/render/placementRenderer';
+import { dispatchCdfScan } from '../../../../../src/layers/milkyWay/field/placement/render/dispatch/dispatchCdfScan';
+import { placementScan } from '../../../../../src/layers/milkyWay/field/placement/resident/utils/placementScan';
+import { destroyRenderer } from '../../../../../src/services/gpu/destroyRenderer';
+import { ready } from '../../../../../src/services/gpu/ready';
+import { compileAllSpecs } from '../../../../../src/services/gpu/compileAllSpecs';
 import { ismMapRingMeans } from '../../../../../src/utils/galaxy/ismMapRingMeans';
 import type { GalaxyIsmMap } from '../../../../../src/@types/galaxy/GalaxyIsmMap';
 
@@ -54,10 +59,9 @@ export type IsmMapDustCdfScanDebugSample = {
   dispose(): void;
 };
 
-export function createIsmMapDustCdfScanDebugSample(
+export async function createIsmMapDustCdfScanDebugSample(
   device: GPUDevice,
-  deps: { readonly makeShader: (code: string, label: string) => GPUShaderModule },
-): IsmMapDustCdfScanDebugSample {
+): Promise<IsmMapDustCdfScanDebugSample> {
   const grid: IsmMapDustCdfScanDebugGrid = {
     rings: FIXTURE_RINGS,
     az: FIXTURE_AZ,
@@ -79,11 +83,10 @@ export function createIsmMapDustCdfScanDebugSample(
     { width: FIXTURE_AZ, height: FIXTURE_RINGS },
   );
 
-  const scan = createIsmMapDustCdfScan(device, {
-    makeShader: deps.makeShader,
-    maxRings: FIXTURE_RINGS,
-    maxAz: FIXTURE_AZ,
-  });
+  // The production placement renderer's own scan, on the fixture grid (the keyed buffers are sized for the full grid, which the fixture sits inside).
+  const placement = createPlacementRenderer(device);
+  await compileAllSpecs(placement);
+  const view = ready(device, placement)!;
 
   // The SAME `ismMapRingMeans` production function the probe's own CPU
   // reference calls — computed once here (not re-derived per dispatch,
@@ -116,7 +119,9 @@ export function createIsmMapDustCdfScanDebugSample(
       inFlight = true;
       try {
         const enc = device.createCommandEncoder({ label: 'galaxy:ismMapDustCdfScanDebugSample' });
-        scan.dispatchScan(enc, {
+        const pass = enc.beginComputePass({ label: 'galaxy:ismMapDustCdfScanDebugPass' });
+        dispatchCdfScan(pass, view, {
+          key: 'dust',
           ismMapTexture: fixtureTexture,
           grid,
           weights: {
@@ -126,7 +131,14 @@ export function createIsmMapDustCdfScanDebugSample(
           },
           ringMeansBuffer,
         });
-        enc.copyBufferToBuffer(scan.prefixBuffer, 0, readbackBuffer, 0, byteSize);
+        pass.end();
+        enc.copyBufferToBuffer(
+          placementScan(placement, 'dust').prefix,
+          0,
+          readbackBuffer,
+          0,
+          byteSize,
+        );
         device.queue.submit([enc.finish()]);
 
         await readbackBuffer.mapAsync(GPUMapMode.READ);
@@ -142,7 +154,7 @@ export function createIsmMapDustCdfScanDebugSample(
       }
     },
     dispose(): void {
-      scan.dispose();
+      destroyRenderer(placement);
       fixtureTexture.destroy();
       ringMeansBuffer.destroy();
       readbackBuffer.destroy();

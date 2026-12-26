@@ -1,0 +1,38 @@
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
+import type { ConstellationRenderer } from '../@types/ConstellationRenderer';
+import type { ConstellationRendererOptions } from '../@types/ConstellationRendererOptions';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { UNIT_QUAD_INDICES, UNIT_QUAD_STRIP_CORNERS } from '../../../../services/gpu/lib/unitQuad';
+import { CONSTELLATION_FADE_UNIFORMS } from './uniforms/constellationFadeUniforms';
+import { CONSTELLATION_UNIFORMS } from './uniforms/constellationUniforms';
+import { constellationPipeline } from './pipelines/constellationPipeline';
+
+/**
+ * constellationRenderer: the true-3D constellation stick figures, a thin sibling of the
+ * filament renderer (instanced quads, additive HDR target, a per-frame fade block) fed by the
+ * static `ConstellationsArtifact`. `drawConstellations` re-expresses the cached absolute
+ * endpoints camera-relative every frame, the `starPointsPass` precision seam: ~743 segments x
+ * 32 B, trivially cheap.
+ */
+export function createConstellationRenderer(
+  device: GPUDevice,
+  opts: ConstellationRendererOptions,
+): ConstellationRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'constellations',
+      pipelines: { lines: constellationPipeline(opts) },
+      resources: {
+        uniforms: uniformBuffer(CONSTELLATION_UNIFORMS.size),
+        fade: uniformBuffer(CONSTELLATION_FADE_UNIFORMS.size),
+        quad: meshBuffers({ positions: UNIT_QUAD_STRIP_CORNERS, indices: UNIT_QUAD_INDICES }),
+        instances: vertexBuffer({ resizable: true }),
+      },
+    }),
+  );
+}

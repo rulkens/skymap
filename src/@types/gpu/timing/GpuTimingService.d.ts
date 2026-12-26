@@ -32,7 +32,7 @@
  * ### Subscriber lifetime
  *
  * `subscribe` returns an unsubscribe function in the now-standard
- * skymap pattern (matches `AssetSlot.subscribe`, `engineHandle.*.subscribe`).
+ * cosmomap pattern (matches `AssetSlot.subscribe`, `engineHandle.*.subscribe`).
  * The service holds listeners in a `Set`; unsubscribing inside a
  * dispatch is safe because the dispatch loop materialises the listener
  * array up-front each call.
@@ -67,6 +67,10 @@ export type GpuTimingService = {
    * from the injected slot-name list via `buildTimingSlotMap`), so this
    * method doesn't need the frame context.  A name with no allocated
    * slot returns `undefined` — the pass draws untimed.
+   *
+   * The first claim of a slot since `beginFrame` writes begin and end; a
+   * repeat claim in the same frame writes end only, so a slot shared by
+   * contiguous passes spans from the first pass's start to the last's end.
    */
   descriptorFor(slot: TimingSlotName): GPURenderPassTimestampWrites | undefined;
   /**

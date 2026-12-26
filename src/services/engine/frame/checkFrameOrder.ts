@@ -1,13 +1,12 @@
 /**
  * checkFrameOrder — the once-at-boot cross-check over every `ViewRig`'s
  * program: catches a pass/compute/planner a Layer contributes but no line
- * runs, a name listed twice, a mistyped target, or a plan row that doesn't
- * lead its section. "Listed twice" is checked PER PROGRAM (a section two
- * rigs share, like `PRELUDE`, submits separately in each rig's own encoder);
- * "some program runs it" is checked ACROSS every program. A `plan` row is
- * strict: it always names a registered `FrameContentPlanner` whose scope
- * matches its section's, so an unmatched name throws immediately — unlike a
- * pass/compute, which a composition without that Layer simply omits.
+ * runs, a name listed twice, a mistyped target, a pass reading a row its program
+ * writes only on a later line, or a plan row that doesn't lead its section. "Listed twice" is
+ * checked PER PROGRAM (a section two rigs share, like `PRELUDE`, submits in
+ * each rig's own encoder); "some program runs it" ACROSS every program. A
+ * `plan` row is strict: its `FrameContentPlanner` must be registered with its
+ * section's scope, where a pass/compute of an absent Layer is simply omitted.
  */
 
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
@@ -16,7 +15,7 @@ import type { FrameContentPlanner } from '../../../@types/engine/frame/FrameCont
 import type { FrameSection } from '../../../@types/engine/frame/FrameSection';
 import type { FrameStepSpec } from '../../../@types/engine/frame/FrameStepSpec';
 import type { RenderTargetSpec } from '../../../@types/engine/frame/RenderTargetSpec';
-import { CUBEMAP_CAPTURES } from '../../../data/rendering/cubemapCaptures';
+import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../compositions/appCubemapCaptures';
 import { rosterPassNames } from '../../../utils/render/rosterPassNames';
 
 type StepFacts = {
@@ -29,13 +28,25 @@ type StepFacts = {
   readonly targets: readonly string[];
   /** A `render` line's declared `{ sample }` source id, when it has one. */
   readonly sampled: readonly string[];
+  /** The rows the passes of a `render` line declare in `samples`. */
+  readonly sampledColours: readonly string[];
 };
 
-const NONE: StepFacts = { drawn: [], computed: [], captured: [], targets: [], sampled: [] };
+const NONE: StepFacts = {
+  drawn: [],
+  computed: [],
+  captured: [],
+  targets: [],
+  sampled: [],
+  sampledColours: [],
+};
 
 // A table rather than a switch, for the reason `expandFrameOrder` gives.
 const STEP_FACTS: {
-  [K in FrameStepSpec['kind']]: (spec: Extract<FrameStepSpec, { readonly kind: K }>) => StepFacts;
+  [K in FrameStepSpec['kind']]: (
+    spec: Extract<FrameStepSpec, { readonly kind: K }>,
+    samplesOf: ReadonlyMap<string, readonly string[]>,
+  ) => StepFacts;
 } = {
   // Handled by its own loop below (it needs the enclosing section's scope);
   // contributes nothing to the counts this table drives.
@@ -48,15 +59,16 @@ const STEP_FACTS: {
     // a declared render-target row; a bogus key is already a typecheck error.
     // Only a sky row names one — a probe's faces are its subject's own cube.
     targets: spec.captures.flatMap((key) => {
-      const row = CUBEMAP_CAPTURES[key];
+      const row = APP_CUBEMAP_CAPTURE_REGISTRY[key];
       return row.kind === 'sky' ? [row.target] : [];
     }),
   }),
-  render: (spec) => ({
+  render: (spec, samplesOf) => ({
     ...NONE,
     drawn: spec.passes,
     targets: [spec.target],
     sampled: typeof spec.depth === 'object' ? [spec.depth.sample] : [],
+    sampledColours: spec.passes.flatMap((name) => samplesOf.get(name) ?? []),
   }),
   foreground: (spec) => ({
     ...NONE,
@@ -79,6 +91,7 @@ export function checkFrameOrder(
   targets: readonly Pick<RenderTargetSpec, 'id' | 'depth'>[],
 ): void {
   const present = new Set(passes.map((pass) => pass.name));
+  const samplesOf = new Map(passes.map((pass) => [pass.name, pass.samples ?? []]));
   const computeByName = new Map(computes.map((compute) => [compute.name, compute]));
   const plannerByName = new Map(planners.map((planner) => [planner.name, planner]));
 
@@ -90,6 +103,17 @@ export function checkFrameOrder(
   const sampled: string[] = [];
 
   for (const program of programs) {
+    // Render targets this program has written so far, in authored order, against every
+    // one it writes at all: a program with no writer leaves its readers null on purpose
+    // (mono has no dome mask), but a writer AFTER its reader is an ordering bug.
+    const written = new Set<string>();
+    const writtenAnywhere = new Set<string>();
+    for (const section of program) {
+      for (const spec of section.steps) {
+        if (spec.kind !== 'render') continue;
+        if (spec.passes.some((name) => present.has(name))) writtenAnywhere.add(spec.target);
+      }
+    }
     // Fresh per program: two rigs sharing a section (`PRELUDE`) each submit it
     // in their own encoder, so only a repeat WITHIN one program is the silent
     // double-run this guards against — a pass/compute/planner name may repeat
@@ -135,8 +159,11 @@ export function checkFrameOrder(
             );
           }
         }
-        const factsOf = STEP_FACTS[spec.kind] as (s: FrameStepSpec) => StepFacts;
-        const facts = factsOf(spec);
+        const factsOf = STEP_FACTS[spec.kind] as (
+          s: FrameStepSpec,
+          samples: ReadonlyMap<string, readonly string[]>,
+        ) => StepFacts;
+        const facts = factsOf(spec, samplesOf);
         // `expandFrameOrder` drops a render line none of whose passes is present, so
         // its target — Layer-owned, left out with the Layer — is never touched.
         const drops = spec.kind === 'render' && !facts.drawn.some((name) => present.has(name));
@@ -152,6 +179,14 @@ export function checkFrameOrder(
         if (!drops) {
           touchedTargets.push(...facts.targets);
           sampled.push(...facts.sampled);
+          for (const row of facts.sampledColours) {
+            if (writtenAnywhere.has(row) && !written.has(row)) {
+              throw new Error(
+                `checkFrameOrder: a pass on this line samples '${row}', which its program writes only on a later line`,
+              );
+            }
+          }
+          if (spec.kind === 'render') written.add(spec.target);
         }
       }
     }

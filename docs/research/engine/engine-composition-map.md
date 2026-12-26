@@ -386,16 +386,16 @@ pick plumbing (`ClickResolver.d.ts`, `FocusableTarget.d.ts`,
 animation/fade manifest (`FadeId.d.ts`, `VisibilityLayerKey.d.ts`,
 `fadeRegistry.ts`, `wiring/fadeLayers.ts`, `makeReconcileEffects.ts`,
 `makeRunTierTransition.ts`, `watchFadesSaga.ts`), and tour/UI surfacing
-(`CommandPalette/*`, `data/animation/tours/**` — MW is a named beat or
+(`CommandPalette/*`, `compositions/tours/**` — MW is a named beat or
 focus target in `grandTour/{cosmicFlows,homeAgain,openingTitle,
 youAreHere}.ts`, `demoTour.ts`, `webShowcase.ts`, `clips/cosmicFlows.ts`,
 `state/tour/{captureSettings,clipFociReady,waitUntil}.ts`).
 
 ### v2 / tool-only (not runtime-wired today)
 
-`src/services/engine/galaxyGenerator/v2/{galaxyFieldMixture.ts,
-sfEventCatalog.ts,README.md}`, `src/@types/galaxy/{GalaxyDustParams,
-GalaxyFieldComponent,GalaxyLegacyParams,GalaxyLightDecomposition}.ts`, and
+`src/layers/milkyWay/field/{mixture/utils/galaxyFieldMixture.ts,
+starFormation/utils/sfEventCatalog.ts,README.md}`, `src/layers/milkyWay/field/*/@types/{GalaxyDustParams,
+GalaxyFieldComponent}.d.ts`, `src/@types/galaxy/{GalaxyLegacyParams,GalaxyLightDecomposition}.ts`, and
 the two large shader trees `src/services/gpu/shaders/milkyWay/field/*.wesl`
 (emission mixture: armRidge, bubblePresent, dustAttenuation, dustDetail,
 dustMap, dustNoiseBake, dustPresent, fieldSplat, hiiSplat, io,
@@ -511,7 +511,7 @@ shapes, already used together by the Milky Way's own liveness chain:
 
 - **`fadeBand(band, distanceMpc)` returns a number in [0,1]**
   (`src/utils/math/fadeBand.ts`, consumed via `SCALE_FADE_BANDS`
-  (`presentation/scaleFadeBands.ts`)) — a named, tunable `{fullAt, goneAt}`
+  (`src/data/scaleFadeBands.ts`)) — a named, tunable `{fullAt, goneAt}`
   style band evaluated fresh each frame against
   `Math.hypot(ctx.drawCamPos[...])`. Used by `milkyWayCloudLiveness.ts`'s
   `milkyWayApproachSun` band, `volumeLiveness.ts`'s `surveyDeepZoom` band, and

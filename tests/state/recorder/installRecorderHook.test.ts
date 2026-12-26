@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * installRecorderHook — the `window.__skymapRecorder` seam the recorder
+ * installRecorderHook — the `window.__cosmomapRecorder` seam the recorder
  * harness drives through.
  *
  * The store is the REAL `rootReducer` behind a plain `configureStore` (the
@@ -14,12 +14,6 @@
  * `isCinemaMode` is module-mocked (same technique as App.cinema.test.tsx):
  * the installer reads it per call, so flipping `mockReturnValue` covers both
  * the gate's no-op branch and the installed branch in one file.
- *
- * The `ready` tests run under fake timers so the READY_STABLE_MS stability
- * window elapses instantly — the contract under test is that a momentary
- * true reading of the ready predicate does NOT resolve the promise (the
- * load-progress aggregate is null before the first slot starts, so the
- * predicate flickers true mid-bootstrap); only an undisturbed window does.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -27,19 +21,14 @@ import { configureStore, type Middleware, type UnknownAction } from '@reduxjs/to
 
 import { rootReducer } from '../../../src/store/rootReducer';
 import { installRecorderHook } from '../../../src/state/recorder/installRecorderHook';
-import { READY_STABLE_MS } from '../../../src/state/lifecycle/whenStablyReady';
-import { arrived } from '../../../src/state/arrival/arrivalSlice';
 import { startTour } from '../../../src/state/tour/tourActions';
 import { takeoverStarted, takeoverEnded } from '../../../src/state/takeover/takeoverActions';
 import { startClip } from '../../../src/state/camera/clipActions';
-import { clipStarted, clipEnded } from '../../../src/state/camera/cameraSlice';
-import {
-  engineStatusChanged,
-  engineLoadProgressChanged,
-} from '../../../src/state/engine/engineSlice';
+import { clipStarted, clipEnded } from '../../../src/state/camera/cameraIntentSlice';
+import { engineLoadProgressChanged } from '../../../src/state/engine/engineSlice';
 import { DEFAULT_ORIENTATION } from '../../../src/data/defaults';
 import { isCinemaMode } from '../../../src/utils/url/isCinemaMode';
-import type { SkymapRecorderHook } from '../../../src/@types/recorder/SkymapRecorderHook';
+import type { CosmoMapRecorderHook } from '../../../src/@types/recorder/CosmoMapRecorderHook';
 import type { RecorderWindow } from '../../../src/@types/recorder/RecorderWindow';
 import type { BeatRange } from '../../../src/@types/animation/tour/BeatRange';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
@@ -48,7 +37,8 @@ vi.mock('../../../src/utils/url/isCinemaMode', () => ({
   isCinemaMode: vi.fn<() => boolean>(() => false),
 }));
 
-const getHook = (): SkymapRecorderHook | undefined => (window as RecorderWindow).__skymapRecorder;
+const getHook = (): CosmoMapRecorderHook | undefined =>
+  (window as RecorderWindow).__cosmomapRecorder;
 
 // Real reducer + a recording middleware, so tests can assert on the exact
 // actions the hook dispatches while state transitions stay authentic.
@@ -67,7 +57,7 @@ function buildStore() {
 
 describe('installRecorderHook', () => {
   beforeEach(() => {
-    delete (window as RecorderWindow).__skymapRecorder;
+    delete (window as RecorderWindow).__cosmomapRecorder;
   });
 
   afterEach(() => {
@@ -91,44 +81,7 @@ describe('installRecorderHook', () => {
 
     const hook = getHook();
     expect(hook).toBeDefined();
-    expect(hook?.ready).toBeInstanceOf(Promise);
     expect(typeof hook?.startTour).toBe('function');
-  });
-
-  it('ready resolves once the engine is ready and load progress has settled', async () => {
-    vi.useFakeTimers();
-    vi.mocked(isCinemaMode).mockReturnValue(true);
-    const { store } = buildStore();
-    installRecorderHook(store);
-    const hook = getHook();
-    if (!hook) throw new Error('hook not installed');
-
-    let settled = false;
-    void hook.ready.then(() => {
-      settled = true;
-    });
-
-    // The engine turns ready while loadProgress is still null (no slot has
-    // started yet) — the predicate flickers true...
-    store.dispatch(engineStatusChanged({ kind: 'ready', count: 100 }));
-    // ...then the first fetch registers within the stability window. The
-    // flicker must NOT resolve `ready`, even well past the window.
-    store.dispatch(engineLoadProgressChanged({ loadedBytes: 0, totalBytes: 10, inFlightCount: 1 }));
-    await vi.advanceTimersByTimeAsync(READY_STABLE_MS * 2);
-    expect(settled).toBe(false);
-
-    // The last in-flight slot settles: the aggregator reports null, arrival
-    // lands, and the predicate holds. Just short of the window it is still
-    // pending...
-    store.dispatch(engineLoadProgressChanged(null));
-    store.dispatch(arrived());
-    await vi.advanceTimersByTimeAsync(READY_STABLE_MS - 1);
-    expect(settled).toBe(false);
-
-    // ...and the full undisturbed window resolves it.
-    await vi.advanceTimersByTimeAsync(1);
-    expect(settled).toBe(true);
-    await expect(hook.ready).resolves.toBeUndefined();
   });
 
   it('startTour dispatches tour/start and resolves when the tour ends', async () => {
@@ -209,7 +162,7 @@ describe('installRecorderHook', () => {
     expect(dispatched?.payload).toBe('flyout');
 
     // Activation must not resolve it...
-    store.dispatch(clipStarted({ data: clipData, frame: DEFAULT_ORIENTATION }));
+    store.dispatch(clipStarted({ data: clipData, frame: DEFAULT_ORIENTATION, by: 'player' }));
     await Promise.resolve();
     expect(settled).toBe(false);
 
@@ -246,7 +199,7 @@ describe('installRecorderHook', () => {
 
     const clipData: ClipData = { timeline: [] };
     // Clip A is running (the player's activation write, driven directly).
-    store.dispatch(clipStarted({ data: clipData, frame: DEFAULT_ORIENTATION }));
+    store.dispatch(clipStarted({ data: clipData, frame: DEFAULT_ORIENTATION, by: 'player' }));
     const dispatchedBefore = actions.filter((action) => action.type === startClip.type).length;
 
     await expect(hook.startClip('earthFlyout')).rejects.toThrow(

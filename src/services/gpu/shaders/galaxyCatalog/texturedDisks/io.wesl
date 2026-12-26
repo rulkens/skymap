@@ -52,7 +52,7 @@ struct Uniforms {
 //
 // 64 bytes / 16 floats per instance (matches BYTES_PER_INSTANCE in
 // 'instancedQuadRenderer.ts'). Four vec4 slots: position+size, uvRect,
-// the orientation pack (axisRatio, PA, fadeAlpha, reserved), and the
+// the orientation pack (axisRatio, PA, fadeAlpha, photoNorthUp), and the
 // hi-res LOD pack (layer index, crossfade alpha, nucleus offset x,
 // nucleus offset y).
 
@@ -60,7 +60,7 @@ struct InstanceIn {
   @location(0) posSize: vec4<f32>,
   @location(1) uvRect:  vec4<f32>,
   // x: axisRatio, y: positionAngleDeg, z: fadeAlpha (per-frame distance ×
-  // load fade multiplier from the engine), w: reserved padding.
+  // load fade multiplier from the engine), w: 1 for a north-up sky photo.
   @location(2) orient:  vec4<f32>,
   // x: hiResLayerIdx (cast to i32 in the vertex stage; -1 means 'no
   // hi-res slot bound, sample atlas only'). y: hiResCrossfadeAlpha in
@@ -86,7 +86,7 @@ struct VsOut {
   @location(2)       fadeAlpha:                            f32,
   @location(3) @interpolate(flat) hiResLayerIdx:           i32,
   @location(4)                    hiResCrossfadeAlpha:     f32,
-  // Per-instance cluster-focus dim in [0.08, 1.0]: 1.0 for members of the
+  // Per-instance focus dim in [0.08, 1.0]: 1.0 for members of the
   // focused structure (and at rest), 0.08 for non-members, ramped by the focus
   // blend. Computed once per instance in the vertex stage; flat because it
   // is constant across the quad.

@@ -8,7 +8,6 @@
  *   bits  0..25  localIdx    (26 bits, 0..67M per source)
  */
 
-import type { SourceType } from '../@types/data/SourceType';
 import type { PickResult } from '../@types/data/PickResult';
 
 /** Bit shift for the source code in the packed identity. */
@@ -56,6 +55,14 @@ export function packSelection(sourceCode: number, localIdx: number): number {
 }
 
 /**
+ * The word a pick fragment (or a label standing for the same subject) stamps for `(sourceCode,
+ * index)`: packed, plus the sentinel offset, so it is never 0, which is "no hit".
+ */
+export function packPickWord(sourceCode: number, index: number): number {
+  return packSelection(sourceCode, index + PICK_SENTINEL_OFFSET);
+}
+
+/**
  * Decode a raw r32uint pick value into a {@link PickResult}, or `null` for no
  * hit. Reverses the `+ PICK_SENTINEL_OFFSET` and the `(code << 26) | localIdx`
  * layout. `0` is the cleared-texture background; the reserved all-ones
@@ -68,5 +75,5 @@ export function unpackPick(rawPickValue: number): PickResult | null {
   // Reserved sentinel band — never a real hit.
   if (sourceCode === SELECTION_SOURCE_SENTINEL_CODE) return null;
   const localIdx = (rawPickValue & SELECTION_LOCAL_IDX_MASK) - PICK_SENTINEL_OFFSET;
-  return { sourceCode: sourceCode as SourceType, localIdx };
+  return { sourceCode, localIdx };
 }

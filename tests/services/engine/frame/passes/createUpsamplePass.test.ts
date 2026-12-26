@@ -1,15 +1,22 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * createUpsamplePass tests — the shared factory behind the four HDR upsample
  * ContentPasses (volume, star-aggregate, milky-way, zone-of-avoidance).
  * `enabled`/`name`/`slab` are forwarded verbatim from the row (untested here
- * — trivial passthrough); these tests cover `draw`'s two independent halves:
- * the blit (guarded by the row's handle) and `postBlit`, which the factory
- * guards independently of the blit — a missing handle must never suppress it.
+ * — trivial passthrough); these tests cover `draw`: the blit, guarded by the
+ * row's handle.
  */
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample', () => ({
+  drawUpsample: vi.fn(),
+}));
+import { drawUpsample } from '../../../../../src/services/gpu/renderers/upsample/render/draw/drawUpsample';
 import { createUpsamplePass } from '../../../../../src/services/engine/frame/passes/createUpsamplePass';
 import type { UpsamplePassRow } from '../../../../../src/@types/engine/frame/UpsamplePassRow';
-import type { Upsample } from '../../../../../src/@types/rendering/Upsample';
+import type { Ready } from '../../../../../src/@types/rendering/Ready';
+import type { UpsampleDef } from '../../../../../src/@types/rendering/UpsampleDef';
+import type { UpsampleRenderer } from '../../../../../src/@types/rendering/UpsampleRenderer';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
@@ -59,13 +66,12 @@ function makeCtx(offscreenView: GPUTextureView = {} as GPUTextureView): FrameVie
     setSwapFormat: vi.fn(),
     destroy: vi.fn(),
   };
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
       simDays: 0,
       focusBlend: 0,
-      visibleSourceMask: 0xffffffff,
       focus: {
         center: [0, 0, 0] as Readonly<[number, number, number]>,
         apparentRadiusMpc: 1,
@@ -73,7 +79,6 @@ function makeCtx(offscreenView: GPUTextureView = {} as GPUTextureView): FrameVie
         blend: 0,
       },
       renderTargets,
-      cursorTexPx: null,
       renderedTargets: new Set<string>(),
     },
     viewSlot: 0,
@@ -86,7 +91,7 @@ function makeCtx(offscreenView: GPUTextureView = {} as GPUTextureView): FrameVie
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
 const VIEW_STUB = {} as SlabView;
@@ -111,35 +116,20 @@ function makeRow(overrides: Partial<UpsamplePassRow> = {}): UpsamplePassRow {
 describe('createUpsamplePass', () => {
   it("blits the source target's view through the row's handle", () => {
     const offscreenView = {} as GPUTextureView;
-    const drawSpy = vi.fn();
-    const handle: Upsample = { draw: drawSpy };
+    const handle = fake<UpsampleRenderer>({ label: 'upsample' });
+    const ready = fake<Ready<UpsampleDef>>({ label: 'ready' });
     const layer = createUpsamplePass(makeRow({ handleOf: () => handle }));
 
-    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(offscreenView), STATE_STUB);
-
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    expect((drawSpy as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe(PASS_STUB);
-    expect((drawSpy as ReturnType<typeof vi.fn>).mock.calls[0]![1]).toBe(offscreenView);
-  });
-
-  it('runs postBlit after the blit, into the same pass', () => {
-    const order: string[] = [];
-    const seenPasses: GPURenderPassEncoder[] = [];
-    const handle: Upsample = {
-      draw: (pass) => {
-        order.push('blit');
-        seenPasses.push(pass);
-      },
-    };
-    const postBlit = vi.fn((pass: GPURenderPassEncoder) => {
-      order.push('postBlit');
-      seenPasses.push(pass);
+    layer.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(offscreenView),
+      state: STATE_STUB,
+      renderers: { upsample: ready },
+      sampled: {},
+      sampledDepth: null,
     });
-    const layer = createUpsamplePass(makeRow({ handleOf: () => handle, postBlit }));
 
-    layer.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB);
-
-    expect(order).toEqual(['blit', 'postBlit']);
-    expect(seenPasses).toEqual([PASS_STUB, PASS_STUB]);
+    expect(drawUpsample).toHaveBeenCalledExactlyOnceWith(PASS_STUB, ready, offscreenView);
   });
 });

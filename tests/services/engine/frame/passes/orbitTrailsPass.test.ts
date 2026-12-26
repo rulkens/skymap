@@ -1,79 +1,85 @@
+import { fake } from '../../../../helpers/fake';
 /**
- * orbitTrailsPass — unit tests for the conic orbit-trails content row.
+ * orbitTrailsPass — the conic orbit-trails content row.
  *
- * Two load-bearing assertions:
+ * Load-bearing: (1) the f64 seam, every conic's Ginv composes from `view.slab.vp`, NOT the
+ * f32-narrowed `view.vp` (identity-pinned via a mocked `composeOrbitConic`); (2) ONE
+ * `drawOrbitTrails` paints every VISIBLE conic at as one row of the renderer's columns, with sub-cull orbits dropped from the batch.
  *
- *   1. The f64 seam — every conic's Ginv composes from the slab's
- *      `Float64Array` view-projection (`view.slab.vp`), NOT the f32-narrowed
- *      `view.vp` (identity-pinned via a mocked `composeOrbitConic`).
- *   2. The packed draw — ONE `renderer.draw(pass, staging, count)` paints
- *      every VISIBLE conic, with conic i's trail params packed at instance
- *      stride 34 floats (Ginv at floats base+0..11, colour + eccentricity at
- *      base+12..15, mean anomaly at base+16, apparent-size fade alpha at
- *      base+17, viewportPx at base+18..19, the clip basis Cc/Ac/Bc at
- *      base+20..31, and the visible arc at base+32..33) front-to-back, and
- *      orbits below the cull threshold dropped from the batch entirely.
- *
- * Plus the handle gates: `enabled` is renderer-presence AND the shared
- * foreground distance gate AND the whole-layer sub-pixel bound (per REGION: the
- * largest of that region's orbits at the camera's nearest possible approach to
- * it — the conservative envelope of the per-orbit cull), and `draw` no-ops on a
- * null handle. The roster is `state.orbitTrailRows`, composed at boot.
+ * Plus the handle gates: `enabled` is renderer presence AND the foreground distance gate AND the
+ * per-REGION sub-pixel bound, and `draw` no-ops on a null handle. The roster is
+ * `state.orbitTrailGroups`.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { SEEDED_STAR_CATALOGS } from '../../../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs';
+import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { mat4d } from 'wgpu-matrix';
 
+import { drawOrbitTrails } from '../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails';
+import type { OrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailRenderer';
+import { createOrbitTrailRenderer } from '../../../../../src/services/gpu/renderers/bodies/render/orbitTrailRenderer';
+import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { orbitTrailsPass } from '../../../../../src/services/engine/frame/passes/orbitTrailsPass';
-import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/services/engine/frame/foregroundMaxDistance';
+import { gateTrailGroup } from '../../../../../src/services/engine/layer/gateTrailGroup';
+import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
+import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
 import { RENDER_ORIGIN_MPC } from '../../../../../src/data/renderOrigin';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import { CONST_J2000 } from '../../../../../src/data/time/constJ2000';
 import { ORBITAL_ELEMENTS } from '../../../../../src/data/bodies/orbitalElements';
-import { CORE_TRAIL_ELEMENTS } from '../../../../../src/data/bodies/coreTrailElements';
+import { BODY_TRAIL_ELEMENTS } from '../../../../../src/layers/body/orbitTrails/data/bodyTrailElements';
 import { deriveBodyStates } from '../../../../../src/services/engine/frame/deriveBodyStates';
 import { eccentricAnomalyFromMean } from '../../../../../src/utils/orbit/eccentricAnomalyFromMean';
 import { propagateElements } from '../../../../../src/utils/orbit/propagateElements';
 import { keplerianEllipse } from '../../../../../src/utils/orbit/keplerianEllipse';
 import { keplerianPositionMpc } from '../../../../../src/utils/orbit/keplerianPositionMpc';
+import type { SampledDepth } from '../../../../../src/@types/engine/frame/SampledDepth';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { OrbitalElements } from '../../../../../src/@types/scene/OrbitalElements';
-import type { OrbitTrailDrawArgs } from '../../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrailDrawArgs';
-import { composeBodySlabMvp } from '../../../../../src/utils/camera/composeBodySlabMvp';
+import type { OrbitTrailDrawArgs } from '../../../../../src/services/gpu/renderers/bodies/@types/OrbitTrailDrawArgs';
+import { composeBodySlabMvp } from '../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
-import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
 import { SCENE_PLANETS } from '../../../../../src/data/bodies/scenePlanets';
-import { SCENE_SUN } from '../../../../../src/data/bodies/sceneSun';
+import { SCENE_SUN } from '../../../../../src/layers/starCatalog/bodies/sceneSun';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { findByIdOrThrow } from '../../../../../src/utils/object/findByIdOrThrow';
 import { innerBoundRadiusM } from '../../../../../src/utils/occlusion/innerBoundRadiusM';
 
-// Mock composeOrbitConic so the test can (a) assert which vp it consumed by
-// object identity and (b) hand each conic recognisable Float32Arrays. The real
-// composition math is covered by composeOrbitConic's own tests. Ginv is a
-// 12-float padded mat3; clipBasis is the (Cc, Ac, Bc) triple the ribbon vertex
-// stage consumes. Distinct sentinel values so the packing offsets are pinned.
-type ConicOut = {
-  ginv: Float32Array;
-  clipBasis: readonly [Float32Array, Float32Array, Float32Array];
-  arc: readonly [number, number];
+// Mock composeOrbitConic to assert which vp it consumed by identity and write each conic's
+// row with recognisable sentinels (Ginv zero; clip basis (Cc, Ac, Bc); arc). Distinct values pin
+// the packing offsets.
+type ComposeWrites = {
+  ginv0: Float32Array;
+  ginv1: Float32Array;
+  ginv2: Float32Array;
+  cc: Float32Array;
+  ac: Float32Array;
+  bc: Float32Array;
+  arc: Float32Array;
 };
-vi.mock('../../../../../src/utils/camera/composeOrbitConic', () => ({
-  composeOrbitConic: vi.fn<() => ConicOut>(() => ({
-    ginv: new Float32Array(12),
-    clipBasis: [
-      new Float32Array([301, 302, 303, 0]),
-      new Float32Array([401, 402, 403, 0]),
-      new Float32Array([501, 502, 503, 0]),
-    ],
-    arc: [601, 602],
-  })),
+const writeSentinels = vi.hoisted(
+  () =>
+    (arc: readonly [number, number]) =>
+    (...args: unknown[]): void => {
+      const out = args[6] as ComposeWrites;
+      const row = args[7] as number;
+      const at = row * 4;
+      out.cc.set([301, 302, 303, 0], at);
+      out.ac.set([401, 402, 403, 0], at);
+      out.bc.set([501, 502, 503, 0], at);
+      out.arc.set(arc, row * 2);
+    },
+);
+vi.mock('../../../../../src/utils/camera/bodyCompose/composeOrbitConic', () => ({
+  composeOrbitConic: vi.fn(writeSentinels([601, 602])),
 }));
-import { composeOrbitConic } from '../../../../../src/utils/camera/composeOrbitConic';
+import { composeOrbitConic } from '../../../../../src/utils/camera/bodyCompose/composeOrbitConic';
+import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
 // Lets one test hand the pass a snapshot that differs from raw Kepler; unset, the
 // real map passes through untouched.
@@ -92,10 +98,8 @@ vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', async (impor
 
 const composeMock = composeOrbitConic as unknown as ReturnType<typeof vi.fn>;
 
-// The J2000 oracle `SCENE_ORBIT_CONICS` used to provide, hand-derived here with
-// its own helpers (`keplerianEllipse` for the ellipse, the snapshot body less its
-// raw Kepler offset for the focus the trail anchors on) so the expected values
-// never come from the layer under test.
+// The J2000 oracle, hand-derived with its own helpers (`keplerianEllipse`; the snapshot body less
+// its raw Kepler offset for the trail's focus) so expected values never come from the layer.
 function conicAtJ2000(el: OrbitalElements) {
   const { centerOffsetMpc, semiMajorMpc, semiMinorMpc } = keplerianEllipse(el);
   const bodyMpc = deriveBodyStates(CONST_J2000).get(el.id)!.positionMpc;
@@ -112,9 +116,14 @@ function conicAtJ2000(el: OrbitalElements) {
   };
 }
 
-// Mercury is CORE_TRAIL_ELEMENTS[0] — the first ORBITAL_ELEMENTS row, unfiltered.
-const MERCURY_CONIC = conicAtJ2000(CORE_TRAIL_ELEMENTS[0]!);
-const MOON_CONIC = conicAtJ2000(CORE_TRAIL_ELEMENTS.find((e) => e.id === 'moon')!);
+// Mercury leads the pass's rows so the staging-layout asserts below address instance 0 by
+// construction, not by the body Layer's roster order (Earth leads that one).
+const TRAIL_ROWS = [
+  BODY_TRAIL_ELEMENTS.find((e) => e.id === 'mercury')!,
+  ...BODY_TRAIL_ELEMENTS.filter((e) => e.id !== 'mercury'),
+];
+const MERCURY_CONIC = conicAtJ2000(BODY_TRAIL_ELEMENTS.find((e) => e.id === 'mercury')!);
+const MOON_CONIC = conicAtJ2000(BODY_TRAIL_ELEMENTS.find((e) => e.id === 'moon')!);
 
 const PASS_STUB = {
   setPipeline: vi.fn(),
@@ -127,41 +136,48 @@ const PASS_STUB = {
 // (renderFrame fixtures carry null handles and a bare ctx).
 const CTX_STUB = {} as FrameView;
 
+const sceneBodiesAt = (simDays: number) =>
+  positionedBodiesOf(
+    [...SCENE_PLANETS, ...Object.values(SEEDED_STAR_CATALOGS).flat()],
+    deriveBodyStates(simDays),
+  );
+
 // 720-px viewport, 45° fovY, tangent-exact — every ctx fixture below reads
 // this instead of restating (canvasSize, fovYRad).
 const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 4 / 2));
 
-// Beyond the handle check, enabled reads ctx.cam.distance (the shared
-// foreground gate) and the camera POSITION + projection knobs (the
-// whole-layer sub-pixel cull). The fixture camera sits AT the origin —
-// inside the system's reach — where the cull always stays enabled, so the
-// `distance` argument alone drives the foreground-gate assertions.
+// enabled also reads ctx.cam.distance (foreground gate) and the camera position + projection
+// knobs (sub-pixel cull). The camera sits AT the origin, inside the system's reach, so the
+// cull stays enabled and `distance` alone drives the gate assertions.
 function makeCtx(distance: number): FrameView {
-  return {
-    snapshot: { nowMs: 0 },
+  return fake<FrameView>({
+    snapshot: {
+      nowMs: 0,
+      meshBodies: [],
+      sceneBodies: sceneBodiesAt(CONST_J2000),
+      bodyStates: deriveBodyStates(CONST_J2000),
+    },
     cam: { distance },
     drawCamPos: [0, 0, 0],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
-// draw reads ctx.drawCamPos + ctx.drawPxPerRad for the per-orbit apparent-size
-// cull/fade, and ctx.simDays to re-derive each conic. Evaluate at CONST_J2000 so
-// the propagated elements equal their tabulated values and the derived conics
-// reproduce the J2000 oracle (the zero-change point). Park the camera a hair
-// off the Sun (render origin): the heliocentric planet orbits then project large
-// (uncalled) while the tiny geocentric moon orbits — centred at their distant
-// planets — stay sub-pixel and cull. No single pose can show every orbit
-// (planets and their moons want opposite zooms), so the test asserts the seam
-// for ALL composed conics and the layout for the first (Mercury,
-// MERCURY_CONIC, always visible here).
+// draw reads ctx.drawCamPos, ctx.drawPxPerRad (per-orbit cull/fade) and ctx.simDays (re-derives
+// each conic); evaluated at CONST_J2000 so conics reproduce the J2000 oracle. The camera sits a
+// hair off the Sun: heliocentric planet orbits project large, tiny geocentric moon orbits stay
+// sub-pixel and cull. No single pose shows every orbit, so the seam is asserted for ALL composed
+// conics and the layout for the first (Mercury, MERCURY_CONIC, always visible).
 function makeDrawCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
+      bodyStates: deriveBodyStates(CONST_J2000),
+      meshBodies: [],
+      sceneBodies: sceneBodiesAt(CONST_J2000),
       simDays: CONST_J2000,
       focusBlend: 0,
       nowMs: 0,
-      // Distinct from `sampledDepth.view` so a null-frame draw's depthView is
+      // Distinct from the sampled depth view so a null-frame draw's depthView is
       // pinned to THIS, never the sampled row's texture.
       renderTargets: { farDepthView: () => FAR_DEPTH_VIEW_STUB },
     },
@@ -176,14 +192,13 @@ function makeDrawCtx(): FrameView {
     // (like its sibling body binders) while the per-orbit cull reads the view.
     drawPxPerRad: FIXTURE_PX_PER_RAD,
     cam: { distance: 1e-13 },
-  } as unknown as FrameView;
+  });
 }
 
 // The eye in Earth's fixed frame for the sampled depth row below — metres, and
 // asymmetric so a dropped or swapped axis in the km conversion shows up.
 const DEPTH_ROW_EYE_M: Vec3 = [6.6e6, -1.2e6, 3.4e5];
 
-// The depth texture the sampled row stamped; identity is all the layer forwards.
 const DEPTH_VIEW_STUB = {} as GPUTextureView;
 
 // `ctx.renderTargets.farDepthView()`'s stand-in — what a null depth frame
@@ -197,17 +212,21 @@ const FAR_DEPTH_VIEW_STUB = {} as GPUTextureView;
 function makeDepthRow(): Slab {
   return makeSlab({
     vp: Float64Array.from([2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 5, 6, 7, 1]),
-    frame: { kind: 'body-m', hostId: 'earth' },
+    frame: { kind: 'body-m', hostId: asSceneBodyId('earth') },
   });
 }
 
 /**
  * A SlabView whose f64 `slab.vp` and f32 `vp` are deliberately DIFFERENT
  * arrays, so a first-arg identity check unambiguously reveals which one the
- * layer fed to composeOrbitConic. `sampledDepth` carries a THIRD vp for the
+ * layer fed to composeOrbitConic. `makeDepth`'s row carries a THIRD vp for the
  * same reason: the depth frame must ride the sampled row, not this view.
  */
-function makeNear0View(sampledRow: Slab | null = makeDepthRow()): SlabView {
+function makeDepth(row: Slab | null = makeDepthRow()): SampledDepth {
+  return { view: DEPTH_VIEW_STUB, row };
+}
+
+function makeNear0View(): SlabView {
   const f64Vp = Float64Array.from({ length: 16 }, (_, i) => i + 0.5);
   const f32Vp = new Float32Array(16);
   const slab: Slab = makeSlab({ vp: f64Vp });
@@ -216,110 +235,149 @@ function makeNear0View(sampledRow: Slab | null = makeDepthRow()): SlabView {
     vp: f32Vp,
     camPos: [0, 0, 5],
     viewportPx: [1280, 720],
-    sampledDepth: { view: DEPTH_VIEW_STUB, row: sampledRow },
+    window: { originPx: [0, 0], sizePx: [1280, 720] },
   };
+}
+
+function makeEyeCtx(simDays: number, eye: Vec3): FrameView {
+  return fake<FrameView>({
+    snapshot: {
+      bodyStates: deriveBodyStates(simDays),
+      meshBodies: [],
+      sceneBodies: sceneBodiesAt(simDays),
+      simDays,
+      focusBlend: 0,
+      nowMs: 0,
+      renderTargets: { farDepthView: () => FAR_DEPTH_VIEW_STUB },
+    },
+    bodyPose: () => null,
+    drawCamPos: eye,
+    drawPxPerRad: FIXTURE_PX_PER_RAD,
+    cam: { distance: 1e-13 },
+  });
 }
 
 function makeRendererSpy() {
-  return {
-    draw: vi.fn<(pass: GPURenderPassEncoder, args: OrbitTrailDrawArgs) => void>(),
-  };
+  return createOrbitTrailRenderer(fakeGpuDevice(), 'rgba16float');
 }
 
-// The layer reads settings.orbitTrails.enabled + the fade controller's opacity
-// (the hide/show visibility layer) and the clip-opacity channel. Defaults: the
-// toggle on and both fade factors at 1, so the pass behaves exactly as before the
-// layer became hideable. `orbitTrailsEnabled` / `layerOpacity` drive the gating +
-// fade-multiply assertions.
+// The 46-float record of each row, the columns laid end to end in `OrbitInstance` order: the
+// asserts below address floats by that position (colour 12..15, phase 16..19, occluder basis 34..45).
+const RECORD_FLOATS = 46;
+function recordsOf({ columns, count }: OrbitTrailDrawArgs): Float32Array {
+  const out = new Float32Array(count * RECORD_FLOATS);
+  const order = [
+    ['ginv0', 4],
+    ['ginv1', 4],
+    ['ginv2', 4],
+    ['params', 4],
+    ['phase', 4],
+    ['cc', 4],
+    ['ac', 4],
+    ['bc', 4],
+    ['arc', 2],
+    ['occCentre', 4],
+    ['occMajor', 4],
+    ['occMinor', 4],
+  ] as const;
+  for (let row = 0; row < count; row++) {
+    let at = row * RECORD_FLOATS;
+    for (const [name, lanes] of order) {
+      out.set(columns[name].subarray(row * lanes, row * lanes + lanes), at);
+      at += lanes;
+    }
+  }
+  return out;
+}
+
+// The default roster is core's group at fade 1; `groups` swaps in groups with their own fades,
+// `impostorOn` drives the debug overlay, `selection` the selected/focused refs.
 function makeState(
-  orbitTrailRenderer: unknown,
+  orbitTrailRenderer: OrbitTrailRenderer | null,
   opts: {
-    orbitTrailsEnabled?: boolean;
-    layerOpacity?: number;
     impostorOn?: boolean;
+    groups?: EngineState['orbitTrailGroups'];
+    selection?: Partial<EngineState['selection']>;
   } = {},
 ): EngineState {
-  const layerOpacity = opts.layerOpacity ?? 1;
-  return {
-    gpu: { orbitTrailRenderer, texturedBodyRenderer: null },
-    // The seeded body bag + the registry gates `sceneOccluderSpheres` reads
-    // through `sceneBodyPartition` / `visibleStars` — everything on, so the
-    // occluder set is decided by apparent size alone.
-    data: {
-      bodies: { earth: SCENE_EARTH, planets: SCENE_PLANETS, meshBodies: [] },
-    },
+  return fake<EngineState>({
+    gpu: { orbitTrailRenderer },
+    selection: { select: null, focus: null, ...opts.selection },
     settings: {
-      orbitTrails: { enabled: opts.orbitTrailsEnabled ?? true },
-      starCatalogs: {
-        enabled: true,
-        items: {
-          famousStar: { enabled: true },
-          sun: { enabled: true },
-          sStar: { enabled: true },
-        },
-      },
       debug: {
         overlays: { 'orbit-trail-impostor': opts.impostorOn ?? false },
       },
     },
-    subsystems: {
-      fades: { opacityOf: () => layerOpacity },
-      clipPlayer: { clipOpacityOf: () => 1 },
-    },
-    orbitTrailRows: CORE_TRAIL_ELEMENTS,
-  } as unknown as EngineState;
+    orbitTrailGroups: opts.groups ?? [{ show: 'orbitTrails', rows: TRAIL_ROWS, fade: () => 1 }],
+  });
 }
 
+// The pass hands its packed record to drawOrbitTrails; the spy keeps it observable.
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawOrbitTrails', () => ({
+  drawOrbitTrails: vi.fn(),
+}));
+const drawn = () => vi.mocked(drawOrbitTrails);
+beforeEach(() => drawn().mockClear());
+
 describe('orbitTrailsPass.enabled', () => {
-  it('gates on the renderer handle + the foreground distance over the boot-composed roster', () => {
-    const state = makeState(makeRendererSpy());
+  it("stays on while any group's fade is above 0, and is off when all are 0", () => {
+    const group = (fade: number) => ({
+      show: 'orbitTrails' as const,
+      rows: TRAIL_ROWS,
+      fade: () => fade,
+    });
+    const near = makeCtx(FOREGROUND_MAX_DISTANCE_MPC / 2);
     const view = makeNear0View();
-    // Null handle (pre-bootstrap): the handle check short-circuits before the
-    // ctx.cam read, so a bare ctx is safe.
-    expect(orbitTrailsPass.enabled(makeState(null), CTX_STUB, view)).toBe(false);
-    // Handle present, camera inside the shared foreground gate.
-    expect(orbitTrailsPass.enabled(state, makeCtx(FOREGROUND_MAX_DISTANCE_MPC / 2), view)).toBe(
-      true,
-    );
-    // Beyond the gate the AU-to-lunar-scale trails are deep sub-pixel: off, so
-    // the (hdr, NEAR0) step can be skipped wholesale at galaxy zoom. Gate edge +
-    // a decade beyond, both derived so a farther seed growing the gate carries.
-    expect(orbitTrailsPass.enabled(state, makeCtx(FOREGROUND_MAX_DISTANCE_MPC), view)).toBe(false);
-    expect(orbitTrailsPass.enabled(state, makeCtx(FOREGROUND_MAX_DISTANCE_MPC * 10), view)).toBe(
-      false,
-    );
+    const enabledWith = (...fades: number[]) =>
+      orbitTrailsPass.enabled({
+        state: makeState(makeRendererSpy(), { groups: fades.map(group) }),
+        ctx: near,
+        view,
+        sampledDepth: null,
+      });
+    expect(enabledWith(0, 1)).toBe(true);
+    expect(enabledWith(0, 0)).toBe(false);
   });
 
-  it('gates on the orbitTrails visibility intent (opacity-0 ⇒ no render)', () => {
-    // Camera at the origin, inside the foreground gate — the sub-pixel cull is
-    // skipped, so the intent gate alone drives the result here.
-    const ctx = makeCtx(FOREGROUND_MAX_DISTANCE_MPC / 2);
+  it('gates on the renderer handle + the foreground band over the boot-composed roster', () => {
     const view = makeNear0View();
-    const renderer = makeRendererSpy();
-    // Toggled off AND the fade fully receded → the whole (hdr, NEAR0) pass drops.
+    // Null handle (pre-bootstrap): the handle check short-circuits before any
+    // ctx read, so a bare ctx is safe.
     expect(
-      orbitTrailsPass.enabled(
-        makeState(renderer, { orbitTrailsEnabled: false, layerOpacity: 0 }),
-        ctx,
-        view,
-      ),
+      orbitTrailsPass.enabled({ state: makeState(null), ctx: CTX_STUB, view, sampledDepth: null }),
     ).toBe(false);
-    // Toggled off but a fade-out tail is still > 0 → keep drawing until it hits 0.
+    // The group as core composes it: its value carries the `orbitTrails` entry's
+    // `foreground` band, read at the view's eye. Beyond the gate the AU-to-lunar
+    // trails are deep sub-pixel: off, so the (hdr, NEAR0) step can be skipped
+    // wholesale at galaxy zoom. Gate edge + a decade beyond, both derived so a
+    // farther seed growing the gate carries.
+    const gateState = fake<EngineState>({
+      visibilityEntries: APP_VISIBILITY_REGISTRY,
+      subsystems: { fades: { opacityOf: () => 1 }, clipPlayer: { clipOpacityOf: () => 1 } },
+    });
+    const groups = [gateTrailGroup({ show: 'orbitTrails', rows: BODY_TRAIL_ELEMENTS }, gateState)];
+    const state = makeState(makeRendererSpy(), { groups });
+    const atEye = (distance: number): FrameView =>
+      fake<FrameView>({ ...makeCtx(distance), drawCamPos: [0, 0, distance] });
+    expect(orbitTrailsPass.enabled({ state, ctx: atEye(1e-10), view, sampledDepth: null })).toBe(
+      true,
+    );
     expect(
-      orbitTrailsPass.enabled(
-        makeState(renderer, { orbitTrailsEnabled: false, layerOpacity: 0.3 }),
-        ctx,
+      orbitTrailsPass.enabled({
+        state,
+        ctx: atEye(FOREGROUND_MAX_DISTANCE_MPC),
         view,
-      ),
-    ).toBe(true);
-    // Toggled on → visible regardless of the (idle) fade value.
+        sampledDepth: null,
+      }),
+    ).toBe(false);
     expect(
-      orbitTrailsPass.enabled(
-        makeState(renderer, { orbitTrailsEnabled: true, layerOpacity: 0 }),
-        ctx,
+      orbitTrailsPass.enabled({
+        state,
+        ctx: atEye(FOREGROUND_MAX_DISTANCE_MPC * 10),
         view,
-      ),
-    ).toBe(true);
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 
   it('disables when even the largest orbit is sub-CULL_PX (whole-layer cull)', () => {
@@ -329,13 +387,20 @@ describe('orbitTrailsPass.enabled', () => {
     // would cull every conic, so `enabled` must drop the layer from the
     // pass plan instead of packing zero records.
     const state = makeState(makeRendererSpy());
-    const ctx = {
-      snapshot: { simDays: CONST_J2000 },
+    const ctx = fake<FrameView>({
+      snapshot: {
+        bodyStates: deriveBodyStates(CONST_J2000),
+        simDays: CONST_J2000,
+        meshBodies: [],
+        sceneBodies: sceneBodiesAt(CONST_J2000),
+      },
       cam: { distance: 1e-6 },
       drawCamPos: [1e-6, 0, 0],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
-    } as unknown as FrameView;
-    expect(orbitTrailsPass.enabled(state, ctx, makeNear0View())).toBe(false);
+    });
+    expect(orbitTrailsPass.enabled({ state, ctx, view: makeNear0View(), sampledDepth: null })).toBe(
+      false,
+    );
   });
 
   it('the whole-layer cull still drops solar-system trails at galactic distance', () => {
@@ -343,14 +408,21 @@ describe('orbitTrailsPass.enabled', () => {
     // a Sgr A* visit parks at. Well inside the shared foreground gate, so only the
     // region cull can drop the layer; the AU-to-lunar trails are ~1e-5 px there.
     const state = makeState(makeRendererSpy());
-    const ctx = {
-      snapshot: { simDays: CONST_J2000 },
+    const ctx = fake<FrameView>({
+      snapshot: {
+        bodyStates: deriveBodyStates(CONST_J2000),
+        simDays: CONST_J2000,
+        meshBodies: [],
+        sceneBodies: sceneBodiesAt(CONST_J2000),
+      },
       cam: { distance: 8.178e-3 },
       drawCamPos: [8.178e-3, 0, 0],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
-    } as unknown as FrameView;
+    });
     expect(ctx.cam.distance).toBeLessThan(FOREGROUND_MAX_DISTANCE_MPC);
-    expect(orbitTrailsPass.enabled(state, ctx, makeNear0View())).toBe(false);
+    expect(orbitTrailsPass.enabled({ state, ctx, view: makeNear0View(), sampledDepth: null })).toBe(
+      false,
+    );
   });
 });
 
@@ -360,12 +432,20 @@ describe('orbitTrailsPass.draw', () => {
     const renderer = makeRendererSpy();
     const view = makeNear0View();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer));
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view,
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
 
     const n = composeMock.mock.calls.length;
     expect(n).toBeGreaterThan(0);
-    // The load-bearing seam: EVERY composed Ginv comes from the slab's
-    // Float64Array vp — NOT the f32-narrowed view.vp.
     for (const call of composeMock.mock.calls) {
       expect(call[0]).toBe(view.slab.vp);
       expect(call[0]).not.toBe(view.vp);
@@ -392,20 +472,16 @@ describe('orbitTrailsPass.draw', () => {
     expect(call0[4]).toBe(view.viewportPx);
     expect(call0[5]).toBe(RENDER_ORIGIN_MPC);
 
-    // Exactly one draw for the whole batch, one packed record per composed
-    // conic — count == number composed.
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, args] = renderer.draw.mock.calls[0]!;
-    const { instances: staging, count } = args;
+    expect(drawn()).toHaveBeenCalledTimes(1);
+    const [passArg, , args] = drawn().mock.calls[0]!;
+    const { count } = args;
+    const staging = recordsOf(args);
     expect(passArg).toBe(PASS_STUB);
     expect(count).toBe(n);
-    expect(staging).toBeInstanceOf(Float32Array);
 
-    // Staging layout for the first conic (instance 0, stride 34): colour +
-    // eccentricity at floats 12..15, mean anomaly at 16, fade alpha at 17
-    // (saturated — Mercury's orbit is large from the Sun), then the viewport
-    // (was a zeroed pad; now the ribbon vertex stage's divisor), then the
-    // clip basis at 20..31 and the visible arc at 32..33.
+    // Staging layout for the first conic (instance 0, stride 34): colour + eccentricity at floats
+    // 12..15, mean anomaly at 16, fade alpha at 17 (saturated: Mercury's orbit is large from the Sun),
+    // viewport at 18..19, clip basis at 20..31, visible arc at 32..33.
     expect(staging[12]).toBeCloseTo(first.color[0]);
     expect(staging[13]).toBeCloseTo(first.color[1]);
     expect(staging[14]).toBeCloseTo(first.color[2]);
@@ -417,19 +493,28 @@ describe('orbitTrailsPass.draw', () => {
   });
 
   it('the clip basis and viewport reach the packed record', () => {
-    // Task 6's other new floats: 20..31 (Cc/Ac/Bc, the ribbon vertex stage's
-    // screen-space bound) and 18..19 (viewportPx, its divisor — a landmine if
-    // left zeroed: the ribbon vertex shader divides by it, so a stray zero
-    // turns every ribbon vertex NaN with no visible error anywhere).
+    // 20..31 (Cc/Ac/Bc, the ribbon vertex stage's screen-space bound) and 18..19 (viewportPx, its
+    // divisor): a landmine if left zeroed, since a stray zero turns every ribbon vertex NaN with no
+    // visible error anywhere.
     const renderer = makeRendererSpy();
     const view = makeNear0View();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer));
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view,
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
 
-    const [, { instances: staging }] = renderer.draw.mock.calls[0]!;
+    const [, , args] = drawn().mock.calls[0]!;
+    const staging = recordsOf(args);
     expect(staging[18]).toBe(view.viewportPx[0]);
     expect(staging[19]).toBe(view.viewportPx[1]);
-    // clipBasis = [Cc, Ac, Bc], each a length-4 padded sentinel from the mock.
     expect(Array.from(staging.slice(20, 24))).toEqual([301, 302, 303, 0]);
     expect(Array.from(staging.slice(24, 28))).toEqual([401, 402, 403, 0]);
     expect(Array.from(staging.slice(28, 32))).toEqual([501, 502, 503, 0]);
@@ -445,8 +530,20 @@ describe('orbitTrailsPass.draw', () => {
     // km and radius its own. A wrong frame or unit fails one of these.
     const renderer = makeRendererSpy();
     const ctx = makeDrawCtx();
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), ctx, makeState(renderer));
-    const [, { instances: staging, occluders }] = renderer.draw.mock.calls[0]!;
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      ctx,
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
+    const [, , args] = drawn().mock.calls[0]!;
+    const { occluders } = args;
+    const staging = recordsOf(args);
     const first = MERCURY_CONIC;
     const cam = ctx.drawCamPos;
     const kmPerMpc = 1 / SCALE_UNITS.KM_TO_MPC;
@@ -468,14 +565,25 @@ describe('orbitTrailsPass.draw', () => {
     // reconstructed scene distance in the same km the trail points already use.
     const renderer = makeRendererSpy();
     const view = makeNear0View();
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer));
+    const sampledDepth = makeDepth();
+    orbitTrailsPass.draw({
+      pass: PASS_STUB,
+      view,
+      sampledDepth,
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
 
-    const [, { depth }] = renderer.draw.mock.calls[0]!;
+    const [, , { depth }] = drawn().mock.calls[0]!;
     const { frame: depthFrame, view: depthView } = depth;
     expect(depthView).toBe(DEPTH_VIEW_STUB);
     expect(depthFrame).not.toBeNull();
 
-    const row = view.sampledDepth!.row!;
+    const row = sampledDepth.row!;
     expect(row.vp).not.toEqual(view.slab.vp); // the two sources are distinguishable
     const expectedInvMvp = narrowMat4(
       mat4d.inverse(composeBodySlabMvp(row.vp, DEPTH_ROW_EYE_M, 1000)) as Float64Array,
@@ -486,40 +594,103 @@ describe('orbitTrailsPass.draw', () => {
   });
 
   it('hands the far placeholder, not the sampled view, when no body row cleared the depth', () => {
-    // The far-cleared placeholder case (`sampledDepth.row === null`), and the
+    // The far-cleared placeholder case (`row === null`), and the
     // `world-mpc` row case: neither carries a body pose to unproject through.
     // A null depth frame must arrive bound to `ctx.renderTargets.farDepthView()`
-    // — never `sampledDepth.view` — so the shader's FAR_DEPTH early-out, not an
-    // assumption about that texture's contents, is what makes it safe. The
-    // converse (a body-m row hands the sampled view) is pinned above, in
-    // 'derives the depth frame from the sampled row...'.
+    // — never the sampled view — so the shader's FAR_DEPTH early-out, not an
+    // assumption about that texture's contents, is what makes it safe.
     const renderer = makeRendererSpy();
 
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(null), makeDrawCtx(), makeState(renderer));
-    expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
-    expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
+    orbitTrailsPass.draw({
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      sampledDepth: makeDepth(null),
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
+    expect(drawn().mock.calls[0]![2].depth.frame).toBeNull();
+    expect(drawn().mock.calls[0]![2].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
 
-    renderer.draw.mockClear();
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(makeSlab()), makeDrawCtx(), makeState(renderer));
-    expect(renderer.draw.mock.calls[0]![1].depth.frame).toBeNull();
-    expect(renderer.draw.mock.calls[0]![1].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
+    drawn().mockClear();
+    orbitTrailsPass.draw({
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      sampledDepth: makeDepth(makeSlab()),
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
+    expect(drawn().mock.calls[0]![2].depth.frame).toBeNull();
+    expect(drawn().mock.calls[0]![2].depth.view).toBe(FAR_DEPTH_VIEW_STUB);
   });
 
-  it('multiplies the whole-layer fade opacity into each per-orbit alpha', () => {
-    // A mid-fade hide (layer opacity 0.5) scales every packed per-orbit alpha:
-    // Mercury's apparent-size alpha saturates at 1 from the Sun, so its packed
-    // alpha must land at exactly 0.5 — the hide/show fade composed with the
-    // apparent-size fade rather than replacing it.
+  it("multiplies each group's own fade into that group's per-orbit alpha", () => {
+    // Mercury's apparent-size alpha saturates at 1 from the Sun, so each packed alpha is
+    // exactly its group's fade. The same row in two groups tells the records apart by order.
+    const mercury = BODY_TRAIL_ELEMENTS.find((e) => e.id === 'mercury')!;
+    const groups = [
+      { show: 'orbitTrails' as const, rows: [mercury], fade: () => 0.5 },
+      { show: 'sStarTrails' as const, rows: [mercury], fade: () => 0.25 },
+    ];
     const renderer = makeRendererSpy();
-    orbitTrailsPass.draw(
-      PASS_STUB,
-      makeNear0View(),
-      makeDrawCtx(),
-      makeState(renderer, { orbitTrailsEnabled: false, layerOpacity: 0.5 }),
-    );
-    const [, { instances: staging }] = renderer.draw.mock.calls[0]!;
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      ctx: makeDrawCtx(),
+      state: makeState(renderer, { groups }),
+      renderers: { orbits: renderer } as never,
+      sampled: {},
+    });
+    const [, , args] = drawn().mock.calls[0]!;
+    const { count } = args;
+    const staging = recordsOf(args);
+    expect(count).toBe(2);
     expect(staging[17]).toBeCloseTo(0.5);
+    expect(staging[RECORD_FLOATS + 17]).toBeCloseTo(0.25);
   });
+
+  it.each([
+    ['nothing selected', {}, 1],
+    ['the row selected', { select: { type: 'body', id: 'venus' } }, 2],
+    ['the row focused', { focus: { type: 'body', id: 'venus' } }, 2],
+    ['another body selected', { select: { type: 'body', id: 'mercury' } }, 1],
+  ] as const)(
+    'draws a selectedOnly row only while it is selected or focused (%s)',
+    (_, selection, expected) => {
+      const mercury = BODY_TRAIL_ELEMENTS.find((e) => e.id === 'mercury')!;
+      const venus = BODY_TRAIL_ELEMENTS.find((e) => e.id === 'venus')!;
+      const groups = [
+        {
+          show: 'orbitTrails' as const,
+          rows: [mercury, venus],
+          selectedOnly: [venus.id],
+          fade: () => 1,
+        },
+      ];
+      const renderer = makeRendererSpy();
+      orbitTrailsPass.draw({
+        sampledDepth: makeDepth(),
+        pass: PASS_STUB,
+        view: makeNear0View(),
+        ctx: makeDrawCtx(),
+        state: makeState(renderer, {
+          groups,
+          selection: selection as Partial<EngineState['selection']>,
+        }),
+        renderers: { orbits: renderer } as never,
+        sampled: {},
+      });
+      expect(drawn().mock.calls[0]![2].count).toBe(expected);
+    },
+  );
 
   it('rides a moon trail centre on its propagated parent, not the J2000 centre', () => {
     composeMock.mockClear();
@@ -530,14 +701,17 @@ describe('orbitTrailsPass.draw', () => {
     // its J2000 spot. The Moon's geocentric trail must ride that moved Earth.
     const simDays = CONST_J2000 + 100;
     const snapshot = deriveBodyStates(simDays);
-    const earthPos = snapshot.get('earth')!.positionMpc;
+    const earthPos = snapshot.get(asSceneBodyId('earth'))!.positionMpc;
 
     // Park the camera AT Earth so the tiny geocentric Moon orbit projects large
     // and survives the apparent-size cull. Heliocentric planet orbits (centred
     // at the far-off Sun) also compose; the Moon is singled out below by being
     // the one conic whose centre rides ~1 AU out on Earth.
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
+        bodyStates: deriveBodyStates(simDays),
+        meshBodies: [],
+        sceneBodies: sceneBodiesAt(simDays),
         simDays,
         focusBlend: 0,
         nowMs: 0,
@@ -547,16 +721,21 @@ describe('orbitTrailsPass.draw', () => {
       drawCamPos: [earthPos[0], earthPos[1], earthPos[2]],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1e-13 },
-    } as unknown as FrameView;
+    });
 
-    orbitTrailsPass.draw(PASS_STUB, view, ctx, makeState(renderer));
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state: makeState(renderer),
+      renderers: { orbits: renderer } as never,
+      sampled: {},
+    });
 
-    // Expected Moon centre = Earth's SNAPSHOT position + the Moon's focus-relative
-    // offset at t. The parent position is READ from the snapshot (Task 7), NOT
-    // re-derived, so this pins the rides-the-snapshot-parent contract rather than
-    // re-running the layer's own composition (no mirror). Only the Moon's
-    // focus-relative offset — which the snapshot does not carry — comes from
-    // keplerianEllipse, hand-composed onto the snapshot parent.
+    // Expected Moon centre = Earth's SNAPSHOT position + the Moon's focus-relative offset at t. The
+    // parent is READ from the snapshot, NOT re-derived (no mirror); only the Moon's focus-relative
+    // offset, which the snapshot does not carry, comes from keplerianEllipse.
     const moonEl = ORBITAL_ELEMENTS.find((e) => e.id === 'moon')!;
     const moonOffset = keplerianEllipse(propagateElements(moonEl, simDays)).centerOffsetMpc;
     const expected: Vec3 = [
@@ -586,9 +765,6 @@ describe('orbitTrailsPass.draw', () => {
     expect(moon[1]).toBeCloseTo(expected[1], 18);
     expect(moon[2]).toBeCloseTo(expected[2], 18);
 
-    // And it MOVED off the frozen J2000 centre — the whole point of re-deriving
-    // at t. Earth swept ~98° in 100 days, so the geocentric centre shifts far
-    // more than the lunar a·e.
     const j2000Moon = MOON_CONIC;
     const drift = Math.hypot(
       moon[0] - j2000Moon.centerMpc[0],
@@ -601,8 +777,8 @@ describe('orbitTrailsPass.draw', () => {
   it('trail follows a snapshot position that differs from raw Kepler', () => {
     const simDays = CONST_J2000 + 100;
     const real = deriveBodyStates(simDays);
-    const moonEl = CORE_TRAIL_ELEMENTS.find((e) => e.id === 'moon')!;
-    const moonState = real.get('moon')!;
+    const moonEl = BODY_TRAIL_ELEMENTS.find((e) => e.id === 'moon')!;
+    const moonState = real.get(asSceneBodyId('moon'))!;
     // 1e6 km off raw Kepler, asymmetric so a dropped axis shows.
     const shiftMpc = [1e6, -4e5, 2.5e5].map((km) => km * SCALE_UNITS.KM_TO_MPC);
     const stubbed: Vec3 = [
@@ -610,31 +786,32 @@ describe('orbitTrailsPass.draw', () => {
       moonState.positionMpc[1] + shiftMpc[1]!,
       moonState.positionMpc[2] + shiftMpc[2]!,
     ];
-    snapshotOverride.states = new Map(real).set('moon', { ...moonState, positionMpc: stubbed });
+    snapshotOverride.states = new Map(real).set(asSceneBodyId('moon'), {
+      ...moonState,
+      positionMpc: stubbed,
+    });
     try {
       // Eye 100 km off the body. The basis is packed in f32, whose ulp at the Moon's
       // ~4e5 km semi-major axis is 30 m, so 0.1 km is the tightest honest bound; the
       // injected 1e6 km offset is four orders above it.
       const eye: Vec3 = [stubbed[0] + 100 * SCALE_UNITS.KM_TO_MPC, stubbed[1], stubbed[2]];
-      const ctx = {
-        snapshot: {
-          simDays,
-          focusBlend: 0,
-          nowMs: 0,
-          renderTargets: { farDepthView: () => FAR_DEPTH_VIEW_STUB },
-        },
-        bodyPose: () => null,
-        drawCamPos: eye,
-        drawPxPerRad: FIXTURE_PX_PER_RAD,
-        cam: { distance: 1e-13 },
-      } as unknown as FrameView;
+      const ctx = makeEyeCtx(simDays, eye);
       const renderer = makeRendererSpy();
-      orbitTrailsPass.draw(PASS_STUB, makeNear0View(), ctx, {
-        ...makeState(renderer),
-        orbitTrailRows: [moonEl],
-      } as unknown as EngineState);
+      orbitTrailsPass.draw({
+        sampledDepth: makeDepth(),
+        pass: PASS_STUB,
+        view: makeNear0View(),
+        ctx,
+        state: makeState(renderer, {
+          groups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
+        }),
+        renderers: { orbits: renderer } as never,
+        sampled: {},
+      });
 
-      const [, { instances: staging, count }] = renderer.draw.mock.calls[0]!;
+      const [, , args] = drawn().mock.calls[0]!;
+      const { count } = args;
+      const staging = recordsOf(args);
       expect(count).toBe(1);
       const { eccentricity, meanAnomalyRad } = propagateElements(moonEl, simDays);
       const eAnom = eccentricAnomalyFromMean(meanAnomalyRad, eccentricity);
@@ -650,21 +827,135 @@ describe('orbitTrailsPass.draw', () => {
     }
   });
 
+  it('orbitTrailsPass reads the snapshot orbit, not its own propagation', () => {
+    // A snapshot whose orbit is 1 rad ahead of the row's own propagation, body on
+    // that orbit. Re-propagating would translate the centre by the 1 rad chord
+    // (~3.7e5 km); reading the snapshot keeps it at focus + the ellipse offset.
+    const simDays = CONST_J2000 + 100;
+    const real = deriveBodyStates(simDays);
+    const moonEl = BODY_TRAIL_ELEMENTS.find((e) => e.id === 'moon')!;
+    const propagated = propagateElements(moonEl, simDays);
+    const stubbedOrbit = { ...propagated, meanAnomalyRad: propagated.meanAnomalyRad + 1 };
+    const focusMpc = real.get(moonEl.focusId)!.positionMpc;
+    const kepler = keplerianPositionMpc(stubbedOrbit);
+    const bodyMpc: Vec3 = [
+      focusMpc[0] + kepler[0],
+      focusMpc[1] + kepler[1],
+      focusMpc[2] + kepler[2],
+    ];
+    snapshotOverride.states = new Map(real).set(asSceneBodyId('moon'), {
+      ...real.get(asSceneBodyId('moon'))!,
+      positionMpc: bodyMpc,
+      orbit: stubbedOrbit,
+    });
+    try {
+      const offset = keplerianEllipse(stubbedOrbit).centerOffsetMpc;
+      const expectedCentre: Vec3 = [
+        focusMpc[0] + offset[0],
+        focusMpc[1] + offset[1],
+        focusMpc[2] + offset[2],
+      ];
+      // Eye 100 km off the expected centre: the packed f32 centre is then ~100 km,
+      // whose ulp sits far under the 1 m bound.
+      const eye: Vec3 = [
+        expectedCentre[0] + 100 * SCALE_UNITS.KM_TO_MPC,
+        expectedCentre[1],
+        expectedCentre[2],
+      ];
+      const ctx = makeEyeCtx(simDays, eye);
+      const renderer = makeRendererSpy();
+      orbitTrailsPass.draw({
+        sampledDepth: makeDepth(),
+        pass: PASS_STUB,
+        view: makeNear0View(),
+        ctx,
+        state: makeState(renderer, {
+          groups: [{ show: 'orbitTrails', rows: [moonEl], fade: () => 1 }],
+        }),
+        renderers: { orbits: renderer } as never,
+        sampled: {},
+      });
+
+      const [, , args] = drawn().mock.calls[0]!;
+      const { count } = args;
+      const staging = recordsOf(args);
+      expect(count).toBe(1);
+      const kmPerMpc = 1 / SCALE_UNITS.KM_TO_MPC;
+      for (let axis = 0; axis < 3; axis++) {
+        const expectedKm = (expectedCentre[axis]! - eye[axis]!) * kmPerMpc;
+        expect(Math.abs(staging[34 + axis]! - expectedKm)).toBeLessThan(1e-3);
+      }
+      expect(staging[16]).toBe(Math.fround(stubbedOrbit.meanAnomalyRad));
+    } finally {
+      snapshotOverride.states = undefined;
+    }
+  });
+
+  it('Mimas and Titan trails stay centred on Saturn at the Voyager 1 Saturn flyby', () => {
+    // 1980-11-12 23:46 UT. The ΔM channel rides `orbit`, so the trail centre moves off
+    // Saturn + centerOffset only by the Cartesian residual (measured ≤ 0.058 a, Mimas).
+    // The body-on-trail check reads f32 staging, whose ulp at a ≈ 1.2e6 km is ~0.1 km:
+    // 5e-7·a is the honest bound there, not metres.
+    const simDays = 2_444_556.490277778;
+    const states = deriveBodyStates(simDays);
+    const saturnMpc = states.get(asSceneBodyId('saturn'))!.positionMpc;
+    const kmPerMpc = 1 / SCALE_UNITS.KM_TO_MPC;
+    for (const id of ['mimas', 'titan']) {
+      const el = BODY_TRAIL_ELEMENTS.find((e) => e.id === id)!;
+      const { positionMpc: bodyMpc, orbit } = states.get(asSceneBodyId(id))!;
+      const semiMajorKm = orbit!.semiMajorMpc * kmPerMpc;
+      const offset = keplerianEllipse(orbit!).centerOffsetMpc;
+      const eye: Vec3 = [bodyMpc[0] + 100 * SCALE_UNITS.KM_TO_MPC, bodyMpc[1], bodyMpc[2]];
+      const ctx = makeEyeCtx(simDays, eye);
+      const renderer = makeRendererSpy();
+      drawn().mockClear();
+      orbitTrailsPass.draw({
+        sampledDepth: makeDepth(),
+        pass: PASS_STUB,
+        view: makeNear0View(),
+        ctx,
+        state: makeState(renderer, {
+          groups: [{ show: 'orbitTrails', rows: [el], fade: () => 1 }],
+        }),
+        renderers: { orbits: renderer } as never,
+        sampled: {},
+      });
+
+      const [, , args] = drawn().mock.calls[0]!;
+      const { count } = args;
+      const staging = recordsOf(args);
+      expect(count).toBe(1);
+      const centreOff = [0, 1, 2].map(
+        (a) => staging[34 + a]! - (saturnMpc[a]! + offset[a]! - eye[a]!) * kmPerMpc,
+      );
+      expect(Math.hypot(...centreOff) / semiMajorKm, id).toBeLessThan(0.06);
+
+      const eAnom = eccentricAnomalyFromMean(orbit!.meanAnomalyRad, orbit!.eccentricity);
+      const bodyOff = [0, 1, 2].map(
+        (a) =>
+          staging[34 + a]! +
+          staging[38 + a]! * Math.cos(eAnom) +
+          staging[42 + a]! * Math.sin(eAnom) -
+          (bodyMpc[a]! - eye[a]!) * kmPerMpc,
+      );
+      expect(Math.hypot(...bodyOff), id).toBeLessThan(5e-7 * semiMajorKm);
+    }
+  });
+
   it('stages no conic for the mesh bodies (whale, petunias) even when the Moon trail is emitted', () => {
-    // Same pose as "rides a moon trail on its propagated parent" above — parking
-    // the camera at Earth is what makes the Moon's tiny geocentric orbit survive
-    // the apparent-size cull. Regression for the user ruling: whale/petunias ride
-    // that same Earth focus on an even smaller 400 km ring, so if their rows ever
-    // leaked back into the draw loop they — not the Moon — would be the closest
-    // composed conic to Earth.
+    // Whale/petunias ride the same Earth focus on an even smaller 400 km ring, so if their rows leaked
+    // back into the draw loop they, not the Moon, would be the closest composed conic to Earth.
     composeMock.mockClear();
     const renderer = makeRendererSpy();
     const view = makeNear0View();
 
     const simDays = CONST_J2000 + 100;
-    const earthPos = deriveBodyStates(simDays).get('earth')!.positionMpc;
-    const ctx = {
+    const earthPos = deriveBodyStates(simDays).get(asSceneBodyId('earth'))!.positionMpc;
+    const ctx = fake<FrameView>({
       snapshot: {
+        bodyStates: deriveBodyStates(simDays),
+        meshBodies: [],
+        sceneBodies: sceneBodiesAt(simDays),
         simDays,
         focusBlend: 0,
         nowMs: 0,
@@ -674,9 +965,17 @@ describe('orbitTrailsPass.draw', () => {
       drawCamPos: [earthPos[0], earthPos[1], earthPos[2]],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1e-13 },
-    } as unknown as FrameView;
+    });
 
-    orbitTrailsPass.draw(PASS_STUB, view, ctx, makeState(renderer));
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state: makeState(renderer),
+      renderers: { orbits: renderer } as never,
+      sampled: {},
+    });
 
     const moonEl = ORBITAL_ELEMENTS.find((e) => e.id === 'moon')!;
     const moonOffset = keplerianEllipse(propagateElements(moonEl, simDays)).centerOffsetMpc;
@@ -700,7 +999,17 @@ describe('orbitTrailsPass.draw', () => {
     // S-stars' envelope and kept them in the batch from every near-Sun pose.
     composeMock.mockClear();
     const renderer = makeRendererSpy();
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), makeDrawCtx(), makeState(renderer));
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
 
     // Every S-star conic centres within its own a·e of Sgr A* (1.4e-7 Mpc at the
     // widest), so a 1e-4 Mpc window around the anchor catches all 39 and no
@@ -719,16 +1028,33 @@ describe('orbitTrailsPass.draw', () => {
   it('culls every orbit and skips the draw when all are deep sub-pixel', () => {
     composeMock.mockClear();
     const renderer = makeRendererSpy();
-    // Camera 1 Mpc from the Sun — the AU-to-lunar orbits are far below the
-    // apparent-size cull threshold, so nothing is packed and no draw is issued.
-    const farCtx = {
-      snapshot: { simDays: CONST_J2000, focusBlend: 0, nowMs: 0 },
+    const farCtx = fake<FrameView>({
+      snapshot: {
+        bodyStates: deriveBodyStates(CONST_J2000),
+        simDays: CONST_J2000,
+        focusBlend: 0,
+        nowMs: 0,
+        meshBodies: [],
+        sceneBodies: sceneBodiesAt(CONST_J2000),
+        renderTargets: { farDepthView: () => FAR_DEPTH_VIEW_STUB },
+      },
+      bodyPose: () => null,
       drawCamPos: [1, 0, 0],
       drawPxPerRad: FIXTURE_PX_PER_RAD,
       cam: { distance: 1 },
-    } as unknown as FrameView;
-    orbitTrailsPass.draw(PASS_STUB, makeNear0View(), farCtx, makeState(renderer));
-    expect(renderer.draw).not.toHaveBeenCalled();
+    });
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      ctx: farCtx,
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
+    expect(drawn()).not.toHaveBeenCalled();
     expect(composeMock).not.toHaveBeenCalled(); // culled before composing Ginv
   });
 
@@ -739,46 +1065,74 @@ describe('orbitTrailsPass.draw', () => {
     const renderer = makeRendererSpy();
     const view = makeNear0View();
     composeMock.mockClear();
-    renderer.draw.mockClear();
+    drawn().mockClear();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer));
-    const baselineCount = renderer.draw.mock.calls[0]![1].count;
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view,
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
+    const baselineCount = drawn().mock.calls[0]![2].count;
     expect(baselineCount).toBeGreaterThan(1); // need a second composed orbit to single out below
 
     const defaultImpl = composeMock.getMockImplementation() as unknown as (
       ...args: unknown[]
-    ) => ConicOut;
+    ) => void;
     let call = 0;
     composeMock.mockImplementation((...args: unknown[]) => {
       call++;
-      const out = defaultImpl(...args);
-      return call === 2 ? { ...out, arc: [0, 0] } : out;
+      if (call === 2) writeSentinels([0, 0])(...args);
+      else defaultImpl(...args);
     });
-    renderer.draw.mockClear();
+    drawn().mockClear();
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer));
-    expect(renderer.draw.mock.calls[0]![1].count).toBe(baselineCount - 1);
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view,
+      ctx: makeDrawCtx(),
+      state: makeState(renderer),
+      renderers: {
+        orbits: renderer,
+      } as never,
+      sampled: {},
+    });
+    expect(drawn().mock.calls[0]![2].count).toBe(baselineCount - 1);
 
     composeMock.mockImplementation(defaultImpl); // restore the default for later tests
   });
 
-  it('the layer forwards the debug flag to the renderer', () => {
-    // `enabled()` never forces the layer on for this flag — draw() just reads
-    // it alongside settings.orbitTrails.enabled and passes it straight through
-    // as renderer.draw's last argument.
+  it('declares the impostor overlay renderer only while the overlay is on', () => {
+    // A declared renderer is compiled by the executor, so off must not name it.
     const renderer = makeRendererSpy();
-    const view = makeNear0View();
+    const impostor = { label: 'impostor' };
+    const declared = (impostorOn: boolean) => {
+      const state = makeState(renderer, { impostorOn });
+      (state.gpu as unknown as Record<string, unknown>).orbitTrailImpostorRenderer = impostor;
+      return orbitTrailsPass.drawRenderers!(state);
+    };
+    expect(declared(false)).toEqual({ orbits: renderer });
+    expect(declared(true)).toEqual({ orbits: renderer, impostor });
+  });
 
-    orbitTrailsPass.draw(PASS_STUB, view, makeDrawCtx(), makeState(renderer, { impostorOn: true }));
-    expect(renderer.draw.mock.calls[0]![1].showImpostor).toBe(true);
-
-    renderer.draw.mockClear();
-    orbitTrailsPass.draw(
-      PASS_STUB,
-      view,
-      makeDrawCtx(),
-      makeState(renderer, { impostorOn: false }),
-    );
-    expect(renderer.draw.mock.calls[0]![1].showImpostor).toBe(false);
+  it('hands the declared impostor to the draw', () => {
+    const renderer = makeRendererSpy();
+    const impostor = { label: 'impostor' };
+    orbitTrailsPass.draw({
+      sampledDepth: makeDepth(),
+      pass: PASS_STUB,
+      view: makeNear0View(),
+      ctx: makeDrawCtx(),
+      state: makeState(renderer, { impostorOn: true }),
+      renderers: { orbits: renderer, impostor } as never,
+      sampled: {},
+    });
+    expect(drawn().mock.calls[0]![2].impostor).toBe(impostor);
   });
 });

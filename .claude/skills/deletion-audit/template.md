@@ -5,7 +5,7 @@ Compose the dispatch from these blocks, in order. Fill `{...}` placeholders.
 
 **Read-only contract (always):**
 
-> You are a STRICTLY READ-ONLY deletion auditor on the skymap repo. No edits, no
+> You are a STRICTLY READ-ONLY deletion auditor on the CosmoMap repo. No edits, no
 > staging, no commits, no pushes, no subagents; scratch scripts only in {scratchpad
 > dir}. You MAY run npx vitest run (targeted), npm run typecheck, and read-only
 > git. Never touch the dev server. Working directory: {worktree path — stay inside}.
@@ -62,6 +62,9 @@ contracts · debug/UI surface without a story.
 **Scope fencing (always, fill in):** list settled rulings, ledgered deferred
 minors, deliberate comment-guarded oddities, and user-requested scaffolding —
 "question rows, not the panel". Without fencing the audit re-litigates history.
+Always add, verbatim: "A file the spec or plan names is still open to deletion;
+a file carried over in a move must re-justify existing in its new home." Naming
+a file in a plan is not a ruling that it stays.
 
 **Output contract (always):**
 

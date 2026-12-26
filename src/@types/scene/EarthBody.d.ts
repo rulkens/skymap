@@ -15,9 +15,16 @@
  */
 
 import type { BodySurface } from './BodySurface';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
+import type { SceneBodyId } from './SceneBodyId';
 
 export type EarthBody = {
-  readonly id: string;
+  readonly id: SceneBodyId;
   readonly label: string;
   readonly surface: BodySurface;
+  /** Apparent diameter (px) at or above which the body draws resolved; below it, a point or glint. */
+  readonly resolvePx: number;
+  /** The hue of Earth's dot when too small to see; not `albedo`, which would read as a flat-lit body. */
+  readonly glintTint: Vec3;
+  readonly geometricAlbedo: number;
 };

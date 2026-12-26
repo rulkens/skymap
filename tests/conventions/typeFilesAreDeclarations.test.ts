@@ -1,36 +1,24 @@
 /**
  * CLAUDE.md's `@types/` file shape: `.d.ts`, exporting at most one `type` alias named for the
  * file (zero exports = an ambient shim, always fine). The multi-export debt ledger is a ratchet,
- * same idiom as frameFilePurity.test.ts: an entry must still exist and still violate, or be removed.
+ * same idiom as serviceFilePurity.test.ts: an entry must still exist and still violate, or be removed.
  */
-import { readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { SyntaxKind } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
+import { dirsNamed } from '../helpers/conventions/dirsNamed';
 import { exportedDeclarations } from '../helpers/conventions/exportedDeclarations';
 import { TYPE_FILES_MULTI_EXPORT } from '../helpers/conventions/typeFilesMultiExport';
 import { walkFiles } from '../helpers/conventions/walkFiles';
 
-const SKIP_NAMES = new Set(['node_modules']);
-const SKIP_PATHS = new Set(['tools/stars-rs/target', 'tools/vendor-types']);
-
-// `@types/` folders live at different depths (`src/@types`, each Layer's own
-// `src/layers/<name>/@types`, `tools/@types`, `tools/mcpm-workbench/@types`,
-// …), so this walks looking for the folder name rather than trusting a fixed
-// depth — a new Layer's or tool's `@types/` is swept the day it appears.
-function typesDirsUnder(root: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const path = join(root, entry.name);
-    if (SKIP_NAMES.has(entry.name) || SKIP_PATHS.has(path)) continue;
-    if (entry.name === '@types') out.push(path);
-    else out.push(...typesDirsUnder(path));
-  }
-  return out;
-}
-
-const TYPES_DIRS = [...typesDirsUnder('src'), ...typesDirsUnder('tools')];
+const TYPES_DIRS = [
+  'src',
+  'packages/shared/src',
+  'tools',
+  'packages/mcpm-workbench',
+  'packages/website/src',
+  'packages/desktop/src',
+].flatMap((root) => dirsNamed(root, '@types'));
 const files = TYPES_DIRS.flatMap((dir) => walkFiles(dir, ['.ts']));
 expect(files.length).toBeGreaterThan(0);
 
@@ -48,19 +36,22 @@ function exportShapeViolation(file: string): boolean {
   );
 }
 
-describe('@types files are .d.ts', () => {
-  it.each(files)('%s', (file) => {
-    expect(file.endsWith('.d.ts')).toBe(true);
-  });
-});
-
-describe('@types files export at most one named type alias', () => {
-  it.each(files.filter((f) => !TYPE_FILES_MULTI_EXPORT.has(f)))('%s', (file) => {
-    expect(exportShapeViolation(file)).toBe(false);
+describe('@types files', () => {
+  it('are .d.ts', () => {
+    expect(files.filter((file) => !file.endsWith('.d.ts'))).toEqual([]);
   });
 
-  it.each([...TYPE_FILES_MULTI_EXPORT])('%s still exports more than one type', (file) => {
-    expect(files).toContain(file);
-    expect(exportShapeViolation(file)).toBe(true);
+  it('export at most one named type alias', () => {
+    const offenders = files
+      .filter((f) => !TYPE_FILES_MULTI_EXPORT.has(f) && exportShapeViolation(f))
+      .map((file) => `${file} exports more than one type, or one not named for the file`);
+    expect(offenders).toEqual([]);
+  });
+
+  it('every TYPE_FILES_MULTI_EXPORT entry still exists and still violates', () => {
+    const stale = [...TYPE_FILES_MULTI_EXPORT].filter(
+      (file) => !files.includes(file) || !exportShapeViolation(file),
+    );
+    expect(stale).toEqual([]);
   });
 });

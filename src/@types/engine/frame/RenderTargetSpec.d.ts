@@ -35,8 +35,11 @@ export type RenderTargetSpec = {
    * under the NEAR0 `foreground:0` row's reversed-Z convention), supplied by
    * `depthClearValueFor` when `executeFrame`'s `depthAttachment` opens the
    * pass, not fixed table data.
+   *
+   * A FUNCTION for a row whose clear is a live setting (`hdr`, white under the
+   * debug matte), resolved per pass by `clearValueOf` — the `scale` shape.
    */
-  clearValue: GPUColor;
+  clearValue: GPUColor | ((state: EngineState) => GPUColor);
   /**
    * 2d-array layer count for this row (absent ⇒ 1, an ordinary 2d texture).
    * Independent of `fixedSizePx` — a canvas-scaled row can carry layers too
@@ -77,4 +80,10 @@ export type RenderTargetSpec = {
    * track it.
    */
   allocateWhen?: (state: EngineState, isAllocated: boolean) => boolean;
+  /** Keep contents across frames: one texture per view id, cleared on (re)allocation and whenever
+   *  the drawing step's planner value says `restart`. Rejected at construction with `depth`,
+   *  `layers`, a function `scale` or `fixedSizePx.size`, or `allocateWhen`: a state-driven
+   *  reallocation would clear it without the planner learning of it. Draw it only from per-view
+   *  sections: in dome, once-scope sections execute on `canvas`, which is not a reconciled view. */
+  retained?: true;
 };

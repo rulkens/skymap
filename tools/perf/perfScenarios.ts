@@ -36,12 +36,21 @@
  * dropped.
  */
 
-import { absoluteArm } from '../../src/utils/camera/absoluteArm';
-import type { BodyId } from '../../src/@types/data/body/BodyId';
+import { absoluteArm } from '../../src/utils/camera/arms/absoluteArm';
+import { asSceneBodyId } from '../../src/utils/scene/asSceneBodyId';
 import type { PerfPose } from '../../src/@types/perf/PerfPose';
-import type { Vec3 } from '../../src/@types/math/Vec3';
+import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
+import type { UnknownAction } from '@reduxjs/toolkit';
+import { setMilkyWayRenderer } from '../../src/layers/milkyWay/state/milkyWay/slice';
 
-export type PerfScenario = { readonly name: string; readonly pose: PerfPose };
+export type PerfScenario = {
+  readonly name: string;
+  readonly pose: PerfPose;
+  /** Hash body the page boots with, e.g. `layers=interstellarDust`. */
+  readonly hash?: string;
+  /** Dispatched after boot, for settings no link carries (the v2 Milky Way). */
+  readonly actions?: readonly UnknownAction[];
+};
 
 // The shared look-at point for every scenario but `milky-way-outside` and
 // `milky-way-close`: Earth (its J2000 heliocentric position, matching
@@ -63,10 +72,13 @@ const GALACTIC_CENTRE_TARGET: Vec3 = [-0.00043726202, -0.0069827522, -0.00387942
 // would frame empty space at this scale).
 const SGR_A_STAR_TARGET: Vec3 = [-0.0004469860712, -0.007138118108, -0.003965748015];
 
-// `BodyId` is the settings-group union ('planet', 'earth', …), coarser than the
-// scene body ids a body arm names, so the cast is the same one `decodeFramedPose`
-// makes when it parses a `#pose=` body arm.
-const MARS = 'mars' as BodyId;
+// The dust scenarios measure the interstellar dust march under the v2 Milky Way, the renderer
+// the dust is checked against (spec 2026-12-06, visual checks). Their poses are not flown: the
+// angles come from galactic (l, b) through `orbitAnglesLookingAlong` at the ecliptic default.
+const DUST_ON_V2 = { hash: 'layers=interstellarDust', actions: [setMilkyWayRenderer('v2')] };
+
+const MARS = asSceneBodyId('mars');
+const EARTH = asSceneBodyId('earth');
 
 export const PERF_SCENARIOS: readonly PerfScenario[] = [
   {
@@ -80,12 +92,32 @@ export const PERF_SCENARIOS: readonly PerfScenario[] = [
       }),
     },
   },
+  // 500 km straight down over Copenhagen: `earth-surface` sits at ~21,000 km
+  // where no surface tile engages, so this is the scenario that prices the
+  // tile pass (z5–z7 leaves, where night tiles are their own).
+  {
+    name: 'earth-copenhagen-500km',
+    pose: {
+      framed: {
+        frame: { body: EARTH },
+        pose: {
+          bodyId: EARTH,
+          anchorLocalM: [3506348.5506401896, 781705.855923865, 5261567.90284396],
+          eyeRelAnchorM: [275180.3916685128, 61348.756547156256, 412931.0863949113],
+          basisLocal: [
+            -0.2175981526592818, 0.9760384438941265, 0, -0.8060732300008007, -0.17970608315024597,
+            0.5638720347338333, -0.5503607833370255, -0.12269751309431251, -0.8258621727898225,
+          ],
+        },
+      },
+    },
+  },
   // 146 km over Jezero, inside Mars's atmosphere shell — the one scenario on
   // the body arm, and the only one that measures a non-Earth atmosphere. A
   // body-arm pose is body-local, so it frames the same ground whatever the sim
   // clock reads; only the lighting moves. Decoded from a share link's `pose=`
   // value (see the README), not from a logState dump. `clearFocus` because the
-  // boot Earth focus sits outside Mars's subtree, and a body rung releases an
+  // boot Earth focus sits outside Mars's subtree, and a body arm releases an
   // arm its focus does not reach — the vantage would snap back to Earth on the
   // first frame.
   {
@@ -208,6 +240,24 @@ export const PERF_SCENARIOS: readonly PerfScenario[] = [
       }),
       clearFocus: true,
     },
+  },
+  // 2 pc behind the Sun, looking through it at the ρ Oph clouds (l 353°, b +17°): the dust fades
+  // in between 0.1 and 1 pc from the Sun, so a camera AT the Sun would march nothing.
+  {
+    name: 'dust-sun-ophiuchus',
+    pose: {
+      framed: absoluteArm({ target: EARTH_TARGET, distance: 2e-6, yaw: 2.7693, pitch: 0.04673 }),
+    },
+    ...DUST_ON_V2,
+  },
+  // 500 pc out toward l 165°, b +5°, looking back at the Sun across the Radcliffe Wave's
+  // Perseus–Taurus stretch.
+  {
+    name: 'dust-radcliffe-500pc',
+    pose: {
+      framed: absoluteArm({ target: EARTH_TARGET, distance: 5e-4, yaw: 3.02933, pitch: 0.36665 }),
+    },
+    ...DUST_ON_V2,
   },
   {
     name: 'local-group',

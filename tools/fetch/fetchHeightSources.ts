@@ -22,7 +22,7 @@ import { redactSecret } from '../utils/io/redactSecret';
 import { skadiCellsForBounds } from '../utils/textures/skadiCellsForBounds';
 import { lonLatToUtm32 } from '../utils/geo/lonLatToUtm32';
 import { surfaceTileBounds } from '../utils/scene/surfaceTileBounds';
-import { SURFACE_TILE_PX } from '../../src/data/bodies/surfaceTileParams';
+import { SURFACE_TILE_PX } from '../../src/layers/body/surfaceTiles/format/data/surfaceTileParams';
 
 /** NGDC's 30″ surface-elevation GeoTIFF; the thredds path in the spec 404s. */
 const ETOPO_URL =
@@ -36,7 +36,7 @@ const SKADI_CELL_BYTES = 3601 * 3601 * 2;
 /** Datafordeler serves the DTM as 1 km GeoTIFF tiles. The response's
  *  `content-type` claims zip and is wrong; the bytes start `II*`. */
 const DHM_ENDPOINT = 'https://api.datafordeler.dk/FileDownloads/GetRasterFile';
-const DHM_KEYCHAIN_SERVICE = 'skymap-datafordeler-apikey';
+const DHM_KEYCHAIN_SERVICE = 'cosmomap-datafordeler-apikey';
 
 /**
  * The GeoDanmark albedo band's own footprint: the z19 harvest rect

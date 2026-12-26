@@ -1,3 +1,5 @@
+import { fake } from '../../../helpers/fake';
+import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * pickProgram — the parallel per-slab pick program over the content-layer
  * registry.
@@ -15,6 +17,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { mat4d } from 'wgpu-matrix';
 
 // Mock the pick-time camera derivation: the program calls `pickFrameContext`
 // internally, but reproducing a ready context through the real derivation
@@ -27,18 +30,23 @@ vi.mock('../../../../src/services/engine/helpers/pickFrameContext', () => ({
 
 import { createPickProgram } from '../../../../src/services/engine/frame/pickProgram';
 import { pickFrameContext } from '../../../../src/services/engine/helpers/pickFrameContext';
-import { NEAR0, COSMO } from '../../../../src/services/engine/frame/slabs';
+import { NEAR0, COSMO, slabViewOf } from '../../../../src/services/engine/frame/slabs';
+import { windowedSlabView } from '../../../../src/services/engine/frame/windowedSlabView';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import {
   PICK_SENTINEL_OFFSET,
   SELECTION_SOURCE_SHIFT,
 } from '../../../../src/data/selectionEncoding';
+import { trivialPipelineSpec } from '../../../helpers/gpu/trivialPipelineSpec';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
 import { makeSlab } from '../../../fixtures/makeSlab';
 import type { ContentPass } from '../../../../src/@types/engine/frame/ContentPass';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
+import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
+import type { PassGateProps } from '../../../../src/@types/engine/frame/PassGateProps';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
-import type { BodyId } from '../../../../src/@types/data/body/BodyId';
+import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
 
@@ -56,12 +64,11 @@ function makeCtx(): FrameView {
     precision: 'f32',
     reversedZ: false,
   });
-  return {
-    isReady: true,
+  return fake<FrameView>({
     slabs: [slab(NEAR0), slab(COSMO)],
     canvasSize: { width: 100, height: 80 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 /**
@@ -72,7 +79,7 @@ function makeCtx(): FrameView {
 function makeBodyCtx(bodyIds: readonly string[]): FrameView {
   const base = makeCtx();
   const bodySlabs: Slab[] = bodyIds.map((bodyId, i) =>
-    makeSlab({ index: i + 2, frame: { kind: 'body-m', hostId: bodyId as BodyId } }),
+    makeSlab({ index: i + 2, frame: { kind: 'body-m', hostId: asSceneBodyId(bodyId) } }),
   );
   return { ...base, slabs: [...base.slabs, ...bodySlabs] };
 }
@@ -97,14 +104,17 @@ function makeContentPass(opts: {
   slab: number | 'body';
   enabled: boolean;
   pickEnabled?: boolean;
+  pickRenderers?: ContentPass['pickRenderers'];
   pickTarget?: 'overlay';
   drawPick?: ContentPass['drawPick'];
 }): ContentPass {
   return {
     name: borrowedName(opts.slab),
+    drawRenderers: () => ({}),
     enabled: () => opts.enabled,
     draw: vi.fn(),
     ...(opts.pickEnabled !== undefined ? { pickEnabled: () => opts.pickEnabled } : {}),
+    pickRenderers: opts.pickRenderers ?? (() => ({})),
     ...(opts.pickTarget !== undefined ? { pickTarget: opts.pickTarget } : {}),
     ...(opts.drawPick ? { drawPick: opts.drawPick } : {}),
   } as ContentPass;
@@ -120,8 +130,15 @@ function makeDevice(
     mapAsyncImpl?: () => Promise<void>;
   } = {},
 ) {
-  const createTextureCalls: Array<{ format: GPUTextureFormat; label?: string }> = [];
+  const createTextureCalls: Array<{
+    format: GPUTextureFormat;
+    label?: string;
+    size: { width: number; height: number };
+  }> = [];
   const passDescriptors: Array<Record<string, unknown>> = [];
+  const copyOrigins: Array<{ x: number; y: number; z: number }> = [];
+  const landCompiles: (() => void)[] = [];
+  const failCompiles: (() => void)[] = [];
   let commandEncoderCount = 0;
   let copyCount = 0;
 
@@ -134,12 +151,24 @@ function makeDevice(
   });
 
   const device = {
-    createTexture: vi.fn((desc: { format: GPUTextureFormat; label?: string }) => {
-      createTextureCalls.push({ format: desc.format, label: desc.label });
-      // `__label` lets a test correlate a returned GPUTexture back to its slab
-      // (pick:cosmo-target / pick:near0-target) — used to assert far→near order.
-      return { createView: () => ({}), destroy: vi.fn(), __label: desc.label };
-    }),
+    createTexture: vi.fn(
+      (desc: {
+        format: GPUTextureFormat;
+        label?: string;
+        size: { width: number; height: number };
+      }) => {
+        createTextureCalls.push({ format: desc.format, label: desc.label, size: desc.size });
+        // `__label` lets a test correlate a returned GPUTexture back to its slab
+        // (pick:cosmo-target / pick:near0-target) — used to assert far→near order.
+        return {
+          createView: () => ({}),
+          destroy: vi.fn(),
+          width: desc.size.width,
+          height: desc.size.height,
+          __label: desc.label,
+        };
+      },
+    ),
     createBuffer: vi.fn((desc?: { label?: string }) => {
       const label = desc?.label ?? '';
       return {
@@ -161,19 +190,34 @@ function makeDevice(
           passDescriptors.push(desc);
           return makePass();
         }),
-        copyTextureToBuffer: vi.fn(() => {
+        copyTextureToBuffer: vi.fn((source: { origin: { x: number; y: number; z: number } }) => {
           copyCount++;
+          copyOrigins.push(source.origin);
         }),
         finish: vi.fn(() => ({})),
       };
     }),
     queue: { submit: vi.fn() },
+    // Pipeline creation for `pickRenderers`: stubs, with the compile held until a test lands it.
+    createShaderModule: vi.fn(() => ({ getCompilationInfo: async () => ({ messages: [] }) })),
+    createBindGroupLayout: vi.fn(() => ({})),
+    createPipelineLayout: vi.fn(() => ({})),
+    createRenderPipelineAsync: vi.fn(
+      () =>
+        new Promise<object>((resolve, reject) => {
+          landCompiles.push(() => resolve({}));
+          failCompiles.push(() => reject(new Error('compile failed')));
+        }),
+    ),
   };
 
   return {
+    landCompiles: () => landCompiles.splice(0).forEach((land) => land()),
+    failCompiles: () => failCompiles.splice(0).forEach((fail) => fail()),
     device: device as unknown as GPUDevice,
     createTextureCalls,
     passDescriptors,
+    copyOrigins,
     getCommandEncoderCount: () => commandEncoderCount,
     getCopyCount: () => copyCount,
   };
@@ -181,9 +225,9 @@ function makeDevice(
 
 /** A state whose only pick-relevant substance is the timing service. */
 function makeState(descriptorFor: () => GPURenderPassTimestampWrites | undefined): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { timingService: { descriptorFor: vi.fn(descriptorFor) } },
-  } as unknown as EngineState;
+  });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────
@@ -270,6 +314,71 @@ describe('createPickProgram', () => {
     expect(callLog).toEqual(['a', 'd']);
   });
 
+  it('pick holds while a pick pipeline compiles, then resolves against it', async () => {
+    const { device, landCompiles } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const spec = trivialPipelineSpec('pick-row');
+    const drawPick = vi.fn();
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [
+        makeContentPass({
+          slab: COSMO,
+          enabled: true,
+          drawPick,
+          pickRenderers: () => ({
+            row: fake<Renderer>({ label: 'pick', pipelines: { pick: spec } }),
+          }),
+        }),
+      ],
+    });
+
+    // Compiling: the pick is held (not resolved as a miss, which would deselect).
+    let settled = false;
+    const held = program.pick(10, 10).then((hit) => {
+      settled = true;
+      return hit;
+    });
+    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(settled).toBe(false);
+    expect(drawPick).not.toHaveBeenCalled();
+
+    landCompiles();
+    await held;
+    expect(drawPick).toHaveBeenCalledTimes(1);
+  });
+
+  it('pick resolves as a miss, not a hold, when the pick pipeline failed to compile', async () => {
+    const { device, failCompiles } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const spec = trivialPipelineSpec('pick-row-failed');
+    const drawPick = vi.fn();
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [
+        makeContentPass({
+          slab: COSMO,
+          enabled: true,
+          drawPick,
+          pickRenderers: () => ({
+            row: fake<Renderer>({ label: 'pick', pipelines: { pick: spec } }),
+          }),
+        }),
+      ],
+    });
+
+    const held = program.pick(10, 10);
+    failCompiles();
+    expect(await held).toBeNull();
+    expect(drawPick).not.toHaveBeenCalled();
+  });
+
   it('admits a layer whose pickEnabled widens its enabled gate (pick set ⊃ draw set)', async () => {
     // The Bug A seam: a layer disabled for DRAW (enabled:false) but pickEnabled:true
     // must STILL be recorded into the pick pass — planetsPass's textured-only frame
@@ -354,8 +463,8 @@ describe('createPickProgram', () => {
     // the same expansion `executeFrame` applies to the visual program. Two
     // body-m rows (indices 2, 3) → two pick passes, one drawPick call each —
     // but ONE shared r32uint target (B1 fix: `pick()` reads a single texel per
-    // row, so every body row reuses the same viewport-sized texture instead of
-    // retaining one pair per row; see `bodyPickTarget` growth test below).
+    // row, so every body row reuses the same texture instead of
+    // retaining one pair per row; see the B1 growth test below).
     const { device, createTextureCalls } = makeDevice();
     vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
 
@@ -380,7 +489,7 @@ describe('createPickProgram', () => {
   });
 
   describe('B1 — bounded pick-texture memory across many body rows', () => {
-    it('pick() shares ONE viewport-sized target across every body row and never grows across repeated calls', async () => {
+    it('pick() shares ONE target across every body row and never grows across repeated calls', async () => {
       const { device, createTextureCalls } = makeDevice();
       const bodyIds = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus'];
       vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(bodyIds));
@@ -409,7 +518,7 @@ describe('createPickProgram', () => {
       expect(createTextureCalls.filter((c) => c.format === 'r32uint')).toHaveLength(1);
       expect(createTextureCalls.filter((c) => c.format === 'depth32float')).toHaveLength(1);
 
-      // A second pick at the same viewport size reuses the cached pair —
+      // A second pick at another cursor reuses the cached pair —
       // zero NEW textures, regardless of body-row count.
       await program.pick(20, 20);
       expect(createTextureCalls.filter((c) => c.format === 'r32uint')).toHaveLength(1);
@@ -502,6 +611,218 @@ describe('createPickProgram', () => {
       // No new r32uint texture needed — earth's is reused, mars's is just dropped.
       expect(createTextureCalls.filter((c) => c.format === 'r32uint')).toHaveLength(2);
     });
+  });
+
+  // Each pass copies its texel out before the next pass clears, so every slab
+  // can share one colour texture and one depth per format.
+  it('pick() shares one colour texture and one depth texture per format across every slab', async () => {
+    const { device, createTextureCalls } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
+    const passes = [
+      makeContentPass({ slab: COSMO, enabled: true, drawPick: vi.fn() }),
+      makeContentPass({ slab: NEAR0, enabled: true, drawPick: vi.fn() }),
+      makeContentPass({ slab: NEAR0, enabled: true, pickTarget: 'overlay', drawPick: vi.fn() }),
+      makeContentPass({ slab: 'body', enabled: true, drawPick: vi.fn() }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    await program.pick(10, 10);
+
+    const formats = createTextureCalls.map((c) => c.format).sort();
+    expect(formats).toEqual(['depth24plus', 'depth32float', 'r32uint']);
+  });
+
+  it('pick() allocates only 1×1 pick textures', async () => {
+    const { device, createTextureCalls } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth']));
+    const passes = [
+      makeContentPass({ slab: COSMO, enabled: true, drawPick: vi.fn() }),
+      makeContentPass({ slab: NEAR0, enabled: true, drawPick: vi.fn() }),
+      makeContentPass({ slab: 'body', enabled: true, drawPick: vi.fn() }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    await program.pick(10.7, 20.2);
+
+    expect(createTextureCalls.length).toBeGreaterThan(0);
+    for (const call of createTextureCalls) expect(call.size).toEqual({ width: 1, height: 1 });
+  });
+
+  it('pick() copies texel (0, 0) of every pass', async () => {
+    const { device, copyOrigins } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const passes = [
+      makeContentPass({ slab: COSMO, enabled: true, drawPick: vi.fn() }),
+      makeContentPass({ slab: NEAR0, enabled: true, drawPick: vi.fn() }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    await program.pick(42, 33);
+
+    expect(copyOrigins).toEqual([
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+    ]);
+  });
+
+  it('pick() hands every drawPick a view windowed to the cursor pixel', async () => {
+    const { device } = makeDevice();
+    // Distinct, non-zero projections per slab, so an uncropped vp cannot pass.
+    const base = makeCtx();
+    const ctx = {
+      ...base,
+      slabs: [
+        { ...base.slabs[NEAR0]!, vp: mat4d.translation([1, 2, 3]) as Float64Array },
+        { ...base.slabs[COSMO]!, vp: mat4d.scaling([2, 3, 4]) as Float64Array },
+      ],
+    } as FrameView;
+    vi.mocked(pickFrameContext).mockReturnValue(ctx);
+    const received: Array<{ slabIndex: number; view: SlabView }> = [];
+    const recordAs =
+      (slabIndex: number): ContentPass['drawPick'] =>
+      ({ view }) =>
+        received.push({ slabIndex, view });
+    const passes = [
+      makeContentPass({ slab: COSMO, enabled: true, drawPick: recordAs(COSMO) }),
+      makeContentPass({ slab: NEAR0, enabled: true, drawPick: recordAs(NEAR0) }),
+      // The overlay group borrows NEAR0's view.
+      makeContentPass({
+        slab: NEAR0,
+        enabled: true,
+        pickTarget: 'overlay',
+        drawPick: recordAs(NEAR0),
+      }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    await program.pick(10.7, 20.2);
+
+    const cursorWindow = { originPx: [10, 20], sizePx: [1, 1] } as SlabView['window'];
+    expect(received).toHaveLength(3);
+    for (const { slabIndex, view } of received) {
+      expect(view.window).toEqual(cursorWindow);
+      expect(view.viewportPx).toEqual([1, 1]);
+      const expected = windowedSlabView(slabViewOf(ctx, slabIndex), cursorWindow, [
+        CANVAS.width,
+        CANVAS.height,
+      ]);
+      expect(view.vp).toEqual(expected.vp);
+    }
+  });
+
+  it('pick() gates passes on the whole-canvas view', async () => {
+    const { device } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const gatedViews: SlabView[] = [];
+    const pass = {
+      ...makeContentPass({ slab: COSMO, enabled: false, drawPick: vi.fn() }),
+      pickEnabled: ({ view }: PassGateProps) => {
+        gatedViews.push(view);
+        return true;
+      },
+    } as ContentPass;
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes: [pass],
+    });
+
+    await program.pick(10, 20);
+
+    expect(gatedViews).toHaveLength(1);
+    expect(gatedViews[0]!.window.sizePx).toEqual([CANVAS.width, CANVAS.height]);
+    expect(gatedViews[0]!.viewportPx).toEqual([CANVAS.width, CANVAS.height]);
+  });
+
+  it('pick() clamps the cursor window inside the canvas', async () => {
+    const { device } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const windows: SlabView['window'][] = [];
+    const passes = [
+      makeContentPass({
+        slab: COSMO,
+        enabled: true,
+        drawPick: ({ view }) => windows.push(view.window),
+      }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    await program.pick(CANVAS.width + 5, -3);
+
+    expect(windows).toEqual([{ originPx: [CANVAS.width - 1, 0], sizePx: [1, 1] }]);
+  });
+
+  it('renderForDebug hands whole-canvas views', () => {
+    const { device } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const views: SlabView[] = [];
+    const record: ContentPass['drawPick'] = ({ view }) => views.push(view);
+    const passes = [
+      makeContentPass({ slab: COSMO, enabled: true, drawPick: record }),
+      makeContentPass({ slab: NEAR0, enabled: true, drawPick: record }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    program.renderForDebug();
+
+    expect(views).toHaveLength(2);
+    for (const view of views) {
+      expect(view.window.sizePx).toEqual([CANVAS.width, CANVAS.height]);
+    }
+  });
+
+  it("renderForDebug rasterises into its own targets, never pick()'s shared one", async () => {
+    const { device } = makeDevice();
+    vi.mocked(pickFrameContext).mockReturnValue(makeCtx());
+    const passes = [
+      makeContentPass({ slab: COSMO, enabled: true, drawPick: vi.fn() }),
+      makeContentPass({ slab: NEAR0, enabled: true, drawPick: vi.fn() }),
+    ];
+    const program = createPickProgram({
+      device,
+      canvas: CANVAS,
+      state: makeState(() => undefined),
+      passes,
+    });
+
+    await program.pick(10, 10);
+    const shared = (device.createTexture as ReturnType<typeof vi.fn>).mock.results[0]!.value;
+    const debug = program.renderForDebug();
+
+    expect(debug).toHaveLength(2);
+    expect(new Set(debug).size).toBe(2);
+    expect(debug).not.toContain(shared);
   });
 
   it('never allocates pick:near0 at N=1 (no slab-0 pickable layer → one target)', async () => {
@@ -653,7 +974,7 @@ describe('createPickProgram', () => {
       const base = makeCtx(); // NEAR0 distanceRangeM[0] = 0.01 Mpc (in metres)
       const nearBody = makeSlab({
         index: 2,
-        frame: { kind: 'body-m', hostId: 'mars' as BodyId },
+        frame: { kind: 'body-m', hostId: asSceneBodyId('mars') },
         // Genuinely nearer than NEAR0's bracket above.
         distanceRangeM: [0.0001 * SCALE_UNITS.MPC_TO_M, 0.0005 * SCALE_UNITS.MPC_TO_M],
       });
@@ -723,7 +1044,7 @@ describe('createPickProgram', () => {
       // must not let NEAR0 sort as nearest again.
       const base = makeCtx();
       const unresolvedNear0 = { ...base.slabs[0]!, distanceRangeM: null };
-      const body = makeSlab({ index: 2, frame: { kind: 'body-m', hostId: 'mars' as BodyId } });
+      const body = makeSlab({ index: 2, frame: { kind: 'body-m', hostId: asSceneBodyId('mars') } });
       vi.mocked(pickFrameContext).mockReturnValue({
         ...base,
         slabs: [unresolvedNear0, base.slabs[1]!, body],
@@ -796,64 +1117,6 @@ describe('createPickProgram', () => {
       expect(await program.pick(10, 10)).toEqual({ sourceCode: 9, localIdx: 3 });
       expect(callLog).toEqual(['caption', 'body', 'near0']);
     });
-  });
-
-  it('calls bodyPickRenderer.beginSubmit() ONCE per pick(), before any pass is recorded', async () => {
-    // The pick-clobber regression: a submit now spans multiple passes (one per
-    // body-m slab row). `beginSubmit()` must reset the sphere/point slot
-    // cursors exactly once, before the FIRST drawPick of the submit — not once
-    // per pass (that reset the cursor mid-submit and collapsed every sphere
-    // pick onto the last row's bytes; see bodyPickRenderer's module header).
-    const { device } = makeDevice();
-    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
-
-    const callLog: string[] = [];
-    const beginSubmit = vi.fn(() => callLog.push('beginSubmit'));
-    const passes = [
-      makeContentPass({
-        slab: 'body',
-        enabled: true,
-        drawPick: () => callLog.push('drawPick'),
-      }),
-    ];
-    const state = {
-      gpu: {
-        timingService: { descriptorFor: vi.fn(() => undefined) },
-        bodyPickRenderer: { beginSubmit },
-      },
-    } as unknown as EngineState;
-    const program = createPickProgram({ device, canvas: CANVAS, state, passes });
-
-    await program.pick(10, 10);
-    expect(beginSubmit).toHaveBeenCalledTimes(1);
-    // beginSubmit precedes BOTH body-m row draws (two rows this submit).
-    expect(callLog).toEqual(['beginSubmit', 'drawPick', 'drawPick']);
-  });
-
-  it('renderForDebug also calls bodyPickRenderer.beginSubmit() once, before recording', () => {
-    const { device } = makeDevice();
-    vi.mocked(pickFrameContext).mockReturnValue(makeBodyCtx(['earth', 'mars']));
-
-    const callLog: string[] = [];
-    const beginSubmit = vi.fn(() => callLog.push('beginSubmit'));
-    const passes = [
-      makeContentPass({
-        slab: 'body',
-        enabled: true,
-        drawPick: () => callLog.push('drawPick'),
-      }),
-    ];
-    const state = {
-      gpu: {
-        timingService: { descriptorFor: vi.fn(() => undefined) },
-        bodyPickRenderer: { beginSubmit },
-      },
-    } as unknown as EngineState;
-    const program = createPickProgram({ device, canvas: CANVAS, state, passes });
-
-    program.renderForDebug();
-    expect(beginSubmit).toHaveBeenCalledTimes(1);
-    expect(callLog).toEqual(['beginSubmit', 'drawPick', 'drawPick']);
   });
 
   it('returns null when the engine is not ready to pick', async () => {

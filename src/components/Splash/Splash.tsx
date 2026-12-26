@@ -23,39 +23,33 @@
  */
 
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
-import cx from 'classnames';
 import SplashProgress from './SplashProgress';
-import {
-  BODY_DATA_ID,
-  BODY_ID,
-  CREDIT_GROUPS,
-  DESCRIBED_BY,
-  ERROR_COPY,
-  TITLE_ID,
-} from './Splash.constants';
+import { BODY_DATA_ID, BODY_ID, DESCRIBED_BY, ERROR_COPY, TITLE_ID } from './Splash.constants';
 import type { SplashError } from '../../@types/splash/SplashError';
 import type { LoadProgressState } from '../../@types/loading/LoadProgressState';
 import styles from './Splash.module.css';
+import { CREDIT_GROUPS } from '../../data/creditGroups';
 
 export type SplashProps = {
   readonly blocked: boolean;
-  readonly canContinueAnyway: boolean;
   readonly loadProgress?: LoadProgressState | null;
   readonly error: SplashError | null;
   readonly onExplore: () => void;
   readonly onTour: () => void;
-  readonly onContinueAnyway: () => void;
   readonly onReload: () => void;
 };
 
+// Before the first download is in flight the engine is still starting: an
+// unknown total keeps the hairline sweeping, carrying on from index.html's
+// boot shell instead of leaving the disabled CTAs unexplained.
+const ENGINE_STARTING: LoadProgressState = { loadedBytes: 0, totalBytes: 0, inFlightCount: 0 };
+
 function Splash({
   blocked,
-  canContinueAnyway,
   loadProgress,
   error,
   onExplore,
   onTour,
-  onContinueAnyway,
   onReload,
 }: SplashProps): ReactNode {
   const hardError = error !== null;
@@ -125,7 +119,7 @@ function Splash({
       <div className={styles.vignette} aria-hidden="true" />
 
       <section className={styles.column}>
-        <div className={styles.label}>SKYMAP</div>
+        <div className={styles.label}>COSMOMAP</div>
         <h1 id={TITLE_ID} className={styles.title}>
           Welcome
           <br />
@@ -133,8 +127,8 @@ function Splash({
         </h1>
         <p id={BODY_ID} className={styles.body}>
           Hey traveler 👋 <br />
-          Have you ever wondered what the universe looks like in 3D? Skymap gives you the chance to
-          explore Earth, the Solar System, the Milky Way, other galaxies and much more!
+          Have you ever wondered what the universe looks like in 3D? CosmoMap gives you the chance
+          to explore Earth, the Solar System, the Milky Way, other galaxies and much more!
         </p>
         <p id={BODY_DATA_ID} className={styles.body}>
           Everything you see here is based on real astronomical data, and the code is fully open
@@ -179,20 +173,9 @@ function Splash({
           </div>
         )}
 
-        {blocked && canContinueAnyway && !hardError ? (
-          <button
-            type="button"
-            className={cx(styles.cta, styles.continueAnyway)}
-            onClick={onContinueAnyway}
-            aria-live="polite"
-          >
-            Continue anyway
-          </button>
-        ) : null}
-
         <div className={styles.footer}>
           <p className={styles.credits}>
-            Skymap aims to accurately represent data from{' '}
+            CosmoMap aims to accurately represent data from{' '}
             {CREDIT_GROUPS.map(({ label, sources }, gi) => (
               <Fragment key={label}>
                 {gi > 0 ? ', ' : ''}
@@ -224,7 +207,9 @@ function Splash({
         </div>
       </section>
 
-      {!hardError ? <SplashProgress progress={loadProgress} /> : null}
+      {!hardError ? (
+        <SplashProgress progress={loadProgress ?? (blocked ? ENGINE_STARTING : null)} />
+      ) : null}
     </div>
   );
 }

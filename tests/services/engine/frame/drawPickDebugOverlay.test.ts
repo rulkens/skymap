@@ -19,9 +19,23 @@
  * swap-chain view is acquired fresh and the pass preserves the frame beneath.
  */
 
+import { fake } from '../../../helpers/fake';
+import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import { describe, it, expect, vi } from 'vitest';
+
+// The stub overlay has no device to compile on: it reads ready, and the draw is recorded.
+vi.mock('../../../../src/services/gpu/ready', () => ({
+  ready: (_device: unknown, r: unknown) => r,
+}));
+vi.mock(
+  '../../../../src/services/gpu/renderers/pickDebugOverlay/render/draw/drawPickBufferOverlay',
+  () => ({ drawPickBufferOverlay: vi.fn() }),
+);
+import { drawPickBufferOverlay } from '../../../../src/services/gpu/renderers/pickDebugOverlay/render/draw/drawPickBufferOverlay';
 import { drawPickDebugOverlay } from '../../../../src/services/engine/frame/drawPickDebugOverlay';
 import type { DrawPickDebugOverlayDeps } from '../../../../src/services/engine/frame/drawPickDebugOverlay';
+import { createPickCodeAllocator } from '../../../../src/services/engine/selection/createPickCodeAllocator';
+import { GAIA_STARS_ENTRY } from '../../../../src/layers/starCatalog/sources/gaia-stars';
 
 // ── Stubs ────────────────────────────────────────────────────────────────────
 
@@ -103,7 +117,7 @@ function makeDeps(callLog: string[]): DrawPickDebugOverlayDeps {
  * Build a minimal EngineState fragment. `pickBufferOn` seeds
  * `debug.overlays['pick-buffer']`, the toggle that gates the whole helper;
  * `pickProgram.renderForDebug()` returns the slab pick textures far→near
- * (empty for nothing to show); `pickDebugOverlay.draw` is the composite
+ * (empty for nothing to show); `drawPickBufferOverlay` is the composite
  * step, invoked once per returned texture.
  */
 function makeState({
@@ -114,9 +128,15 @@ function makeState({
   renderForDebugResult?: readonly GPUTexture[];
 } = {}) {
   const renderForDebug = vi.fn<() => readonly GPUTexture[]>(() => renderForDebugResult);
-  const overlayDraw = vi.fn<(pass: GPURenderPassEncoder, view: GPUTextureView) => void>();
+  vi.mocked(drawPickBufferOverlay).mockClear();
+  // Another Layer asks first, so Gaia's code is not the allocator's first.
+  const pickCodes = createPickCodeAllocator();
+  pickCodes.codeOf('galaxyCatalog', 'sdss');
+  // As the starCatalog `create` does; ties the overlay's 'gaiaStars' to the entry id.
+  pickCodes.codeOf('starCatalog', GAIA_STARS_ENTRY.id);
 
-  return {
+  return fake<EngineState>({
+    pickCodes,
     settings: {
       debug: { overlays: { 'pick-buffer': pickBufferOn }, renderStrategy: 'auto' },
     },
@@ -124,11 +144,9 @@ function makeState({
       pickProgram: {
         renderForDebug,
       },
-      pickDebugOverlay: {
-        draw: overlayDraw,
-      },
+      pickDebugOverlay: { label: 'pickDebugOverlay' },
     },
-  } as unknown as import('../../../../src/@types/engine/state/EngineState').EngineState;
+  });
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -195,18 +213,19 @@ describe('drawPickDebugOverlay', () => {
     expect(att.storeOp).toBe('store');
   });
 
-  it('calls pickDebugOverlay.draw with the render pass and the pick texture view', () => {
+  it("calls drawPickBufferOverlay with the pick texture view and Gaia's allocated code", () => {
     const callLog: string[] = [];
     const deps = makeDeps(callLog);
     const pickTex = makePickTex();
     const state = makeState({ renderForDebugResult: [pickTex] });
     drawPickDebugOverlay(state, deps);
 
-    const drawSpy = state.gpu.pickDebugOverlay!.draw as ReturnType<typeof vi.fn>;
+    const drawSpy = vi.mocked(drawPickBufferOverlay);
     expect(drawSpy).toHaveBeenCalledOnce();
-    const [, viewArg] = drawSpy.mock.calls[0]!;
+    const [, , viewArg, dimCode] = drawSpy.mock.calls[0]!;
     // The view is the one createView() returned on the pick texture.
     expect(viewArg).toBe((pickTex.createView as ReturnType<typeof vi.fn>).mock.results[0]!.value);
+    expect(dimCode).toBe(state.pickCodes!.codeOf('starCatalog', GAIA_STARS_ENTRY.id));
   });
 
   it('composites every returned texture in one pass, far→near, in order', () => {
@@ -227,9 +246,9 @@ describe('drawPickDebugOverlay', () => {
     ).beginRenderPass as ReturnType<typeof vi.fn>;
     expect(beginCalls).toHaveBeenCalledOnce();
 
-    const drawSpy = state.gpu.pickDebugOverlay!.draw as ReturnType<typeof vi.fn>;
+    const drawSpy = vi.mocked(drawPickBufferOverlay);
     expect(drawSpy).toHaveBeenCalledTimes(2);
-    const viewOrder = drawSpy.mock.calls.map(([, view]) => view);
+    const viewOrder = drawSpy.mock.calls.map(([, , view]) => view);
     expect(viewOrder).toEqual([
       (farTex.createView as ReturnType<typeof vi.fn>).mock.results[0]!.value,
       (nearTex.createView as ReturnType<typeof vi.fn>).mock.results[0]!.value,

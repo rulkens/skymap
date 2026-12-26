@@ -1,5 +1,4 @@
 import type { SeededStarCatalogSourceEntry } from '../../../@types/data/starCatalog/SeededStarCatalogSourceEntry';
-import { Source } from '../../../data/source';
 
 /**
  * The curated, true-scale stellar neighbourhood — the hand-picked nearby-star
@@ -12,7 +11,6 @@ import { Source } from '../../../data/source';
  */
 export const FAMOUS_STAR_ENTRY = {
   type: 'starCatalog',
-  code: Source.FamousStar,
   id: 'famousStar',
   label: 'Famous Star',
   // A collection of bodies sitting at the observer's near field, not a sky
@@ -20,11 +18,10 @@ export const FAMOUS_STAR_ENTRY = {
   // logic only consults this flag for galaxy-catalog footprints).
   allSky: true,
   // The star map captions its members on the final descent, so it bears labels
-  // like any other named source — the foreground-labels layer draws them on the
+  // like any other named source — the labels-near layer draws them on the
   // NEAR0 slab rather than the COSMO one, which is a routing detail, not a
   // capability difference.
   bearsLabel: true,
-  labelLayer: 'starCatalog',
   bearsMarker: false,
   detailLabel: 'Famous Star',
   shortLabel: 'Star',

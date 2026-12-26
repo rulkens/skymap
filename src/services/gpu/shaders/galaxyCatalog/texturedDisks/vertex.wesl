@@ -55,15 +55,15 @@ import package::lib::billboard::quadUv;
 // fallback (|dot(north, los)| > 0.99, ~8° from pole).
 import package::lib::orientation::DiskAxes;
 import package::lib::orientation::diskAxes;
-// Shared cluster-focus dim — same lib the points pass uses, so textured
+// Shared focus dim — same lib the points pass uses, so textured
 // disks fade in lockstep with their companion point sprites. Membership is
 // per-galaxy (constant across the quad's corners), so we evaluate it once
 // here and forward the scalar via VsOut.focusDim.
 import package::lib::focusUniforms::FocusUniforms;
 import package::lib::focusUniforms::focusAlphaMultiplier;
 
-@group(0) @binding(0) var<uniform> u: Uniforms;
-// @group(1) cluster-focus uniform — the impostor pipelines have no fade /
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+// @group(1) focus uniform — the impostor pipelines have no fade /
 // source groups, so focus takes the first free slot (the points pipeline
 // parks it at @group(3)). Single shared binding: one structure focused at a time.
 @group(1) @binding(0) var<uniform> focus: FocusUniforms;
@@ -108,14 +108,23 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   let localCorner = corner - instance.hiRes.zw;
   let world = center + (major * localCorner.x + minor_3d * localCorner.y) * halfSize;
   var out: VsOut;
-  out.clipPos = worldToClip(u.cam, world);
+  out.clipPos = worldToClip(uniforms.cam, world);
 
   // 'quadUv' returns the unit-square corner remapped to [0, 1]² (same
   // vertex-index ordering as 'quadCorner'). Matches the atlas's
   // top-down 'flipY: false' upload convention used by 'quads.wesl'.
   let cornerUv = quadUv(vid);
   let uvLocal = vec2<f32>(cornerUv.x, cornerUv.y);
-  out.atlasUv = mix(instance.uvRect.xy, instance.uvRect.zw, uvLocal);
+  // A survey photo is the sky as Earth sees it (orient.w = 1): u grows west, v grows south.
+  // From Earth the corner lands at corner.x * major + corner.y * cos i * minorInSky (the tilt's
+  // line-of-sight part is invisible); major lies at PA, minorInSky at PA + 270 deg. Sampling
+  // the photo there undoes both the quad's turn and its squash. Inside the fragment's circular
+  // mask (|corner| < 1) the result stays within the atlas slot.
+  let westSouthOfMajor = vec2<f32>(-sin(paRad), -cos(paRad));
+  let westSouthOfMinor = vec2<f32>(cos(paRad), -sin(paRad));
+  let skyUv = 0.5 + 0.5 * (corner.x * westSouthOfMajor + corner.y * cosI * westSouthOfMinor);
+  let photoUv = select(uvLocal, skyUv, instance.orient.w > 0.5);
+  out.atlasUv = mix(instance.uvRect.xy, instance.uvRect.zw, photoUv);
   out.cornerUv = cornerUv;
   out.fadeAlpha = instance.orient.z;
   // Hi-res LOD pass-through. The renderer packs the layer index as a

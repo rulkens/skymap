@@ -2,23 +2,25 @@ import { describe, it, expect } from 'vitest';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { ORBITAL_ELEMENTS, elementsById } from '../../../../src/data/bodies/orbitalElements';
-import { BARYCENTRIC_REFLEX_BY_PRIMARY } from '../../../../src/data/bodies/barycentricPairs';
+import { EARTH } from '../../../../src/layers/body/bodies/planets/earth';
 import { SCENE_ANCHORS } from '../../../../src/data/bodies/sceneAnchors';
-import { SCENE_STARS } from '../../../../src/data/bodies/sceneStars';
+import { SCENE_STARS } from '../../../../src/layers/starCatalog/bodies/sceneStars';
 import { SURFACE_FIXED_SITES } from '../../../../src/data/bodies/surfaceFixedSites';
 import { IDENTITY_MAT3 } from '../../../../src/utils/math/identityMat3';
 import { bodyHostId } from '../../../../src/data/bodies/positionDrivers';
 import { propagateElements } from '../../../../src/utils/orbit/propagateElements';
 import { keplerianPositionMpc } from '../../../../src/utils/orbit/keplerianPositionMpc';
-import { PLANET_EPHEMERIS_CORRECTIONS } from '../../../../src/data/bodies/planetEphemerisCorrections.generated';
+import { EPHEMERIS_CORRECTIONS } from '../../../../src/layers/body/bodies/ephemerisCorrections.generated';
 import { SCENE_EARTH } from '../../../../src/data/bodies/sceneEarth';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { ephemerisCorrectionMpc } from '../../../../src/utils/orbit/ephemerisCorrectionMpc';
-import { siteGroundRadiusM } from '../../../../src/utils/camera/siteGroundRadiusM';
-import { sitePointBodyFixed } from '../../../../src/utils/camera/sitePointBodyFixed';
+import { correctionSeriesAt } from '../../../../src/utils/orbit/correctionSeriesAt';
+import { siteGroundRadiusM } from '../../../../src/utils/camera/arms/siteGroundRadiusM';
+import { sitePointBodyFixed } from '../../../../src/utils/camera/arms/sitePointBodyFixed';
 import { rotateVec3ByTightMat3 } from '../../../../src/utils/math/rotateVec3ByTightMat3';
 import { findByIdOrThrow } from '../../../../src/utils/object/findByIdOrThrow';
+import { SAMPLED_BODIES } from '../../../../src/data/bodies/sampledBodies';
 import BODY_STATES_J2000 from '../../../fixtures/bodyStatesJ2000.json';
+import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
 const states = deriveBodyStates(CONST_J2000);
 const ANCHOR_IDS = new Set(SCENE_ANCHORS.map((anchor) => anchor.id));
@@ -36,7 +38,10 @@ describe('deriveBodyStates', () => {
     // anchor drifting in — the local star map is not clock-driven state. The
     // three summands are the three position tables `positionDrivers` unions.
     expect(states.size).toBe(
-      SCENE_ANCHORS.length + ORBITAL_ELEMENTS.length + SURFACE_FIXED_SITES.length,
+      SCENE_ANCHORS.length +
+        ORBITAL_ELEMENTS.length +
+        SAMPLED_BODIES.length +
+        SURFACE_FIXED_SITES.length,
     );
     for (const el of ORBITAL_ELEMENTS) {
       expect(states.has(el.id)).toBe(true);
@@ -56,7 +61,7 @@ describe('deriveBodyStates', () => {
     // A second id at the centre is how a second position creeps back in: the
     // impostor hub 178 pc off the hole it hubs.
     expect(states.get('galactic-centre')).toBeDefined();
-    expect(states.has('sgr-a-star')).toBe(false);
+    expect(states.has(asSceneBodyId('sgr-a-star'))).toBe(false);
   });
 
   it('every element row derives a body state', () => {
@@ -84,11 +89,11 @@ describe('deriveBodyStates', () => {
     // keeps the fixture total against the element table, so a body cannot escape
     // the pin by being added without a fixture row.
     for (const [id, expected] of Object.entries(BODY_STATES_J2000)) {
-      const actual = states.get(id);
+      const actual = states.get(asSceneBodyId(id));
       expect(actual, `state for '${id}'`).toBeDefined();
       expect(actual!.positionMpc, id).toEqual(expected.positionMpc);
       expect(actual!.orientation, id).toEqual(expected.orientation);
-      expect(actual!.meanAnomalyRad, id).toBe(expected.meanAnomalyRad);
+      expect(actual!.orbit?.meanAnomalyRad, id).toBe(expected.orbit.meanAnomalyRad);
     }
     for (const el of ORBITAL_ELEMENTS) {
       expect(Object.hasOwn(BODY_STATES_J2000, el.id), `'${el.id}' is in the fixture`).toBe(true);
@@ -100,8 +105,8 @@ describe('deriveBodyStates', () => {
     // geocentric distance of any point on the Moon's ellipse is bounded by its
     // periapsis a(1−e) and apoapsis a(1+e). If the parent hop were dropped (moon
     // placed heliocentric, or added to the wrong focus) this band would fail.
-    const moon = states.get('moon')!;
-    const earth = states.get('earth')!;
+    const moon = states.get(asSceneBodyId('moon'))!;
+    const earth = states.get(asSceneBodyId('earth'))!;
     const { semiMajorMpc: a, eccentricity: e } = elementsById('moon');
     const periapsis = a * (1 - e);
     const apoapsis = a * (1 + e);
@@ -129,34 +134,39 @@ describe('deriveBodyStates', () => {
   });
 
   it("a moon's snapshot position rides its propagated parent", () => {
-    // 0.1 century off epoch: Jupiter has moved, and Io (1.76 d period) is many
-    // orbits from its epoch phase. Io's snapshot offset from Jupiter's snapshot
-    // must equal Io's Jupiter-relative PROPAGATED position — the parent hop uses
-    // the snapshot Jupiter, and the moon offset uses propagated (not epoch)
-    // elements. An epoch-only moon offset would miss by ~a whole orbit radius.
+    // 0.1 century off epoch: Mars has moved, and Phobos (0.32 d period) is many
+    // orbits from its epoch phase. Phobos's snapshot offset from Mars's snapshot
+    // must equal its Mars-relative PROPAGATED position — the parent hop uses the
+    // snapshot Mars, and the moon offset uses propagated (not epoch) elements.
+    // An epoch-only moon offset would miss by ~a whole orbit radius. Phobos has
+    // no Horizons correction row, so raw Kepler is its whole offset.
     const t = CONST_J2000 + 3652.5;
     const snap = deriveBodyStates(t);
-    const io = snap.get('io')!;
-    const jupiter = snap.get('jupiter')!;
-    const ioRelative = keplerianPositionMpc(propagateElements(elementsById('io'), t));
+    const phobos = snap.get(asSceneBodyId('phobos'))!;
+    const mars = snap.get(asSceneBodyId('mars'))!;
+    const relative = keplerianPositionMpc(propagateElements(elementsById('phobos'), t));
 
-    expect(io.positionMpc[0] - jupiter.positionMpc[0]).toBeCloseTo(ioRelative[0], 18);
-    expect(io.positionMpc[1] - jupiter.positionMpc[1]).toBeCloseTo(ioRelative[1], 18);
-    expect(io.positionMpc[2] - jupiter.positionMpc[2]).toBeCloseTo(ioRelative[2], 18);
+    expect(phobos.positionMpc[0] - mars.positionMpc[0]).toBeCloseTo(relative[0], 18);
+    expect(phobos.positionMpc[1] - mars.positionMpc[1]).toBeCloseTo(relative[1], 18);
+    expect(phobos.positionMpc[2] - mars.positionMpc[2]).toBeCloseTo(relative[2], 18);
   });
 
   it('Earth–Moon reflex keeps the barycentre and the separation', () => {
     // Earth's row is the barycentre: weighting Earth and Moon by mass must land back
     // on the corrected row position, and the Moon's offset from Earth stays raw Kepler.
-    const k = BARYCENTRIC_REFLEX_BY_PRIMARY.get('earth')!.k;
+    if (EARTH.position.kind !== 'orbit') throw new Error('Earth is an orbit row');
+    const k = EARTH.position.pair!.secondaryMassFraction;
     for (const t of SPAN_DATES) {
       const snap = deriveBodyStates(t);
-      const earth = snap.get('earth')!.positionMpc;
-      const moon = snap.get('moon')!.positionMpc;
-      const sun = snap.get('sun')!.positionMpc;
+      const earth = snap.get(asSceneBodyId('earth'))!.positionMpc;
+      const moon = snap.get(asSceneBodyId('moon'))!.positionMpc;
+      const sun = snap.get(asSceneBodyId('sun'))!.positionMpc;
       const rowKepler = keplerianPositionMpc(propagateElements(elementsById('earth'), t));
-      const correction = ephemerisCorrectionMpc(PLANET_EPHEMERIS_CORRECTIONS['earth']!, t);
-      const emb = [0, 1, 2].map((i) => sun[i]! + rowKepler[i]! + correction[i]!);
+      const { positionKm, outside } = EPHEMERIS_CORRECTIONS['earth']!;
+      const correctionKm = correctionSeriesAt(positionKm!, t, outside)!;
+      const emb = [0, 1, 2].map(
+        (i) => sun[i]! + rowKepler[i]! + correctionKm[i]! * SCALE_UNITS.KM_TO_MPC,
+      );
       const weighted = [0, 1, 2].map((i) => (1 - k) * earth[i]! + k * moon[i]!);
       expect(distanceKm(weighted, emb)).toBeLessThan(1e-3);
 
@@ -172,10 +182,10 @@ describe('deriveBodyStates', () => {
     const site = findByIdOrThrow(SURFACE_FIXED_SITES, 'soendermarken', 'test');
     for (const t of SPAN_DATES) {
       const snap = deriveBodyStates(t);
-      const earth = snap.get('earth')!;
+      const earth = snap.get(asSceneBodyId('earth'))!;
       const offsetM = rotateVec3ByTightMat3(
-        sitePointBodyFixed(site, siteGroundRadiusM(site, SCENE_EARTH.surface.datumRadiusM)),
         earth.orientation,
+        sitePointBodyFixed(site, siteGroundRadiusM(site, SCENE_EARTH.surface.datumRadiusM)),
       );
       const offsetMpc = offsetM.map((m) => m * SCALE_UNITS.M_TO_MPC);
       const actual = snap.get(site.id)!.positionMpc.map((v, i) => v - earth.positionMpc[i]!);
@@ -187,7 +197,7 @@ describe('deriveBodyStates', () => {
     // Matches orientationForBody's row-gate contract: a body with a row (Earth)
     // carries a baked IAU rotation; a row-less one (the Galactic Centre) carries identity.
     expect(states.get('galactic-centre')!.orientation).toEqual([...IDENTITY_MAT3]);
-    expect(states.get('earth')!.orientation).not.toEqual([...IDENTITY_MAT3]);
+    expect(states.get(asSceneBodyId('earth'))!.orientation).not.toEqual([...IDENTITY_MAT3]);
   });
 
   // The host direction leaves a moon's equator only by the gap between its IAU pole and its
@@ -208,6 +218,14 @@ describe('deriveBodyStates', () => {
     'rhea',
     'titan',
     'iapetus',
+    'miranda',
+    'ariel',
+    'umbriel',
+    'titania',
+    'oberon',
+    'puck',
+    'triton',
+    'proteus',
   ];
 
   it.each(SYNCHRONOUS_MOONS)(
@@ -215,7 +233,7 @@ describe('deriveBodyStates', () => {
     (id) => {
       for (const simDays of [CONST_J2000, CONST_J2000 + 3650]) {
         const snap = deriveBodyStates(simDays);
-        const moon = snap.get(id)!;
+        const moon = snap.get(asSceneBodyId(id))!;
         const host = snap.get(bodyHostId(id)!)!;
         const d = [0, 1, 2].map((k) => host.positionMpc[k]! - moon.positionMpc[k]!);
         const len = Math.hypot(d[0]!, d[1]!, d[2]!);

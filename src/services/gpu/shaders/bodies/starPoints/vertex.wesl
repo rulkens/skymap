@@ -18,7 +18,9 @@
 // 80-byte 'CameraUniforms' prefix (viewProj + viewportPx) plus the user's base
 // star-dot size 'sizePx' and exposure trim 'brightness', forwarded from the same
 // 'starCatalogs' settings the survey stage reads. Per-star colour + magnitude
-// ride in the instance attributes.
+// ride in the instance attributes. '@group(1)' is the dust's extinction row + kRgb,
+// applied as in starCatalog/vertex.wesl and reached only by 'vs'; 'vsPlain' is the same star
+// undimmed, for a view with no row.
 //
 // ## Attribute layout (stepMode 'instance', stride 28 bytes)
 //
@@ -68,42 +70,69 @@ import package::lib::starPhotometry::D_REF_MPC;
 import package::lib::starPhotometry::MIN_D2_MPC2;
 import package::lib::starPhotometry::starPeakIntensity;
 import package::lib::starPhotometry::toRefPx;
+import package::lib::extinction::extinctionDim;
 
-@group(0) @binding(0) var<uniform> u: StarPointUniforms;
+@group(0) @binding(0) var<uniform> uniforms: StarPointUniforms;
+@group(1) @binding(0) var extinctionRow: texture_2d<u32>;
+@group(1) @binding(1) var<uniform> extinctionKRgb: vec3<f32>;
 
 @vertex
 fn vs(
-  @builtin(vertex_index) vi: u32,
+  @builtin(vertex_index) vertexIndex: u32,
   @location(0) position: vec3<f32>,
   @location(1) color: vec3<f32>,
   @location(2) absMag: f32,
 ) -> VSOut {
-  let center = worldToClip(u.cam, position);
-  let corner = quadCorner(vi);
+  let center = worldToClip(uniforms.cam, position);
+  let dust = extinctionDim(extinctionRow, center, sqrt(dot(position, position)), extinctionKRgb);
+  return starPointOut(vertexIndex, position, color, absMag, center, dust);
+}
+
+@vertex
+fn vsPlain(
+  @builtin(vertex_index) vertexIndex: u32,
+  @location(0) position: vec3<f32>,
+  @location(1) color: vec3<f32>,
+  @location(2) absMag: f32,
+) -> VSOut {
+  let center = worldToClip(uniforms.cam, position);
+  return starPointOut(vertexIndex, position, color, absMag, center, vec4<f32>(1.0));
+}
+
+fn starPointOut(
+  vertexIndex: u32,
+  position: vec3<f32>,
+  color: vec3<f32>,
+  absMag: f32,
+  center: vec4<f32>,
+  dust: vec4<f32>,
+) -> VSOut {
+  let corner = quadCorner(vertexIndex);
 
   // Radius: a fixed slider-scaled legibility floor (point source, no box to
   // fill); the px ceiling bounds only the DRAWN radius. 'sizeScale' makes the
   // default slider the identity. A point radius reaches the ceiling only at
   // implausible slider values -- the raw/drawn split exists to keep the peak
   // convention identical to the survey stage's (lib/starPhotometry.wesl).
-  let sizeScale = u.sizePx / STAR_SIZE_REF_PX;
+  let sizeScale = uniforms.sizePx / STAR_SIZE_REF_PX;
   let rPxRaw = STAR_GLOW_MIN_PX * sizeScale;
   let rPx = min(STAR_GLOW_MAX_PX, rPxRaw);
 
   // Inverse-square attenuation: 'position' is the star's camera-relative vector
-  // (Mpc), so its squared length is the squared camera distance. D_REF^2/d2 dims
+  // (Mpc), so its squared length is the squared camera distance. D_REF^2/camDistSq dims
   // the intrinsic flux to the apparent flux the eye receives (= 1 at 10 pc),
   // with the floor guarding the fly-through pole.
-  let d2 = dot(position, position);
-  let fluxApp = pow(10.0, -0.4 * absMag) * (D_REF_MPC * D_REF_MPC) / max(d2, MIN_D2_MPC2);
+  let camDistSq = dot(position, position);
+  let fluxApp = pow(10.0, -0.4 * absMag) * (D_REF_MPC * D_REF_MPC) / max(camDistSq, MIN_D2_MPC2)
+    * dust.a;
 
   // Peak from the pre-ceiling radius, converted to reference px (toRefPx) so
   // the dot's luminance per unit SOLID ANGLE equals EXPOSURE * brightness *
   // fluxApp wherever the ceiling is not biting — the shared convention with
   // the survey stage (lib/starPhotometry.wesl).
-  let intensity = starPeakIntensity(u.brightness, fluxApp, toRefPx(rPxRaw, u.pxPerRad));
+  let intensity = starPeakIntensity(uniforms.brightness, fluxApp, toRefPx(rPxRaw, uniforms.pxPerRad));
 
-  let offset = expandBillboardScreen(u.cam, center, rPx, corner);
+  let offset = expandBillboardScreen(uniforms.cam, center, rPx, corner);
 
   var out: VSOut;
   out.clip = center + vec4<f32>(offset, 0.0, 0.0);
@@ -114,7 +143,7 @@ fn vs(
   // 'milkyWay/sprites/stars.wesl').
 
   out.uv = corner;
-  out.color = color;
+  out.color = color * dust.rgb;
   out.intensity = intensity;
   return out;
 }

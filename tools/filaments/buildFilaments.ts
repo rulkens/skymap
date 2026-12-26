@@ -5,7 +5,7 @@
  * Pipeline:
  *
  *   1. Read the user-selected subset of
- *      public/data/galaxy-catalog/v9/{sdss,2mrs,glade}.bin → merged xyz
+ *      public/data/galaxy-catalog/v10/{sdss,2mrs,glade}.bin → merged xyz
  *      positions, filtered to D < MAX_DISTANCE_MPC.  By default we read
  *      2MRS + GLADE only and exclude SDSS — its wedge footprint
  *      dominates the density field at the survey edges and DisPerSE
@@ -42,7 +42,7 @@
  *                    --sources sdss --output public/data/filament/v1/filaments-sdss.bin
  *
  * Run order: must be after `npm run build-tiers` so the survey .bin
- * files exist on disk under `public/data/galaxy-catalog/v9/`.  The
+ * files exist on disk under `public/data/galaxy-catalog/v10/`.  The
  * orchestrator reads those instead of re-parsing the raw catalogues,
  * because by the time DisPerSE runs we already have the cross-matched,
  * deduped positions on disk and reusing them keeps this script from
@@ -72,28 +72,28 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { SourceType } from '../../src/@types/data/SourceType';
+import type { GalaxyCatalogId } from '../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import { rawDataPath } from '../utils/io/rawDataRegistry';
 
 import {
   decodeGalaxyCatalog,
   GALAXY_CATALOG_DATA_PREFIX,
-} from '../../src/data/galaxyCatalog/galaxyCatalogFormat';
+} from '../../src/layers/galaxyCatalog/records/data/galaxyCatalogFormat';
 import { resolveDataFile } from '../utils/data/resolveDataFile';
 import { parseNDskl, skeletonToFilamentCloud } from '../parsers/ndskl';
 import {
   encodeFilaments,
   FILAMENT_DATA_PREFIX,
-} from '../../src/data/filament/filamentBinaryFormat';
-import { FormatVersionError } from '../../src/data/formatVersionError';
-import type { GalaxyCatalog } from '../../src/@types/data/galaxyCatalog/GalaxyCatalog';
-import { Source } from '../../src/data/sources';
-import { galaxyCatalogFluxLimit } from '../../src/data/galaxyCatalog/galaxyCatalogFluxLimits';
+} from '../../src/layers/cosmicWebFilaments/filaments/data/filamentBinaryFormat';
+import { FormatVersionError } from '../../packages/shared/src/data/formatVersionError';
+import type { GalaxyCatalog } from '../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
+import { galaxyCatalogFluxLimit } from '../../src/layers/galaxyCatalog/records/data/galaxyCatalogFluxLimits';
 import { absoluteFromApparent } from '../../src/utils/math/absoluteFromApparent';
 import { dMaxFromAbsolute } from '../../src/utils/math/dMaxFromAbsolute';
-import { mulberry32 } from '../../src/utils/random/mulberry32';
-import { computeAngularWeights } from '../../src/services/engine/bake/computeAngularWeights';
+import { mulberry32 } from '../../packages/shared/src/utils/random/mulberry32';
+import { computeAngularWeights } from '../catalog/bias/computeAngularWeights';
 import { gaussian } from '../utils/random/gaussian';
+import type { LoadedCloud } from '../@types/catalog/LoadedCloud';
 
 /**
  * Default persistence cut in σ.  Lower = more filaments accepted as
@@ -416,7 +416,7 @@ const JITTER_SIGMA_MPC = 0.5;
 
 /**
  * Seed for the duplication+jitter PRNG.  We use a seeded generator
- * (`mulberry32` from `src/utils/random/mulberry32`) so two runs over
+ * (`mulberry32` from `packages/shared/src/utils/random/mulberry32`) so two runs over
  * the same input produce byte-identical output — important for
  * reproducibility (caching the Delaunay tessellation across `--cut`
  * sweeps assumes the same TSV) and for debugging (a flaky filament can
@@ -446,8 +446,8 @@ type TaggedPositions = {
   positions: Float32Array;
   /** Apparent magnitude in the survey's flux-limit band. */
   magG: Float32Array;
-  /** Per-galaxy source tag (one of Source.TwoMRS, Source.Glade). */
-  sources: Uint8Array;
+  /** Per-galaxy source tag (one of '2mrs', 'glade'). */
+  sources: GalaxyCatalogId[];
   /**
    * Per-galaxy HEALPix angular re-weight in [1, WEIGHT_CAP].
    *
@@ -469,8 +469,8 @@ type TaggedPositions = {
 
 /**
  * Master list of survey `.bin` files this orchestrator knows how to
- * read.  Each entry pairs the on-disk filename with the `Source` enum
- * value used downstream (for HEALPix angular weights and galaxyCatalogFluxLimit
+ * read.  Each entry pairs the on-disk filename with the source id
+ * used downstream (for HEALPix angular weights and galaxyCatalogFluxLimit
  * lookups) and the lowercase canonical CLI key the `--sources` flag
  * accepts.  Adding a fourth survey would mean appending one row here
  * plus extending `VALID_SOURCE_KEYS` and `SourceKey`.
@@ -483,9 +483,9 @@ type TaggedPositions = {
  * filter rather than a parallel code path.
  */
 const ALL_SOURCE_FILES = [
-  { name: 'sdss.bin', source: Source.SDSS, key: 'sdss' as const },
-  { name: '2mrs.bin', source: Source.TwoMRS, key: '2mrs' as const },
-  { name: 'glade.bin', source: Source.Glade, key: 'glade' as const },
+  { name: 'sdss.bin', source: 'sdss', key: 'sdss' as const },
+  { name: '2mrs.bin', source: '2mrs', key: '2mrs' as const },
+  { name: 'glade.bin', source: 'glade', key: 'glade' as const },
 ] as const;
 
 /**
@@ -509,14 +509,14 @@ const ALL_SOURCE_FILES = [
  * filament-generation pipeline.
  *
  * Distance gating is *euclidean* against the world origin (Earth/Sun
- * position in skymap world coords).  Galaxies are stored in cz/H0
+ * position in cosmomap world coords).  Galaxies are stored in cz/H0
  * comoving Mpc which is a fine approximation to true distance at
  * redshifts ≪ 1; refining to a luminosity / angular-diameter
  * distance is unnecessary at this scale (cz < 14000 km/s for the
  * 200 Mpc cut).
  */
 function readMergedPositions(activeSources: ReadonlySet<SourceKey>): TaggedPositions {
-  // Per-source: which `.bin` to read, and which Source enum value to
+  // Per-source: which `.bin` to read, and which source id to
   // tag every surviving galaxy with.  The tag drives the right
   // galaxyCatalogFluxLimit() lookup in the Malmquist pass — m_lim is in the
   // K_s band for 2MRS (11.75), B band for GLADE (18.0), r band for
@@ -531,7 +531,6 @@ function readMergedPositions(activeSources: ReadonlySet<SourceKey>): TaggedPosit
   // and render-time Malmquist treatments consistent.
   const sourceFiles = ALL_SOURCE_FILES.filter((s) => activeSources.has(s.key));
 
-  type LoadedCloud = { cloud: GalaxyCatalog; source: SourceType; angular: Float32Array };
   const loaded: LoadedCloud[] = [];
   for (const { name, source } of sourceFiles) {
     // `name` is the bare, un-tiered filename (`sdss.bin`/`glade.bin` are
@@ -586,7 +585,6 @@ function readMergedPositions(activeSources: ReadonlySet<SourceKey>): TaggedPosit
     // headroom for genuinely under-detected sky cells.
     const angular = computeAngularWeights({
       cloud,
-      source,
       weightMin: 1.0,
       weightMax: WEIGHT_CAP,
     });
@@ -603,7 +601,7 @@ function readMergedPositions(activeSources: ReadonlySet<SourceKey>): TaggedPosit
   const totalRaw = loaded.reduce((acc, l) => acc + l.cloud.count, 0);
   const positions = new Float32Array(totalRaw * 3);
   const magG = new Float32Array(totalRaw);
-  const sources = new Uint8Array(totalRaw);
+  const sources = new Array<GalaxyCatalogId>(totalRaw);
   const angularWeights = new Float32Array(totalRaw);
   let kept = 0;
   for (const { cloud, source, angular } of loaded) {
@@ -723,7 +721,7 @@ function applyMalmquistDuplication(input: TaggedPositions): Float32Array {
     const z = input.positions[i * 3 + 2]!;
     const D = Math.sqrt(x * x + y * y + z * z);
     const magG = input.magG[i]!;
-    const mLim = galaxyCatalogFluxLimit(input.sources[i]! as SourceType);
+    const mLim = galaxyCatalogFluxLimit(input.sources[i]!);
 
     // Compute the uncapped V_max raw weight first.  Bail safely to
     // raw = 1 if any input is NaN/inf (e.g. a galaxy with missing

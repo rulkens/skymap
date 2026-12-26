@@ -3,7 +3,7 @@
  * middleware, exercising the start-request kinds the watcher handles.
  *
  * `watchTakeoverSaga` is the `startTour`/`openExhibit`/`startClip` watcher: for a tour it
- * resolves the dispatched `TourId` against `tourRegistry` and runs `tourBodySaga`
+ * resolves the dispatched `TourId` against `APP_TOUR_REGISTRY` and runs `tourBodySaga`
  * under `runTakeoverSaga`. The registry is MOCKED here with two controlled tours —
  * a `demo` tour whose single narration beat auto-advances, and a `webShowcase`
  * tour whose beat dwells effectively forever — so each test drives timing
@@ -15,7 +15,7 @@
  *
  * Capture is a pure `select(captureScene)` and restore is `restoreSceneSaga`
  * (two `put`s), so neither watcher nor tour needs a `reconcile` stub — the
- * saga-context only carries `playClip` / `resolveDeps` / `cameraRuntime` for
+ * saga-context only carries `playClip` / `selection` / `cameraRuntime` for
  * `visitBeatSaga`.
  *
  * ### What we assert
@@ -51,10 +51,10 @@ import { configureStore } from '@reduxjs/toolkit';
 // mutate no settings; restore tests dispatch a volumes flip mid-run (standing
 // in for an in-clip scene cue) so the wind-back is observable. Inlined in the
 // factory (vi.mock is hoisted above the imports).
-vi.mock('../../../src/data/animation/tours/tourRegistry', async () => {
+vi.mock('../../../src/compositions/appTours', async () => {
   const { dwellDrift } = await import('../../../src/state/tour/dwellDrift');
   return {
-    tourRegistry: {
+    APP_TOUR_REGISTRY: {
       demo: {
         id: 'demo',
         label: 'Demo',
@@ -97,8 +97,10 @@ import { selectTakeoverSource } from '../../../src/state/takeover/selectors';
 import { FOLD_SETTLE_MS } from '../../../src/state/tour/foldSettleMs';
 import { setCosmicWebDensityEnabled } from '../../../src/layers/cosmicWebDensity/state/cosmicWebDensity/slice';
 import type { LiveCameraRuntime } from '../../../src/store/types';
-import { selectionResolverOver } from '../../support/selectionResolverOver';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
+import {
+  selectionResolverOver,
+  type StructureRowFixture,
+} from '../../support/selectionResolverOver';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -112,9 +114,7 @@ const CAMERA_RUNTIME: LiveCameraRuntime = {
   upBasisQuat: [0, 0, 0, 1],
 };
 
-const NARRATION_DEPS: ResolveDeps = {
-  structures: { byId: () => null, byCategory: () => [] },
-};
+const NARRATION_STRUCTURES: StructureRowFixture = { byId: () => null, byCategory: () => [] };
 
 // ─── Harness ─────────────────────────────────────────────────────────────────
 
@@ -132,9 +132,9 @@ function buildHarness(opts: { playClip?: PlayClipStub } = {}) {
     (vi.fn<(clip: ClipData) => Promise<void>>().mockResolvedValue(undefined) as PlayClipStub);
 
   sagaMiddleware.setContext({
-    resolveDeps: () => NARRATION_DEPS,
-    selection: selectionResolverOver(NARRATION_DEPS),
+    selection: selectionResolverOver(NARRATION_STRUCTURES),
     cameraRuntime: () => CAMERA_RUNTIME,
+    sceneSettled: () => true,
     playClip: (clip: ClipData) => playClipFn(clip),
   });
 

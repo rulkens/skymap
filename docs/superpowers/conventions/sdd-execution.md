@@ -3,7 +3,7 @@
 > **Audience.** You're executing an implementation plan via the
 > `superpowers:subagent-driven-development` skill.
 >
-> **Status.** Skymap-specific addendum to that upstream skill. Where this doc
+> **Status.** CosmoMap-specific addendum to that upstream skill. Where this doc
 > and the upstream skill disagree, **this doc wins** — it replaces upstream's
 > Model Selection, its Task Loop (per-task review + fix loop), its Final
 > Review, its Finish step and its `implementer-prompt.md` template. Upstream's
@@ -73,6 +73,13 @@ One whole-branch review when the last dispatch lands. Its mandate is **spec
 fidelity and slop** — surplus helpers, dead paths, tests that restate code,
 comments over budget. One fix round, run by the branch's own implementer. No
 re-review.
+
+The review brief also names the conventions skills and docs the touched files
+fall under (`.wesl` → `wesl-shaders`, `src/components/**` → `create-component`,
+anything a person sees → `ui-ux.md`) and asks the reviewer to hold each touched
+file to them **whole, not just its changed lines**: code that came in from a
+spike sits outside every task diff (the stellar-streams shaders shipped
+all-in-one that way).
 
 Exception: a task the plan tags `review: yes` gets one mid-branch review,
 given the diff **and** the task contract **and** the named spec section — a

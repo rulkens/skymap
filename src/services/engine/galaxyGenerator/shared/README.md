@@ -1,8 +1,8 @@
 # `shared/` — the generation front-end both tiers read
 
 Turns one `GalaxyParams` preset into one `GalaxyDescription`, then hands that to
-each tier: `v1/` packs it into `GENERATION_UBO` bytes and binds them to its
-compute shaders; `v2/` builds its Gaussian mixtures from it. That is the whole
+each tier: `v1/` packs it into `GENERATION_UNIFORMS` bytes and binds them to its
+compute shaders; the milkyWay Layer's `field/` builds its Gaussian mixtures from it. That is the whole
 reason this folder exists: **one galaxy, one description, two renderings.**
 
 ## Flow
@@ -16,19 +16,17 @@ GalaxyParams
 describeGalaxy(params) → GalaxyDescription   ← every construction-time RNG draw
   ├──► v1: galaxyPopulationCountShares (light ÷ SPRITE_POPULATION_BRIGHTNESS) →
   │        splitStarBudget → carveStarLayout/carveDustLayout →
-  │        packGenerationUniforms → queue.writeBuffer → generate.wesl
-  └──► v2: buildGalaxyFieldMixture(description, …)
+  │        generationUniformValues → writeUniformBuffer → generate.wesl
+  └──► field/: buildGalaxyFieldMixture(description, …)
 ```
 
 The whole right-hand branch — how many sprites, carved into which slots, packed
 at which offset — lives under `v1/`. This folder stops at the light.
 
-`generationUboLayout.ts` (`GENERATION_UBO`) is the offset authority for every
-lane; `populationIds.ts` names the population codes the shader switches on. Both
-are hand-mirrored into `gpu/shaders/milkyWay/sprites/generate.wesl`, guarded by
-`tests/…/shared/generationShaderParity.test.ts` — no compiler enforces that seam.
-They stay here because `describeGalaxy` sizes its own arm/clump/cloud loops off
-`GENERATION_UBO`; nothing else here reads them.
+`generationUniformsLayout.ts` (`GENERATION_UNIFORMS`) is the `GenUniforms` struct's layout,
+computed from `generate.wesl`; `describeGalaxy` sizes its arm/clump/cloud loops off its array
+counts. `populationIds.ts` names the population codes the shader switches on, hand-mirrored into
+the shader and guarded by `tests/…/shared/generationShaderParity.test.ts`.
 
 ## Landmines
 
@@ -38,14 +36,14 @@ seeded preset are pinned to it — reorder a draw, add one, or skip one and ever
 galaxy in the gallery rerolls. A pinned value (`barAngleDeg`, `armAges[a]`)
 still consumes its draw for exactly that reason.
 
-**`v2` depends on this folder through DATA, not imports.** Nothing under `v2/`
+**The milkyWay Layer's `field/` depends on this folder through DATA, not imports.** Nothing under `src/layers/milkyWay/field/`
 imports anything here; the wiring happens in the caller
 (`tools/galaxy-renderer/src/engine/sprites/generateGalaxy.ts`).
 Grepping the import graph alone will tell you this folder is v1-only. It is not.
 
 **`shared/` must never import `v1/`.** v1 is scheduled for deletion (see
-`v1/README.md`); an edge in that direction takes v2 down with it. The dependency
-runs `v1 → shared` and `v2 ← shared` (by data), never back.
+`v1/README.md`); an edge in that direction takes the field down with it. The dependency
+runs `v1 → shared` and `field/ ← shared` (by data), never back.
 
 **Light is the source, star counts are derived — never the reverse.**
 `galaxyLightDecomposition` is a Hubble-stage table from the literature (sources
@@ -69,14 +67,14 @@ this folder by design: `StarBudget`, the count shares it quantises and the
 per-sprite brightness those divide by all live under `v1/`, and
 `GalaxyDescription` carries no sprite quantity — so a re-introduction has to add
 the import edge the landmine above forbids. It is worth the guard: sprite count
-goes as N^(1/3), so an `emissionScale` or `hiiRegions.tierFlux` anchored on it
-would change brightness by 26% per tier step with the structure untouched —
+goes as N^(1/3), so the mixture's emission or the HII `tierFlux`
+(`src/layers/milkyWay/field/starFormation/utils/buildHiiShellsAndYoungWithSegments.ts`)
+anchored on it would change brightness by 26% per tier step with the structure untouched —
 invisible on screen, since the sprite bag itself drifts by the same factor.
 Both scale off `GalaxyDescription.luminosity`, a function of size alone.
 
 **Arm-table lane 7 (`age`) is analytic-field-only.** The sprite shader never
 reads it. Lanes 0-6 are what `armStarSample` consumes.
 
-**Layout edits append, never renumber.** A renumbered `GENERATION_UBO` field
-desyncs anything already reading the old offset — no error, just a float landing
-in the wrong lane.
+**Uniform edits are shader edits.** The layout comes from `GenUniforms`, so adding a field is
+a WGSL change plus a name in `generationUniformValues`; a missing or renamed one is a type error.

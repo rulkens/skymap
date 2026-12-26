@@ -29,15 +29,15 @@ import type { MeshAssetRow } from '../../src/data/bodies/meshAssets.generated';
 import type { ContactDecal } from '../../src/@types/data/mesh/ContactDecal';
 import type { Mat3 } from '../../src/@types/math/Mat3';
 import type { MeshTextureField } from '../../src/@types/data/mesh/MeshTextureField';
-import type { Tier } from '../../src/@types/data/Tier';
-import type { Vec2 } from '../../src/@types/math/Vec2';
-import type { Vec3 } from '../../src/@types/math/Vec3';
+import type { Tier } from '../../packages/shared/src/@types/data/Tier';
+import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 import type { BakeTierResult } from './@types/BakeTierResult';
 import type { ContactDecalStamp } from './@types/ContactDecalStamp';
 import type { Geometry } from './@types/Geometry';
+import type { MeshOrigin } from './@types/MeshOrigin';
 import { MESH_TEXTURE_SLOTS } from '../../src/data/mesh/meshTextureSlots';
 import { MESH_TRIANGLE_BUDGET } from '../../src/data/mesh/meshTriangleBudget';
-import { TIER_LADDER } from '../../src/data/tierLadder';
+import { TIER_LADDER } from '../../packages/shared/src/data/tierLadder';
 import { tierToTexturePx } from '../../src/utils/math/tierToTexturePx';
 import { meshTierPrefix } from '../../src/utils/meshBodies/meshTierPrefix';
 import { rotateVec3ByTightMat3 } from '../../src/utils/math/rotateVec3ByTightMat3';
@@ -50,11 +50,13 @@ import { enuOffsetM } from '../utils/geo/enuOffsetM';
 import { meshAnchorSite } from '../utils/meshes/meshAnchorSite';
 import { meshGroundUpSource } from '../utils/meshes/meshGroundUpSource';
 import { simplifyToTriangles } from '../utils/meshes/simplifyToTriangles';
+import { triangleArea } from '../utils/meshes/triangleArea';
 import { quote } from '../utils/codegen/quote';
 import { MESH_ASSET_ROW_FIELDS } from './meshAssetRowFields';
 import { generateTangents } from './generateTangents';
 import { meanAlbedo } from './meanAlbedo';
 import { writeMeshBinary } from './writeMeshBinary';
+import { linearToSrgbByte } from '../../src/utils/color/linearToSrgbByte';
 
 // The contact shadow is a soft blur under a few-metre footprint: 512^2 is
 // ~1 cm/texel there, and nothing sharper survives the blur.
@@ -88,9 +90,7 @@ export type MeshBuildTarget = {
   readonly bodyFromSource?: Mat3;
   /** Undefined for a floating source; see `meshGroundUpSource`. */
   readonly groundUp?: Vec3;
-  /** Present for a georeferenced source: `enuOffsetM(anchor, site)`, used as
-   *  the recentre origin so the mesh's origin lands on its `SurfaceFixedSite`. */
-  readonly georeferencedCentreM?: Vec2;
+  readonly origin: MeshOrigin;
 };
 
 /**
@@ -342,9 +342,9 @@ function localIndices(prim: Primitive, vertexCount: number): Uint32Array {
  * long thin appendage (the whale's tail) drag the origin — and with it the
  * selection ring, pick sphere and caption anchor it all shares — off the
  * visible mass; weighting by triangle area keeps it on the surface instead.
- * A georeferenced source (`georeferencedCentreM` set) skips this hunt for a
- * mass centre entirely: its origin is already meaningful (the source's real
- * anchor), so the shift is the fixed, precomputed offset onto its site.
+ * A `source` or `georeferenced` origin skips this hunt for a mass centre
+ * entirely: the source origin is already meaningful (a shape model's centre of
+ * mass; a scan's real anchor), so the shift is zero or the fixed offset onto its site.
  *
  * Recentring is also why `groundOffsetM` is measured HERE: after it the origin
  * sits inside the mesh, and this is the last place that knows how far the
@@ -356,8 +356,8 @@ function localIndices(prim: Primitive, vertexCount: number): Uint32Array {
  */
 function mergeGeometry(
   doc: Document,
-  bodyFromSource?: Mat3,
-  georeferencedCentreM?: Vec2,
+  bodyFromSource: Mat3 | undefined,
+  origin: MeshOrigin,
 ): Geometry {
   const prims = listPrimitives(doc);
   const positions: number[] = [];
@@ -421,21 +421,15 @@ function mergeGeometry(
   let cx = 0;
   let cy = 0;
   let cz = 0;
-  if (georeferencedCentreM) {
-    [cx, cy] = georeferencedCentreM;
-  } else {
+  if (origin.kind === 'georeferenced') {
+    [cx, cy] = origin.centreM;
+  } else if (origin.kind === 'surfaceCentroid') {
     let totalArea = 0;
     for (let i = 0; i < indices.length; i += 3) {
+      const area = triangleArea(positions, indices[i]!, indices[i + 1]!, indices[i + 2]!);
       const a = indices[i]! * 3;
       const b = indices[i + 1]! * 3;
       const c = indices[i + 2]! * 3;
-      const ux = positions[b]! - positions[a]!;
-      const uy = positions[b + 1]! - positions[a + 1]!;
-      const uz = positions[b + 2]! - positions[a + 2]!;
-      const vx = positions[c]! - positions[a]!;
-      const vy = positions[c + 1]! - positions[a + 1]!;
-      const vz = positions[c + 2]! - positions[a + 2]!;
-      const area = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
       cx += (area * (positions[a]! + positions[b]! + positions[c]!)) / 3;
       cy += (area * (positions[a + 1]! + positions[b + 1]! + positions[c + 1]!)) / 3;
       cz += (area * (positions[a + 2]! + positions[b + 2]! + positions[c + 2]!)) / 3;
@@ -568,11 +562,11 @@ function bakeContactDecal(
   bodyFromSource: Mat3 | undefined,
   centroidM: Vec3,
 ): ContactDecal {
-  const centre = rotateVec3ByTightMat3(stamp.centre, bodyFromSource);
+  const centre = rotateVec3ByTightMat3(bodyFromSource, stamp.centre);
   return {
     centre: [centre[0] - centroidM[0], centre[1] - centroidM[1], centre[2] - centroidM[2]],
-    halfU: rotateVec3ByTightMat3(stamp.u, bodyFromSource),
-    halfV: rotateVec3ByTightMat3(stamp.v, bodyFromSource),
+    halfU: rotateVec3ByTightMat3(bodyFromSource, stamp.u),
+    halfV: rotateVec3ByTightMat3(bodyFromSource, stamp.v),
   };
 }
 
@@ -652,7 +646,7 @@ async function bakeTier(
     );
   }
 
-  const merged = mergeGeometry(doc, target.bodyFromSource, target.georeferencedCentreM);
+  const merged = mergeGeometry(doc, target.bodyFromSource, target.origin);
   const geometry = await simplifyTier(target, key, tier, merged);
   const px = tierToTexturePx(tier);
   const stem = basename(meshTierPrefix(key, tier));
@@ -739,6 +733,7 @@ async function bakeTier(
     new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
     info.width,
     info.height,
+    geometry,
   ).map((c, i) => (baseColorTexture ? c * factor[i]! : c)) as Vec3;
 
   return {
@@ -785,9 +780,7 @@ async function bake(target: MeshBuildTarget, outDir: string): Promise<MeshAssetR
 
 /** Linear baseColour factor → the sRGB byte a 1x1 substitute PNG stores. */
 function srgbByte(r: number, g: number, b: number): { r: number; g: number; b: number } {
-  const encode = (c: number) =>
-    Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
-  return { r: encode(r), g: encode(g), b: encode(b) };
+  return { r: linearToSrgbByte(r), g: linearToSrgbByte(g), b: linearToSrgbByte(b) };
 }
 
 const GENERATED_BANNER =
@@ -835,10 +828,10 @@ export function serializeMeshAssets(rows: readonly MeshAssetRow[]): string {
   ).join('');
   return (
     GENERATED_BANNER +
-    "import type { Vec3 } from '../../@types/math/Vec3';\n" +
+    "import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';\n" +
     "import type { ContactDecal } from '../../@types/data/mesh/ContactDecal';\n" +
     "import type { MeshTextureField } from '../../@types/data/mesh/MeshTextureField';\n" +
-    "import type { Tier } from '../../@types/data/Tier';\n" +
+    "import type { Tier } from '../../../packages/shared/src/@types/data/Tier';\n" +
     '\n' +
     `export type MeshAssetRow = {\n${rowType}};\n` +
     '\n' +
@@ -881,16 +874,18 @@ export async function buildMeshes(options: {
 }
 
 /**
- * A georeferenced key's ENU offset from its source anchor to its
- * `SurfaceFixedSite` — undefined for every other key. `meshAnchorSite` is the
- * single place the anchored-site guards live.
+ * A key's origin: a georeferenced key's ENU offset from its source anchor to its
+ * `SurfaceFixedSite`, else the source row's `origin` choice. `meshAnchorSite` is
+ * the single place the anchored-site guards live.
  */
-function georeferencedCentreM(key: string): Vec2 | undefined {
+function meshOrigin(key: string): MeshOrigin {
   const site = meshAnchorSite(key);
-  if (site === undefined) return undefined;
+  if (site === undefined) {
+    return { kind: MESH_SOURCES[key]!.origin === 'source' ? 'source' : 'surfaceCentroid' };
+  }
   const anchor = MESH_SOURCES[key]!.georeferenced!;
   const host = findByIdOrThrow(SCENE_CELESTIAL_BODIES, site.hostId, 'buildMeshes');
-  return enuOffsetM(anchor, site, host.surface.datumRadiusM);
+  return { kind: 'georeferenced', centreM: enuOffsetM(anchor, site, host.surface.datumRadiusM) };
 }
 
 async function main(): Promise<void> {
@@ -911,7 +906,7 @@ async function main(): Promise<void> {
       attribution: entry.attribution,
       bodyFromSource: entry.bodyFromSource,
       groundUp: meshGroundUpSource(key),
-      georeferencedCentreM: georeferencedCentreM(key),
+      origin: meshOrigin(key),
     };
   });
   await buildMeshes({

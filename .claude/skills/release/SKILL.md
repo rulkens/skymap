@@ -1,13 +1,13 @@
 ---
 name: release
-description: Use when cutting a tagged version release of skymap — triggers like "/release", "cut a release", "tag v0.X.0", "release the new version", "bump and release", or when a new Zenodo DOI needs minting for a version.
+description: Use when cutting a tagged version release of CosmoMap — triggers like "/release", "cut a release", "tag v0.X.0", "release the new version", "bump and release", or when a new Zenodo DOI needs minting for a version.
 ---
 
-# `/release` — cut a skymap version release
+# `/release` — cut a CosmoMap version release
 
 ## Overview
 
-Drive a skymap release end-to-end up to a **draft** GitHub release, then hand off.
+Drive a CosmoMap release end-to-end up to a **draft** GitHub release, then hand off.
 The one irreversible step — publishing, which mints a permanent Zenodo versioned
 DOI — is always left for the human. Everything the skill does is reversible
 because a *draft* release does not create the git tag until it is published.
@@ -36,10 +36,10 @@ Target version, e.g. `0.4.0`. If omitted, propose the next minor from
 ### 2. Version bump — via PR, never a direct push
 ```bash
 git switch -c chore/bump-vX.Y.Z
-npm version X.Y.Z --no-git-tag-version   # rewrites package.json + package-lock.json together
+npm version X.Y.Z --no-git-tag-version --include-workspace-root -w packages/desktop   # root + desktop package.json and package-lock.json (the desktop installer ships under this version)
 ```
 Then edit `CITATION.cff`: set `version: X.Y.Z` and `date-released: 'YYYY-MM-DD'`
-(today — read it from session context). Stage the three files **by path**, commit
+(today — read it from session context). Stage the four files (both package.json files, the lock, CITATION.cff) **by path**, commit
 with the user's git identity (Co-Authored-By trailer only, never `--author`):
 ```bash
 git add package.json package-lock.json CITATION.cff
@@ -94,7 +94,7 @@ A versioned DOI for vX.Y.Z specifically will be minted by Zenodo within minutes 
 ### 5. Create the DRAFT release
 ```bash
 gh release create vX.Y.Z --draft --target main \
-  --title "skymap vX.Y.Z" --notes-file <notes-file>
+  --title "CosmoMap vX.Y.Z" --notes-file <notes-file>
 ```
 A **draft** release with a new tag name does **not** create the tag in the repo
 until it is published — this is what makes every step above reversible (delete the

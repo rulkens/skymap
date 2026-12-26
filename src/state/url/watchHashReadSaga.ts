@@ -11,7 +11,7 @@
  * than in response to an action. The dispatches themselves are ordinary
  * settings/selection writes, but the watchers they wake reach the engine through
  * `getContext` — `watchWakeSaga` wants `reconcile.requestRender`, the selection
- * reconciler wants `resolveDeps`. Reached with an empty context bag they throw,
+ * reconciler wants `selection`. Reached with an empty context bag they throw,
  * and redux-saga propagates a watcher's throw to the root, cancelling every OTHER
  * watcher with it: one deep link would cost the session its wake, tier
  * transitions, selection resolution, tour and keyboard, and
@@ -67,14 +67,14 @@
  * the write half's question to answer, and it is the only half that can.
  */
 
-import { take, call, put, select } from 'typed-redux-saga';
+import { all, take, call, put, select } from 'typed-redux-saga';
 
 import { HASH_PARAM_SOURCES } from './hashParamSources';
 import { hashNavigationStarted } from './hashNavigationStarted';
 import { arrivalPending } from '../arrival/arrivalSlice';
 import { navigateSaga } from '../navigation/navigateSaga';
 import { selectTakeoverSource } from '../takeover/selectors';
-import { exitTakeover } from '../takeover/takeoverActions';
+import { exitTakeover, takeoverEnded } from '../takeover/takeoverActions';
 import { linkIntentFrom } from '../../utils/url/linkIntentFrom';
 import { createHashChangeChannel } from '../../services/url/createHashChangeChannel';
 import { readHashBody } from '../../services/url/readHashBody';
@@ -91,11 +91,13 @@ function* applyNavigation(body: string) {
   const { view } = intent;
   const names = (kind: string, id: string) => view.kind === kind && 'id' in view && view.id === id;
   const takeover = yield* select(selectTakeoverSource);
-  const keepsTakeover = takeover !== null && names(takeover.kind, takeover.id);
+  // Sky mode has no id: no hash names it, so a hash change ends it like preemption (D13).
+  const keepsTakeover = takeover !== null && 'id' in takeover && names(takeover.kind, takeover.id);
 
   // An entry that leaves out the running play's key is one from before it,
-  // such as Back to the pre-tour URL.
-  if (takeover !== null && !keepsTakeover) yield* put(exitTakeover());
+  // such as Back to the pre-tour URL. The play's exit restores the scene and
+  // clock it captured, so the link's `t` and `layers` land only after it ends.
+  if (takeover !== null && !keepsTakeover) yield* all([take(takeoverEnded), put(exitTakeover())]);
   // The app's own writes push silently, so an entry naming what runs is
   // Back/Forward across that play's own history (a tour pushes one per
   // focus); navigating would restart it.

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 
 import { eoxTileSource } from '../../../tools/textures/eoxTileSource';
-import type { LonLatBounds } from '../../../src/@types/scene/LonLatBounds';
+import type { LonLatBounds } from '../../../src/layers/body/surfaceTiles/format/@types/LonLatBounds';
 
 const EOX_MAX_LEVEL = 13;
 const EOX_TILE_PX = 256;
@@ -29,7 +29,7 @@ function eoxTileBounds(row: number, col: number): LonLatBounds {
   };
 }
 
-/** The 2x2-tile box a skymap z13 bake tile spans, given its NW child's index. */
+/** The 2x2-tile box a cosmomap z13 bake tile spans, given its NW child's index. */
 function boxForBlock(rowNW: number, colNW: number): LonLatBounds {
   const nw = eoxTileBounds(rowNW, colNW);
   const se = eoxTileBounds(rowNW + 1, colNW + 1);

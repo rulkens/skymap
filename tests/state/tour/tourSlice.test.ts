@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import tourReducer, {
@@ -13,19 +14,20 @@ import {
   selectTourBeatTitles,
   selectTourCanPrev,
 } from '../../../src/state/tour/selectors';
-import { tourRegistry } from '../../../src/data/animation/tours/tourRegistry';
+import { APP_TOUR_REGISTRY } from '../../../src/compositions/appTours';
 import type { TourRuntimeState } from '../../../src/@types/animation/tour/TourRuntimeState';
+import type { TourId } from '../../../src/@types/animation/tour/TourId';
 import type { RootState } from '../../../src/store/types';
 
 const initial = (): TourRuntimeState => tourReducer(undefined, { type: '@@INIT' });
 
 // The selectors read both routes: `tour` for the beat bookkeeping, `takeover`
-// for which tour runs. The loose cast lets a fixture name an unknown id.
-const asState = (tour: TourRuntimeState, active: boolean, id = 'webShowcase'): RootState =>
-  ({
+// for which tour runs.
+const asState = (tour: TourRuntimeState, active: boolean, id: TourId = 'webShowcase'): RootState =>
+  fake<RootState>({
     tour,
     takeover: { active: active ? { kind: 'tour', id } : null },
-  }) as unknown as RootState;
+  });
 
 describe('tourSlice reducers', () => {
   it('tourStarted resets to beat 0', () => {
@@ -94,7 +96,7 @@ describe('tour selectors', () => {
       dwellSec: 0,
     };
     expect(selectActiveTour(asState(runtime, false))).toBeNull();
-    expect(selectActiveTour(asState(runtime, true))).toBe(tourRegistry.webShowcase);
+    expect(selectActiveTour(asState(runtime, true))).toBe(APP_TOUR_REGISTRY.webShowcase);
   });
 
   it('selectActiveTour returns null for an unknown id', () => {
@@ -104,7 +106,7 @@ describe('tour selectors', () => {
       dwellNonce: 0,
       dwellSec: 0,
     };
-    expect(selectActiveTour(asState(runtime, true, 'nope'))).toBeNull();
+    expect(selectActiveTour(asState(runtime, true, 'nope' as TourId))).toBeNull();
   });
 
   it('selectTourBeatTitles maps beat titles with null for silent beats', () => {
@@ -115,9 +117,9 @@ describe('tour selectors', () => {
       dwellSec: 0,
     };
     const titles = selectTourBeatTitles(asState(runtime, true));
-    expect(titles).toHaveLength(tourRegistry.webShowcase.beats.length);
+    expect(titles).toHaveLength(APP_TOUR_REGISTRY.webShowcase.beats.length);
     titles.forEach((title, i) => {
-      expect(title).toBe(tourRegistry.webShowcase.beats[i]?.caption?.title ?? null);
+      expect(title).toBe(APP_TOUR_REGISTRY.webShowcase.beats[i]?.caption?.title ?? null);
     });
   });
 

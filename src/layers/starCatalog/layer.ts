@@ -7,33 +7,41 @@
  */
 
 import { defineLayer } from '../../services/engine/layer/defineLayer';
-import { NEAR0 } from '../../services/engine/frame/slabs';
 import { starCatalogLayerSettings } from './state/slices';
+import { starCatalogVisibility } from './visibility';
 import { STAR_CATALOG_SOURCE_ROWS } from './sources/starCatalogSourceRows';
+import { STAR_CATALOG_BODY_ROWS } from './bodies/starCatalogBodyRows';
 import { create } from './create';
 import { destroy } from './destroy';
 import { starCatalogPlanner } from './frame';
-import { starCatalogAssetRows } from './load/starCatalogAssetRows';
-import { starCatalogSourceCounts } from './load/starCatalogSourceCounts';
-import { starAggregatesPass } from './passes/starAggregatesPass';
-import { starPointsPass } from './passes/starPointsPass';
-import { starCatalogPass } from './passes/starCatalogPass';
-import { starAggregateUpsamplePass } from './passes/starAggregateUpsamplePass';
-import { starSpheresPass } from './passes/starSpheresPass';
-import { fieldStarSpherePass } from './passes/fieldStarSpherePass';
-import { starCatalogFadeRows } from './present/starCatalogFadeRows';
-import { starCatalogSelectionRow } from './present/starCatalogSelectionRow';
-import { produceStarCaptions } from './present/produceStarCaptions';
-import { STAR_AGGREGATES_TARGET } from './render/starAggregatesTarget';
-import { S_STAR_ORBITAL_ELEMENTS } from '../../data/bodies/sStarOrbitalElements';
-import StarsSectionContainer from './ui/StarsSectionContainer';
+import { starCatalogAssetRows } from './survey/load/starCatalogAssetRows';
+import { starCatalogSourceCounts } from './survey/load/starCatalogSourceCounts';
+import { starCutCompute } from './octreeCut/computes/starCutCompute';
+import { starAggregatesPass } from './survey/passes/starAggregatesPass';
+import { starPointsPass } from './seededStars/passes/starPointsPass';
+import { starCatalogPass } from './survey/passes/starCatalogPass';
+import { starAggregateUpsamplePass } from './survey/passes/starAggregateUpsamplePass';
+import { starSpheresPass } from './resolvedStars/passes/starSpheresPass';
+import { fieldStarSpherePass } from './resolvedStars/passes/fieldStarSpherePass';
+import { starCatalogSelectionRow } from './selection/starCatalogSelectionRow';
+import { starCatalogSelectionKinds } from './selection/kinds';
+import { starSearch } from './selection/present/starSearch';
+import { starLabelSource } from './captions/present/starLabelSource';
+import { STAR_AGGREGATES_TARGET } from './survey/render/starAggregatesTarget';
+import { S_STAR_ORBITAL_ELEMENTS } from './bodies/sStarOrbitalElements';
+import StarsSectionContainer from './controls/ui/StarsSectionContainer';
+import StarCatalogTuningSectionContainer from './controls/ui/StarCatalogTuningSectionContainer';
+import StarDetailCardContainer from './card/ui/StarDetailCardContainer';
+import CompactStarCard from './card/ui/CompactStarCard/CompactStarCard';
 import type { StarCatalogFacts } from './@types/StarCatalogFacts';
 
 export const starCatalogLayer = defineLayer({
   name: 'starCatalog',
   settings: starCatalogLayerSettings,
+  visibility: starCatalogVisibility,
   sources: STAR_CATALOG_SOURCE_ROWS,
-  facts: { famousStarsMeta: [] } as StarCatalogFacts,
+  bodies: STAR_CATALOG_BODY_ROWS,
+  facts: { famousStarsMeta: [], chunkSlotsError: null } as StarCatalogFacts,
   targets: [STAR_AGGREGATES_TARGET],
   create,
   destroy,
@@ -45,14 +53,26 @@ export const starCatalogLayer = defineLayer({
     starSpheresPass(runtime),
     fieldStarSpherePass(runtime),
   ],
+  computes: (runtime) => [starCutCompute(runtime)],
   assets: starCatalogAssetRows,
   sourceCounts: starCatalogSourceCounts,
-  fades: starCatalogFadeRows,
-  guides: () => ({
-    screenLabels: [{ slab: NEAR0, id: 'starCaptions', produceLabels: produceStarCaptions() }],
-    orbitTrails: S_STAR_ORBITAL_ELEMENTS,
+  guides: (runtime) => ({
+    screenLabels: [starLabelSource(runtime)],
+    orbitTrails: { show: 'sStarTrails', rows: S_STAR_ORBITAL_ELEMENTS },
   }),
-  selection: (runtime) => [starCatalogSelectionRow(runtime)],
+  selection: {
+    kinds: starCatalogSelectionKinds,
+    rows: (runtime) => [starCatalogSelectionRow(runtime)],
+  },
+  search: () => starSearch(),
   planners: (runtime) => [starCatalogPlanner(runtime)],
-  ui: [{ slot: 'main', content: StarsSectionContainer }],
+  ui: [
+    { slot: 'main', content: StarsSectionContainer, title: 'Stars' },
+    { slot: 'debug', content: StarCatalogTuningSectionContainer },
+    { slot: 'labelsAndGuides', content: { toggle: 'sStarTrails', label: 'S-star trails' } },
+    {
+      slot: 'detailCard',
+      content: { type: 'starCatalog', Detail: StarDetailCardContainer, Compact: CompactStarCard },
+    },
+  ],
 });

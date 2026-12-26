@@ -12,12 +12,12 @@
 # shaders dir — so `flow/flowConstants.wesl` maps to `package::flow::flowConstants`.
 # Hence `root` points up out of this tool, at the runtime's shader tree.
 #
-# The workbench keeps ONE shader of its own: src/engine/shaders/blit.wesl, an
-# HDR→swapchain tonemap imported relatively (`./shaders/blit.wesl?static`). It
+# The workbench keeps ONE shader of its own: src/engine/shaders/flowBlit.wesl, an
+# HDR→swapchain tonemap imported relatively (`./shaders/flowBlit.wesl?static`). It
 # is a leaf — no internal `import` statements, and nothing imports it via
 # `package::` — so it can sit outside `root` and just be listed in `include`.
 #
-# wesl-plugin locates this file from the *explicit* `weslToml` option in
+# weslStaticPlugin locates this file from the *explicit* `weslToml` option in
 # vite.config.ts — NOT from the Vite `root`. By default the plugin reads
 # `<process.cwd()>/wesl.toml`, and `npm run flow-workbench` keeps cwd at the
 # repo root, so without the explicit path the plugin would pick up the runtime

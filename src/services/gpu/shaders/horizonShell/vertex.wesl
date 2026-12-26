@@ -6,9 +6,9 @@
 // for the fragment stage to build its view ray from the camera basis.
 
 import package::horizonShell::io::Uniforms;
-import package::horizonShell::io::VsOut;
+import package::lib::ndcQuad::NdcQuadOut;
 
-@group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
 
 // Fullscreen quad corners in NDC, triangle-list order.
 const CORNERS = array<vec2<f32>, 6>(
@@ -21,13 +21,13 @@ const CORNERS = array<vec2<f32>, 6>(
 );
 
 @vertex
-fn vs(@builtin(vertex_index) vid: u32) -> VsOut {
-  let c = CORNERS[vid];
-  var out: VsOut;
+fn vs(@builtin(vertex_index) vid: u32) -> NdcQuadOut {
+  let corner = CORNERS[vid];
+  var out: NdcQuadOut;
   // Depth 0 (near plane in ZO); the HDR pass has no depth test so the
   // exact value is irrelevant — it just needs to sit inside the clip
   // volume so the quad isn't culled.
-  out.clipPos = vec4<f32>(c, 0.0, 1.0);
-  out.ndc = c;
+  out.clipPos = vec4<f32>(corner, 0.0, 1.0);
+  out.ndc = corner;
   return out;
 }

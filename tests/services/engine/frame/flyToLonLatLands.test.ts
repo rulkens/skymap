@@ -9,10 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../../src/services/engine/wiring/reevaluateDemand', () => ({
   reevaluateDemand: vi.fn(),
 }));
-vi.mock('../../../../src/services/engine/frame/deriveSourceMasks', () => ({
-  deriveSourceMasks: () => ({ draw: 0, pick: 0 }),
-}));
-vi.mock('../../../../src/services/gpu/device', () => ({
+vi.mock('../../../../packages/shared/src/services/gpu/device', () => ({
   resizeCanvasToDisplay: () => false,
 }));
 
@@ -29,13 +26,13 @@ import { selectTimeState } from '../../../../src/state/time/selectors';
 import { deriveSimDays } from '../../../../src/utils/time/deriveSimDays';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { liveWorldPose } from '../../../../src/services/engine/helpers/liveWorldPose';
-import { liveUpBasisQuat } from '../../../../src/services/engine/camera/liveUpBasisQuat';
-import { toBodyArm } from '../../../../src/services/engine/camera/poseFrameConversion';
-import { bodyFocusDistance } from '../../../../src/services/engine/camera/bodyFocusDistance';
-import { bodyFixedEyeM } from '../../../../src/utils/camera/bodyFixedEyeM';
-import { eyeFrameOf } from '../../../../src/utils/camera/eyeFrameOf';
+import { liveUpBasisQuat } from '../../../../src/services/engine/camera/orientation/liveUpBasisQuat';
+import { toBodyArm } from '../../../../src/services/engine/camera/arms/body/poseFrameConversion';
+import { bodyArrivalDistanceMpc } from '../../../support/bodyArrivalDistanceMpc';
+import { bodyFixedEyeM } from '../../../../src/utils/camera/surfaceFrame/bodyFixedEyeM';
+import { eyeFrameOf } from '../../../../src/utils/camera/surfaceFrame/eyeFrameOf';
 import { directionToLonLatDeg } from '../../../../src/utils/geo/directionToLonLatDeg';
-import { normalize3 } from '../../../../src/utils/math/normalize3';
+import { normalize3 } from '../../../../packages/shared/src/utils/math/normalize3';
 import { BODY_LOCAL_FRAME } from '../../../../src/data/camera/bodyLocalFrame';
 import { FLY_TO_LON_LAT_TWEEN_MS } from '../../../../src/data/camera/flyToLonLatTweenMs';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
@@ -45,8 +42,13 @@ import { findByIdOrThrow } from '../../../../src/utils/object/findByIdOrThrow';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import type { CameraSimHarness } from '../../../helpers/camera/CameraSimHarness';
 import type { SimBodyId } from '../../../helpers/camera/SimBodyId';
-import type { BodyId } from '../../../../src/@types/data/body/BodyId';
-import type { SelectionRef } from '../../../../src/@types/engine/SelectionRef';
+import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
+import { installAppSelectionKinds } from '../../../support/installAppSelectionKinds';
+import type { SelectionRefBase } from '../../../../src/@types/engine/selection/SelectionRefBase';
+import { isKind } from '../../../../src/utils/selection/isKind';
+import type { BodyRef } from '../../../../src/@types/engine/selection/BodyRef';
+
+installAppSelectionKinds();
 
 // Past the flight, then a further stretch the result must survive unchanged.
 const FLIGHT_FRAMES = Math.ceil(FLY_TO_LON_LAT_TWEEN_MS / 16) + 10;
@@ -78,11 +80,12 @@ function setup(): { h: CameraSimHarness; fly: (p: FlyToLonLatPayload) => void } 
         upBasisQuat: liveUpBasisQuat(h.state.cameraRuntime),
       }),
       selection: {
-        extractRow: (ref: SelectionRef | null) => {
-          if (ref?.type !== 'body') return null;
+        extractRow: (ref: SelectionRefBase | null) => {
+          if (!isKind<BodyRef>(ref, 'body')) return null;
           const p = h.bodies.get(ref.id)!.positionMpc;
           return { type: 'body', id: ref.id, label: ref.id, positionMpc: [p[0]!, p[1]!, p[2]!] };
         },
+        focusIdOf: () => null,
       },
     },
   };
@@ -96,7 +99,7 @@ function setup(): { h: CameraSimHarness; fly: (p: FlyToLonLatPayload) => void } 
  *  paused clock every case but the moving-body one runs on. */
 function standpoint(h: CameraSimHarness, id: SimBodyId, bodyState = h.bodies.get(id)!) {
   const basis = ORIENTATION_FRAMES[h.store.getState().settings.orientation];
-  const arm = toBodyArm(liveWorldPose(h.state), basis, basis, id as BodyId, bodyState);
+  const arm = toBodyArm(liveWorldPose(h.state), basis, basis, asSceneBodyId(id), bodyState);
   const eyeM = bodyFixedEyeM(arm);
   return {
     ...directionToLonLatDeg(normalize3(eyeM)),
@@ -135,7 +138,7 @@ describe('flyToLonLat through the frame loop', () => {
   it('lands and holds over Earth while Earth is the followed focus', () => {
     const { h, fly } = setup();
     h.frame(5);
-    flyAndHold(h, () => fly({ lonDeg: 12, latDeg: 55, altKm: 900 }), 'earth', {
+    flyAndHold(h, () => fly({ body: 'earth', lonDeg: 12, latDeg: 55, altKm: 900 }), 'earth', {
       lonDeg: 12,
       latDeg: 55,
       altM: 900_000,
@@ -146,20 +149,25 @@ describe('flyToLonLat through the frame loop', () => {
   it('carries an explicit heading through the landing', () => {
     const { h, fly } = setup();
     h.frame(5);
-    flyAndHold(h, () => fly({ lonDeg: -70, latDeg: -20, altKm: 500, headingRad: 1.1 }), 'earth', {
-      lonDeg: -70,
-      latDeg: -20,
-      altM: 500_000,
-      headingRad: 1.1,
-    });
+    flyAndHold(
+      h,
+      () => fly({ body: 'earth', lonDeg: -70, latDeg: -20, altKm: 500, headingRad: 1.1 }),
+      'earth',
+      {
+        lonDeg: -70,
+        latDeg: -20,
+        altM: 500_000,
+        headingRad: 1.1,
+      },
+    );
   });
 
   it('keeps the current altitude and heading when they are omitted on the same body', () => {
     const { h, fly } = setup();
     h.frame(5);
-    fly({ lonDeg: 0, latDeg: 10, altKm: 1500, headingRad: 0.7 });
+    fly({ body: 'earth', lonDeg: 0, latDeg: 10, altKm: 1500, headingRad: 0.7 });
     h.frame(FLIGHT_FRAMES);
-    flyAndHold(h, () => fly({ lonDeg: 30, latDeg: 40 }), 'earth', {
+    flyAndHold(h, () => fly({ body: 'earth', lonDeg: 30, latDeg: 40 }), 'earth', {
       lonDeg: 30,
       latDeg: 40,
       altM: 1_500_000,
@@ -173,8 +181,8 @@ describe('flyToLonLat through the frame loop', () => {
     // The distance the follow driver frames a focused Mars at (harness FOV 60°).
     const footprintM = bodyFootprintRadiusM(findByIdOrThrow(SCENE_BODIES, 'mars', 'test'));
     const framingM =
-      bodyFocusDistance(footprintM * SCALE_UNITS.M_TO_MPC, Math.PI / 3) / SCALE_UNITS.M_TO_MPC;
-    flyAndHold(h, () => fly({ body: 'mars' as BodyId, lonDeg: 137, latDeg: -5 }), 'mars', {
+      bodyArrivalDistanceMpc(footprintM * SCALE_UNITS.M_TO_MPC, Math.PI / 3) / SCALE_UNITS.M_TO_MPC;
+    flyAndHold(h, () => fly({ body: asSceneBodyId('mars'), lonDeg: 137, latDeg: -5 }), 'mars', {
       lonDeg: 137,
       latDeg: -5,
       altM: framingM - h.radiusM('mars'),
@@ -195,11 +203,11 @@ describe('flyToLonLat through the frame loop', () => {
     h.store.dispatch(resume({ nowMs: h.nowMs() }));
     h.frame(5);
 
-    fly({ lonDeg: 12, latDeg: 55, altKm: 6 });
+    fly({ body: 'earth', lonDeg: 12, latDeg: 55, altKm: 6 });
     h.frame(FLIGHT_FRAMES);
 
     const simDays = deriveSimDays(selectTimeState(h.store.getState()), h.nowMs());
-    const got = standpoint(h, 'earth', deriveBodyStates(simDays).get('earth')!);
+    const got = standpoint(h, 'earth', deriveBodyStates(simDays).get(asSceneBodyId('earth'))!);
     // Not the 1 m the paused cases assert: the tween can only END on a frame
     // boundary, so up to one frame of orbital motion (~30 km/s × 16 ms ≈ 0.5 km)
     // survives the prediction. That is inside the narrowest baked band; the bug

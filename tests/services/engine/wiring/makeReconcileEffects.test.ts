@@ -1,21 +1,19 @@
+import { fake } from '../../../helpers/fake';
 /**
  * makeReconcileEffects — unit tests for the ReconcileEffects factory.
  *
  * Strategy: build a minimal fake EngineState with typed spy subsystems that
- * cover only the slices the closures touch. vi.mock syncVisibilityFades so each
- * closure test stays focused on the factory wiring, not the deeper bridge walk.
+ * cover only the slices the closures touch. vi.mock syncVisibilityTargets so each
+ * closure test stays focused on the factory wiring, not the deeper sync walk.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
-import type { BiasMode } from '../../../../src/@types/data/galaxyCatalog/BiasMode';
 import { makeReconcileEffects } from '../../../../src/services/engine/wiring/makeReconcileEffects';
 
-// Mock the syncVisibilityFades module so the syncFades tests don't need a real
-// FADE_LAYERS walk or a fully populated settings tree.
-vi.mock('../../../../src/services/engine/wiring/syncVisibilityFades', () => ({
-  syncVisibilityFades:
-    vi.fn<(state: unknown, opts: { animate: boolean; only?: readonly string[] }) => void>(),
+// Mock the sync so the syncFades tests don't need a fully populated settings tree.
+vi.mock('../../../../src/services/engine/wiring/syncVisibilityTargets', () => ({
+  syncVisibilityTargets: vi.fn<(state: unknown, overMs?: number) => void>(),
 }));
 
 // Mock the applySwapFormat phase so the forwarding test doesn't need a real
@@ -32,50 +30,64 @@ vi.mock('../../../../src/services/engine/helpers/logCameraState', () => ({
   logCameraState: vi.fn(),
 }));
 
-// Mock the live-assembly helpers so the forwarding test only asserts THIS
-// factory calls them and forwards their results — the helpers' own logic
-// (pose assembly, position swap) is covered by liveRenderCamera.test.ts and
-// liveFocusRow.test.ts.
+// Mock the pose assembly so the forwarding test only asserts THIS factory calls it and
+// forwards its result; liveRenderCamera.test.ts covers the assembly itself.
 vi.mock('../../../../src/services/engine/helpers/liveRenderCamera', () => ({
   liveRenderCamera: vi.fn(() => 'LIVE_CAM'),
 }));
-vi.mock('../../../../src/services/engine/helpers/liveFocusRow', () => ({
-  liveFocusRow: vi.fn(() => 'LIVE_FOCUS_ROW'),
-}));
 
-import { syncVisibilityFades } from '../../../../src/services/engine/wiring/syncVisibilityFades';
+import { syncVisibilityTargets } from '../../../../src/services/engine/wiring/syncVisibilityTargets';
 import { applySwapFormat } from '../../../../src/services/engine/phases/applySwapFormat';
 import { logCameraState } from '../../../../src/services/engine/helpers/logCameraState';
 import { liveRenderCamera } from '../../../../src/services/engine/helpers/liveRenderCamera';
-import { liveFocusRow } from '../../../../src/services/engine/helpers/liveFocusRow';
+import { bodySelectionRow } from '../../../../src/layers/body/selection/bodySelectionRow';
+import { composeSelectionRows } from '../../../../src/services/engine/selection/composeSelectionRows';
+import { bodyPickCodes } from '../../../support/layerPickCodes';
+import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
+import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
+import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
 const CANVAS = {} as HTMLCanvasElement;
+const BODY_ROWS = bodySelectionRow({ pickCodes: bodyPickCodes() });
+// Widened to the registry's row type: only a method-declared row converts, not a DeepPartial'd one.
+const KIND_ROWS: readonly SelectionKindRow[] = [BODY_ROWS];
+const DISPLAYED_ARM = absoluteArm({ target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 });
+const SELECTION = composeSelectionRows(
+  () => [BODY_ROWS],
+  () => [],
+);
+const MARS_REF = { type: 'body', id: asSceneBodyId('mars') } as const;
 
 // ── Fake EngineState builder ──────────────────────────────────────────────────
 //
 // Only the slices the closures touch are populated. Everything else is
 // absent; `as unknown as EngineState` bridges the gap (matching the pattern
-// used in syncVisibilityFades.test.ts and other wiring tests).
+// used in the other wiring tests).
 
 function makeState(): {
   state: EngineState;
   requestRender: ReturnType<typeof vi.fn<() => void>>;
-  setMode: ReturnType<typeof vi.fn<(mode: BiasMode) => Promise<void>>>;
 } {
   const requestRender = vi.fn<() => void>();
-  const setMode = vi.fn<(mode: BiasMode) => Promise<void>>(() => Promise.resolve());
 
-  const state = {
+  const state = fake<EngineState>({
     subsystems: {
       scheduler: { requestRender },
-      biasCorrection: { setMode },
     },
     booted: false,
-    selectionRows: { hover: null, select: null, focus: null },
-    cameraRuntime: { outputs: { simDays: 2461272.948547558, displayed: 'DISPLAYED_ARM' } },
-  } as unknown as EngineState;
+    selection: { hover: null, select: null, focus: MARS_REF },
+    selectionKindRows: KIND_ROWS,
+    // Stored at J2000: the instant the live clock has long left.
+    selectionRows: {
+      hover: null,
+      select: null,
+      focus: BODY_ROWS.extractRow(MARS_REF, CONST_J2000),
+    },
+    cameraRuntime: { outputs: { simDays: 2461272.948547558, displayed: DISPLAYED_ARM } },
+  });
 
-  return { state, requestRender, setMode };
+  return { state, requestRender };
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -85,61 +97,33 @@ describe('makeReconcileEffects', () => {
     vi.clearAllMocks();
   });
 
-  it('syncFades() runs a full pass over every row', () => {
+  it('syncFades() recomputes every visibility target', () => {
     const { state } = makeState();
-    const effects = makeReconcileEffects(state, CANVAS);
+    const effects = makeReconcileEffects(state, CANVAS, SELECTION);
     effects.syncFades();
-    expect(syncVisibilityFades).toHaveBeenCalledTimes(1);
-    expect(syncVisibilityFades).toHaveBeenCalledWith(state, { animate: true });
+    expect(syncVisibilityTargets).toHaveBeenCalledTimes(1);
+    expect(syncVisibilityTargets).toHaveBeenCalledWith(state, undefined);
   });
 
   it("applySwapFormat('rgba16float') forwards to the applySwapFormat phase with state", () => {
     const { state } = makeState();
-    const effects = makeReconcileEffects(state, CANVAS);
+    const effects = makeReconcileEffects(state, CANVAS, SELECTION);
     effects.applySwapFormat('rgba16float');
     expect(applySwapFormat).toHaveBeenCalledTimes(1);
     expect(applySwapFormat).toHaveBeenCalledWith(state, 'rgba16float');
   });
 
-  it('logCameraState forwards the LIVE camera/focus (via the live-* helpers) + canvas + simDays', () => {
+  it('the logged focus row is re-extracted at the live simDays', () => {
     const { state } = makeState();
-    const effects = makeReconcileEffects(state, CANVAS);
+    const effects = makeReconcileEffects(state, CANVAS, SELECTION);
     effects.logCameraState();
 
+    const { simDays } = state.cameraRuntime.outputs;
+    const live = BODY_ROWS.extractRow(MARS_REF, simDays);
     expect(liveRenderCamera).toHaveBeenCalledWith(state);
-    expect(liveFocusRow).toHaveBeenCalledWith(
-      state.selectionRows.focus,
-      state.cameraRuntime.outputs.simDays,
-    );
     expect(logCameraState).toHaveBeenCalledTimes(1);
-    expect(logCameraState).toHaveBeenCalledWith(
-      'LIVE_CAM',
-      CANVAS,
-      'LIVE_FOCUS_ROW',
-      state.cameraRuntime.outputs.simDays,
-      null,
-      'DISPLAYED_ARM',
-    );
-  });
-
-  it("logCameraState forwards the surfaceTiles subsystem's sub-camera readout when engaged", () => {
-    const getDebugSnapshot = vi.fn(() => ({
-      subCamera: { lonDeg: 12.53, latDeg: 55.67, coveredMaxLevel: 19 },
-    }));
-    const { state } = makeState();
-    (state as unknown as { subsystems: { surfaceTiles: unknown } }).subsystems.surfaceTiles = {
-      getDebugSnapshot,
-    };
-    const effects = makeReconcileEffects(state, CANVAS);
-    effects.logCameraState();
-
-    expect(logCameraState).toHaveBeenCalledWith(
-      'LIVE_CAM',
-      CANVAS,
-      'LIVE_FOCUS_ROW',
-      state.cameraRuntime.outputs.simDays,
-      { lonDeg: 12.53, latDeg: 55.67, coveredMaxLevel: 19 },
-      'DISPLAYED_ARM',
-    );
+    expect(logCameraState).toHaveBeenCalledWith('LIVE_CAM', CANVAS, live, simDays, DISPLAYED_ARM);
+    // Mars has moved since the stored row's instant, so a pass-through would fail above.
+    expect(live).not.toEqual(state.selectionRows.focus);
   });
 });

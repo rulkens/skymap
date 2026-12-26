@@ -8,20 +8,21 @@
 // gets a distinct hue for free. localIdx hashes into BRIGHTNESS instead, so
 // adjacent instances of one source read as discrete points, not a blurred
 // patch. Pre-multiplied alpha (OVER blend) matches the rest of the UI
-// overlay stack (markerLines, labels, structureMarker).
+// overlay stack (debugLines, labels, structureMarker).
 
-import package::pickDebugOverlay::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::selectionEncoding::PICK_SENTINEL_OFFSET;
 import package::lib::selectionEncoding::SELECTION_SOURCE_SHIFT;
 import package::lib::selectionEncoding::SELECTION_LOCAL_IDX_MASK;
 import package::lib::selectionEncoding::SELECTION_SOURCE_SENTINEL_CODE;
-import package::lib::selectionEncoding::SOURCE_GAIA_STARS;
 import package::lib::util::hueToRgb;
 
 @group(0) @binding(0) var pickTex: texture_2d<u32>;
+// The one pick code drawn dimmed: the Gaia survey's, from the engine's allocator.
+@group(0) @binding(1) var<uniform> dimCode: u32;
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   // Integer textureDimensions returns the same width/height the JS side
   // allocated.  Multiply by UV to get the per-pixel texel coordinate.
   let dims = vec2<f32>(textureDimensions(pickTex));
@@ -66,8 +67,7 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
   let hash = f32((localIdx * 2654435761u) >> 24u) / 255.0;
   var value = 0.55 + 0.45 * hash;
 
-  // GaiaStars (imported SOURCE_GAIA_STARS — the single WESL home for the code,
-  // mirror of TS Source.GaiaStars, parity-tested) is a survey-wide point cloud:
+  // The Gaia survey (dimCode above) is a survey-wide point cloud:
   // thousands of star footprints blanket the overlay, and at the golden-angle
   // value band above they drown out the sparse sources (bodies, famous stars)
   // that this debug view exists to make readable. Dim just this one dense source
@@ -76,7 +76,7 @@ fn fs(in: VSOut) -> @location(0) vec4<f32> {
   // table would be over-engineering for a single outlier — one dense source
   // doesn't warrant enumerating brightness for the self-maintaining golden-angle
   // set.
-  if (srcCode == SOURCE_GAIA_STARS) {
+  if (srcCode == dimCode) {
     value = value * 0.25;
   }
 

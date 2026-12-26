@@ -1,66 +1,64 @@
+import { fake } from '../../../helpers/fake';
 /**
- * buildDemandCtx — unit tests for the demand-context builder.
- *
- * The builder maps `EngineState` into the read surfaces a demand predicate
- * consults. These tests target the two non-trivial surfaces: `slotState`
- * (slot accessor + idle fallback) and `request` (the transient request-flag
- * set). `settings` is a direct passthrough and needs no behaviour test.
- *
- * Mocking strategy: inject a minimal `state` carrying only the slices the
- * builder reads — `settings`, `ui`, and `assetSlots`. No GPU
- * resources are involved.
+ * buildDemandCtx — the demand-context builder's derived surfaces: `slotState`, the camera eye,
+ * the sim instant and `selectedKinds`. `settings` is a passthrough; the `state` is minimal.
  */
 
 import { describe, it, expect } from 'vitest';
 import { buildDemandCtx } from '../../../../src/services/engine/wiring/buildDemandCtx';
-import { Source } from '../../../../src/data/sources';
-import { absoluteArm } from '../../../../src/utils/camera/absoluteArm';
+import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
-import type { UiState } from '../../../../src/@types/ui/UiState';
-import type { LoadState } from '../../../../src/@types/loading/LoadState';
-import type { AssetSlot } from '../../../../src/@types/loading/AssetSlot';
-import type { SourceType } from '../../../../src/@types/data/SourceType';
+import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { AssetKey } from '../../../../src/@types/loading/AssetKey';
+import { SCENE_EARTH } from '../../../../src/data/bodies/sceneEarth';
+import type { SelectionState } from '../../../../src/@types/store/SelectionState';
+import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
+import { galaxyCatalogSelectionRow } from '../../../../src/layers/galaxyCatalog/selection/galaxyCatalogSelectionRow';
+import { galaxyRowRuntime } from '../../../support/layerPickCodes';
 
-/**
- * Build a minimal EngineState with only the fields buildDemandCtx reads.
- * `ui.paletteOpen` defaults to false, and the slot maps/fields to empty so
- * `slotState` falls back to 'idle' unless a test supplies a slot.  `tier`
- * lives top-level on `settings` (the builder itself never reads it).
- */
+// No catalog loaded: a `pgc-` id is claimed by prefix but resolves to nothing yet.
+// Widened to the registry's row type: only a method-declared row converts, not a DeepPartial'd one.
+const UNLOADED_GALAXY_ROW: SelectionKindRow = galaxyCatalogSelectionRow(
+  galaxyRowRuntime({ catalogs: new Map() }),
+);
+
 function makeState(
   opts: {
     paletteOpen?: boolean;
-    points?: Map<SourceType, AssetSlot<unknown, unknown>>;
     famousGalaxiesMetaState?: LoadState<unknown>['kind'];
     pose?: { target: [number, number, number]; yaw: number; pitch: number; distance: number };
     simDays?: number;
+    selection?: Partial<SelectionState>;
   } = {},
 ): EngineState {
-  const famousGalaxiesMeta =
+  const slotsByKey = new Map<AssetKey, AssetSlot<unknown, unknown>>(
     opts.famousGalaxiesMetaState === undefined
-      ? null
-      : ({ state: () => ({ kind: opts.famousGalaxiesMetaState }) } as unknown as AssetSlot<
-          unknown,
-          unknown
-        >);
+      ? []
+      : [
+          [
+            'famousGalaxiesMeta',
+            fake<AssetSlot<unknown, unknown>>({
+              state: () => ({ kind: opts.famousGalaxiesMetaState }),
+            }),
+          ],
+        ],
+  );
   const pose = opts.pose ?? {
     target: [0, 0, 0],
     yaw: 0,
     pitch: 0,
     distance: 100,
   };
-  return {
+  return fake<EngineState>({
     settings: {
-      marker: 'sentinel',
       galaxyCatalogs: { items: {} },
       cosmicWebDensity: { items: {} },
     },
-    ui: { paletteOpen: opts.paletteOpen ?? false } as UiState,
-    assetSlots: {
-      points: opts.points ?? new Map(),
-      famousGalaxiesMeta,
-    },
+    ui: { paletteOpen: opts.paletteOpen ?? false },
+    terrainHeightAt: datumOnlyTerrainHeight,
     cameraRuntime: {
       register: { pose: absoluteArm(pose) },
       outputs: {
@@ -70,10 +68,16 @@ function makeState(
         upBasis: ORIENTATION_FRAMES.ecliptic,
       },
     },
-    // `slotFor` consults the Layer-owned slots first; none here.
-    layerSlots: new Map(),
-    subsystems: { surfaceTiles: null },
-  } as unknown as EngineState;
+    slotsByKey,
+    selection: {
+      hover: null,
+      select: null,
+      focus: null,
+      pending: { select: null, focus: null },
+      ...opts.selection,
+    },
+    selectionKindRows: [UNLOADED_GALAXY_ROW],
+  });
 }
 
 describe('buildDemandCtx', () => {
@@ -101,5 +105,29 @@ describe('buildDemandCtx', () => {
     // epoch). A wiring that hard-coded J2000 here would fail.
     const ctx = buildDemandCtx(makeState({ simDays: 8000 }));
     expect(ctx.simDays).toBe(8000);
+  });
+
+  it('selectedKinds holds the select and focus kinds, never hover', () => {
+    const ctx = buildDemandCtx(
+      makeState({
+        selection: {
+          select: { type: 'satellite', noradId: 25544 },
+          focus: { type: 'body', id: SCENE_EARTH.id },
+          hover: { type: 'milkyWay' },
+        },
+      }),
+    );
+    expect([...ctx.selectedKinds].sort()).toEqual(['body', 'satellite']);
+  });
+
+  it('selectedKinds holds the kind claiming a pending id before its catalog loads', () => {
+    const ctx = buildDemandCtx(
+      makeState({ selection: { pending: { select: null, focus: 'pgc-2557' } } }),
+    );
+    expect([...ctx.selectedKinds]).toEqual(['galaxyCatalog']);
+    const select = buildDemandCtx(
+      makeState({ selection: { pending: { select: 'pgc-2557', focus: null } } }),
+    );
+    expect([...select.selectedKinds]).toEqual(['galaxyCatalog']);
   });
 });

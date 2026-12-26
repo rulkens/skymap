@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { selectionRingPass } from '../../../../../src/services/engine/frame/passes/selectionRingPass';
 import { near0SelectionRingPass } from '../../../../../src/services/engine/frame/passes/near0SelectionRingPass';
@@ -6,15 +7,34 @@ import type { EngineState } from '../../../../../src/@types/engine/state/EngineS
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { Mat4 } from 'wgpu-matrix';
-import { Source } from '../../../../../src/data/sources';
-import type { GalaxyRow } from '../../../../../src/@types/engine/GalaxyRow';
-import type { SelectionRow } from '../../../../../src/@types/engine/SelectionRow';
+import type { GalaxyRow } from '../../../../../src/layers/galaxyCatalog/records/@types/GalaxyRow';
 import type { StructureInfo } from '../../../../../src/@types/data/structure/StructureInfo';
 import { MILKY_WAY_CENTER_WORLD } from '../../../../../src/data/milkyWay/galacticCenter';
 import { makeGalaxyRow } from '../../../../fixtures/makeGalaxyRow';
 import { makeCosmoSlab } from '../../../../fixtures/makeCosmoSlab';
 import { starRowDriver } from '../../../../fixtures/starRowDriver';
 import { bodyDriverGeometry } from '../../../../../src/utils/scene/bodyDriverGeometry';
+import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+import { bodyRowAt } from '../../../../../src/utils/scene/bodyRowAt';
+import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
+import { MILKY_WAY_ROW } from '../../../../fixtures/milkyWayRow';
+import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
+import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
+import type { StarCatalogSelectionRow } from '../../../../../src/layers/starCatalog/selection/@types/StarCatalogSelectionRow';
+
+vi.mock(
+  '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
+  () => ({
+    // The spy renderer keeps the old method shape; forward the data call to it.
+    drawSelectionRing: (
+      pass: unknown,
+      ring: { draw: (...a: unknown[]) => void },
+      ...rest: unknown[]
+    ) => ring.draw(pass, ...rest),
+  }),
+);
+
+installAppSelectionKinds();
 
 // ── fixtures ──────────────────────────────────────────────────────
 
@@ -26,13 +46,12 @@ import { bodyDriverGeometry } from '../../../../../src/utils/scene/bodyDriverGeo
 function makeCtx(): FrameView {
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
       simDays: 0,
       focusBlend: 0,
-      visibleSourceMask: 0xffffffff,
       focus: {
         center: [0, 0, 0] as Readonly<[number, number, number]>,
         apparentRadiusMpc: 1,
@@ -40,7 +59,6 @@ function makeCtx(): FrameView {
         blend: 0,
       },
       renderTargets: {} as never,
-      cursorTexPx: null,
       renderedTargets: new Set<string>(),
     },
     viewSlot: 0,
@@ -53,15 +71,15 @@ function makeCtx(): FrameView {
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 0] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
-function makeStateWithSizePx(row: SelectionRow | null, sizePx: number): EngineState {
-  return {
+function makeStateWithSizePx(row: SelectionRowBase | null, sizePx: number): EngineState {
+  return fake<EngineState>({
     gpu: { selectionRingRenderer: makeRendererSpy() },
     selectionRows: { select: row, focus: null, hover: null },
     settings: { galaxyCatalogs: { sizePx } },
-  } as unknown as EngineState;
+  });
 }
 
 const PASS_STUB = {
@@ -79,11 +97,11 @@ function makeRendererSpy() {
   };
 }
 
-// A minimal GalaxyRow at a known world position + diameter. The layer reads
-// x/y/z and diameterKpc straight from the row via selectionHalo.
+// A minimal placed GalaxyRow at a known world position + diameter: the halo reads the
+// `positionMpc` and `radiusMpc` that placement derives from x/y/z and diameterKpc.
 function galaxyRow(overrides: Partial<GalaxyRow> = {}) {
   return makeGalaxyRow({
-    source: Source.Glade,
+    source: 'glade',
     z: 100, // 100 Mpc away on +z
     diameterKpc: 60, // 60 kpc galaxy
     axisRatio: 1,
@@ -97,45 +115,37 @@ function structureRow(): StructureInfo {
     type: 'structure',
     id: 'virgo',
     name: 'Virgo Cluster',
-    category: 'cluster',
+    category: 'galaxy-cluster',
     worldPos: [10, 0, 0],
     featured: true,
     physicalRadiusMpc: 2,
   };
 }
 
-// The milkyWay singleton row (bare tag — position resolved from the constant).
-const MILKY_WAY_ROW: SelectionRow = { type: 'milkyWay' };
-
 // A scene-body row (planet / famous star / Earth). Like a survey star its halo
 // is NEAR0-tagged (radiusMpc 0, floored to a pixel ring), so the COSMO layer
 // must ignore it and the NEAR0 sibling must own it.
-const BODY_ROW: SelectionRow = {
-  type: 'body',
-  id: 'jupiter',
-  label: 'Jupiter',
-  positionMpc: [1e-9, 2e-9, -3e-9],
-  driver: bodyDriverGeometry('jupiter'),
-};
+const BODY_ROW: SelectionRowBase = bodyRowAt('jupiter', [1e-9, 2e-9, -3e-9]);
 
 // A survey-star row — its halo is NEAR0-tagged, so the COSMO layer must ignore
 // it and the NEAR0 sibling must own it.
-const STAR_ROW: SelectionRow = {
+const STAR_ROW: StarCatalogSelectionRow = {
   type: 'starCatalog',
-  source: Source.GaiaStars,
+  source: 'gaiaStars',
   index: 7,
   id: null,
   label: 'Field star',
   positionMpc: [0.001, -0.002, 0.0005],
   radiusM: 696340000,
+  radiusMpc: 696340000 * SCALE_UNITS.M_TO_MPC,
   driver: starRowDriver(null, 696340000),
 };
 
-function makeStateWithSelection(row: SelectionRow | null): EngineState {
-  return {
+function makeStateWithSelection(row: SelectionRowBase | null): EngineState {
+  return fake<EngineState>({
     gpu: { selectionRingRenderer: makeRendererSpy() },
     selectionRows: { select: row, focus: null, hover: null },
-  } as unknown as EngineState;
+  });
 }
 
 // ── enabled() ─────────────────────────────────────────────────────
@@ -144,31 +154,41 @@ describe('selectionRingPass.enabled', () => {
   it('returns false when nothing is selected', () => {
     const state = makeStateWithSelection(null);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(false);
+    expect(
+      selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('returns true when renderer is non-null and a galaxy row is selected', () => {
     const state = makeStateWithSelection(galaxyRow());
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(true);
+    expect(
+      selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), sampledDepth: null }),
+    ).toBe(true);
   });
 
   it('is true when the Milky Way row is selected', () => {
     const state = makeStateWithSelection(MILKY_WAY_ROW);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(true);
+    expect(
+      selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), sampledDepth: null }),
+    ).toBe(true);
   });
 
   it('stays false for a structure row (marker pass owns that halo)', () => {
-    const state = makeStateWithSelection(structureRow() as SelectionRow);
+    const state = makeStateWithSelection(structureRow() as SelectionRowBase);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(false);
+    expect(
+      selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('stays false for a star row (its NEAR0 halo belongs to the sibling layer)', () => {
     const state = makeStateWithSelection(STAR_ROW);
     const ctx = makeCtx();
-    expect(selectionRingPass.enabled(state, ctx, slabViewOf(ctx, COSMO))).toBe(false);
+    expect(
+      selectionRingPass.enabled({ state, ctx, view: slabViewOf(ctx, COSMO), sampledDepth: null }),
+    ).toBe(false);
   });
 });
 
@@ -184,7 +204,7 @@ describe('selection-ring slab exclusivity (COSMO vs NEAR0)', () => {
   const ctx = makeCtx();
   const cases: ReadonlyArray<{
     name: string;
-    row: SelectionRow | null;
+    row: SelectionRowBase | null;
     cosmo: boolean;
     near0: boolean;
   }> = [
@@ -193,15 +213,15 @@ describe('selection-ring slab exclusivity (COSMO vs NEAR0)', () => {
     { name: 'milkyWay', row: MILKY_WAY_ROW, cosmo: true, near0: false },
     { name: 'star', row: STAR_ROW, cosmo: false, near0: true },
     { name: 'body', row: BODY_ROW, cosmo: false, near0: true },
-    { name: 'structure', row: structureRow() as SelectionRow, cosmo: false, near0: false },
+    { name: 'structure', row: structureRow() as SelectionRowBase, cosmo: false, near0: false },
   ];
 
   for (const { name, row, cosmo, near0 } of cases) {
     it(`${name}: never both layers, routes to the right slab`, () => {
       const state = makeStateWithSelection(row);
       const view = slabViewOf(ctx, COSMO);
-      const cosmoEnabled = selectionRingPass.enabled(state, ctx, view);
-      const near0Enabled = near0SelectionRingPass.enabled(state, ctx, view);
+      const cosmoEnabled = selectionRingPass.enabled({ state, ctx, view, sampledDepth: null });
+      const near0Enabled = near0SelectionRingPass.enabled({ state, ctx, view, sampledDepth: null });
       expect(cosmoEnabled && near0Enabled).toBe(false);
       expect(cosmoEnabled).toBe(cosmo);
       expect(near0Enabled).toBe(near0);
@@ -215,7 +235,17 @@ describe('selectionRingPass.draw', () => {
   it('computes ringRadiusPx from the row and forwards to renderer', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -227,31 +257,72 @@ describe('selectionRingPass.draw', () => {
     expect(arg.worldPos[0]).toBeCloseTo(0);
     expect(arg.worldPos[1]).toBeCloseTo(0);
     expect(arg.worldPos[2]).toBeCloseTo(100);
-    // ringRadiusPx = max(pointSizePx, apparentPxRadius * 0.5) * RING_SIZE_SCALE (6)
-    // apparentPxRadius = (60 * 2 / 1000 / 100) * 720 = 0.864
-    // apparentPxRadius * 0.5 = 0.432; pointSizePx (4) wins; * 6 = 24
+    // Drawn radius 0.12 Mpc (60 kpc, padded 4x) at 100 Mpc is under a pixel: the floor
+    // pointSizePx (4) * 6 = 24 wins.
     expect(arg.ringRadiusPx).toBeCloseTo(24, 5);
   });
 
-  it('uses apparentPxRadius when galaxy is closer and larger on screen', () => {
-    // Galaxy at 10 Mpc so the apparent radius dominates.
-    const state = makeStateWithSizePx(galaxyRow({ z: 10 }), 4);
+  it('rings a resolved galaxy at its apparent drawn radius', () => {
+    const state = makeStateWithSizePx(galaxyRow({ z: 1 }), 4);
     const ctx = makeCtx();
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
     >;
     const arg = rendererSpy.draw.mock.calls[0]![4]!;
-    // apparentPxRadius = (60 * 2 / 1000 / 10) * 720 = 8.64
-    // apparentPxRadius * 0.5 = 4.32; > pointSizePx (4); * 6 = 25.92
-    expect(arg.ringRadiusPx).toBeCloseTo(25.92, 4);
+    // (0.12 / 1) * 720 = 86.4 px.
+    expect(arg.ringRadiusPx).toBeCloseTo(86.4, 4);
+    expect(arg.alpha).toBe(1);
+  });
+
+  it('draws nothing once the galaxy outgrows the screen', () => {
+    // 864 px across on a 720 px short side.
+    const state = makeStateWithSizePx(galaxyRow({ z: 0.2 }), 4);
+    const ctx = makeCtx();
+
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
+    const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
+      typeof makeRendererSpy
+    >;
+    expect(rendererSpy.draw).not.toHaveBeenCalled();
   });
 
   it('draws the ring at MILKY_WAY_CENTER_WORLD for a milkyWay row', () => {
     const state = makeStateWithSizePx(MILKY_WAY_ROW, 4);
-    const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    // From the Sun the disc outgrows the view and no ring is drawn, so stand 1 Mpc off.
+    const ctx = { ...makeCtx(), drawCamPos: [1, 0, 0] as const };
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
@@ -268,7 +339,17 @@ describe('selectionRingPass.draw', () => {
   it('calls renderer.draw() exactly once with viewProj + viewport', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
     const ctx = makeCtx();
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
     const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
       typeof makeRendererSpy
     >;
@@ -281,7 +362,7 @@ describe('selectionRingPass.draw', () => {
   // 'foreground:0's colour view (its alpha, via lib/sceneDepth.wesl), not its
   // depth view — each painter-chain row clears its own depth (spec §7.3), so
   // the depth buffer can no longer back a coverage test. Its depth half comes
-  // from the step's own `view.sampledDepth`, so this still fails if the layer
+  // from the step's own `sampledDepth`, so this still fails if the layer
   // is ever pointed back at `depthViewOf`.
   it('passes the foreground colour view (not a depthViewOf lookup) in the joint', () => {
     const state = makeStateWithSizePx(galaxyRow(), 4);
@@ -302,7 +383,17 @@ describe('selectionRingPass.draw', () => {
       },
     };
 
-    selectionRingPass.draw(PASS_STUB, slabViewOf(ctx, COSMO), ctx, state);
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(viewOf).toHaveBeenCalledWith('foreground:0');
     expect(depthViewOf).not.toHaveBeenCalled();
@@ -310,6 +401,7 @@ describe('selectionRingPass.draw', () => {
       typeof makeRendererSpy
     >;
     expect(rendererSpy.draw.mock.calls[0]![5]).toEqual({
+      kind: 'sampled-depth',
       colorView: sentinelColorView,
       depthView: farDepthView,
       frame: null,

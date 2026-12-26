@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect, beforeEach } from 'vitest';
 import createSagaMiddleware from 'redux-saga';
 import { configureStore } from '@reduxjs/toolkit';
@@ -5,16 +6,17 @@ import { configureStore } from '@reduxjs/toolkit';
 import { rootReducer } from '../../../src/store/rootReducer';
 import { watchRequestSelectSaga } from '../../../src/state/selection/watchRequestSelectSaga';
 import { requestSelect } from '../../../src/state/selection/requestSelect';
+import { selectPendingSelectId } from '../../../src/state/selection/selectors';
+import { updateSelectionSelect } from '../../../src/state/selection/selectionSlice';
 import { engineSourceCountReported } from '../../../src/state/engine/engineSlice';
 import { selectionRoute } from '../../../src/store/constants';
-import { Source } from '../../../src/data/sources';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
 import { selectionResolverOver } from '../../support/selectionResolverOver';
-import type { GalaxyRowFixture } from '../../support/selectionResolverOver';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyRowFixture, StructureRowFixture } from '../../support/selectionResolverOver';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
+const MARS = { type: 'body', id: 'mars' };
 
 // One-row SDSS cloud whose objID matches the sdss-<id> deep link below.
 // objIDs is BigUint64Array (unsigned) — NOT BigInt64Array.
@@ -43,17 +45,14 @@ describe('watchRequestSelectSaga', () => {
     const s = configureStore({ reducer: rootReducer, middleware: (g) => g().concat(mw) });
     // The galaxyCatalog Layer's slice of the composed resolver, read LIVE so
     // the deferral cases can land the cloud mid-test.
-    const galaxies = {
+    const galaxies = fake<GalaxyRowFixture>({
       get catalogs() {
-        return cloudPresent ? new Map([[Source.SDSS, makeCloud(1237668393006604288n)]]) : new Map();
+        return cloudPresent ? new Map([['sdss', makeCloud(1237668393006604288n)]]) : new Map();
       },
-      famousMeta: [],
-    } as unknown as GalaxyRowFixture;
-    const deps: ResolveDeps = {
-      structures: { byId: () => null, byCategory: () => [] },
-    };
+    });
+    const structures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
     mw.run(watchRequestSelectSaga);
-    mw.setContext({ resolveDeps: () => deps, selection: selectionResolverOver(deps, galaxies) });
+    mw.setContext({ selection: selectionResolverOver(structures, galaxies) });
     return s;
   }
   beforeEach(() => {
@@ -62,11 +61,11 @@ describe('watchRequestSelectSaga', () => {
   });
 
   it('resolves a structure id immediately and pins the select slot', async () => {
-    store.dispatch(requestSelect('cluster-virgo'));
+    store.dispatch(requestSelect('galaxy-cluster-virgo'));
     await flush();
     expect(store.getState()[selectionRoute].select).toEqual({
       type: 'structure',
-      id: 'cluster-virgo',
+      id: 'galaxy-cluster-virgo',
     });
   });
 
@@ -77,11 +76,11 @@ describe('watchRequestSelectSaga', () => {
     expect(store.getState()[selectionRoute].select).toBeNull();
 
     cloudPresent = true;
-    store.dispatch(engineSourceCountReported({ source: Source.SDSS, count: 1 }));
+    store.dispatch(engineSourceCountReported({ source: 'sdss', count: 1 }));
     await flush();
     expect(store.getState()[selectionRoute].select).toEqual({
       type: 'galaxyCatalog',
-      source: Source.SDSS,
+      source: 'sdss',
       index: 0,
     });
   });
@@ -96,12 +95,20 @@ describe('watchRequestSelectSaga', () => {
     expect(store.getState()[selectionRoute].select).toBeNull();
 
     cloudPresent = true;
-    store.dispatch(engineSourceCountReported({ source: Source.SDSS, count: 1 }));
+    store.dispatch(engineSourceCountReported({ source: 'sdss', count: 1 }));
     await flush();
     expect(store.getState()[selectionRoute].select).toEqual({
       type: 'galaxyCatalog',
-      source: Source.SDSS,
+      source: 'sdss',
       index: 0,
     });
+  });
+
+  it('an absent id clears the pending select and keeps the pin', async () => {
+    store.dispatch(updateSelectionSelect(MARS));
+    store.dispatch(requestSelect('body-krypton'));
+    await flush();
+    expect(selectPendingSelectId(store.getState())).toBeNull();
+    expect(store.getState()[selectionRoute].select).toEqual(MARS);
   });
 });

@@ -18,13 +18,14 @@
  * WHAT it protects:
  *
  *   While a clip owns the camera at driver-priority 95, `watchFocusTweenSaga` must not
- *   plant a `camera.tween`. A tween planted during a clip is dormant only while the
+ *   plant a `camera.intent.tween`. A tween planted during a clip is dormant only while the
  *   clip@95 driver wins priority — the instant `clipEnded` fires and the clip driver
  *   yields, the leftover tween@60 outranks `resting`@0 and snaps the camera to a
  *   stale focus target. The `clipEnded` reducer clears tweens planted BEFORE the
  *   clip started; this guard stops NEW ones from being planted DURING it.
  *
- * SCOPE — guard only `watchFocusTweenSaga`. The clip RELIES on:
+ * SCOPE — guard only `watchFocusTweenSaga` and `watchSelectionRevealSaga` (a tour's
+ * visibility is its cues'). The clip RELIES on:
  *   - `watchFadesSaga` driving `intentOpacity` for in-clip fade cues.
  *   - `watchSelectionRowsSaga` reconciling `selectionRows.focus` for the isolation dim
  *     that in-clip `focus()` cues trigger.

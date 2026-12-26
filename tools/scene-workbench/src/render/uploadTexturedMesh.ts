@@ -1,8 +1,14 @@
-import type { GpuContext } from '../../../../src/@types/rendering/GpuContext';
+import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { TexturedMeshGeometry } from '../../../scene-recon/pack/packMeshGlb';
 import { meshEdgeIndices } from './meshEdgeIndices';
 import { packMaskPolygon } from './packMaskPolygon';
 import type { MeshGpuAsset } from './renderResources';
+import { createResource } from '../../../../src/services/gpu/resources/createResource';
+import { indexBuffer } from '../../../../src/services/gpu/resources/indexBuffer';
+import { storageBuffer } from '../../../../src/services/gpu/resources/storageBuffer';
+import { vertexBuffer } from '../../../../src/services/gpu/resources/vertexBuffer';
+import { textureSpec } from '../../../../src/services/gpu/resources/textureSpec';
+import { createTextureResource } from '../../../../src/services/gpu/resources/createTextureResource';
 
 /**
  * Uploads the `mesh.glb` subset as the two vertex buffers, index buffer and
@@ -19,53 +25,63 @@ export function uploadTexturedMesh(
   const { device } = gpu;
   const indexCount = geometry.indices.length;
 
-  const uploadBuffer = (
-    source: Float32Array | Uint32Array,
-    usage: GPUBufferUsageFlags,
-    name: string,
-  ): GPUBuffer => {
-    const buffer = device.createBuffer({
-      label: `scene-workbench-mesh-${name}`,
-      // A closed mesh has an empty open-edge class, and WebGPU rejects a
-      // zero-size buffer; a 4-byte stub keeps the draw path branch-free
-      // (drawIndexed(0) is valid and draws nothing).
-      size: Math.max(source.byteLength, 4),
-      usage: usage | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(buffer, 0, source);
-    return buffer;
-  };
+  // A closed mesh has an empty open-edge class, and WebGPU rejects a zero-size buffer; a 4-byte
+  // stub keeps the draw path branch-free (drawIndexed(0) is valid and draws nothing).
+  const bytesOf = (source: Float32Array | Uint32Array): number => Math.max(source.byteLength, 4);
+  const label = (name: string): string => `scene-workbench-mesh-${name}`;
 
-  const positions = uploadBuffer(geometry.positions, GPUBufferUsage.VERTEX, 'positions');
-  const uvs = uploadBuffer(geometry.uvs, GPUBufferUsage.VERTEX, 'uvs');
-  const indices = uploadBuffer(geometry.indices, GPUBufferUsage.INDEX, 'indices');
+  const positions = createResource(
+    device,
+    vertexBuffer(bytesOf(geometry.positions), geometry.positions),
+    label('positions'),
+  );
+  const uvs = createResource(
+    device,
+    vertexBuffer(bytesOf(geometry.uvs), geometry.uvs),
+    label('uvs'),
+  );
+  const indices = createResource(
+    device,
+    indexBuffer(bytesOf(geometry.indices), geometry.indices),
+    label('indices'),
+  );
   const edgeIndices = meshEdgeIndices(geometry.indices);
-  const manifoldEdges = uploadBuffer(edgeIndices.manifold, GPUBufferUsage.INDEX, 'manifold-edges');
-  const openEdges = uploadBuffer(edgeIndices.open, GPUBufferUsage.INDEX, 'open-edges');
+  const manifoldEdges = createResource(
+    device,
+    indexBuffer(bytesOf(edgeIndices.manifold), edgeIndices.manifold),
+    label('manifold-edges'),
+  );
+  const openEdges = createResource(
+    device,
+    indexBuffer(bytesOf(edgeIndices.open), edgeIndices.open),
+    label('open-edges'),
+  );
 
-  const texture = device.createTexture({
-    label: `scene-workbench-mesh-atlas-${image.width}x${image.height}`,
-    size: [image.width, image.height],
-    format: 'rgba8unorm',
-    // RENDER_ATTACHMENT looks surplus on a sampled-only texture; WebGPU
-    // validates copyExternalImageToTexture destinations for it.
-    usage:
-      GPUTextureUsage.TEXTURE_BINDING |
-      GPUTextureUsage.COPY_DST |
-      GPUTextureUsage.RENDER_ATTACHMENT,
-  });
+  const texture = createTextureResource(
+    device,
+    textureSpec({
+      size: [image.width, image.height],
+      format: 'rgba8unorm',
+      // RENDER_ATTACHMENT looks surplus on a sampled-only texture; WebGPU
+      // validates copyExternalImageToTexture destinations for it.
+      usage:
+        GPUTextureUsage.TEXTURE_BINDING |
+        GPUTextureUsage.COPY_DST |
+        GPUTextureUsage.RENDER_ATTACHMENT,
+    }),
+    `sceneWorkbench.meshAtlas[${image.width}x${image.height}]`,
+  );
   device.queue.copyExternalImageToTexture({ source: image, flipY: false }, { texture }, [
     image.width,
     image.height,
   ]);
 
-  const mask = device.createBuffer({
-    label: 'scene-workbench-mesh-mask',
-    // Sized from `packMaskPolygon`'s own layout, not a duplicated literal — its `count = 0`
-    // buffer is exactly this pipeline's initial (unmasked) state.
-    size: packMaskPolygon(null).byteLength,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-  }); // zero-filled: count 0, no mask
+  // Sized from `packMaskPolygon`'s own layout; its `count = 0` buffer is this pipeline's unmasked state.
+  const mask = createResource(
+    device,
+    storageBuffer(packMaskPolygon(null).byteLength),
+    label('mask'),
+  ); // zero-filled: count 0, no mask
 
   const asset: MeshGpuAsset = {
     kind: 'mesh',

@@ -6,56 +6,45 @@
  */
 
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import { horizonShellPass } from './horizonShellPass';
-import { structureMarkersPass } from './structureMarkersPass';
 import { selectionRingPass } from './selectionRingPass';
 import { near0SelectionRingPass } from './near0SelectionRingPass';
-import { markerLinesPass } from './markerLinesPass';
 import { labelsPass } from './labelsPass';
 import { clipPathDebugPass } from './clipPathDebugPass';
-import { earthPass } from './earthPass';
-import { surfaceTilesPass } from './surfaceTilesPass';
-import { terrainPickMarkerPass } from './terrainPickMarkerPass';
-import { contactShadowsPass } from './contactShadowsPass';
-import { cloudShellPass } from './cloudShellPass';
-import { planetsPass } from './planetsPass';
-import { texturedBodiesPass } from './texturedBodiesPass';
-import { meshBodiesPass } from './meshBodiesPass';
-import { ringsPass } from './ringsPass';
-import { bodyGlintsPass } from './bodyGlintsPass';
 import { orbitTrailsPass } from './orbitTrailsPass';
-import { foregroundLabelsPass } from './foregroundLabelsPass';
-import { atmosphereShellPass } from './atmosphereShellPass';
-import { aerialPerspectivePass } from './aerialPerspectivePass';
+import { sampledTrailsPass } from './sampledTrailsPass';
+import { labelsWorldPass } from './labelsWorldPass';
 import { skyCubemapBlitPass } from './skyCubemapBlitPass';
 import { domeResamplePass } from './domeResamplePass';
+import { domeOcclusionResamplePass } from './domeOcclusionResamplePass';
+import { occlusionMaskPass } from './occlusionMaskPass';
+import { letterboxPass } from './letterboxPass';
+import { COSMO, NEAR0 } from '../slabs';
 
-/**
- * Core's contributed passes, as a flat set. It states no order and no grouping:
- * `FRAME_ORDER` names each of these — and each Layer's — on the line that draws it.
- */
+/** Core's contributed passes, as a flat set; `FRAME_ORDER` orders them. */
 export const CONTENT_PASSES: readonly ContentPass[] = [
-  horizonShellPass,
-  structureMarkersPass,
   orbitTrailsPass,
-  bodyGlintsPass,
+  sampledTrailsPass,
   selectionRingPass,
   near0SelectionRingPass,
-  markerLinesPass,
-  labelsPass,
-  earthPass,
-  surfaceTilesPass,
-  terrainPickMarkerPass,
-  contactShadowsPass,
-  cloudShellPass,
-  planetsPass,
-  texturedBodiesPass,
-  meshBodiesPass,
-  ringsPass,
-  foregroundLabelsPass,
+  labelsPass({
+    name: 'labels-cosmo',
+    slab: COSMO,
+    renderer: 'labelRendererCosmo',
+    pickRenderer: 'labelPickRendererCosmo',
+  }),
+  labelsPass({
+    name: 'labels-near',
+    slab: NEAR0,
+    renderer: 'labelRendererNear',
+    pickRenderer: 'labelPickRendererNear',
+    // Ranks a caption over the body disc it draws on — `ContentPass.pickTarget`.
+    pickTarget: 'overlay',
+  }),
+  labelsWorldPass,
   clipPathDebugPass,
-  atmosphereShellPass,
-  aerialPerspectivePass,
   skyCubemapBlitPass,
   domeResamplePass,
+  occlusionMaskPass,
+  domeOcclusionResamplePass,
+  letterboxPass,
 ];

@@ -1,0 +1,101 @@
+import { drawBodyGlints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyGlints';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { BodyPointPick } from '../../../../@types/rendering/bodyPickRenderer/BodyPointPick';
+import type { BodyGlint } from '../../../../@types/rendering/BodyGlint';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { BlackHolesRuntime } from '../../@types/BlackHolesRuntime';
+import { BLACK_HOLES } from '../data/blackHoles';
+import { packPickWord } from '../../../../data/selectionEncoding';
+import { GLINT_MIN_BRIGHTNESS } from '../../../../data/rendering/glintMinBrightness';
+import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStates';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { blackHoleAnchorId } from '../present/blackHoleAnchorId';
+import { blackHoleMarkerBrightness } from '../present/blackHoleMarkerBrightness';
+import { blackHolePickable } from '../present/blackHolePickable';
+import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
+import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
+
+/**
+ * blackHoleMarkerPass — one additive glint per `BLACK_HOLES` row at its anchor,
+ * the hole's far-field presence until its lens engages, drawn through the
+ * Layer's own `bodyGlintRenderer` instance. It carries none of the seeded
+ * glints' apparent-size or solar-system backdrop fades: a hole is meant to read
+ * from anywhere in its own foreground band. NEAR0 + camera-relative anchors paired
+ * with a rebased vp, the same f64 seam as `bodyGlintsPass`.
+ * `drawPick` stamps each hole while its marker shows (`blackHolePickable`);
+ * inside the band, where only the caption shows, the caption takes the click.
+ * Outside a focus sphere the marker dims and leaves the pick, like the stars.
+ */
+export function blackHoleMarkerPass(runtime: BlackHolesRuntime): ContentPass {
+  return passDef({
+    name: 'black-hole-marker',
+
+    drawRenderers: () => ({ markerRenderer: runtime.markerRenderer }),
+
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
+
+    enabled({ ctx, state }) {
+      const states = sceneBodyStates(state, ctx);
+      return BLACK_HOLES.some(
+        (row) => blackHoleMarkerBrightness(row, ctx.drawCamPos, states) > GLINT_MIN_BRIGHTNESS,
+      );
+    },
+
+    pickEnabled({ ctx, state }) {
+      if (state.gpu.bodyPickRenderer === null) return false;
+      return BLACK_HOLES.some((row) => blackHolePickable(row, state, ctx));
+    },
+
+    draw({ pass, view, ctx, state, renderers: { markerRenderer } }) {
+      const states = sceneBodyStates(state, ctx);
+      const camPos = view.camPos;
+      const instances: BodyGlint[] = [];
+      for (const row of BLACK_HOLES) {
+        const brightness = blackHoleMarkerBrightness(row, camPos, states);
+        if (brightness <= GLINT_MIN_BRIGHTNESS) continue;
+        const positionMpc = states.get(blackHoleAnchorId(row))!.positionMpc;
+        instances.push({
+          position: [
+            positionMpc[0] - camPos[0],
+            positionMpc[1] - camPos[1],
+            positionMpc[2] - camPos[2],
+          ],
+          color: row.glintTint,
+          brightness: brightness * focusAlphaMultiplier(positionMpc, ctx.snapshot.focus),
+        });
+      }
+      if (instances.length === 0) return;
+      const rebasedVp = narrowMat4(rebaseViewProj(view.slab.vp, camPos));
+      drawBodyGlints(pass, markerRenderer, instances, rebasedVp, view.viewportPx, ctx.drawPxPerRad);
+    },
+
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
+      const states = sceneBodyStates(state, ctx);
+      const camPos = view.camPos;
+      const points: BodyPointPick[] = [];
+      BLACK_HOLES.forEach((row, rowIndex) => {
+        if (!blackHolePickable(row, state, ctx)) return;
+        const positionMpc = states.get(blackHoleAnchorId(row))!.positionMpc;
+        points.push({
+          posRelCamMpc: [
+            positionMpc[0] - camPos[0],
+            positionMpc[1] - camPos[1],
+            positionMpc[2] - camPos[2],
+          ] as Vec3,
+          // The code + row index `blackHoleSelectionRow` resolves.
+          packedId: packPickWord(runtime.pickCode, rowIndex),
+        });
+      });
+      if (points.length === 0) return;
+      drawBodyPickPoints(pass, pickRenderer, {
+        callKey: `black-holes-${view.slab.index}`,
+        vp: narrowMat4(rebaseViewProj(view.slab.vp, camPos)),
+        viewportPx: view.viewportPx,
+        pxPerRad: ctx.drawPxPerRad,
+        points,
+      });
+    },
+  });
+}

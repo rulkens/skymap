@@ -2,7 +2,7 @@
  * GroupAnchor — how a group's local metre frame maps onto the world.
  *
  * A one-member discriminated union on purpose: a future `scene` variant
- * (a position in skymap's universe frame, for groups not anchored to
+ * (a position in cosmomap's universe frame, for groups not anchored to
  * Earth's surface) is a union case away, not a rewrite. Kept in full —
  * including `headingDeg` — though v1 only ever constructs it as 0.
  *

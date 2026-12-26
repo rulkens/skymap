@@ -4,10 +4,10 @@
  * what lets the pass and the fade guard read the renderer without a null check.
  */
 
-import type { AssetSlot } from '../../../@types/loading/AssetSlot';
-import type { FilamentCloud } from '../../../@types/data/filament/FilamentCloud';
-import type { FilamentReq } from '../../../@types/loading/FilamentReq';
-import type { FilamentRenderer } from '../../../@types/rendering/FilamentRenderer';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { FilamentCloud } from './FilamentCloud';
+import type { FilamentReq } from '../filaments/@types/FilamentReq';
+import type { FilamentRenderer } from '../filaments/@types/FilamentRenderer';
 
 export type CosmicWebFilamentsRuntime = {
   readonly renderer: FilamentRenderer;

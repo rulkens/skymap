@@ -1,0 +1,88 @@
+import { fake } from '../../../../helpers/fake';
+/**
+ * aerialPerspectivePass — the inside-the-shell half of the atmosphere split.
+ * `enabled` IS the contract: exactly one of this row and `atmosphere-shell`
+ * may draw a body in one frame, or that body's in-scatter is applied twice.
+ * The pose's eye, which `inside` is measured off, is the one input varied here.
+ */
+
+import { describe, it, expect, vi } from 'vitest';
+import { bodySlabsOf } from '../../../../helpers/frame/bodySlabsOf';
+
+import { aerialPerspectivePass } from '../../../../../src/layers/body/atmosphere/passes/aerialPerspectivePass';
+import { SCENE_EARTH } from '../../../../../src/data/bodies/sceneEarth';
+import { makeSlab } from '../../../../fixtures/makeSlab';
+import type { SceneBodyId } from '../../../../../src/@types/scene/SceneBodyId';
+import type { BodyRuntime } from '../../../../../src/layers/body/@types/BodyRuntime';
+import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
+import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
+import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { BodyRelativePose } from '../../../../../src/@types/engine/camera/BodyRelativePose';
+import { seededBodyStates } from '../../../../helpers/frame/seededBodyStates';
+import type { BodyState } from '../../../../../src/@types/scene/BodyState';
+import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
+
+// Well under / well over the 1.005 × atmosphere-top band edge (~6,500 km at Earth).
+const EYE_INSIDE_M: Vec3 = [0, 0, 1e6];
+const EYE_OUTSIDE_M: Vec3 = [0, 0, 2e7];
+
+// Earth a hair off the render origin: far enough from the sub-pixel cull that
+// only `inside` decides the row, close enough that no pose magnitude is large.
+vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
+  sceneBodyStates: () =>
+    seededBodyStates(0, [
+      {
+        ...SCENE_EARTH,
+        positionMpc: [-1e-15, 0, 0],
+        orientation: [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as BodyState['orientation'],
+      },
+    ]),
+}));
+
+// 720-px viewport, 60° fovY, tangent-exact — the apparent-size gate's scale.
+const FIXTURE_PX_PER_RAD = 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2));
+
+function makeCtx(eyeRelBodyM: Vec3): FrameView {
+  const pose: BodyRelativePose = {
+    eyeRelBodyM,
+    basisM: [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as BodyRelativePose['basisM'],
+  };
+  return fake<FrameView>({
+    slabs: bodySlabsOf(),
+    drawCamPos: [0, 0, 0],
+    bodyPose: (() => pose) as FrameView['bodyPose'],
+    drawPxPerRad: FIXTURE_PX_PER_RAD,
+  });
+}
+
+function makeBodyView(bodyId: SceneBodyId): SlabView {
+  return {
+    slab: makeSlab({ frame: { kind: 'body-m', hostId: bodyId } }),
+    vp: new Float32Array(16),
+    camPos: [0, 0, 5],
+    viewportPx: [1280, 720],
+    window: { originPx: [0, 0], sizePx: [1280, 720] },
+  };
+}
+
+const STATE = fake<EngineState>({});
+
+describe('aerialPerspectivePass.enabled', () => {
+  it('is true only for a body whose shell encloses the camera', () => {
+    const pass = aerialPerspectivePass(
+      fake<BodyRuntime>({
+        atmosphereRenderer: {},
+      }),
+    );
+    const view = makeBodyView(asSceneBodyId('earth'));
+
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_INSIDE_M), view, sampledDepth: null }),
+    ).toBe(true);
+
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_OUTSIDE_M), view, sampledDepth: null }),
+    ).toBe(false);
+  });
+});

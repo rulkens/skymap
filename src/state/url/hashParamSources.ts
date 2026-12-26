@@ -10,7 +10,7 @@
  * so two identical states always produce byte-identical hashes. That binds
  * rows that WRITE: a new writing row is APPEND-ONLY, going at the end so links
  * already in the wild keep parsing to the same bytes they were shared as. A
- * read-only row (`write: () => null`: `pose`) composes nothing into the body,
+ * read-only row (`write: () => null`: `pose`, `layers`) composes nothing into the body,
  * so this rule says nothing about its position. Read order is not a table
  * fact at all: `linkIntentFrom` merges the rows' contributions.
  *
@@ -54,8 +54,8 @@
  *
  * `focus` narrows one step further, to `setSelectionRow` FOR THE FOCUS SLOT.
  * That action is the sole writer of all three derived rows, and the row's
- * `write` reads exactly one of them (`selectionRows.focus`, via
- * `selectFocusedFocusable`) — so the hover and select slots re-admit through the
+ * `write` reads exactly one of them (`selectionRows.focus` and the
+ * `focusId` landed with it) — so the hover and select slots re-admit through the
  * derived cache precisely the pointer-rate stream the named-action list exists
  * to keep out. Slot-blind, the list would be a `selection/*` prefix wearing a
  * disguise.
@@ -76,13 +76,13 @@
 import type { Action } from '@reduxjs/toolkit';
 
 import type { HashParamSource } from '../../@types/state/url/HashParamSource';
-import { URL_HASH_FOR } from '../../services/url/urlHashFor';
 import { requestFocus } from '../selection/requestFocus';
 import { clearSelection } from '../selection/selectionSlice';
-import { selectFocusedFocusable, selectPendingFocusId } from '../selection/selectors';
+import { selectFocusId, selectFocusRow, selectPendingFocusId } from '../selection/selectors';
 import { setSelectionRow } from '../selectionRows/selectionRowsSlice';
-import { selectOrientation } from '../settings/selectors';
+import { selectFilmEnabled, selectOrientation } from '../settings/selectors';
 import { setOrientation } from '../settings/core/orientationSlice';
+import { setFilmEnabled } from '../settings/core/filmSlice';
 import { goLiveNowAction } from '../time/goLiveNowAction';
 import { selectTimeState } from '../time/selectors';
 import { selectTakeoverSource } from '../takeover/selectors';
@@ -90,10 +90,13 @@ import { takeoverEnded, takeoverStarted } from '../takeover/takeoverActions';
 import type { TakeoverSource } from '../../@types/takeover/TakeoverSource';
 import { timeRoute } from '../../store/constants';
 import { DEFAULT_ORIENTATION } from '../../data/defaults';
-import { EARTH_REF } from '../../data/selection/earthRef';
+import { APP_HOME } from '../../compositions/appHome';
 import { julianDaysToUnixMs } from '../../utils/time/julianDaysToUnixMs';
 import { isOrientationFrameId } from '../../utils/url/isOrientationFrameId';
 import { decodeFramedPose } from '../../utils/url/decodeFramedPose';
+import { isKind } from '../../utils/selection/isKind';
+import type { BodySelectionRow } from '../../@types/engine/selection/BodySelectionRow';
+import { parseLayerSwitches } from '../../utils/url/parseLayerSwitches';
 
 /**
  * The `focus` row's third trigger: the derived-cache write, narrowed to the ONE
@@ -106,8 +109,8 @@ const isFocusSlotRow = (action: Action): boolean =>
   setSelectionRow.match(action) && action.payload.slot === 'focus';
 
 /**
- * `focus` — the selected/framed target. The write reuses `URL_HASH_FOR` (the
- * FocusableTarget → id-segment codec); the read names the subject, which
+ * `focus` — the selected/framed target. The write publishes the focus id the
+ * reconciler stored beside the focus row; the read names the subject, which
  * `navigateSaga` turns into a scene click plus a focus.
  *
  * Absence clears the selection — but only on a hashchange, which the reading
@@ -142,26 +145,23 @@ const focusSource: HashParamSource = {
     const pendingId = selectPendingFocusId(state);
     if (pendingId !== null) return pendingId;
 
-    const focused = selectFocusedFocusable(state);
-    if (focused === null) return null;
+    const focusId = selectFocusId(state);
+    if (focusId === null) return null;
 
-    // Earth is the boot 'home' state: `wireInput` seeds it into focus so the
-    // camera frames Earth, but home is the canonical EMPTY URL. Like the
+    // The composition's home is the boot state: `wireInput` seeds it into focus
+    // so the camera frames it, but home is the canonical EMPTY URL. Like the
     // `orientation` row's DEFAULT_ORIENTATION and the `t` row's live mode, the
     // home target composes no param, so a fresh load stays a bare URL. Compared
-    // against EARTH_REF (the one home declaration) rather than a literal so the
-    // omit rule cannot drift from the seed. The read is unaffected, so an
-    // explicit `body-earth` from an old shared link still resolves on arrival.
-    // The `EARTH_REF.type === 'body'` clause is a discriminant narrow (always
-    // true) that lets TS reach `.id` on both tagged unions.
-    if (focused.type === 'body' && EARTH_REF.type === 'body' && focused.id === EARTH_REF.id) {
+    // against APP_HOME (the declaration the seed reads) so the omit rule cannot
+    // drift from the seed. The read is unaffected, so an explicit `body-earth`
+    // from an old shared link still resolves on arrival.
+    const focusRow = selectFocusRow(state);
+    const homeId = APP_HOME.focus?.ref.id;
+    if (isKind<BodySelectionRow>(focusRow, 'body') && focusRow.id === homeId) {
       return null;
     }
 
-    // Table dispatch on the union tag: galaxy ids run the codec ladder (null
-    // when non-encodable), structures/bodies/stars yield their own id token. An
-    // empty id (non-encodable row) contributes no param, same as null.
-    return URL_HASH_FOR[focused.type](focused) || null;
+    return focusId;
   },
   read: (value) => ({ view: { kind: 'focus', id: value } }),
   readAbsent: () => [clearSelection()],
@@ -249,6 +249,15 @@ const orientationSource: HashParamSource = {
   readAbsent: () => [setOrientation(DEFAULT_ORIENTATION)],
 };
 
+const filmSource: HashParamSource = {
+  key: 'film',
+  deepLink: false,
+  writesOn: [setFilmEnabled.match],
+  write: (state) => (selectFilmEnabled(state) ? '1' : null),
+  read: (value) => (value === '1' ? { film: true } : {}),
+  readAbsent: () => [setFilmEnabled(false)],
+};
+
 /**
  * `pose` — the `l`-key share URL's exact camera, read-only. It writes nothing
  * (`hashBodyFor` never composes a `pose` param): the rendered pose lands a
@@ -284,24 +293,52 @@ const poseSource: HashParamSource = {
 const isTakeoverChange = (action: Action): boolean =>
   takeoverStarted.match(action) || takeoverEnded.match(action);
 
-const takeoverSource = (key: TakeoverSource['kind']): HashParamSource => ({
+const takeoverSource = (key: Exclude<TakeoverSource['kind'], 'sky'>): HashParamSource => ({
   key,
   deepLink: true,
   writesOn: [isTakeoverChange],
   write: (state) => {
     const source = selectTakeoverSource(state);
-    return source?.kind === key ? source.id : null;
+    return source !== null && source.kind === key ? source.id : null;
   },
   read: (value) => ({ view: { kind: key, id: value } }),
   readAbsent: () => [],
 });
+
+/**
+ * `layers` — layer and caption switches, read-only like `pose`: `flow` on,
+ * `-starCatalog` off, `-label` / `label` switch every caption, applied left to right through the tour cues' writes
+ * (`parseLayerSwitches`). A writing row would need every Layer's setter in its
+ * `writesOn`, or a `settings/*` prefix, which fires on every frame of a slider
+ * drag; and a push per checkbox click would make Back undo clicks. So the
+ * arrival's replace drops it, and the share URL (`shareUrlFor`) writes it.
+ *
+ * Absence leaves every switch alone, boot and navigation alike: an entry
+ * without `layers` is not a claim that the switches are at their defaults.
+ */
+const layersSource: HashParamSource = {
+  key: 'layers',
+  deepLink: false,
+  writesOn: [],
+  write: () => null,
+  read: (value) => {
+    const { switches, unknown } = parseLayerSwitches(value);
+    for (const token of unknown) {
+      console.warn(`hashParamSources: unknown layer, ignoring: ${token}`);
+    }
+    return { layers: switches };
+  },
+  readAbsent: () => [],
+};
 
 export const HASH_PARAM_SOURCES: readonly HashParamSource[] = [
   poseSource,
   focusSource,
   timeSource,
   orientationSource,
+  filmSource,
   takeoverSource('exhibit'),
   takeoverSource('tour'),
   takeoverSource('clip'),
+  layersSource,
 ];

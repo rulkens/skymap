@@ -93,6 +93,7 @@ const EXPAND_STEP: { [K in FrameStepSpec['kind']]: ExpandStep<K> } = {
       passes: resolvePassNames(spec.passes, passes),
       ...(spec.depth === undefined ? {} : { depth: spec.depth }),
       ...(spec.slot === undefined ? {} : { slot: spec.slot }),
+      ...(spec.restartPlanner === undefined ? {} : { restartPlanner: spec.restartPlanner }),
     })),
   foreground: (spec, passes, frame) =>
     frame.foregroundChain.flatMap((slab): readonly FrameStep[] =>
@@ -126,7 +127,10 @@ function draws(step: FrameStep): boolean {
  * two independently-authored steps) because folding two depth-CLEARING
  * foreground rows would drop a clear, and folding a `{ sample }` step into a
  * clearing/loading one — or into a `{ sample }` of a DIFFERENT source — would
- * attach a depth the step must not have, or read the wrong row.
+ * attach a depth the step must not have, or read the wrong row. `restartPlanner`
+ * is in it because it decides a retained target's load-op. `samples` is not: the
+ * folded step samples the union, a pass asks for its rows by id and ignores the
+ * rest, and folding only joins adjacent steps, so no read moves earlier.
  */
 function sameGroup(a: FrameStep, b: FrameStep): boolean {
   return (
@@ -136,7 +140,8 @@ function sameGroup(a: FrameStep, b: FrameStep): boolean {
     a.slab === b.slab &&
     a.capture?.key === b.capture?.key &&
     a.capture?.face === b.capture?.face &&
-    depthKeyOf(a.depth) === depthKeyOf(b.depth)
+    depthKeyOf(a.depth) === depthKeyOf(b.depth) &&
+    a.restartPlanner === b.restartPlanner
   );
 }
 
@@ -157,10 +162,7 @@ function mergeAdjacent(steps: readonly FrameStep[]): readonly FrameStep[] {
       previous.kind === 'render' &&
       step.kind === 'render'
     ) {
-      merged[merged.length - 1] = {
-        ...previous,
-        passes: [...previous.passes, ...step.passes],
-      };
+      merged[merged.length - 1] = { ...previous, passes: [...previous.passes, ...step.passes] };
       continue;
     }
     merged.push(step);

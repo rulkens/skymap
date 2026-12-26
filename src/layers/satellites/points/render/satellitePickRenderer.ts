@@ -1,0 +1,28 @@
+import type { SatellitePickRenderer } from '../@types/SatellitePickRenderer';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
+import { SATELLITE_UNIFORM_LAYOUT } from './uniforms/satelliteUniforms';
+import { SATELLITE_PICK_PIPELINE } from './pipelines/satellitePickPipeline';
+
+/**
+ * satellitePickRenderer: the satellite instances stamped wider than the dot into the overlay pick
+ * target (r32uint), so a dot can be clicked. It borrows the dots' instance buffer and profile
+ * table through `drawSatellitePick`'s `points` argument and keeps its own uniform and occluder
+ * buffers, so a pick never rewrites what the frame drew with.
+ */
+export function createSatellitePickRenderer(device: GPUDevice): SatellitePickRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'satellitePointsPick',
+      pipelines: { pick: SATELLITE_PICK_PIPELINE },
+      resources: {
+        uniforms: uniformBuffer(SATELLITE_UNIFORM_LAYOUT.size),
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
+      },
+    }),
+  );
+}

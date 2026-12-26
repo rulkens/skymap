@@ -5,8 +5,9 @@
  *
  * PA convention (matches deprojectDisk's θ exactly):
  *   paDeg = angle of the disk MAJOR axis, measured from +X (image right)
- *   toward +Y (image down, because the image frame is y-down).  Range [0,180)
- *   — position angles are axially symmetric (180° is the same direction as 0°).
+ *   toward +Y (image down, because the image frame is y-down).  A new disk is
+ *   drawn in [0,180); past 180 it names the other END of the axis, which turns
+ *   the committed picture end for end (see RecipeDisk.paDeg).
  *
  *   majorUnit = [cos(paDeg), sin(paDeg)]
  *   minorUnit = [-sin(paDeg), cos(paDeg)]
@@ -20,7 +21,7 @@
  * helpers are each other's inverse at the geometry level.
  */
 
-import type { Vec2 } from '../../../src/@types/math/Vec2';
+import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 import type { RecipeDisk } from '../plugin/recipe';
 
 /**
@@ -55,6 +56,17 @@ export function diskFromDrag(
   const angleDeg = (angleRad * 180) / Math.PI;
   const paDeg = normalizePa(angleDeg);
   return { centerPx, radiusPx, paDeg };
+}
+
+/**
+ * The disk after its major-axis handle is dragged to pointPx. Unlike a new
+ * disk the angle is not wrapped: the handle is one END of the axis.
+ */
+export function dragMajorHandle(disk: RecipeDisk, pointPx: Vec2): RecipeDisk {
+  const dx = pointPx[0] - disk.centerPx[0];
+  const dy = pointPx[1] - disk.centerPx[1];
+  const paDeg = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+  return { ...disk, radiusPx: Math.hypot(dx, dy), paDeg };
 }
 
 /**
@@ -133,6 +145,13 @@ export function rescaleDisk(disk: RecipeDisk, scale: number): RecipeDisk {
     ...disk,
     centerPx: [disk.centerPx[0] * scale, disk.centerPx[1] * scale],
     radiusPx: disk.radiusPx * scale,
+    ...(disk.erase !== undefined && {
+      erase: disk.erase.map((e) => ({
+        ...e,
+        centerPx: [e.centerPx[0] * scale, e.centerPx[1] * scale] as [number, number],
+        radiusPx: e.radiusPx * scale,
+      })),
+    }),
   };
 }
 

@@ -10,13 +10,13 @@
  * legacy sprite dust, not a sub-toggle of the master dust pill.
  */
 import type { ReactNode } from 'react';
-import type { GalaxyDustCloudParams } from '../../../../../src/@types/galaxy/GalaxyDustCloudParams';
+import type { GalaxyDustCloudParams } from '../../../../../src/layers/milkyWay/field/dust/@types/GalaxyDustCloudParams';
 import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { fieldTuningPatched } from '../../state/slices/fieldTuningSlice';
 import { renderPatched } from '../../state/slices/renderSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
-import ParamSlider from '../../../../../src/components/common/ParamSlider/ParamSlider';
+import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import styles from './DustCloudSection.module.css';
 
 // `clumpiness` has no UI surface — no slider below reaches it.

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The Layer's `galaxyCatalogPlanner` structureMemberCount reconcile:
  * recomputes and republishes the InfoCard's "N galaxies" figure only when the
@@ -7,29 +8,33 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { galaxyCatalogPlanner } from '../../../src/layers/galaxyCatalog/frame';
-import { Source } from '../../../src/data/sources';
-import { maskWith } from '../../../src/utils/maskWith';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import { makeGalaxyCatalogFade } from '../../fixtures/makeGalaxyCatalogFade';
+import { makeGalaxyCatalogItems } from '../../fixtures/makeGalaxyCatalogItems';
+import type { GalaxyCatalogId } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogRuntime } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFrameContext';
-import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
-import type { SelectionRow } from '../../../src/@types/engine/SelectionRow';
+import { galaxyPlannerViewOf } from '../../helpers/frame/galaxyPlannerViewOf';
+import { galaxyRecordsOver } from '../../support/galaxyRecordsOver';
+import { MILKY_WAY_ROW } from '../../fixtures/milkyWayRow';
+import { placedStructureRow } from '../../../src/layers/structure/selection/utils/placedStructureRow';
+import type { SelectionRowBase } from '../../../src/@types/engine/selection/SelectionRowBase';
 
 /** A cluster at the origin with a 10 Mpc core radius — mirrors structureMemberCount.test.ts. */
-const CLUSTER: SelectionRow = {
+const CLUSTER = placedStructureRow({
   type: 'structure',
   id: 'test-cluster',
   name: 'Test Cluster',
-  category: 'cluster',
+  category: 'galaxy-cluster',
   worldPos: [0, 0, 0],
   featured: true,
   physicalRadiusMpc: 10,
-};
+});
 
-/** A visibility mask covering the two catalogs this file's fixtures populate. */
-const SDSS_AND_TWOMRS_MASK = maskWith(maskWith(0, Source.SDSS), Source.TwoMRS);
+/** The two catalogs this file's fixtures populate. */
+const SDSS_AND_TWOMRS: readonly GalaxyCatalogId[] = ['sdss', '2mrs'];
 
 function catalogAt(positions: ReadonlyArray<readonly [number, number, number]>): GalaxyCatalog {
   const flat = new Float32Array(positions.length * 3);
@@ -37,120 +42,109 @@ function catalogAt(positions: ReadonlyArray<readonly [number, number, number]>):
   return makeGalaxyCatalog(positions.length, { positions: flat });
 }
 
-function makeSnapshot(visibleSourceMask: number): ReadyFrameContext {
-  return { visibleSourceMask, nowMs: 0 } as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
+
+const VIEWS = [galaxyPlannerViewOf()];
+
+/** `visible` are the catalogs core hands a value above 0: they are the mask. */
+function fadeOf(visible: readonly GalaxyCatalogId[] = SDSS_AND_TWOMRS) {
+  return makeGalaxyCatalogFade(Object.fromEntries(visible.map((s) => [s, 1])), 0);
 }
 
-const VIEWS = [{ cam: {}, drawPxPerRad: 100 } as unknown as FrameView];
-
-function makeState(select: SelectionRow | null): PassState {
-  return {
+function makeState(select: SelectionRowBase | null): PassState {
+  return fake<PassState>({
     settings: {
       bias: { mode: 0, absMagLimit: -19 },
-      galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1 },
+      galaxyCatalogs: {
+        sbScale: 1,
+        sbMax: 1,
+        brightness: 1,
+        items: makeGalaxyCatalogItems(),
+      },
     },
     selectionRows: { select },
-    subsystems: { fades: { opacityOf: () => 1 } },
-  } as unknown as PassState;
+  });
 }
 
-// Every other limb of `frame` is inert here (no committed pgcAlias/hi-res
-// pair, a no-op planner walk) — this suite is only about this reconcile.
-function makeRuntime(catalogs: Map<number, GalaxyCatalog>) {
+// No committed pgcAlias, so the alias-index reconcile stays inert here.
+function makeRuntime(catalogs: Map<GalaxyCatalogId, GalaxyCatalog>) {
   const publish = vi.fn();
-  const runtime = {
-    biasLastApplied: 0,
-    biasCorrection: { setMode: vi.fn() },
-    hiResFamous: { committed: () => null },
-    diskPlannerWalk: { runFrame: vi.fn() },
-    proceduralDisks: { beginFrame: vi.fn(() => ({})) },
-    texturedDisks: {
-      beginFrame: vi.fn(() => ({})),
-      hasInFlightWork: () => false,
-      hasFadingContent: () => false,
-    },
+  const runtime = fake<GalaxyCatalogRuntime>({
     catalogs,
-    famousMeta: [],
+    get records() {
+      return galaxyRecordsOver(catalogs);
+    },
     catalogsVersion: 0,
     pgcAlias: { committed: () => null },
     publish,
-  } as unknown as GalaxyCatalogRuntime;
+  });
   return { runtime, publish };
 }
 
 describe('galaxyCatalog frame — structureMemberCount reconcile', () => {
   it('recomputes only when the key changes', () => {
-    const catalogs = new Map([[Source.SDSS, catalogAt([[1, 0, 0]])]]); // 1 inside
+    const catalogs = new Map([['sdss' as const, catalogAt([[1, 0, 0]])]]); // 1 inside
     const { runtime, publish } = makeRuntime(catalogs);
     const tick = galaxyCatalogPlanner(runtime);
 
-    tick.plan(makeSnapshot(SDSS_AND_TWOMRS_MASK), VIEWS, makeState(CLUSTER)); // primes the key — not asserted
+    tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf()); // primes the key — not asserted
     publish.mockClear();
 
-    for (let i = 0; i < 9; i += 1)
-      tick.plan(makeSnapshot(SDSS_AND_TWOMRS_MASK), VIEWS, makeState(CLUSTER));
-    tick.plan(makeSnapshot(SDSS_AND_TWOMRS_MASK), VIEWS, makeState(null)); // the one selection change
+    for (let i = 0; i < 9; i += 1) tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf());
+    tick.plan(SNAPSHOT, VIEWS, makeState(null), fadeOf()); // the one selection change
 
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith({ structureMemberCount: null });
   });
 
   it('publishes null when the selected row is not a structure', () => {
-    const catalogs = new Map([[Source.SDSS, catalogAt([[1, 0, 0]])]]);
+    const catalogs = new Map([['sdss' as const, catalogAt([[1, 0, 0]])]]);
     const { runtime, publish } = makeRuntime(catalogs);
     const tick = galaxyCatalogPlanner(runtime);
 
-    const milkyWay: SelectionRow = { type: 'milkyWay' };
-    tick.plan(makeSnapshot(SDSS_AND_TWOMRS_MASK), VIEWS, makeState(milkyWay));
+    const milkyWay: SelectionRowBase = MILKY_WAY_ROW;
+    tick.plan(SNAPSHOT, VIEWS, makeState(milkyWay), fadeOf());
 
     expect(publish).toHaveBeenCalledWith({ structureMemberCount: null });
   });
 
   it('recomputes when the visible source mask changes with the same selection', () => {
     const catalogs = new Map([
-      [Source.SDSS, catalogAt([[1, 0, 0]])], // 1 inside
-      [Source.TwoMRS, catalogAt([])], // loaded, no members
+      ['sdss' as const, catalogAt([[1, 0, 0]])], // 1 inside
+      ['2mrs' as const, catalogAt([])], // loaded, no members
     ]);
     const { runtime, publish } = makeRuntime(catalogs);
     const tick = galaxyCatalogPlanner(runtime);
 
-    tick.plan(makeSnapshot(maskWith(0, Source.SDSS)), VIEWS, makeState(CLUSTER));
+    tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf(['sdss']));
     expect(publish).toHaveBeenLastCalledWith({ structureMemberCount: 1 });
 
     // Same selection, same catalogsVersion — only the visible source swapped,
     // which is exactly what the renderer draws and the focus fade tracks.
-    tick.plan(makeSnapshot(maskWith(0, Source.TwoMRS)), VIEWS, makeState(CLUSTER));
+    tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf(['2mrs']));
     expect(publish).toHaveBeenLastCalledWith({ structureMemberCount: 0 });
   });
 
   it('recomputes when only catalogsVersion changes, same selection and mask (tier-swap recount)', () => {
     let catalogsVersion = 0;
-    let catalogs = new Map([[Source.SDSS, catalogAt([[1, 0, 0]])]]); // 1 inside
+    let catalogs = new Map([['sdss' as const, catalogAt([[1, 0, 0]])]]); // 1 inside
     const publish = vi.fn();
-    const runtime = {
-      biasLastApplied: 0,
-      biasCorrection: { setMode: vi.fn() },
-      hiResFamous: { committed: () => null },
-      diskPlannerWalk: { runFrame: vi.fn() },
-      proceduralDisks: { beginFrame: vi.fn(() => ({})) },
-      texturedDisks: {
-        beginFrame: vi.fn(() => ({})),
-        hasInFlightWork: () => false,
-        hasFadingContent: () => false,
-      },
+    const runtime = fake<GalaxyCatalogRuntime>({
       get catalogs() {
         return catalogs;
       },
-      famousMeta: [],
+      get records() {
+        return galaxyRecordsOver(catalogs);
+      },
       get catalogsVersion() {
         return catalogsVersion;
       },
       pgcAlias: { committed: () => null },
       publish,
-    } as unknown as GalaxyCatalogRuntime;
+    });
     const tick = galaxyCatalogPlanner(runtime);
 
-    tick.plan(makeSnapshot(SDSS_AND_TWOMRS_MASK), VIEWS, makeState(CLUSTER));
+    tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf());
     expect(publish).toHaveBeenLastCalledWith({ structureMemberCount: 1 });
 
     // Tier swap: same selection, same visible mask, but this source's array
@@ -158,7 +152,7 @@ describe('galaxyCatalog frame — structureMemberCount reconcile', () => {
     // bumped — must recompute against the new array, not reuse the stale count.
     catalogs = new Map([
       [
-        Source.SDSS,
+        'sdss' as const,
         catalogAt([
           [1, 0, 0],
           [2, 0, 0],
@@ -166,7 +160,7 @@ describe('galaxyCatalog frame — structureMemberCount reconcile', () => {
       ],
     ]);
     catalogsVersion = 1;
-    tick.plan(makeSnapshot(SDSS_AND_TWOMRS_MASK), VIEWS, makeState(CLUSTER));
+    tick.plan(SNAPSHOT, VIEWS, makeState(CLUSTER), fadeOf());
     expect(publish).toHaveBeenLastCalledWith({ structureMemberCount: 2 });
   });
 });

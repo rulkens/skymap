@@ -1,28 +1,24 @@
 import type { GalaxyCatalogSourceEntry } from '../../../@types/data/galaxyCatalog/GalaxyCatalogSourceEntry';
-import { Source } from '../../../data/source';
 
 export const FAMOUS_GALAXY_ENTRY = {
   type: 'galaxyCatalog',
-  code: Source.FamousGalaxy,
   id: 'famousGalaxy',
   label: 'Famous',
   binBaseName: 'famous',
   allSky: true, // hand-picked entries from across the sky
   bearsLabel: true,
   bearsMarker: false,
-  labelLayer: 'galaxy',
   detailLabel: 'Famous Galaxy',
   shortLabel: 'Galaxy',
   plural: 'Famous Galaxies',
   maxDistMpc: 200, // covers the curated set: M31 → NGC 4889
-  // Famous entries don't carry per-row photometry — the source galaxy catalog
-  // already measured it. The SDSS-mirroring labels are cosmetic so the
-  // InfoCard renders generic "(g)" tags without a new branch; the
-  // stored mag values are NaN, which FullCard renders as "N/A".
-  bandLabels: { u: 'u', g: 'g', r: 'r', i: 'i', z: 'z' },
+  // `buildFamous` stores HyperLEDA's total B, V and K magnitudes in the g, r and i slots.
+  bandLabels: { u: '—', g: 'B', r: 'V', i: 'K', z: '—' },
   // Mirror SDSS so the colour ramp maps g−r cleanly; kPerZ = 0 since
   // these entries are all very nearby (z < 0.05).
   colourSpec: { slotA: 'u', slotB: 'g', rangeMin: 0.5, rangeMax: 2.0, kPerZ: 0.0 },
+  // SDSS-style slots, but most curated entries carry no photometry: the tag is usually Unknown.
+  typeColour: { slotA: 'u', slotB: 'r', thresholds: 'u-r' },
   // Famous entries have NaN photometry (vMaxWeight short-circuits to 0
   // for those rows), so the bias-pipeline never actually consumes
   // these. Mirror the SDSS calibration to keep the registry total.
@@ -53,6 +49,6 @@ export const FAMOUS_GALAXY_ENTRY = {
   // every other catalog's brightness.
   sbBoost: 0.45,
   falloffHalfMpc: 1000,
-  // Ahead of the star catalog (50): the only `surveyDeepZoom` exemption, so it draws at boot.
+  // Ahead of the star catalog (50): the only survey deep-zoom band exemption, so it draws at boot.
   priority: 20,
 } as const satisfies GalaxyCatalogSourceEntry;

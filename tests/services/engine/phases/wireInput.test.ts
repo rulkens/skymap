@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * wireInput — focused test for the highest-leverage invariant of the
  * third bootstrap phase: the initial camera framing call.
@@ -10,15 +11,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { rootReducer } from '../../../../src/store/rootReducer';
-import { UNSTARTED_EPOCHS } from '../../../../src/services/engine/camera/cameraEpochs';
 import { ORIENTATION_FRAMES } from '../../../../src/data/orientation/orientationFrames';
-import { DEFAULT_GALAXY_PROVENANCE } from '../../../../src/layers/galaxyCatalog/state/defaults';
-import type { EngineCallbacks } from '../../../../src/@types/engine/EngineCallbacks';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { BootstrapDeps } from '../../../../src/@types/engine/BootstrapDeps';
-import { EARTH_HOME } from '../../../../src/data/selection/earthHome';
-
-// ── Module mocks ──────────────────────────────────────────────────────
+import { APP_HOME } from '../../../../src/compositions/appHome';
 
 const homePoseSpy = vi.fn(() => ({
   frame: 'absolute' as const,
@@ -29,28 +25,8 @@ const homePoseSpy = vi.fn(() => ({
     pitch: 0.0609,
   },
 }));
-vi.mock('../../../../src/services/engine/camera/homePose', () => ({
+vi.mock('../../../../src/services/engine/camera/framing/homePose', () => ({
   homePose: (...args: unknown[]) => homePoseSpy(...(args as Parameters<typeof homePoseSpy>)),
-}));
-
-vi.mock('../../../../src/services/engine/helpers/buildGalaxyInfo', () => ({
-  buildGalaxyInfo: vi.fn(),
-}));
-
-const attachOrbitControlsSpy = vi.fn((..._args: unknown[]) => () => {});
-vi.mock('../../../../src/services/camera/orbitControls', () => ({
-  attachOrbitControls: (...args: unknown[]) => attachOrbitControlsSpy(...args),
-}));
-
-vi.mock('../../../../src/layers/galaxyCatalog/render/galaxyPickRenderer', () => ({
-  createGalaxyPickRenderer: vi.fn(() => ({ destroy: vi.fn() })),
-}));
-
-// The content-layer registry pulls in every layer module (heavy GPU deps);
-// wireInput only needs the array to hand to createPickProgram, so an empty
-// stub is enough and keeps the phase test free of the full renderer graph.
-vi.mock('../../../../src/services/engine/frame/passes', () => ({
-  CONTENT_PASSES: [],
 }));
 
 vi.mock('../../../../src/services/engine/frame/pickProgram', () => ({
@@ -62,146 +38,44 @@ vi.mock('../../../../src/services/engine/frame/pickProgram', () => ({
   })),
 }));
 
-vi.mock('../../../../src/services/engine/interaction/clickHandler', () => ({
-  createClickResolver: vi.fn(() => ({ resolveClick: vi.fn() })),
+vi.mock('../../../../src/services/engine/interaction/createPickDriver', () => ({
+  createPickDriver: vi.fn(() => ({ destroy: vi.fn() })),
 }));
 
-vi.mock('../../../../src/services/engine/interaction/inputBindings', () => ({
-  attachEngineInputs: vi.fn(() => ({ detach: vi.fn() })),
+vi.mock('../../../../src/services/engine/interaction/attachResizeWake', () => ({
+  attachResizeWake: vi.fn(() => ({ detach: vi.fn() })),
 }));
 
-// Imported AFTER the mocks so wireInput picks them up.
 import { wireInput } from '../../../../src/services/engine/phases/wireInput';
 // The registry itself: derives the wireInput-phase key set for the
 // phase-split assertion below, rather than a hand-written key list that
 // could drift from GPU_HANDLE_ROWS.
 import { GPU_HANDLE_ROWS } from '../../../../src/services/engine/gpuHandles/gpuHandleRegistry';
 import { selectSelectedRef, selectFocusRef } from '../../../../src/state/selection/selectors';
-import { createInputAggregator } from '../../../../src/services/engine/subsystems/inputAggregator';
-import { startCameraTween } from '../../../../src/state/camera/cameraSlice';
-import type { InputGestureEvent } from '../../../../src/@types/camera/InputGestureEvent';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import { manualPausedAtActions } from '../../../../src/state/time/enterManualPausedAt';
+import { unixMsToJulianDays } from '../../../../src/utils/time/unixMsToJulianDays';
 
-// ── Fixtures ─────────────────────────────────────────────────────────
-
+/** Only what the phase reads; everything else it writes. A read of any other
+ *  field surfaces as a runtime undefined, not a silently-passing stub. */
 function makeState(): EngineState {
-  return {
-    settings: {
-      galaxyCatalogs: {
-        enabled: true,
-        sizePx: 2.5,
-        brightness: 1.0,
-        depthFade: true,
-        provenance: DEFAULT_GALAXY_PROVENANCE,
-        items: {
-          famousGalaxy: { enabled: true, labelEnabled: true },
-        },
-      },
-      tonemap: { exposure: 1.0, curve: 'reinhard' },
-      bias: { mode: 'off', absMagLimit: -18 },
-      thumbnails: { enabled: true },
-      milkyWay: { enabled: true },
-      cosmicWebFilaments: { enabled: false, intensity: 1.0 },
-      cosmicWebDensity: { enabled: true },
-      structures: {
-        enabled: true,
-        items: {
-          cluster: { enabled: true, labelEnabled: true },
-          supercluster: { enabled: true, labelEnabled: true },
-          void: { enabled: true, labelEnabled: true },
-          group: { enabled: true, labelEnabled: true },
-        },
-      },
-      debug: {
-        overlays: { 'pick-buffer': false },
-        disabledPasses: {},
-        renderStrategy: 'auto',
-      },
-    },
-    bias: {} as never,
-    picking: { pointerDown: false } as never,
-    // createClickResolver captures the store accessors for resolvePick;
-    // createClickResolver is module-mocked here, so the accessors are
-    // never invoked — an empty galaxies/structures stub is enough.
-    data: {
-      structures: { byCategory: () => [] },
-      galaxies: { get: () => undefined, famousMeta: [] },
-    } as never,
-    gpu: {
-      galaxyPointRenderer: {
-        totalCount: () => 0,
-        loadedSources: () => [],
-      } as never,
-      galaxyPickRenderer: null,
-      pickProgram: null,
-      // createGalaxyPickRenderer binds the shared focus group; the stub only
-      // needs an opaque bindGroup handle.
-      focusUniform: { bindGroup: {} as GPUBindGroup },
-      renderTargets: null,
-      labelRenderer: null,
-      markerLineRenderer: null,
-      texturedQuadRenderer: null,
-      texturedDiskRenderer: null,
-      proceduralDiskRenderer: null,
-    },
-    subsystems: {
-      scheduler: { requestRender: vi.fn() },
-      selection: { setHovered: vi.fn(), setSelected: vi.fn() },
-      clickResolver: null,
-      inputBindings: null,
-      // Real, not a stub: the emit-sink case below drains it to prove the
-      // recognizer's events actually reach the aggregator.
-      inputAggregator: createInputAggregator(),
-    } as never,
+  return fake<EngineState>({
+    gpu: {},
+    subsystems: { scheduler: { requestRender: vi.fn() } },
     booted: false,
-    cameraRuntime: {
-      register: { pose: { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 }, winner: 'resting' },
-      epochs: UNSTARTED_EPOCHS,
-      follow: null,
-      outputs: {
-        displayed: { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 },
-        projection: { fovYRad: 0, aspect: 1, near: 0.01, far: 50000 },
-      },
-    },
-    assetSlots: {
-      points: new Map(),
-      filaments: null,
-      famousGalaxiesMeta: null,
-      pgcAlias: null,
-    },
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(): BootstrapDeps {
-  const cb: EngineCallbacks = {
-    store: configureStore({ reducer: rootReducer }),
-  } as unknown as EngineCallbacks;
-  return {
-    canvas: { width: 800, height: 600 } as HTMLCanvasElement,
-    cb,
-    composition: { layers: [], home: EARTH_HOME },
-    frameRef: { current: () => {} },
-    detachControlsRef: { current: null },
-    handleRef: { current: null },
-    allSlots: new Map(),
-    // `createClickResolver` is module-mocked above, so no test here exercises
-    // a resolution — a resolver that always returns null is enough.
-    selection: {
-      resolvePick: () => null,
-      extractRow: () => null,
-      resolveFocusId: () => null,
-      focusIdOf: () => null,
-    },
-    phaseLocals: {
-      device: {} as GPUDevice,
-      context: {} as GPUCanvasContext,
-      format: 'bgra8unorm' as GPUTextureFormat,
-      unwatchHdrCapability: () => {},
-    },
-  };
+  const store = configureStore({ reducer: rootReducer });
+  return fake<BootstrapDeps>({
+    canvas: { width: 800, height: 600 },
+    cb: { store },
+    readRoot: () => store.getState(),
+    composition: { layers: [], home: APP_HOME },
+    selection: { resolvePick: () => null },
+    phaseLocals: { device: {} },
+  });
 }
-
-// ── Tests ────────────────────────────────────────────────────────────
 
 describe('wireInput', () => {
   it('frames the boot camera at the canonical 60° FOV and the live sim instant', async () => {
@@ -223,6 +97,25 @@ describe('wireInput', () => {
     expect(state.booted).toBe(true);
   });
 
+  it("frames the boot camera at a linked `t=`'s instant, not the wall clock", async () => {
+    // A focus link with no pose keeps this base's yaw and pitch, so a wall-clock
+    // base made the same link frame differently on every load.
+    const state = makeState();
+    const deps = makeDeps();
+    const instant = new Date('2026-09-18T06:00:00Z');
+    for (const action of manualPausedAtActions(instant)) deps.cb.store.dispatch(action);
+    homePoseSpy.mockClear();
+
+    await wireInput(state, deps);
+
+    expect(homePoseSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      unixMsToJulianDays(instant.getTime()),
+      expect.anything(),
+    );
+  });
+
   it('seeds the runtime off the PRE-commit store, so frame one reads the boot commit as outside', async () => {
     const state = makeState();
     const deps = makeDeps();
@@ -233,7 +126,7 @@ describe('wireInput', () => {
     // by reference — true here because the seed ran before the commit below
     // it, off the still-placeholder store, so the boot pose lands settled
     // rather than through an eased follow approach.
-    expect(state.cameraRuntime.base).not.toBe(deps.cb.store.getState().camera.base);
+    expect(state.cameraRuntime.base).not.toBe(deps.cb.store.getState().camera.intent.base);
   });
 
   it('seeds no selection: the first view is the arrival’s', async () => {
@@ -251,7 +144,7 @@ describe('wireInput', () => {
     const state = makeState();
     const deps = {
       ...makeDeps(),
-      composition: { layers: [], home: { ...EARTH_HOME, focus: null } },
+      composition: { layers: [], home: { ...APP_HOME, focus: null } },
     };
 
     await wireInput(state, deps);
@@ -264,69 +157,15 @@ describe('wireInput', () => {
     );
   });
 
-  it('wires the camera and the input bindings when the pick renderers are absent', async () => {
+  it('wires the camera and the resize binding when the pick renderers are absent', async () => {
     // No renderer must never mean no input and no error.
     const state = makeState();
     const deps = makeDeps();
-    attachOrbitControlsSpy.mockClear();
 
     await wireInput(state, deps);
 
     expect(state.booted).toBe(true);
-    expect(state.subsystems.inputBindings).not.toBeNull();
-    expect(attachOrbitControlsSpy).toHaveBeenCalled();
-  });
-
-  it('wires the recognizer’s emit sink to the aggregator and the render wake', async () => {
-    // This four-line sink is the ONLY path from a DOM event to the camera. Wire
-    // it to a locally-built aggregator, or drop the requestRender, and all input
-    // dies with every other unit test still green — the halves either side of it
-    // (`orbitControls`, `inputAggregator`, `replayInput`) each test a fake.
-    const state = makeState();
-    const deps = makeDeps();
-    attachOrbitControlsSpy.mockClear();
-
-    await wireInput(state, deps);
-
-    const emit = attachOrbitControlsSpy.mock.calls[0]?.[1] as
-      | ((e: InputGestureEvent) => void)
-      | undefined;
-    expect(emit).toBeTypeOf('function');
-
-    emit!({ kind: 'wheel', deltaY: 100, duringGesture: false, xPx: 500, yPx: 500 });
-
-    expect(state.subsystems.inputAggregator.drain()).toHaveLength(1);
-    expect(state.subsystems.scheduler.requestRender).toHaveBeenCalled();
-  });
-
-  it('cancels an in-flight tween on the gesture-start emission, at DOM time', async () => {
-    // B1: `cancelCameraTween` must not wait for the frame's drain. A double-tap
-    // runs pointerdown → … → dblclick → `watchFocusTweenSaga` → `startCameraTween`
-    // inside one inter-frame gap, so a deferred cancel would kill the tween the
-    // tap just requested and the camera would never fly.
-    const state = makeState();
-    const deps = makeDeps();
-    attachOrbitControlsSpy.mockClear();
-
-    await wireInput(state, deps);
-
-    const pose = { target: [0, 0, 0] as Vec3, yaw: 1, pitch: 0, distance: 5 };
-    deps.cb.store.dispatch(
-      startCameraTween({
-        from: pose,
-        to: pose,
-        durationMs: 800,
-        easing: 'linear',
-        frame: 'ecliptic',
-      }),
-    );
-
-    const emit = attachOrbitControlsSpy.mock.calls[0]?.[1] as (e: InputGestureEvent) => void;
-    emit({ kind: 'gestureStart' });
-
-    const root = deps.cb.store.getState();
-    expect(root.camera.tween).toBeNull();
-    expect(root.camera.dragging).toBe(true);
+    expect(state.subsystems.resizeWake).not.toBeNull();
   });
 
   it('constructs the wireInput-phase GPU_HANDLE_ROWS rows', async () => {

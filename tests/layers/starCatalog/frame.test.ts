@@ -1,123 +1,317 @@
+import { fake } from '../../helpers/fake';
 /**
- * `starCatalogPlanner` — the Layer's once-scope planning row: one
- * `advanceStarFades` call, then one `setFrameCut`. Fixture mirrors
- * `readStarCut.test.ts`'s two-level catalog (a leaf under an aggregate root)
- * so a camera move between calls flips cut membership and puts a node
- * mid-fade.
+ * `starCatalogPlanner` — the once-scope row: reduce the frame to the GPU cut's
+ * inputs and vote awake for `NODE_FADE_MS` after they last changed.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { ZERO_FOCUS } from '../../../src/services/engine/subsystems/recedingFocusSubsystem';
 
+import { planOctreeChunks } from '../../../src/utils/octree/planOctreeChunks';
 import { starCatalogPlanner } from '../../../src/layers/starCatalog/frame';
 import type { StarCatalogRuntime } from '../../../src/layers/starCatalog/@types/StarCatalogRuntime';
+import type { OctreeChunkStream } from '../../../src/@types/octree/OctreeChunkStream';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFrameContext';
-import type { StarCatalog } from '../../../src/@types/data/starCatalog/StarCatalog';
-import type { PreparedStarCut } from '../../../src/layers/starCatalog/@types/PreparedStarCut';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
+import type { Octree } from '../../../src/@types/octree/Octree';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
-import { Source } from '../../../src/data/source';
-import { NODE_FADE_MS } from '../../../src/data/starNodeFade';
-import { fadeBand } from '../../../src/utils/math/fadeBand';
-import { GAIA_STARS_ENTRY } from '../../../src/layers/starCatalog/sources/gaia-stars';
+import { mat4d } from 'wgpu-matrix';
+import { makeSlab } from '../../fixtures/makeSlab';
+import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
+import { CONST_J2000 } from '../../../src/data/time/constJ2000';
+import { STAR_PLAN_INTERVAL_FRAMES } from '../../../src/layers/starCatalog/octreeCut/data/starPlanIntervalFrames';
+import { EYE_SLACK_MPC, NODE_FADE_MS } from '../../../src/data/octree/octreeNodeFade';
+import type { StarColumns } from '../../../src/layers/starCatalog/survey/@types/StarColumns';
 
-const PC_TO_MPC = SCALE_UNITS.PC_TO_MPC;
-const { inner, outer } = GAIA_STARS_ENTRY.crossfadePc;
+// The star entry's handed value with every catalog fully faded in.
+const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
 
-function camAtPcVec(pc: Readonly<Vec3>): Vec3 {
-  return [pc[0] * PC_TO_MPC, pc[1] * PC_TO_MPC, pc[2] * PC_TO_MPC];
+vi.mock('../../../src/utils/octree/planOctreeChunks', async (original) => {
+  const { planOctreeChunks: real } =
+    await original<typeof import('../../../src/utils/octree/planOctreeChunks')>();
+  return { planOctreeChunks: vi.fn(real) };
+});
+
+const MID_BAND_PC = 1_000; // inside Gaia's crossfade band
+const BODY_STATES = deriveBodyStates(CONST_J2000);
+
+function camAtPc(x: number): Vec3 {
+  return [x * SCALE_UNITS.PC_TO_MPC, 0, 0];
 }
 
-function makeCtx(camPos: Readonly<Vec3>, nowMs: number): FrameView {
-  return {
-    snapshot: { nowMs },
+function makeView(camPos: Vec3, nowMs: number): FrameView {
+  return fake<FrameView>({
+    snapshot: { nowMs, focus: ZERO_FOCUS, bodyStates: BODY_STATES, sceneBodies: [] },
     drawCamPos: camPos,
+    drawPxPerRad: 600,
     viewSlot: 0,
     viewKind: 'frame',
-  } as unknown as FrameView;
+    slabs: [makeSlab()],
+  });
 }
 
-// A leaf parented by a level-1 aggregate root, 10 kpc out; refines to the
-// leaf when the camera sits on the box (CLOSE) and coarsens to the root
-// aggregate off to the side (FAR) — both inside the crossfade band, so only
-// cut membership flips (same fixture readStarCut.test.ts's fade tests use).
-const CLOSE_PC: Vec3 = [10_000, 0, 0];
-const FAR_PC: Vec3 = [10_000, 5_000, 0];
-
-function makeTwoLevelCatalog(): StarCatalog {
-  return {
-    starCount: 1,
-    nodeCount: 2,
-    mortonBitsPerAxis: 9,
-    cellEdgePc: 78,
-    gridOrigin: [10_000, 0, 0],
-    nodes: [
-      { mortonIndex: 0, level: 0, childMask: 0, firstRecord: 0, recordCount: 1 },
-      { mortonIndex: 0, level: 1, childMask: 0b1, firstRecord: 1, recordCount: 1 },
-    ],
-    records: new Uint8Array(12),
-  } as unknown as StarCatalog;
+function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): StarCatalogRuntime {
+  // An empty index: the chunk planner walks nothing, so a stubbed stream's counters drive the vote.
+  const catalog = fake<Octree<StarColumns>>({
+    family: 'star',
+    grid: { bits: 10, origin: [0, 0, 0], cellEdge: 1 },
+    nodes: { count: 0 },
+    chunks: [],
+    chunkCount: 0,
+  });
+  return fake<StarCatalogRuntime>({
+    chunkStreams: new Map(stream ? [['gaiaStars', stream]] : []),
+    renderer: {},
+    surveys: new Map(loaded ? [['gaiaStars', { octree: catalog }]] : []),
+    frameCut: { inputs: null, recut: true, captured: false },
+    catalogs: new Map([
+      ['gaiaStars', { committed: () => ({ req: { source: 'gaiaStars', tier: 'medium' } }) }],
+    ]),
+  });
 }
 
-function makeRuntime(catalog: StarCatalog): StarCatalogRuntime {
-  return {
-    renderer: {
-      loadedCatalogs: vi.fn(() => [{ source: Source.GaiaStars, catalog }][Symbol.iterator]()),
-      setFrameCut: vi.fn(),
+const STATE = fake<PassState>({
+  settings: {
+    starCatalogs: {
+      sizePx: 2.5,
+      brightness: 1,
+      refineThreshold: 0.05,
+      glowOverlap: 1,
+      aggregateIntensityCap: 0.06,
+      chunkSlotsOverride: null,
     },
-  } as unknown as StarCatalogRuntime;
-}
-
-function makeState(): PassState {
-  return {
-    settings: {
-      starCatalogs: {
-        enabled: true,
-        sizePx: 2.5,
-        brightness: 1.0,
-        refineThreshold: 0.05,
-        glowOverlap: 1.0,
-        aggregateIntensityCap: 0.06,
-        items: { gaiaStars: { enabled: true, labelEnabled: false } },
-      },
-    },
-  } as unknown as PassState;
-}
-
-// The row reads nothing off the snapshot — every fade input rides the views.
-const SNAPSHOT = {} as unknown as ReadyFrameContext;
-
-function crossfadeAt(pc: Readonly<Vec3>): number {
-  return fadeBand({ fullAt: inner, goneAt: outer }, Math.hypot(pc[0], pc[1], pc[2]));
-}
+  },
+});
+// The engine adds 1 to `frameIndex` per rendered frame; each `plan` call is one frame.
+let frames = 0;
+const frameState = (state: PassState = STATE): PassState => ({ ...state, frameIndex: ++frames });
+const SNAPSHOT = fake<ReadyFrameContext>({});
 
 describe('starCatalogPlanner', () => {
-  it('advances the ramps exactly once per call and hands the renderer one cut', () => {
-    const runtime = makeRuntime(makeTwoLevelCatalog());
-    const planner = starCatalogPlanner(runtime);
-    const state = makeState();
-
-    planner.plan(SNAPSHOT, [makeCtx(camAtPcVec(FAR_PC), 0)], state); // snap: root in, leaf out
-    planner.plan(SNAPSHOT, [makeCtx(camAtPcVec(CLOSE_PC), 50)], state); // leaf enters, mid-fade
-
-    const setFrameCut = runtime.renderer.setFrameCut as ReturnType<typeof vi.fn>;
-    expect(setFrameCut).toHaveBeenCalledTimes(2);
-
-    const lastCut = setFrameCut.mock.calls[1]![0] as PreparedStarCut;
-    expect(lastCut.sources).toHaveLength(1);
-    const leafOpacity = lastCut.sources[0]!.leaf.opacity[0]!;
-    expect(leafOpacity).toBeCloseTo(crossfadeAt(CLOSE_PC) * (50 / NODE_FADE_MS), 6);
+  beforeEach(() => {
+    frames = 0;
   });
 
-  it('votes settling: false even while a node is mid-fade', () => {
-    const runtime = makeRuntime(makeTwoLevelCatalog());
+  it('sets one cut per call, and clears it when no source is in band', () => {
+    const runtime = makeRuntime(true);
     const planner = starCatalogPlanner(runtime);
-    const state = makeState();
+    planner.plan(SNAPSHOT, [makeView(camAtPc(MID_BAND_PC), 0)], frameState(), ALL_ON);
+    expect(runtime.frameCut.inputs?.cut.sources).toHaveLength(1);
 
-    planner.plan(SNAPSHOT, [makeCtx(camAtPcVec(FAR_PC), 0)], state);
-    const vote = planner.plan(SNAPSHOT, [makeCtx(camAtPcVec(CLOSE_PC), 50)], state);
+    const empty = makeRuntime(false);
+    const vote = starCatalogPlanner(empty).plan(
+      SNAPSHOT,
+      [makeView(camAtPc(MID_BAND_PC), 0)],
+      frameState(),
+      ALL_ON,
+    );
+    expect(empty.frameCut.inputs).toBeNull();
+    expect(vote.awake).toBe(false);
+  });
 
-    expect(vote.awake).toBe(true); // the leaf/root swap is mid-fade
-    expect(vote.settling).toBe(false);
+  it('stays awake for NODE_FADE_MS after the cut inputs last moved, then sleeps', () => {
+    const planner = starCatalogPlanner(makeRuntime(true));
+    const plan = (x: number, t: number) =>
+      planner.plan(SNAPSHOT, [makeView(camAtPc(x), t)], frameState(), ALL_ON);
+
+    plan(MID_BAND_PC, 0);
+    plan(MID_BAND_PC + 10, 1000); // moved
+    expect(plan(MID_BAND_PC + 10, 1000 + NODE_FADE_MS - 1).awake).toBe(true);
+    expect(plan(MID_BAND_PC + 10, 1000 + NODE_FADE_MS).awake).toBe(false);
+  });
+
+  it('re-cuts every other frame while the cut moves, every frame at rest, and at once on a landing', () => {
+    const counters = { epoch: 0 };
+    const stream = fake<OctreeChunkStream<StarColumns>>({
+      update: vi.fn(),
+      resident: () => null,
+      hasFailed: () => false,
+      inFlightCount: () => 0,
+      epoch: () => counters.epoch,
+    });
+    const runtime = makeRuntime(true, stream);
+    const planner = starCatalogPlanner(runtime);
+    const recut = (x: number, t: number) => {
+      planner.plan(SNAPSHOT, [makeView(camAtPc(x), t)], frameState(), ALL_ON);
+      return runtime.frameCut.recut;
+    };
+
+    expect(recut(MID_BAND_PC, 0)).toBe(true);
+    expect([1, 2, 3, 4].map((i) => recut(MID_BAND_PC + 10 * i, 16 * i))).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+    expect([5, 6].map((i) => recut(MID_BAND_PC + 40, 16 * i))).toEqual([true, true]);
+    recut(MID_BAND_PC + 50, 16 * 7); // moved after a cut: skipped
+    counters.epoch = 1;
+    expect(recut(MID_BAND_PC + 60, 16 * 8)).toBe(true);
+  });
+
+  describe('chunk residency', () => {
+    function stubStream() {
+      const counters = { inFlight: 0, epoch: 0 };
+      const stream = fake<OctreeChunkStream<StarColumns>>({
+        update: vi.fn(),
+        resident: () => null,
+        hasFailed: () => false,
+        inFlightCount: () => counters.inFlight,
+        epoch: () => counters.epoch,
+      });
+      return { stream, counters };
+    }
+
+    it('stays awake while a chunk is in flight', () => {
+      const { stream, counters } = stubStream();
+      const planner = starCatalogPlanner(makeRuntime(true, stream));
+      const plan = (t: number) =>
+        planner.plan(SNAPSHOT, [makeView(camAtPc(MID_BAND_PC), t)], frameState(), ALL_ON).awake;
+
+      counters.inFlight = 1;
+      plan(0);
+      expect(plan(10 * NODE_FADE_MS)).toBe(true);
+      counters.inFlight = 0;
+      expect(plan(11 * NODE_FADE_MS)).toBe(false);
+    });
+
+    it('plans on a first cut, then only every STAR_PLAN_INTERVAL_FRAMES while a chunk is in flight or the eye moves, and once at rest', () => {
+      const { stream, counters } = stubStream();
+      const planner = starCatalogPlanner(makeRuntime(true, stream));
+      const frame = (t: number) =>
+        planner.plan(SNAPSHOT, [makeView(camAtPc(MID_BAND_PC), t)], frameState(), ALL_ON);
+      const walks = vi.mocked(planOctreeChunks);
+      walks.mockClear();
+
+      frame(0);
+      expect(walks).toHaveBeenCalledTimes(1);
+      for (let i = 1; i < 10; i++) frame(i);
+      expect(walks).toHaveBeenCalledTimes(1); // unchanged camera, nothing in flight
+
+      counters.inFlight = 1;
+      frame(10); // the interval since the first walk has long passed
+      expect(walks).toHaveBeenCalledTimes(2);
+      for (let i = 11; i < 10 + STAR_PLAN_INTERVAL_FRAMES; i++) frame(i);
+      expect(walks).toHaveBeenCalledTimes(2);
+      frame(10 + STAR_PLAN_INTERVAL_FRAMES);
+      expect(walks).toHaveBeenCalledTimes(3);
+      expect(stream.update).toHaveBeenCalledTimes(3);
+
+      counters.inFlight = 0;
+      frame(100);
+      walks.mockClear();
+      const at = (xPc: number, t: number) =>
+        planner.plan(SNAPSHOT, [makeView(camAtPc(xPc), t)], frameState(), ALL_ON);
+      for (let i = 0; i < 2 * STAR_PLAN_INTERVAL_FRAMES; i++) at(MID_BAND_PC + 10 * i, 101 + i);
+      expect(walks).toHaveBeenCalledTimes(2); // moving: on the first move, then one interval on
+      const restPc = MID_BAND_PC + 10 * (2 * STAR_PLAN_INTERVAL_FRAMES - 1);
+      for (let i = 0; i < STAR_PLAN_INTERVAL_FRAMES; i++) at(restPc, 200 + i);
+      expect(walks).toHaveBeenCalledTimes(3); // stopped past the last plan's pose: one plan at rest
+    });
+
+    it('re-arms the fade window when a chunk lands', () => {
+      const { stream, counters } = stubStream();
+      const planner = starCatalogPlanner(makeRuntime(true, stream));
+      const plan = (t: number) =>
+        planner.plan(SNAPSHOT, [makeView(camAtPc(MID_BAND_PC), t)], frameState(), ALL_ON).awake;
+
+      plan(0);
+      expect(plan(1000)).toBe(false);
+      counters.epoch = 1;
+      expect(plan(2000)).toBe(true);
+      expect(plan(2000 + NODE_FADE_MS - 1)).toBe(true);
+      expect(plan(2000 + NODE_FADE_MS)).toBe(false);
+    });
+  });
+
+  describe('drift tolerance', () => {
+    const FRAME_MS = 8;
+    const SLACK_PC = EYE_SLACK_MPC * SCALE_UNITS.MPC_TO_PC;
+
+    function pruningView(xPc: number, yawRad: number, nowMs: number): FrameView {
+      const vp = mat4d.multiply(
+        mat4d.perspective(1, 1, 0.1, 100),
+        mat4d.rotationY(yawRad),
+      ) as Float64Array;
+      return fake<FrameView>({ ...makeView(camAtPc(xPc), nowMs), slabs: [{ vp }] });
+    }
+
+    /** Votes for frames 8 ms apart; `pose(i)` gives each frame's eye (pc) and yaw (rad). */
+    function votes(frames: number, pose: (i: number) => { xPc: number; yaw: number }): boolean[] {
+      const planner = starCatalogPlanner(makeRuntime(true));
+      return Array.from({ length: frames }, (_, i) => {
+        const { xPc, yaw } = pose(i);
+        return planner.plan(SNAPSHOT, [pruningView(xPc, yaw, i * FRAME_MS)], frameState(), ALL_ON)
+          .awake;
+      });
+    }
+    const afterFade = (v: boolean[]) => v.filter((_, i) => i * FRAME_MS > NODE_FADE_MS);
+
+    it('sleeps through per-frame eye creep and plane wobble far below the slack', () => {
+      const v = votes(125, (i) => ({ xPc: MID_BAND_PC + i * 1e-12, yaw: i * 1e-7 }));
+      expect(afterFade(v).some(Boolean)).toBe(false);
+    });
+
+    it('arms once when accumulated creep crosses the slack, then sleeps again', () => {
+      const step = SLACK_PC / 60; // crosses the slack at frame 61 of 100
+      const v = votes(100, (i) => ({ xPc: MID_BAND_PC + i * step, yaw: 0 }));
+      const fadeFrames = Math.ceil(NODE_FADE_MS / FRAME_MS);
+      const awakeFrames = v.flatMap((awake, i) => (awake ? [i] : []));
+      // First frame arms; the crossing arms again; nothing else does.
+      expect(awakeFrames).toHaveLength(2 * fadeFrames);
+      expect(v.slice(fadeFrames, 61)).not.toContain(true);
+      expect(v.slice(61 + fadeFrames)).not.toContain(true);
+    });
+  });
+
+  it('re-installs the pools when the chunk-slots override changes, publishing the outcome', () => {
+    const runtime = makeRuntime(true);
+    const octree = {} as Octree<StarColumns>;
+    const upload = vi.fn((_s: number, _o: Octree<StarColumns>, slots: number) => {
+      if (slots > 256) throw new Error('only 256 slots fit');
+      return 0;
+    });
+    const publish = vi.fn();
+    Object.assign(runtime, {
+      publish,
+      poolHost: {
+        renderer: runtime.renderer,
+        chunkStreams: runtime.chunkStreams,
+        requestRender: () => {},
+      },
+      catalogs: new Map([
+        [
+          'gaiaStars',
+          {
+            current: () => octree,
+            lastRequest: () => ({ tier: 'medium' }),
+            committed: () => ({ req: { source: 'gaiaStars', tier: 'medium' } }),
+          },
+        ],
+      ]),
+    });
+    Object.assign(runtime.renderer, { upload });
+    const planner = starCatalogPlanner(runtime);
+    const plan = (chunkSlotsOverride: number | null) =>
+      planner.plan(
+        SNAPSHOT,
+        [makeView(camAtPc(MID_BAND_PC), 0)],
+        frameState(
+          fake<PassState>({
+            settings: { starCatalogs: { ...STATE.settings.starCatalogs, chunkSlotsOverride } },
+          }),
+        ),
+        ALL_ON,
+      );
+
+    plan(null);
+    expect(publish).not.toHaveBeenCalled();
+    plan(512);
+    expect(publish).toHaveBeenLastCalledWith({ chunkSlotsError: 'only 256 slots fit' });
+    plan(512);
+    expect(publish).toHaveBeenCalledTimes(1);
+    plan(128);
+    expect(publish).toHaveBeenLastCalledWith({ chunkSlotsError: null });
   });
 });

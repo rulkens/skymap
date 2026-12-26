@@ -1,20 +1,13 @@
-/**
- * NavigationPanelContainer — App-boundary for `NavigationPanel`'s mount-time
- * viewport read.
- *
- * This is not a store subscription: `NavigationPanel` owns its own
- * expand/collapse settings reach internally. The one thing App used to carry
- * on its behalf was the one-shot `useInitialMobile` viewport sample that seeds
- * `defaultOpen`/`isMobile`; hoisting it here keeps App purely structural.
- */
+/** NavigationPanelContainer — store boundary for the cheatsheet: standing (the sky view, D9) picks the sky rows. */
 
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import NavigationPanel from '../NavigationPanel/NavigationPanel';
-import { useInitialMobile } from '../../hooks/useInitialMobile';
+import { useAppSelector } from '../../store/hooks';
+import { selectSkyView } from '../../state/sky/selectors/selectSkyView';
 
-function NavigationPanelContainer(): React.ReactElement {
-  const initialMobile = useInitialMobile();
-  return <NavigationPanel defaultOpen={!initialMobile} isMobile={initialMobile} />;
+function NavigationPanelContainer(): ReactNode {
+  const standing = useAppSelector(selectSkyView) !== null;
+  return <NavigationPanel mode={standing ? 'sky' : 'space'} />;
 }
 
 export default memo(NavigationPanelContainer);

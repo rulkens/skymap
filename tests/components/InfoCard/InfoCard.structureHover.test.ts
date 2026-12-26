@@ -1,10 +1,11 @@
+import { fake } from '../../helpers/fake';
 // @vitest-environment jsdom
 //
 // InfoCard unified hovered/selected props — routing tests covering the
 // structure hover preview branch and its suppression rule.
 //
 // InfoCard accepts a single `hovered` and a single `selected` prop — each
-// typed as `GalaxyInfo | StructureInfo | null` (the `FocusableTarget`
+// typed as `GalaxyInfo | StructureInfo | null` (the card target
 // union).  The component dispatches via the DETAIL_CARD table (keyed on
 // `type`) internally; there are no separate structure slots.
 //
@@ -23,9 +24,11 @@ import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import InfoCard from '../../../src/components/InfoCard/InfoCard';
+import { structureLayer } from '../../../src/layers/structure/layer';
+import { galaxyCatalogLayer } from '../../../src/layers/galaxyCatalog/layer';
 import { createAppStore } from '../../../src/store/createAppStore';
-import type { StructureInfo } from '../../../src/@types/data/structure/StructureInfo';
-import type { GalaxyInfo } from '../../../src/@types/engine/GalaxyInfo';
+import type { GalaxyCatalogTarget } from '../../../src/layers/galaxyCatalog/selection/@types/GalaxyCatalogTarget';
+import type { StructureTarget } from '../../../src/layers/structure/selection/@types/StructureTarget';
 
 // A pinned structure renders its Detail through StructureDetailCardContainer
 // (the member-count fact is a store read), so every render below needs a
@@ -35,20 +38,22 @@ function withStore(children: ReactNode) {
   return createElement(Provider, { store, children });
 }
 
-const virgo: StructureInfo = {
+const virgo: StructureTarget = {
   type: 'structure',
+  ref: { type: 'structure', id: 'virgo-m87' },
   id: 'virgo-m87',
   name: 'Virgo Cluster',
-  category: 'cluster',
+  category: 'galaxy-cluster',
   worldPos: [10, 0, 0],
   featured: true,
   physicalRadiusMpc: 2.2,
 };
-const coma: StructureInfo = {
+const coma: StructureTarget = {
   type: 'structure',
+  ref: { type: 'structure', id: 'coma' },
   id: 'coma',
   name: 'Coma Cluster',
-  category: 'cluster',
+  category: 'galaxy-cluster',
   worldPos: [0, 100, 0],
   featured: true,
   physicalRadiusMpc: 6,
@@ -56,17 +61,17 @@ const coma: StructureInfo = {
 
 // Minimal GalaxyInfo stub for the "stack alongside pinned galaxy" case.
 // GalaxyDetailCard / CompactCard read several fields; we only need enough for
-// the galaxy branch to render without throwing.  Cast away the precise type
-// because populating every field would obscure the test's intent.
-const galaxyStub = {
+// the galaxy branch to render without throwing.
+const galaxyStub = fake<GalaxyCatalogTarget>({
   type: 'galaxyCatalog',
+  ref: { type: 'galaxyCatalog', source: 'sdss', index: 42 },
   index: 42,
   displayName: 'NGC 1234',
   sourceLabel: 'SDSS',
   lookbackGyr: 0.5,
   earthEra: 'Modern',
   distanceMpc: 100,
-  galaxyType: { description: 'Spiral', category: 'spiral' },
+  galaxyType: { description: 'Spiral', category: 'blue' },
   // Minimal fields needed by the galaxy branch — most are read and
   // rendered; supplying zero / empty values keeps it from crashing.
   objID: 0n,
@@ -88,19 +93,22 @@ const galaxyStub = {
   colours: [],
   absoluteMagG: 0,
   iauName: 'IAU NGC 1234',
-  source: 0,
+  source: 'sdss',
   catalogues: [],
   diameterKpc: 30,
   diameterProvenance: 'fallback (30 kpc)',
   orientation: { axisRatio: 1, positionAngleDeg: 0, provenance: 'fallback' },
   thumbnailUrl: '',
-} as unknown as GalaxyInfo;
+});
+
+const LAYERS = [galaxyCatalogLayer, structureLayer];
 
 describe('InfoCard hovered structure', () => {
   it('renders the structure hover preview when only a hovered structure is set', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: null,
         }),
@@ -117,6 +125,7 @@ describe('InfoCard hovered structure', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: virgo,
         }),
@@ -136,6 +145,7 @@ describe('InfoCard hovered structure', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: coma,
         }),
@@ -151,6 +161,7 @@ describe('InfoCard hovered structure', () => {
     render(
       withStore(
         createElement(InfoCard, {
+          layers: LAYERS,
           hovered: virgo,
           selected: galaxyStub,
         }),

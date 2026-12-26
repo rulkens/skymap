@@ -1,6 +1,6 @@
 /**
- * captureSettings — take a detached snapshot of the tour-owned
- * settings clusters off the live store state.
+ * captureSettings — take a detached snapshot of the Layer and core
+ * snapshot clusters off the live store state.
  *
  * The cinematic tour captures the user's settings, plays an effect that
  * mutates them, then restores the capture. For that round-trip to be
@@ -15,8 +15,8 @@
  * (the `enabled` gates) automatically, so restore is a single
  * cluster-for-cluster assignment with no field-by-field translation to
  * keep in sync. That policy is why `starCatalogs` carries its per-item
- * `enabled` axis along with `labelEnabled`: `visibleStars` and the
- * foreground-caption layer read both, so a whole-cluster capture is what keeps a
+ * `enabled` axis along with `labelEnabled`: core's section rule and the
+ * caption entry read both, so a whole-cluster capture is what keeps a
  * star's dot and its caption restoring in lockstep rather than one outliving the
  * other.
  *
@@ -36,42 +36,16 @@
 
 import type { RootState } from '../../store/types';
 import type { SettingsSnapshot } from '../../@types/engine/settings/SettingsSnapshot';
+import { APP_SETTINGS_SLICE_REGISTRY } from '../../compositions/appSettingsSlices';
+import { CORE_SNAPSHOT_CLUSTERS } from '../../data/settings/coreSnapshotClusters';
+
+const SNAPSHOT_KEYS = [
+  ...APP_SETTINGS_SLICE_REGISTRY.map((slice) => slice.reducerPath),
+  ...CORE_SNAPSHOT_CLUSTERS,
+];
 
 export function captureSettings(state: Pick<RootState, 'settings'>): SettingsSnapshot {
-  const {
-    galaxyCatalogs,
-    structures,
-    cosmicWebDensity,
-    cosmicWebFilaments,
-    milkyWay,
-    zoneOfAvoidance,
-    flow,
-    localBubble,
-    constellations,
-    orbitTrails,
-    starCatalogs,
-    bodies,
-    blackHoles,
-    labels,
-    picking,
-    camera,
-  } = state.settings;
-  return structuredClone({
-    galaxyCatalogs,
-    structures,
-    cosmicWebDensity,
-    cosmicWebFilaments,
-    milkyWay,
-    zoneOfAvoidance,
-    flow,
-    localBubble,
-    constellations,
-    orbitTrails,
-    starCatalogs,
-    bodies,
-    blackHoles,
-    labels,
-    picking,
-    camera,
-  });
+  const picked = Object.fromEntries(SNAPSHOT_KEYS.map((key) => [key, state.settings[key]]));
+  // Keys come from the same tuples the type does; Object.fromEntries only widens them.
+  return structuredClone(picked) as SettingsSnapshot;
 }

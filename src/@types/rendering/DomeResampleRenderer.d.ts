@@ -1,11 +1,9 @@
-/**
- * DomeResampleRenderer — fisheye-resamples the five `dome-cube` faces into
- * one image (`shaders/domeResample`), draws once per frame into `hdr`.
- */
-
+import type { DomeResampleDef } from './DomeResampleDef';
 import type { Renderer } from './Renderer';
 
-export type DomeResampleRenderer = Renderer & {
-  /** `faces`: the whole `dome-cube` row, a `2d-array` view over its 5 layers. */
-  draw(pass: GPURenderPassEncoder, faces: GPUTextureView): void;
-};
+/**
+ * Fisheye-resamples the dome's five per-face layers into one image, once per frame: the colour
+ * faces into `hdr` (`drawDomeResample`), the occlusion masks into `dome-occlusion`
+ * (`drawDomeOcclusionResample`).
+ */
+export type DomeResampleRenderer = Renderer<DomeResampleDef>;

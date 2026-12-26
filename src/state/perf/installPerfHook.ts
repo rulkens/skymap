@@ -1,5 +1,5 @@
 /**
- * installPerfHook — expose `window.__skymapPerf` (the perf harness's single
+ * installPerfHook — expose `window.__cosmomapPerf` (the perf harness's single
  * seam) when the page runs in perf mode.
  *
  * Takes the engine HANDLE, never a copied reference: `engine.debug.timingService`
@@ -11,22 +11,22 @@
 
 import { isPerfMode } from '../../utils/url/isPerfMode';
 import { jsHeapBytes } from '../../utils/perf/jsHeapBytes';
+import { cpuSpans } from '../../utils/perf/cpuSpans';
 import { whenStablyReady } from '../lifecycle/whenStablyReady';
-import { cancelCameraTween, commitCameraPose, setAutoRotate } from '../camera/cameraSlice';
+import { cancelCameraTween, commitCameraPose, setAutoRotate } from '../camera/cameraIntentSlice';
 import { clearSelection } from '../selection/selectionSlice';
 import { setRenderStrategy } from '../settings/core/debugSlice';
 import { requestTier } from '../tier/requestTier';
 import { selectTier } from '../tier/selectors';
 import { TIMED_SLOT_GROUPS } from '../../services/engine/frame/timing/timedSlotGroups';
-import { afterTwoFrames } from '../../services/animation/afterTwoFrames';
 import type { AppStore } from '../../store/types';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
-import type { SkymapPerfHook } from './@types/SkymapPerfHook';
+import type { CosmoMapPerfHook } from './@types/CosmoMapPerfHook';
 import type { PerfWindow } from './@types/PerfWindow';
 import type { PerfPose } from '../../@types/perf/PerfPose';
 import type { PerfSample } from '../../@types/perf/PerfSample';
 import type { RenderStrategy } from '../../@types/engine/frame/RenderStrategy';
-import type { Tier } from '../../@types/data/Tier';
+import type { Tier } from '../../../packages/shared/src/@types/data/Tier';
 import type { MemorySnapshot } from '../../@types/perf/MemorySnapshot';
 
 // Per-frame yaw advance in radians; mirrors the camera slice's inline
@@ -39,7 +39,7 @@ const PERF_AUTO_ROTATE_RATE = 0.000873;
 // a stale group-key slot leaking into per-layer samples corrupts the floor estimate.
 export const PERF_WARMUP_FRAMES = 3;
 
-// Slot/layer name → render-step groupKey, handed across the `window.__skymapPerf`
+// Slot/layer name → render-step groupKey, handed across the `window.__cosmomapPerf`
 // seam so the Node harness can bucket per-layer timings WITHOUT importing
 // `timedSlots` — its transitive `.wesl?static` imports only resolve under Vite,
 // so a `tsx` process would throw. Group-key rows map to themselves, so a merged-run
@@ -52,14 +52,14 @@ const SLOT_GROUPS: Readonly<Record<string, string>> = Object.fromEntries(
 // the arm is committed as authored — re-spelling a body-parented pose on the
 // world arm lands the right coordinates in the wrong frame (wrong host body,
 // wrong atmosphere).
-function setPose(store: AppStore, pose: PerfPose): Promise<void> {
+function setPose(store: AppStore, engine: EngineHandle, pose: PerfPose): Promise<void> {
   if (pose.clearFocus === true) {
     store.dispatch(clearSelection());
   }
   store.dispatch(cancelCameraTween());
   store.dispatch(commitCameraPose(pose.framed));
   store.dispatch(setAutoRotate({ active: true, rate: pose.rate ?? PERF_AUTO_ROTATE_RATE }));
-  return afterTwoFrames();
+  return engine.nextFrame();
 }
 
 function collectTimings(engine: EngineHandle, frames: number): Promise<PerfSample[]> {
@@ -98,6 +98,24 @@ function collectTimings(engine: EngineHandle, frames: number): Promise<PerfSampl
   });
 }
 
+// A frame's spans are whatever `cpuSpans` summed between two `nextFrame`
+// resolutions; `requestRender` pumps the loop for the same reason as above.
+async function collectCpu(engine: EngineHandle, frames: number): Promise<Record<string, number>[]> {
+  const out: Record<string, number>[] = [];
+  cpuSpans.on = true;
+  try {
+    for (let i = 0; i < PERF_WARMUP_FRAMES + frames; i++) {
+      cpuSpans.ms.clear();
+      engine.debug.requestRender();
+      await engine.nextFrame();
+      if (i >= PERF_WARMUP_FRAMES) out.push(Object.fromEntries(cpuSpans.ms));
+    }
+  } finally {
+    cpuSpans.on = false;
+  }
+  return out;
+}
+
 // A FRESH `whenStablyReady` rather than a per-source wait: the same engine-ready
 // + loads-settled debounce that gates boot also detects a tier reload completing.
 function setTier(store: AppStore, tier: Tier): Promise<void> {
@@ -107,17 +125,15 @@ function setTier(store: AppStore, tier: Tier): Promise<void> {
 
 export function installPerfHook(store: AppStore, engine: EngineHandle): void {
   if (!isPerfMode()) return;
-  const hook: SkymapPerfHook = {
-    ready: whenStablyReady(store),
-    setPose: (pose: PerfPose) => setPose(store, pose),
+  const hook: CosmoMapPerfHook = {
+    setPose: (pose: PerfPose) => setPose(store, engine, pose),
     setStrategy: (s: RenderStrategy) => store.dispatch(setRenderStrategy(s)),
     collectTimings: (frames: number) => collectTimings(engine, frames),
+    collectCpu: (frames: number) => collectCpu(engine, frames),
     setTier: (tier: Tier) => setTier(store, tier),
     getTier: () => selectTier(store.getState()),
     memory: (): MemorySnapshot => ({ gpu: engine.debug.gpuMemory(), jsHeapBytes: jsHeapBytes() }),
-    dispatch: store.dispatch,
-    getState: () => store.getState(),
     slotGroups: SLOT_GROUPS,
   };
-  (window as PerfWindow).__skymapPerf = hook;
+  (window as PerfWindow).__cosmomapPerf = hook;
 }

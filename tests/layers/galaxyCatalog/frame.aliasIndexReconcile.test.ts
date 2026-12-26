@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The Layer's `galaxyCatalogPlanner` alias-index reconcile: rebuilds and
  * republishes the command palette's PGC alias index only when the pgcAlias
@@ -7,54 +8,48 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { galaxyCatalogPlanner } from '../../../src/layers/galaxyCatalog/frame';
-import { Source } from '../../../src/data/sources';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import { makeGalaxyCatalogFade } from '../../fixtures/makeGalaxyCatalogFade';
+import { makeGalaxyCatalogItems } from '../../fixtures/makeGalaxyCatalogItems';
+import type { GalaxyCatalogId } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogRuntime } from '../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFrameContext';
-import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
+import { galaxyPlannerViewOf } from '../../helpers/frame/galaxyPlannerViewOf';
+import { galaxyRecordsOver } from '../../support/galaxyRecordsOver';
+import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
 
-const SNAPSHOT = { visibleSourceMask: 0xffffffff, nowMs: 0 } as unknown as ReadyFrameContext;
-const VIEWS = [{ cam: {}, drawPxPerRad: 100 } as unknown as FrameView];
+const SNAPSHOT = fake<ReadyFrameContext>({ nowMs: 0 });
+const FADE = makeGalaxyCatalogFade();
+const VIEWS = [galaxyPlannerViewOf()];
 
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     bias: { mode: 0, absMagLimit: -19 },
-    galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1 },
+    galaxyCatalogs: { sbScale: 1, sbMax: 1, brightness: 1, items: makeGalaxyCatalogItems() },
   },
   selectionRows: { select: null },
-  subsystems: { fades: { opacityOf: () => 1 } },
-} as unknown as PassState;
+});
 
-// Every other limb of `frame` is inert here (no committed hi-res pair, a
-// no-op planner walk) — this suite is only about the reconcile ahead of them.
 function makeRuntime(opts: {
   committed: () => { value: ReadonlyMap<bigint, readonly string[]> } | null;
   catalogsVersion: () => number;
 }) {
   const publish = vi.fn();
-  const catalogs = new Map<number, GalaxyCatalog>([
-    [Source.Glade, { objIDs: new BigUint64Array([100n]) } as unknown as GalaxyCatalog],
+  const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>([
+    ['glade', makeGalaxyCatalog(1, { objIDs: new BigUint64Array([100n]) })],
   ]);
-  const runtime = {
-    biasLastApplied: 0,
-    biasCorrection: { setMode: vi.fn() },
-    hiResFamous: { committed: () => null },
-    diskPlannerWalk: { runFrame: vi.fn() },
-    proceduralDisks: { beginFrame: vi.fn(() => ({})) },
-    texturedDisks: {
-      beginFrame: vi.fn(() => ({})),
-      hasInFlightWork: () => false,
-      hasFadingContent: () => false,
-    },
+  const runtime = fake<GalaxyCatalogRuntime>({
     catalogs,
-    famousMeta: [],
+    get records() {
+      return galaxyRecordsOver(catalogs);
+    },
     get catalogsVersion() {
       return opts.catalogsVersion();
     },
     pgcAlias: { committed: opts.committed },
     publish,
-  } as unknown as GalaxyCatalogRuntime;
+  });
   return { runtime, publish };
 }
 
@@ -70,7 +65,7 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
     const { runtime, publish } = makeRuntime({ committed: () => null, catalogsVersion: () => 0 });
     const tick = galaxyCatalogPlanner(runtime);
 
-    for (let i = 0; i < 3; i += 1) tick.plan(SNAPSHOT, VIEWS, STATE);
+    for (let i = 0; i < 3; i += 1) tick.plan(SNAPSHOT, VIEWS, STATE, FADE);
     expect(aliasCalls(publish)).toHaveLength(0);
   });
 
@@ -83,19 +78,19 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
     });
     const tick = galaxyCatalogPlanner(runtime);
 
-    tick.plan(SNAPSHOT, VIEWS, STATE); // sidecar still loading — no build yet
+    tick.plan(SNAPSHOT, VIEWS, STATE, FADE); // sidecar still loading — no build yet
     expect(aliasCalls(publish)).toHaveLength(0);
 
     // The one bump: the sidecar commits and the catalog it joins against lands.
     committed = { value: new Map([[100n, ['NGC 1']]]) };
     catalogsVersion = 1;
-    tick.plan(SNAPSHOT, VIEWS, STATE);
-    tick.plan(SNAPSHOT, VIEWS, STATE); // same version again — must not re-fire
+    tick.plan(SNAPSHOT, VIEWS, STATE, FADE);
+    tick.plan(SNAPSHOT, VIEWS, STATE, FADE); // same version again — must not re-fire
 
     const calls = aliasCalls(publish);
     expect(calls).toHaveLength(1);
     expect(calls[0]![0]).toEqual({
-      aliasIndex: [{ pgc: 100, names: ['NGC 1'], source: Source.Glade, localIdx: 0 }],
+      aliasIndex: [{ pgc: 100, names: ['NGC 1'], sourceLabel: 'GLADE', focusId: 'pgc-100' }],
     });
   });
 
@@ -104,8 +99,8 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
   // `catalogs` array — main never rebuilds here, so a stale row set lingers.
   it('rebuilds and republishes on a second catalogsVersion bump with the sidecar already committed', () => {
     let catalogsVersion = 1;
-    const catalogs = new Map<number, GalaxyCatalog>([
-      [Source.Glade, { objIDs: new BigUint64Array([100n]) } as unknown as GalaxyCatalog],
+    const catalogs = new Map<GalaxyCatalogId, GalaxyCatalog>([
+      ['glade', makeGalaxyCatalog(1, { objIDs: new BigUint64Array([100n]) })],
     ]);
     const committed = {
       value: new Map<bigint, readonly string[]>([
@@ -114,45 +109,37 @@ describe('galaxyCatalog frame — alias index reconcile', () => {
       ]),
     };
     const publish = vi.fn();
-    const runtime = {
-      biasLastApplied: 0,
-      biasCorrection: { setMode: vi.fn() },
-      hiResFamous: { committed: () => null },
-      diskPlannerWalk: { runFrame: vi.fn() },
-      proceduralDisks: { beginFrame: vi.fn(() => ({})) },
-      texturedDisks: {
-        beginFrame: vi.fn(() => ({})),
-        hasInFlightWork: () => false,
-        hasFadingContent: () => false,
-      },
+    const runtime = fake<GalaxyCatalogRuntime>({
       catalogs,
-      famousMeta: [],
+      get records() {
+        return galaxyRecordsOver(catalogs);
+      },
       get catalogsVersion() {
         return catalogsVersion;
       },
       pgcAlias: { committed: () => committed },
       publish,
-    } as unknown as GalaxyCatalogRuntime;
+    });
     const tick = galaxyCatalogPlanner(runtime);
 
-    tick.plan(SNAPSHOT, VIEWS, STATE);
+    tick.plan(SNAPSHOT, VIEWS, STATE, FADE);
     expect(aliasCalls(publish)).toHaveLength(1);
     expect(aliasCalls(publish)[0]![0]).toEqual({
-      aliasIndex: [{ pgc: 100, names: ['NGC 1'], source: Source.Glade, localIdx: 0 }],
+      aliasIndex: [{ pgc: 100, names: ['NGC 1'], sourceLabel: 'GLADE', focusId: 'pgc-100' }],
     });
 
     // Tier swap: this source's array is replaced wholesale (100n dropped,
     // 200n gained — the wireGalaxyCatalogSourceSlot commit path), and the
     // commit's `bumpCatalogsVersion()` fires again.
     catalogs.clear();
-    catalogs.set(Source.Glade, { objIDs: new BigUint64Array([200n]) } as unknown as GalaxyCatalog);
+    catalogs.set('glade', makeGalaxyCatalog(1, { objIDs: new BigUint64Array([200n]) }));
     catalogsVersion = 2;
-    tick.plan(SNAPSHOT, VIEWS, STATE);
+    tick.plan(SNAPSHOT, VIEWS, STATE, FADE);
 
     const calls = aliasCalls(publish);
     expect(calls).toHaveLength(2);
     expect(calls[1]![0]).toEqual({
-      aliasIndex: [{ pgc: 200, names: ['NGC 2'], source: Source.Glade, localIdx: 0 }],
+      aliasIndex: [{ pgc: 200, names: ['NGC 2'], sourceLabel: 'GLADE', focusId: 'pgc-200' }],
     });
   });
 });

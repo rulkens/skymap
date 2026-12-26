@@ -2,7 +2,7 @@
  * Famous Galaxy Curator — Vite dev server config.
  *
  * Separate from the root `vite.config.ts` because the curator is a
- * sibling tool, not part of the skymap runtime bundle: it has its own
+ * sibling tool, not part of the cosmomap runtime bundle: it has its own
  * port (see `../utils/io/devPorts.ts`), its own root (this
  * `tools/famous-curator/` directory rather than the repo root), and its
  * own React entry (`ui/main.tsx`).
@@ -16,7 +16,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 import { apiPlugin } from './plugin/apiPlugin.ts';
-import { restartOnPluginChange } from './plugin/restartOnPluginChange.ts';
+import { traceApiPlugin } from './plugin/traceApiPlugin.ts';
+import { restartOnPluginChange } from '../utils/vite/restartOnPluginChange.ts';
 import { DEV_PORTS } from '../utils/io/devPorts.ts';
 
 export default defineConfig({
@@ -28,5 +29,10 @@ export default defineConfig({
   server: { port: DEV_PORTS.famousCurator },
   // restartOnPluginChange must come BEFORE apiPlugin so it has a chance
   // to register its watcher before any apiPlugin file is imported.
-  plugins: [restartOnPluginChange(), react(), apiPlugin()],
+  plugins: [
+    restartOnPluginChange(resolve(import.meta.dirname, 'plugin'), 'famous-curator'),
+    react(),
+    traceApiPlugin(),
+    apiPlugin(),
+  ],
 });

@@ -1,29 +1,33 @@
 /**
- * buildDemandCtx — snapshots the read surfaces a demand predicate may consult
- * into a single `DemandCtx` (per-surface rationale: `@types/loading/DemandCtx.d.ts`).
+ * buildDemandCtx — snapshots what `evaluateAssetDemand` reads into one `DemandCtx`
+ * per pass (per-surface rationale: `@types/loading/DemandCtx.d.ts`).
  */
 
-import { slotFor } from './slotFor';
 import { assembleOrbitCamera } from '../camera/assembleOrbitCamera';
 import { liveWorldPose } from '../helpers/liveWorldPose';
 import { ORIENTATION_FRAMES } from '../../../data/orientation/orientationFrames';
+import { claimingSelectionRow } from '../../../utils/selection/claimingSelectionRow';
 
 import type { DemandCtx } from '../../../@types/loading/DemandCtx';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { AssetKey } from '../../../@types/loading/AssetKey';
-import type { LoadState } from '../../../@types/loading/LoadState';
+import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
 
 export function buildDemandCtx(state: EngineState): DemandCtx {
+  const { select, focus, pending } = state.selection;
+  // A pending id's kind counts before its data loads, or a deep link to a catalog that only
+  // loads when selected would wait on itself forever.
+  const claimedKinds = (id: string | null) => {
+    const row = id === null ? null : claimingSelectionRow(state.selectionKindRows, id);
+    return row === null ? [] : [row.type];
+  };
   return {
     settings: state.settings,
     ui: state.ui,
-    // An absent slot has never been asked to load — exactly what `idle` means.
     slotState: (k: AssetKey): LoadState<unknown>['kind'] =>
-      slotFor(state, k)?.state().kind ?? 'idle',
-    // Previous frame's DISPLAYED world eye, in Mpc, derived through the SAME
-    // `assembleOrbitCamera` call shape the frame runs for `drawCamPos`, so a
-    // proximity predicate's read agrees with the draw camera. Demand reevaluation
-    // is a read at rest, so the steady orientation frame is the correct basis.
+      state.slotsByKey.get(k)?.state().kind ?? 'idle',
+    // Previous frame's DISPLAYED world eye, in Mpc, via the same `assembleOrbitCamera`
+    // call shape as `drawCamPos`; a read at rest, so the steady orientation frame.
     cameraPosMpc: assembleOrbitCamera(
       liveWorldPose(state),
       state.cameraRuntime.outputs.projection,
@@ -33,5 +37,12 @@ export function buildDemandCtx(state: EngineState): DemandCtx {
     // The instant the last frame derived its bodies at, so demand-time body
     // positions match the frame that drew them.
     simDays: state.cameraRuntime.outputs.simDays,
+    drawPxPerRad: state.drawPxPerRad,
+    tier: state.tier,
+    selectedKinds: new Set([
+      ...[select, focus].flatMap((ref) => (ref ? [ref.type] : [])),
+      ...claimedKinds(pending.focus),
+      ...claimedKinds(pending.select),
+    ]),
   };
 }

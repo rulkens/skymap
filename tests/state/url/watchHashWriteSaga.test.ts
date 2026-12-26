@@ -30,10 +30,10 @@ import { clearSelection } from '../../../src/state/selection/selectionSlice';
 import { setSelectionRow } from '../../../src/state/selectionRows/selectionRowsSlice';
 import { setOrientation } from '../../../src/state/settings/core/orientationSlice';
 import { manualPausedAtActions } from '../../../src/state/time/enterManualPausedAt';
-import { commitCameraPose } from '../../../src/state/camera/cameraSlice';
-import { absoluteArm } from '../../../src/utils/camera/absoluteArm';
+import { commitCameraPose } from '../../../src/state/camera/cameraIntentSlice';
+import { absoluteArm } from '../../../src/utils/camera/arms/absoluteArm';
 import { timeRoute } from '../../../src/store/constants';
-import type { SelectionRow } from '../../../src/@types/engine/SelectionRow';
+import { placedStructureRow } from '../../../src/layers/structure/selection/utils/placedStructureRow';
 
 const write = vi.mocked(writeHashBody);
 
@@ -46,15 +46,15 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 /** JD 2451545.0 — the J2000.0 epoch, and the instant it names. */
 const J2000_ISO = '2000-01-01T12:00:00.000Z';
 
-const virgoRow: SelectionRow = {
+const virgoRow = placedStructureRow({
   type: 'structure',
   id: 'cluster-virgo-m87',
   name: 'Virgo Cluster',
-  category: 'cluster',
+  category: 'galaxy-cluster',
   worldPos: [0, 0, 0],
   featured: true,
   physicalRadiusMpc: 2,
-};
+});
 
 function buildHarness() {
   const sagaMiddleware = createSagaMiddleware();
@@ -84,7 +84,13 @@ describe('watchHashWriteSaga', () => {
     // `setSelectionRow` is the SOLE writer of `selectionRows.focus`, so every
     // resolution path — a late catalog pulse, the star-count pulse, a direct ref
     // write — arrives here as this one action. Covering it covers all of them.
-    buildHarness().dispatch(setSelectionRow({ slot: 'focus', row: virgoRow }));
+    buildHarness().dispatch(
+      setSelectionRow({
+        slot: 'focus',
+        row: virgoRow,
+        id: { id: 'cluster-virgo-m87', ref: { type: 'structure', id: 'cluster-virgo-m87' } },
+      }),
+    );
     await settle();
 
     expect(lastBody()).toBe('focus=cluster-virgo-m87');
@@ -97,7 +103,7 @@ describe('watchHashWriteSaga', () => {
     // the `focus` row's `write` reads only the FOCUS row — so a slot-blind
     // trigger re-admits, through the derived cache, exactly the `selection/*`
     // hot stream the named-action list was chosen to exclude.
-    buildHarness().dispatch(setSelectionRow({ slot: 'hover', row: virgoRow }));
+    buildHarness().dispatch(setSelectionRow({ slot: 'hover', row: virgoRow, id: null }));
     await settle();
 
     expect(write).not.toHaveBeenCalled();

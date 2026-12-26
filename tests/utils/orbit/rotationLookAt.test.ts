@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { rotationLookAt } from '../../../src/utils/orbit/rotationLookAt';
 import { ECLIPTIC_FRAME } from '../../../src/data/bodies/orbitPlaneFrames';
 import type { Mat3 } from '../../../src/@types/math/Mat3';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 
 // Column c of a column-major Mat3 is the contiguous span m[c*3 .. c*3+2].
 // A local restatement of the storage contract, so the tests read the matrix the
@@ -66,5 +66,11 @@ describe('rotationLookAt', () => {
     expect(boresight[0]).toBeCloseTo(pole[0], 12);
     expect(boresight[1]).toBeCloseTo(pole[1], 12);
     expect(boresight[2]).toBeCloseTo(pole[2], 12);
+  });
+
+  it('a body parked on its target keeps a finite orthonormal basis', () => {
+    const r = rotationLookAt([1, 2, 3], [1, 2, 3]);
+    for (const v of r) expect(Number.isFinite(v)).toBe(true);
+    expectOrthonormal(r);
   });
 });

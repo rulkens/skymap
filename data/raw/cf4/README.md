@@ -3,7 +3,7 @@
 This directory holds two largely independent CF-4 products:
 
 - **Flow-field source** — Courtois 2025 *CF4++* ensemble (mean velocity +
-  mean density arrays), used by Skymap's flow-field builder to draw the
+  mean density arrays), used by CosmoMap's flow-field builder to draw the
   cosmic-web peculiar-velocity overlay.
 - **Local-volume distance table** — Tully 2023 *Cosmicflows-4* compilation
   (`table2.dat`), used to override galaxy positions inside 30 Mpc where
@@ -18,7 +18,7 @@ README and the `table2.dat.sha256` sidecar.
 ## Flow-field source (CF4++)
 
 Stores the intermediate `.npy` slices of the Courtois 2025 **CF4++**
-release that feed Skymap's animated **flow-field** layer — drifting /
+release that feed CosmoMap's animated **flow-field** layer — drifting /
 streamline ribbons that trace the CF4++ peculiar-velocity reconstruction
 over the galaxy field. Nothing in this part of the directory is committed
 to git; the runtime artefact (`flowfield.scfd`) lives on R2 and is pulled
@@ -48,9 +48,10 @@ The runtime artefact is `public/data/flowfield.scfd` (RGBA16F, ~4 MB),
 produced from the two `.npy` slices via `npm run build-flow-field`. That
 `.scfd` is also synced to R2 and is what the browser fetches at runtime.
 
-License: CF-4 data is free for research and visualisation use; cite
-Courtois et al. 2025 (A&A, arXiv:2502.01308) and Tully et al. 2023 (CF-4
-catalog) in any derived work.
+Licence: the project's page states none. Of each download it says "If you
+use this data cite the article above": Courtois et al. 2025
+(arXiv:2502.01308), with Tully et al. 2023 for the CF-4 catalogue
+(<https://projets.ip2i.in2p3.fr/cosmicflows/>, read 2026-10-07).
 
 ### npz keys
 
@@ -90,9 +91,9 @@ slices (`v_mean` for the velocity RGB, `d_mean` for the δ alpha channel).
 
 ```
 curl -L -o data/raw/cf4/v_mean_CF4pp.npy \
-  https://skymap-data.rulkens.com/data/raw/cf4/v_mean_CF4pp.npy
+  https://data.cosmomap.org/data/raw/cf4/v_mean_CF4pp.npy
 curl -L -o data/raw/cf4/d_mean_CF4pp.npy \
-  https://skymap-data.rulkens.com/data/raw/cf4/d_mean_CF4pp.npy
+  https://data.cosmomap.org/data/raw/cf4/d_mean_CF4pp.npy
 npm run build-flow-field    # pure-TS → public/data/flowfield.scfd
 ```
 

@@ -10,12 +10,12 @@
  * pill.
  */
 import type { ReactNode } from 'react';
-import type { GalaxyDustParams } from '../../../../../src/@types/galaxy/GalaxyDustParams';
+import type { GalaxyDustParams } from '../../../../../src/layers/milkyWay/field/dust/@types/GalaxyDustParams';
 import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { fieldTuningPatched } from '../../state/slices/fieldTuningSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
-import ParamSlider from '../../../../../src/components/common/ParamSlider/ParamSlider';
+import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import styles from './DustSection.module.css';
 
 // `cloud` is DUST CLOUD's own section and copies from there — excluded from

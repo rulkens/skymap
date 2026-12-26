@@ -1,5 +1,5 @@
 /**
- * PerfWindow — `Window` widened with the optional `__skymapPerf` slot the perf
+ * PerfWindow — `Window` widened with the optional `__cosmomapPerf` slot the perf
  * harness installer writes.
  *
  * A named intersection instead of a `declare global { interface Window }`
@@ -10,6 +10,6 @@
  * name so the shape can't drift between them.
  */
 
-import type { SkymapPerfHook } from './SkymapPerfHook';
+import type { CosmoMapPerfHook } from './CosmoMapPerfHook';
 
-export type PerfWindow = Window & { __skymapPerf?: SkymapPerfHook };
+export type PerfWindow = Window & { __cosmomapPerf?: CosmoMapPerfHook };

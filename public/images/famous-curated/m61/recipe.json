@@ -2,11 +2,11 @@
   "version": 1,
   "id": "m61",
   "crop": {
-    "x": 793.6795376905742,
-    "y": 512.2233935358587,
-    "width": 1289.660577939164,
-    "height": 1228.7836515529614,
-    "rotationDeg": 111.95975786352577
+    "x": 801.7,
+    "y": 523.9,
+    "width": 1289.7,
+    "height": 1187.2,
+    "rotationDeg": 95.56
   },
   "starnet": {
     "stride": 64,
@@ -22,19 +22,19 @@
     "license": "CC BY 4.0",
     "author": "RubinObs/NOIRLab/SLAC/NSF/DOE/AURA"
   },
-  "processedAt": "2026-06-03T23:16:10.311Z",
+  "processedAt": "2026-12-25T12:26:59.731Z",
   "source": {
     "width": 2380,
     "height": 1810
   },
   "disk": {
     "centerPx": [
-      1438.5098266601562,
-      1126.6152193123394
+      1446.5,
+      1117.5
     ],
-    "radiusPx": 515.8642311756656,
-    "paDeg": 111.95975786352577,
-    "axisRatio": 0.9527961640236519,
+    "radiusPx": 470.9,
+    "paDeg": 95.56,
+    "axisRatio": 0.9205,
     "deproject": true
   }
 }

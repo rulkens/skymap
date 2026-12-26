@@ -1,13 +1,12 @@
+const BLOCK = /CT\d+:(\d+)\s+((?:[-\d.]+\s+){29}[-\d.]+)/g;
+
 /**
- * parseWsoSynopticChart — a WSO source-surface synoptic chart as Carrington longitude (deg,
+ * A WSO source-surface synoptic chart as Carrington longitude (deg,
  * 0–355) → 30 field values (µT), north to south in equal steps of sine latitude. Each block's
  * 30 numbers wrap over several lines, so the match is whitespace-agnostic. A block with fewer
  * than 30 values is incomplete upstream and skipped; a file that is only an error line gives
  * an empty map.
  */
-
-const BLOCK = /CT\d+:(\d+)\s+((?:[-\d.]+\s+){29}[-\d.]+)/g;
-
 export function parseWsoSynopticChart(text: string): Map<number, number[]> {
   const columns = new Map<number, number[]>();
   for (const match of text.matchAll(BLOCK)) {

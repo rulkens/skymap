@@ -11,7 +11,7 @@ checksum sidecar (`../meshes.sha256`) are committed. Registered as
 | Model      | "Voyager Probe (B)"                                                |
 | Author     | NASA / Michael D. Carbajal (NASA Headquarters)                     |
 | Source     | <https://science.nasa.gov/3d-resources/voyager-probe-b/>           |
-| Licence    | Public domain — NASA 3D Resources are "free and without copyright" |
+| Licence    | NASA media guidelines; the collection calls its assets "free and without copyright" |
 | Fetch date | 2026-09-11                                                         |
 | File       | `Voyager Probe (B).glb`, 1,720,864 bytes                           |
 | sha256     | `bd86ded828dd3f459293aee4ffc3cd0998d8db67439317c8299650a1174c3289` |
@@ -33,8 +33,12 @@ pristine download at any time with `npm run import-mesh -- voyager` — this
 **overwrites any edits** made since the last import.
 
 `tools/meshes/prebake/importMesh.py` renames each part's single UV layer to
-the one shared name and saves; the download has no animation, modifiers or
-material defects.
+the one shared name, applies `SOURCES["voyager"]`'s material overrides and
+saves; the download has no animation or modifiers. The overrides give the dish
+a rough white dielectric and generate metallic and roughness maps for
+`tex_01`, the photo atlas that carries every other part, by classing its
+texels by colour (gold film, black blanket, everything else), plus a bump from
+its luminance. The classes and their physics live beside the rules there.
 
 To edit the model: open `voyager.blend` in Blender 5.2 LTS, change materials,
 save, update this file's line in `../meshes.sha256`, then
@@ -68,16 +72,16 @@ protected separately — see <https://www.nasa.gov/nasa-brand-center/images-and-
 `npm run build-meshes` copies the string below onto the generated
 `MESH_ASSETS.voyager` row:
 
-> Voyager Probe (B) by NASA / Michael D. Carbajal — NASA 3D Resources, public domain (https://science.nasa.gov/3d-resources/voyager-probe-b/)
+> Voyager Probe (B) by NASA / Michael D. Carbajal — NASA 3D Resources (https://science.nasa.gov/3d-resources/voyager-probe-b/)
 
 ## As inspected (2026-09-11)
 
 glTF 2.0, Draco-compressed, 4 mesh nodes: three textured parts (20,378 tris,
 one material each, 1024² baseColor PNG, no normal/MR maps) plus a 1 m `_root`
 placeholder cube the exporter left on the scene graph. No rig, no animation.
-All three materials author metallic 0 and roughness 0.5, so the metallic atlas
-bakes black and the roughness atlas a flat 0.5 — the bake reads the model, not
-a spacecraft photograph.
+All three materials author metallic 0 and roughness 0.5; without the
+import's overrides the metallic atlas bakes black and the roughness atlas a
+flat 0.5.
 
 **Units: metres, +Z up (Blender frame).** The high-gain antenna reflector
 measures 3.81 m across the rim against the real 3.66 m dish — inside 5 %, so

@@ -3,17 +3,17 @@
 > **Added 2026-06-18.** Channel gap surfaced by studying a direct peer:
 > **AstroGrid** (velonspace.com, maker John Lee / @johnastrogrid) — a
 > browser WebGL/Three.js universe explorer that pulls the *same* catalogs
-> as skymap (2MRS, SDSS, plus HYG + JPL, with procedural fill for empty
+> as CosmoMap (2MRS, SDSS, plus HYG + JPL, with procedural fill for empty
 > regions). Its entire visible outreach footprint was **Product Hunt**
 > (117 upvotes, #12 of the day, ~Apr/May 2026) plus organic ed-tech blog
-> spillover. No Reddit/HN thread exists for it. Skymap's footprint is the
+> spillover. No Reddit/HN thread exists for it. CosmoMap's footprint is the
 > mirror image — HN + Bluesky + r/dataisbeautiful done, **Product Hunt
 > never attempted.** This is the single biggest untapped channel, and a
 > peer has proven it converts in exactly this segment.
 
 ## Why now (the credibility floor exists)
 
-Product Hunt rewards a working product with a clear hook. Skymap clears
+Product Hunt rewards a working product with a clear hook. CosmoMap clears
 the bar that a stranger-on-PH applies:
 
 - **v0.4.0** shipped 2026-05-30 — a real, tagged, citable release.
@@ -26,7 +26,7 @@ the bar that a stranger-on-PH applies:
 ## Positioning (the honesty caveat that matters)
 
 AstroGrid wins PH on **accessible eye-candy** — fly-from-Earth, solar
-system, gravitational lensing. Skymap is **more scientific / niche**
+system, gravitational lensing. CosmoMap is **more scientific / niche**
 (cosmic web, real cross-matched catalogs, density-correction modes). For
 a PH audience that means: **lead with the grabbiest visual** (a cosmic-web
 flythrough or a Local Group zoom), *then* reveal the scientific depth.
@@ -49,7 +49,7 @@ project; useful for X/Y/Z" — never "next-generation platform".
   "why I built this" story in the README's voice; mention it's a learning
   project, link the repo + Zenodo DOI `10.5281/zenodo.20037028`.
 - [ ] **Decide on a handle/account** — AstroGrid used a product-specific
-  handle (@johnastrogrid). Decide: personal account vs. a skymap-specific
+  handle (@johnastrogrid). Decide: personal account vs. a cosmomap-specific
   one. (User decision — surface, don't assume.)
 - [ ] **Pick gallery images** — reuse the README screenshots in
   `docs/screenshots/` (hero, local-group, wide-field, density modes).

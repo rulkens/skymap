@@ -9,18 +9,14 @@ import reducer, {
 import { requestFocus } from '../../../src/state/selection/requestFocus';
 import { requestSelect } from '../../../src/state/selection/requestSelect';
 import { setSelectionRow } from '../../../src/state/selectionRows/selectionRowsSlice';
-import { Source } from '../../../src/data/sources';
 import type { SelectionState } from '../../../src/@types/store/SelectionState';
 
-const ref = { type: 'galaxyCatalog', source: Source.SDSS, index: 7 } as const;
+const ref = { type: 'galaxyCatalog', source: 'sdss', index: 7 } as const;
 
 describe('selectionSlice', () => {
   it('dedups a structurally-equal write (same slot reference returned)', () => {
     const a = reducer(undefined, updateSelectionFocus(ref));
-    const b = reducer(
-      a,
-      updateSelectionFocus({ type: 'galaxyCatalog', source: Source.SDSS, index: 7 }),
-    );
+    const b = reducer(a, updateSelectionFocus({ type: 'galaxyCatalog', source: 'sdss', index: 7 }));
     // No-op: the focus slot reference is unchanged (Immer returns the same draft).
     expect(b.focus).toBe(a.focus);
   });
@@ -49,7 +45,7 @@ describe('selectionSlice pending', () => {
     const resolved = reducer(requested, updateSelectionFocus(ref));
     expect(resolved.pending.focus).toBe('NGC 224');
 
-    const rowLanded = reducer(resolved, setSelectionRow({ slot: 'focus', row: null }));
+    const rowLanded = reducer(resolved, setSelectionRow({ slot: 'focus', row: null, id: null }));
     expect(rowLanded.pending.focus).toBeNull();
   });
 
@@ -76,7 +72,10 @@ describe('selectionSlice pending', () => {
     // row write carries a slot, so it must retire only that slot's twin — a
     // deep link's `focus` request outlives the `select` half of the same arrival.
     const bothPending = reducer(selectOnly, requestFocus({ id: 'NGC 224', transition: 'fly' }));
-    const selectResolved = reducer(bothPending, setSelectionRow({ slot: 'select', row: null }));
+    const selectResolved = reducer(
+      bothPending,
+      setSelectionRow({ slot: 'select', row: null, id: null }),
+    );
     expect(selectResolved.pending).toEqual({ select: null, focus: 'NGC 224' });
   });
 });

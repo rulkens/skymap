@@ -13,7 +13,7 @@
  * Frame note: rotationDeg=0 throughout, so effectivePaDeg = disk.paDeg.
  */
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -79,6 +79,75 @@ describe('handleProcess — deprojection', () => {
     const { width: onW, height: onH } = await croppedDims(sessOn.dir);
 
     expect(onW).toBe(onH);
+  });
+
+  it('hands StarNet the crop before the stretch, so stars are still round', async () => {
+    // A stand-in binary that keeps a copy of what it was given: `-i $2 -o $4`.
+    const sess = await seedSession('order');
+    const bin = join(sess.dir, 'fake-starnet.sh');
+    writeFileSync(bin, '#!/bin/sh\ncp "$2" "$4"\ncp "$2" "$(dirname "$2")/starnet-saw.png"\n');
+    chmodSync(bin, 0o755);
+
+    await handleProcess({
+      body: {
+        tmpId: sess.tmpId,
+        crop: CROP,
+        starnet: { stride: 64, upsample: false },
+        alpha: { blackPoint: 5, whitePoint: 220, gamma: 0.8 },
+        disk: { centerPx: [64, 64], radiusPx: 24, paDeg: 0, axisRatio: 0.5, deproject: true },
+      },
+      starnetConfig: { mock: false, bin, weights: 'unused' },
+      sessionDirOverride: sess.dir,
+    });
+
+    const saw = await sharp(readFileSync(join(sess.dir, 'starnet-saw.png'))).metadata();
+    // the 64×32 crop, padded (never scaled) to StarNet's window
+    expect([saw.width, saw.height]).toEqual([512, 512]);
+    const starless = await sharp(readFileSync(join(sess.dir, 'starless.png'))).metadata();
+    expect([starless.width, starless.height]).toEqual([64, 64]);
+  });
+
+  it('paints the recipe erase ellipses out of the starless picture, not before StarNet', async () => {
+    // An off-centre blob in a turned crop, so the ellipse has to follow the crop.
+    const sess = await seedSession('erase');
+    const blob = { create: { width: 8, height: 8, channels: 4 as const, background: '#fff' } };
+    const source = await sharp(join(sess.dir, 'source.png'))
+      .composite([{ input: blob, left: 74, top: 60 }])
+      .png()
+      .toBuffer();
+    writeFileSync(join(sess.dir, 'source.png'), source);
+    const bin = join(sess.dir, 'fake-starnet.sh');
+    writeFileSync(bin, '#!/bin/sh\ncp "$2" "$4"\ncp "$2" "$(dirname "$2")/starnet-saw.png"\n');
+    chmodSync(bin, 0o755);
+
+    await handleProcess({
+      body: {
+        tmpId: sess.tmpId,
+        crop: { ...CROP, rotationDeg: 90 },
+        starnet: { stride: 64, upsample: false },
+        alpha: { blackPoint: 5, whitePoint: 220, gamma: 0.8 },
+        disk: {
+          centerPx: [64, 64],
+          radiusPx: 24,
+          paDeg: 90,
+          deproject: false,
+          erase: [{ centerPx: [78, 64], radiusPx: 9, axisRatio: 1, paDeg: 0 }],
+        },
+      },
+      starnetConfig: { mock: false, bin, weights: 'unused' },
+      sessionDirOverride: sess.dir,
+    });
+
+    const range = async (file: string) => {
+      const { channels } = await sharp(readFileSync(join(sess.dir, file))).stats();
+      return channels.slice(0, 3).map((c) => [c.min, c.max]);
+    };
+    expect((await range('starnet-saw.png'))[0]![1]).toBe(255);
+    expect(await range('starless.png')).toEqual([
+      [100, 100],
+      [120, 120],
+      [80, 80],
+    ]);
   });
 
   it('processing without disk is unaffected by the new optional fields', async () => {

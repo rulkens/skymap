@@ -18,13 +18,10 @@ import reducer, {
   engineSourceCountReported,
   engineScaleChanged,
   engineBodyDistanceReported,
-  engineStructureSearchListChanged,
   factsReported,
   layerFactsSeeded,
 } from '../../../src/state/engine/engineSlice';
 import type { CoreEngineSliceState } from '../../../src/@types/store/CoreEngineSliceState';
-import type { StructureSearchEntry } from '../../../src/@types/engine/StructureSearchEntry';
-import { Source } from '../../../src/data/source';
 
 /** A state widened with a stub Layer's facts key, standing in for a landed Layer. */
 type WithStubFacts = CoreEngineSliceState & { stub: { a: number; b: number; list?: number[] } };
@@ -37,18 +34,16 @@ const base = (): CoreEngineSliceState => ({
   focusedBodyDistanceMpc: null,
   hdrCapable: false,
   sourceCounts: {},
-  structureCounts: {},
   loadProgress: null,
-  structureSearchList: [],
   layerSearch: {},
 });
 
 describe('engineSlice — engineSourceCountReported', () => {
   it('engineSourceCountReported merges a second source without dropping the first', () => {
-    const after1 = reducer(base(), engineSourceCountReported({ source: Source.SDSS, count: 5 }));
-    const after2 = reducer(after1, engineSourceCountReported({ source: Source.TwoMRS, count: 42 }));
-    expect(after2.sourceCounts[Source.SDSS]).toBe(5);
-    expect(after2.sourceCounts[Source.TwoMRS]).toBe(42);
+    const after1 = reducer(base(), engineSourceCountReported({ source: 'sdss', count: 5 }));
+    const after2 = reducer(after1, engineSourceCountReported({ source: '2mrs', count: 42 }));
+    expect(after2.sourceCounts['sdss']).toBe(5);
+    expect(after2.sourceCounts['2mrs']).toBe(42);
   });
 });
 
@@ -83,22 +78,6 @@ describe('engineSlice — engineBodyDistanceReported', () => {
     const s: CoreEngineSliceState = { ...base(), focusedBodyDistanceMpc: null };
     const next = reducer(s, engineBodyDistanceReported(3.4e-6));
     expect(next.focusedBodyDistanceMpc).toBe(3.4e-6);
-  });
-});
-
-describe('engineSlice — engineStructureSearchListChanged', () => {
-  it('engineStructureSearchListChanged replaces the list wholesale', () => {
-    const first: StructureSearchEntry = {
-      id: 'cluster-virgo',
-      name: 'Virgo Cluster',
-      category: 'cluster',
-      abell: null,
-      description: '',
-    };
-    const s: CoreEngineSliceState = { ...base(), structureSearchList: [first] };
-    const second: StructureSearchEntry = { ...first, id: 'cluster-coma', name: 'Coma Cluster' };
-    const next = reducer(s, engineStructureSearchListChanged([second]));
-    expect(next.structureSearchList).toEqual([second]);
   });
 });
 

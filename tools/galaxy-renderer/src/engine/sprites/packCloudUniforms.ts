@@ -8,7 +8,7 @@
  * ## Why the tool packs the APP's struct
  *
  * The two passes are now literally the app's shaders (`milkyWay/sprites/`,
- * symlinked into this tool's WESL root — see `wesl.toml`), so the uniform
+ * linked through this tool's `wesl.toml` root), so the uniform
  * layout is not a choice this tool gets to make: `io.wesl` declares the single
  * `@group(0) @binding(0)` binding both passes read, and its module header
  * carries the canonical byte table. THAT HEADER IS THE OFFSET AUTHORITY. Every
@@ -48,9 +48,9 @@
 
 import { writeCameraPrefix } from '../../../../../src/services/gpu/lib/cameraUniforms';
 import { MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE } from '../../../../../src/data/milkyWay/milkyWayCloudUniformBufferSize';
-import type { MilkyWayTuning } from '../../../../../src/@types/settings/MilkyWayTuning';
-import type { Vec2 } from '../../../../../src/@types/math/Vec2';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { MilkyWayCloudTuning } from '../../../../../src/@types/settings/MilkyWayCloudTuning';
+import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /** Float count of `io.wesl`'s `Uniforms` — 208 bytes / 4. */
 export const CLOUD_UNIFORM_FLOATS = MILKY_WAY_CLOUD_UNIFORM_BUFFER_SIZE / 4;
@@ -81,7 +81,7 @@ const IDENTITY_MODEL = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 
  *                   canvas (see the module header).
  * @param pxPerRad   The target's pixels per radian along y — the camera
  *                   prefix's focal term, `viewportPx[1] / (2·tan(fovY/2))`.
- * @param tuning     The live look knobs, the app's own `MilkyWayTuning`.
+ * @param tuning     The live look knobs, the app's own `MilkyWayCloudTuning`.
  * @param fadeAlpha  The composed visibility fade (`deriveMilkyWayFade`).
  *                   Defaults to 1 — no fade — for callers that don't track it.
  */
@@ -90,7 +90,7 @@ export function packCloudUniforms(
   camPosModel: Vec3,
   viewportPx: Vec2,
   pxPerRad: number,
-  tuning: MilkyWayTuning,
+  tuning: MilkyWayCloudTuning,
   fadeAlpha = 1,
   dst?: Float32Array,
 ): Float32Array {

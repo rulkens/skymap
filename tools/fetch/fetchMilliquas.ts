@@ -5,7 +5,7 @@
  *
  * Milliquas is a compilation of ~983k confirmed-and-candidate AGN drawn
  * from SDSS, 2MRS, GAIA, VLASS, and dozens of smaller surveys.  It is
- * the single biggest input to Skymap's quasar layer — once it lands the
+ * the single biggest input to CosmoMap's quasar layer — once it lands the
  * renderer can show a redshift-ordered cloud of active nuclei extending
  * far past the galaxy catalogs' depth.  Without this fetcher a fresh
  * clone has no way to populate the layer; the file is too large

@@ -10,9 +10,10 @@ import {
   type FetchTransport,
   type TextureSource,
 } from '../../../tools/fetch/fetchTextures';
+import { BLACK_MARBLE_QUADRANT_KEYS } from '../../../tools/utils/io/blackMarbleQuadrantKeys';
 import { BMNG_QUADRANT_KEYS } from '../../../tools/utils/io/bmngQuadrantKeys';
 import { BMNG_VINTAGE } from '../../../tools/utils/io/bmngVintage';
-import { rawDataPath } from '../../../tools/utils/io/rawDataRegistry';
+import { RAW_DATA, rawDataPath, type RawDataKey } from '../../../tools/utils/io/rawDataRegistry';
 import { TEXTURE_SOURCES } from '../../../tools/utils/io/textureSources';
 
 /** Destination basenames of a source list — the identity we assert on
@@ -71,6 +72,7 @@ describe('textureSourcesFor', () => {
         'gebco_08_rev_elev_21600x10800.png',
         'ldem_16_uint.tif',
         'BlackMarble_2016_3km.jpg',
+        ...Object.keys(BLACK_MARBLE_QUADRANT_KEYS).map((q) => `BlackMarble_2016_${q}.jpg`),
         'cloud_combined_8192.tif',
         'Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km.tif',
         'Europa_Voyager_GalileoSSI_global_mosaic_500m.tif',
@@ -79,6 +81,7 @@ describe('textureSourcesFor', () => {
         'Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif',
         'Charon_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif',
         'Enceladus_Cassini_mosaic_global_110m.tif',
+        'Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif',
         // The CICLOPS Saturn-moon maps (Mimas, Tethys, Dione, Rhea, Iapetus).
         'PIA18437.tif',
         'PIA18439.tif',
@@ -131,6 +134,7 @@ describe('textureSourcesFor', () => {
     const destPaths = new Set(textureSourcesFor(false).map((s) => s.destPath));
     for (const [bodyId, kinds] of Object.entries(TEXTURE_SOURCES)) {
       for (const [kind, entry] of Object.entries(kinds)) {
+        if ('manualDownload' in RAW_DATA[entry.native as RawDataKey]) continue; // browser-only: the pull skips it
         expect(destPaths.has(rawDataPath(entry.native)), `${bodyId}:${kind}`).toBe(true);
       }
     }

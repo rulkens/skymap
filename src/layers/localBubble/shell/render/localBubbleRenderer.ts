@@ -1,0 +1,38 @@
+import { indexBuffer } from '../../../../services/gpu/resources/indexBuffer';
+import { vertexBuffer } from '../../../../services/gpu/resources/vertexBuffer';
+import type { LocalBubbleRenderer } from '../@types/LocalBubbleRenderer';
+import type { LocalBubbleRendererOptions } from '../@types/LocalBubbleRendererOptions';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { LOCAL_BUBBLE_UNIFORMS } from './uniforms/localBubbleUniforms';
+import { localBubblePipeline } from './pipelines/localBubblePipeline';
+
+/**
+ * localBubbleRenderer: the Local Bubble cavity-wall shell. Two vertex buffers (position and
+ * normal, in the format the mesh's own dtype names) plus a u32 index buffer, one additive
+ * `drawIndexed`. The mesh arrives with its asset, so the three buffers start empty and
+ * `uploadLocalBubbleMesh` fills them; both dtype pipelines are declared up front.
+ */
+export function createLocalBubbleRenderer(
+  device: GPUDevice,
+  opts: LocalBubbleRendererOptions,
+): LocalBubbleRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'localBubble',
+      pipelines: {
+        f16: localBubblePipeline({ ...opts, dtype: 'f16' }),
+        f32: localBubblePipeline({ ...opts, dtype: 'f32' }),
+      },
+      resources: {
+        uniforms: uniformBuffer(LOCAL_BUBBLE_UNIFORMS.size),
+        positions: vertexBuffer({ resizable: true }),
+        normals: vertexBuffer({ resizable: true }),
+        indices: indexBuffer({ resizable: true }),
+      },
+    }),
+  );
+}

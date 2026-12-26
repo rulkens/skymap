@@ -7,37 +7,58 @@
 import package::milkyWay::field::dustMap::io::DustMapOut;
 import package::lib::billboard::quadCorner;
 import package::lib::splatSilhouette::splatNdc;
-import package::milkyWay::field::io::u;
+import package::lib::splatSilhouette::splatAxes;
+import package::milkyWay::field::dustMap::carve::dustCarved;
+import package::milkyWay::field::dustMap::carve::dustCutSq;
+import package::milkyWay::field::io::uniforms;
 import package::milkyWay::field::io::comps;
 
 @vertex
-fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) inst: u32) -> DustMapOut {
-  let corner = quadCorner(vi);
+fn vs(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) inst: u32) -> DustMapOut {
+  let corner = quadCorner(vertexIndex);
   // counts.y is dustOffset (== the emission count, since dust is appended
   // last — see io.wesl's layout comment): this draw's own instance index is
   // relative to the dust slice, not 'comps' as a whole.
-  let dustOffset = u32(u.counts.y);
+  let dustOffset = u32(uniforms.counts.y);
   let compIndex = dustOffset + inst;
   let center = comps[compIndex].center;
-  let r = comps[compIndex].boundRadius;
+  let boundRadius = comps[compIndex].boundRadius;
 
-  let eye = u.eye.xyz;
-  let camRight = u.camRight.xyz;
-  let camUp = u.camUp.xyz;
-  let camFwd = u.camFwd.xyz;
-  let tanHalfFov = u.params.x;
-  let aspect = u.params.y;
-  let shift = u.params.z;
+  let eye = uniforms.eye.xyz;
+  let camRight = uniforms.camRight.xyz;
+  let camUp = uniforms.camUp.xyz;
+  let camFwd = uniforms.camFwd.xyz;
 
-  // View-space offset of the centre: zv along the gaze, xv/yv across it.
+  // View-space offset of the centre: viewDepth along the gaze, viewX/viewY across it.
   let rel = center - eye;
-  let zv = dot(rel, camFwd);
-  let xv = dot(rel, camRight);
-  let yv = dot(rel, camUp);
+  let viewDepth = dot(rel, camFwd);
+  let viewX = dot(rel, camRight);
+  let viewY = dot(rel, camUp);
 
   var out: DustMapOut;
   out.inst = inst;
-  let ndc = splatNdc(corner, xv, yv, zv, r, tanHalfFov, aspect, shift, u.perf.x);
+  let axes = splatAxes(
+    comps[compIndex].invCovDiagonal,
+    comps[compIndex].invCovOffDiagonal,
+    boundRadius,
+    camRight,
+    camUp,
+    camFwd,
+  );
+  // The dust map's own size: its height rides counts2.y, its width follows
+  // from the frustum's aspect (square texels).
+  let frustum = uniforms.frustum;
+  let mapSizePx = uniforms.counts2.y * vec2<f32>((frustum.y - frustum.x) / (frustum.w - frustum.z), 1.0);
+  let ndc = splatNdc(
+    corner,
+    vec3<f32>(viewX, viewY, viewDepth),
+    boundRadius,
+    axes,
+    // The fragment's own cut, so the quad covers nothing it would discard.
+    sqrt(dustCutSq(dustCarved(inst))),
+    frustum,
+    2.0 / mapSizePx,
+  );
   out.pos = vec4<f32>(ndc, 0.0, 1.0);
   out.ndc = ndc;
   return out;

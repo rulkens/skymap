@@ -1,0 +1,105 @@
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { SampledTrailDraw } from '../../../gpu/renderers/bodies/@types/SampledTrailDraw';
+import { passDef } from '../passDef';
+import { drawSampledTrails } from '../../../gpu/renderers/bodies/render/draw/drawSampledTrails';
+import { uploadedTrailGeometry } from '../../../gpu/renderers/bodies/utils/uploadedTrailGeometry';
+import { bodyPresent } from '../../../../utils/scene/bodyPresent';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { sampledDepthBinding } from '../sampledDepthBinding';
+import { sceneBodyStates } from '../sceneBodyStates';
+import { sceneOccluderSpheres } from '../sceneOccluderSpheres';
+import { near0OverlayClipScale } from '../near0OverlayClipScale';
+import { near0OverlayVpF32 } from '../near0OverlayVpF32';
+import { trailDrawsAt } from '../../../../utils/trails/trailDrawsAt';
+
+/**
+ * sampledTrailsPass — the trails of bodies on sampled tracks, additive into HDR beside
+ * `orbitTrailsPass` (same NEAR0 step). No pass-level `fade`: each group carries its own show key.
+ * The trails are built in a worker and uploaded to the renderer when core's
+ * `sampledTracksAssetRow` commits; before that the pass draws nothing, and
+ * per frame `trailDrawsAt` picks each body's one trail (the Sun trail, or a planet
+ * stay where the group's `nearPlanets` asks) and the head ends on the snapshot position.
+ * The vp is rebased about the eye in f64 (as `near0SelectionRingPass` does) and the
+ * shader subtracts the eye's hi/lo pair from each hi/lo vertex, keeping 160 AU in
+ * 1 km. Vertices and eye are both relative to the piece's centre body, so it rides
+ * that body: a stay curves around its planet while the planet moves.
+ */
+export const sampledTrailsPass = passDef({
+  name: 'sampled-trails',
+
+  drawRenderers: (state) => ({ trails: state.gpu.sampledTrailRenderer }),
+
+  enabled({ ctx, state }) {
+    if (state.gpu.sampledTrailRenderer === null) return false;
+    const groups = state.sampledTrailGroups;
+    if (groups.every((group) => group.fade(ctx) === 0)) return false;
+    const { simDays } = ctx.snapshot;
+    return groups.some((group) => group.rows.some(({ id }) => bodyPresent(id, simDays)));
+  },
+
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { trails: renderer } }) {
+    const groups = state.sampledTrailGroups;
+    const states = sceneBodyStates(state, ctx);
+    const upload = uploadedTrailGeometry(renderer);
+    if (upload === null) return;
+    const trails = upload.tracks;
+    const draws: SampledTrailDraw[] = [];
+
+    for (const group of groups) {
+      const fade = group.fade(ctx);
+      if (fade === 0) continue;
+      const nearPlanets = group.nearPlanets?.(state) ?? false;
+      for (const { id, color } of group.rows) {
+        if (!bodyPresent(id, ctx.snapshot.simDays)) continue;
+        const trail = trails.find((t) => t.id === id);
+        if (trail === undefined) continue;
+        const opacity = fade * (group.dim?.(state, id) ?? 1);
+        const bodyMpc = states.get(id)!.positionMpc;
+        for (const draw of trailDrawsAt(trail, ctx.snapshot.simDays, nearPlanets)) {
+          const { piece, segmentCount } = draw;
+          const centre = states.get(piece.centreId)!.positionMpc;
+          // The fade grows with the body's distance from the entry, so entering shows no jump.
+          const fadeMpc: Vec3 = [0, 0, 0];
+          let fadeRadius = 0;
+          if (draw.fadeMaxMpc > 0) {
+            for (let k = 0; k < 3; k++) fadeMpc[k] = centre[k]! + piece.relMpc[k]!;
+            const away = Math.hypot(
+              bodyMpc[0] - fadeMpc[0],
+              bodyMpc[1] - fadeMpc[1],
+              bodyMpc[2] - fadeMpc[2],
+            );
+            fadeRadius = Math.min(draw.fadeMaxMpc, away);
+          }
+          draws.push({
+            piece,
+            color,
+            opacity: opacity * draw.weight,
+            segmentCount,
+            centreMpc: centre,
+            headMpc: draw.head ? bodyMpc : null,
+            fadeMpc,
+            fadeRadiusMpc: fadeRadius,
+          });
+        }
+      }
+    }
+
+    drawSampledTrails(
+      pass,
+      renderer,
+      upload,
+      {
+        vp: near0OverlayVpF32(
+          rebaseViewProj(view.slab.vp, view.camPos),
+          near0OverlayClipScale(view.slab.near),
+        ),
+        camPosMpc: view.camPos,
+        viewportPx: view.viewportPx,
+        pxPerRad: ctx.drawPxPerRad,
+        occluders: sceneOccluderSpheres(state, ctx),
+        depth: sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets),
+      },
+      draws,
+    );
+  },
+});

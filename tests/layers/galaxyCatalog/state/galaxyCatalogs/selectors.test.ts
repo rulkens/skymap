@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
-import { selectVisibleSourceMask } from '../../../../../src/layers/galaxyCatalog/state/galaxyCatalogs/selectors';
+import { selectVisibleCatalogs } from '../../../../../src/layers/galaxyCatalog/state/galaxyCatalogs/selectors';
 import { INITIAL_SETTINGS } from '../../../../../src/state/settings/initialSettings';
 import { settingsRoute } from '../../../../../src/store/constants';
-import { deriveSourceMasks } from '../../../../../src/services/engine/frame/deriveSourceMasks';
+import { GALAXY_CATALOG_SOURCES } from '../../../../../src/layers/galaxyCatalog/sources/galaxyCatalogSources';
 import type { RootState } from '../../../../../src/store/types';
 import type { EngineSettingsState } from '../../../../../src/@types/settings/EngineSettingsState';
-import type { GalaxyCatalogId } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalogId';
 
 // Every test builds a RootState by mounting a fresh boot-settings literal at the
 // settings route, optionally patched. The selectors are RootState-scoped, so
@@ -16,34 +15,18 @@ function makeRoot(patch?: Partial<EngineSettingsState>): RootState {
   return { [settingsRoute]: settings } as RootState;
 }
 
-// Drive `deriveSourceMasks` against a minimal state stub so the mask selector
-// can be compared against the engine's authoritative pick-mask packing. The
-// selector must reproduce the EXACT `pick` bits for any enabled-set — it's the
-// read seam that replaced the old `onMaskChange` echo (which sent the pick
-// mask). `deriveSourceMasks` is pure: it RETURNS `{ draw, pick }`, so the stub
-// is just its two inputs (settings + a fades opacity table), no `sources` slot.
-function deriveMasks(
-  settings: EngineSettingsState,
-  opacityFor: (id: GalaxyCatalogId) => number = () => 0,
-): { draw: number; pick: number } {
-  const state = {
-    settings,
-    subsystems: {
-      fades: { opacityOf: (h: { id: GalaxyCatalogId }) => opacityFor(h.id) },
-    },
-  };
-  return deriveSourceMasks(state as never, 0);
-}
+describe('selectVisibleCatalogs', () => {
+  it('lists exactly the id of every enabled galaxy catalog', () => {
+    const root = makeRoot();
+    const visible = selectVisibleCatalogs(root);
 
-describe('selectVisibleSourceMask', () => {
-  it('packs the enabled bits to the deriveSourceMasks pick bitmask (all enabled)', () => {
-    const state = makeRoot(); // every galaxy catalog enabled
-    const { pick } = deriveMasks(state[settingsRoute]);
-
-    expect(selectVisibleSourceMask(state)).toBe(pick);
+    for (const s of GALAXY_CATALOG_SOURCES) {
+      const { enabled } = root[settingsRoute].galaxyCatalogs.items[s];
+      expect(visible.has(s)).toBe(enabled);
+    }
   });
 
-  it('follows intent only — a disabled galaxy catalog still fading out is not in the mask', () => {
+  it('follows intent only — a disabled galaxy catalog is not in the mask', () => {
     const base = makeRoot();
     const state = makeRoot({
       galaxyCatalogs: {
@@ -54,19 +37,17 @@ describe('selectVisibleSourceMask', () => {
         },
       },
     });
-    // SDSS hidden but still fading out (opacity 0.5): the draw mask keeps the
-    // bit, the pick mask drops it. The selector must match pick, not draw.
-    const { draw, pick } = deriveMasks(state[settingsRoute], (id) => (id === 'sdss' ? 0.5 : 0));
+    const visible = selectVisibleCatalogs(state);
 
-    expect(selectVisibleSourceMask(state)).toBe(pick);
-    expect(selectVisibleSourceMask(state)).not.toBe(draw);
+    expect(visible.has('sdss')).toBe(false);
+    expect(visible.has('2mrs')).toBe(true);
   });
 
   it('memoizes on galaxyCatalogs alone — recomputes only when that cluster changes', () => {
-    selectVisibleSourceMask.resetRecomputations();
+    selectVisibleCatalogs.resetRecomputations();
     const state = makeRoot();
-    selectVisibleSourceMask(state);
-    const baseline = selectVisibleSourceMask.recomputations();
+    selectVisibleCatalogs(state);
+    const baseline = selectVisibleCatalogs.recomputations();
 
     const stateWithUnrelatedWrite = makeRoot({
       tonemap: {
@@ -74,8 +55,8 @@ describe('selectVisibleSourceMask', () => {
         exposure: state[settingsRoute].tonemap.exposure + 1,
       },
     });
-    selectVisibleSourceMask(stateWithUnrelatedWrite);
-    expect(selectVisibleSourceMask.recomputations()).toBe(baseline);
+    selectVisibleCatalogs(stateWithUnrelatedWrite);
+    expect(selectVisibleCatalogs.recomputations()).toBe(baseline);
 
     const stateWithGalaxyCatalogsWrite = makeRoot({
       galaxyCatalogs: {
@@ -86,7 +67,7 @@ describe('selectVisibleSourceMask', () => {
         },
       },
     });
-    selectVisibleSourceMask(stateWithGalaxyCatalogsWrite);
-    expect(selectVisibleSourceMask.recomputations()).toBe(baseline + 1);
+    selectVisibleCatalogs(stateWithGalaxyCatalogsWrite);
+    expect(selectVisibleCatalogs.recomputations()).toBe(baseline + 1);
   });
 });

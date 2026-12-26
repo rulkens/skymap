@@ -1,14 +1,13 @@
-/**
- * fillRotationGrid — assemble a rotation's 72 longitude columns (0, 5, …, 355 deg). Charts
- * with gaps upstream are completed from the classic-model chart first, then from the previous
- * rotation's column at the same longitude (the field drifts slowly, so a stale column beats a hole).
- */
-
 import type { FilledRotationGrid } from './@types/FilledRotationGrid';
 
 const LONGITUDE_COLUMNS = 72;
 const LONGITUDE_STEP_DEG = 5;
 
+/**
+ * Assemble a rotation's 72 longitude columns (0, 5, …, 355 deg). Charts
+ * with gaps upstream are completed from the classic-model chart first, then from the previous
+ * rotation's column at the same longitude (the field drifts slowly, so a stale column beats a hole).
+ */
 export function fillRotationGrid(
   radial: ReadonlyMap<number, number[]>,
   classic: ReadonlyMap<number, number[]>,

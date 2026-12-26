@@ -37,7 +37,7 @@
  * it won't).
  */
 
-import type { Vec3 } from '../math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import type { FocusId } from './FocusId';
 
 export type PathWaypoint =
@@ -50,7 +50,7 @@ export type PathWaypoint =
       readonly linger?: number;
       /**
        * The subject's world radius (Mpc), set by `resolveClipFoci` from
-       * `focusFraming`. The unit a `flyPath`'s `passBy.offset` scales by — so an
+       * `arrivalFraming`. The unit a `flyPath`'s `passBy.offset` scales by — so an
        * `atFocus` galaxy can be flown past at "N radii". Absent on hand-placed
        * `atPoint` control points (they have no subject to fly past).
        */

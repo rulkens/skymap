@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * runBloom — the regression guard for the strict-order bloom sub-pipeline.
  *
@@ -18,44 +19,86 @@ import { runBloom } from '../../../../src/services/engine/frame/runBloom';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { GpuTimingService } from '../../../../src/@types/gpu/timing/GpuTimingService';
-import type { BloomPyramid } from '../../../../src/@types/rendering/BloomPyramid';
+import type { ReadyBloom } from '../../../../src/@types/rendering/ReadyBloom';
+import type { FilmSettings } from '../../../../src/@types/settings/FilmSettings';
+import { DEFAULT_FILM } from '../../../../src/data/film/filmDefaults';
+import { DEFAULT_BLOOM_CAP } from '../../../../src/data/defaults';
 
-// ── Mock pyramid ─────────────────────────────────────────────────────────────
+// ── Mock draw functions ──────────────────────────────────────────────────────
 //
-// Records the ordered method calls plus the source-view id each draw received —
-// the id lets a test prove downsample(L) read bloom[L-1] and upsample(L) read
-// bloom[L+1], which is exactly what the stale-read bug got wrong.
+// Each `drawBloom*` records its call plus the source-view id it received: the id lets a test
+// prove downsample(L) read bloom[L-1] and upsample(L) read bloom[L+1], which is exactly what
+// the stale-read bug got wrong.
 
-type PyramidCall = { method: string; level?: number; srcId: string; karis?: boolean };
+type PyramidCall = {
+  method: string;
+  level?: number;
+  srcId: string;
+  karis?: boolean;
+  kind?: string;
+  iteration?: number;
+  axis?: string;
+  coarseId?: string;
+};
 
+const recorded = vi.hoisted(() => ({ calls: [] as PyramidCall[] }));
+const idOf = (view: unknown) => (view as { id: string }).id;
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomBright', () => ({
+  drawBloomBright: vi.fn((_pass: unknown, _bloom: unknown, srcView: unknown) => {
+    recorded.calls.push({ method: 'bright', srcId: idOf(srcView) });
+  }),
+}));
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomDownsample', () => ({
+  drawBloomDownsample: vi.fn(
+    (
+      _p: unknown,
+      _b: unknown,
+      srcView: unknown,
+      level: number,
+      _texel: unknown,
+      karis: boolean,
+    ) => {
+      recorded.calls.push({ method: 'downsample', level, srcId: idOf(srcView), karis });
+    },
+  ),
+}));
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomUpsample', () => ({
+  drawBloomUpsample: vi.fn((_p: unknown, _b: unknown, srcView: unknown, level: number) => {
+    recorded.calls.push({ method: 'upsample', level, srcId: idOf(srcView) });
+  }),
+}));
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomFold', () => ({
+  drawBloomFold: vi.fn((_p: unknown, _b: unknown, srcView: unknown, kind: string) => {
+    recorded.calls.push({ method: 'fold', srcId: idOf(srcView), kind });
+  }),
+}));
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomBand', () => ({
+  drawBloomBand: vi.fn((_p: unknown, _f: unknown, fineView: unknown, coarseView: unknown) => {
+    recorded.calls.push({ method: 'band', srcId: idOf(fineView), coarseId: idOf(coarseView) });
+  }),
+}));
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomStreak', () => ({
+  drawBloomStreak: vi.fn((_p: unknown, _f: unknown, srcView: unknown, iteration: number) => {
+    recorded.calls.push({ method: 'streak', srcId: idOf(srcView), iteration });
+  }),
+}));
+vi.mock('../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomVeil', () => ({
+  drawBloomVeil: vi.fn((_p: unknown, _f: unknown, srcView: unknown, axis: string) => {
+    recorded.calls.push({ method: 'veil', srcId: idOf(srcView), axis });
+  }),
+}));
+import { drawBloomBand } from '../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomBand';
+import { drawBloomBright } from '../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomBright';
+import { drawBloomDownsample } from '../../../../src/services/gpu/renderers/bloom/render/draw/drawBloomDownsample';
+
+/** The renderers are opaque to the mocked draw functions; `calls` is what they recorded, in order. */
 function makePyramid() {
-  const calls: PyramidCall[] = [];
-  const idOf = (view: GPUTextureView) => (view as unknown as { id: string }).id;
-  const pyramid = {
-    label: 'mock-bloom',
-    bright: vi.fn((_pass: GPURenderPassEncoder, srcView: GPUTextureView) => {
-      calls.push({ method: 'bright', srcId: idOf(srcView) });
-    }),
-    downsample: vi.fn(
-      (
-        _pass: GPURenderPassEncoder,
-        srcView: GPUTextureView,
-        level: number,
-        _texel: unknown,
-        karis: boolean,
-      ) => {
-        calls.push({ method: 'downsample', level, srcId: idOf(srcView), karis });
-      },
-    ),
-    upsample: vi.fn((_pass: GPURenderPassEncoder, srcView: GPUTextureView, level: number) => {
-      calls.push({ method: 'upsample', level, srcId: idOf(srcView) });
-    }),
-    fold: vi.fn((_pass: GPURenderPassEncoder, srcView: GPUTextureView) => {
-      calls.push({ method: 'fold', srcId: idOf(srcView) });
-    }),
-    destroy: vi.fn(),
-  } as unknown as BloomPyramid;
-  return { pyramid, calls };
+  recorded.calls.length = 0;
+  vi.mocked(drawBloomBand).mockClear();
+  vi.mocked(drawBloomBright).mockClear();
+  vi.mocked(drawBloomDownsample).mockClear();
+  const pyramid = fake<ReadyBloom>({ bloom: {}, film: {} });
+  return { pyramid, calls: recorded.calls };
 }
 
 // ── Mock encoder ─────────────────────────────────────────────────────────────
@@ -93,13 +136,25 @@ const BLOOM_SPECS = [
     scale,
     clearValue: { r: 0, g: 0, b: 0, a: 0 },
   })),
+  ...[
+    ['streak0', 8],
+    ['streak1', 8],
+    ['veil0', 32],
+    ['veil1', 32],
+  ].map(([id, scale]) => ({
+    id: id as string,
+    format: 'rgba16float' as const,
+    depth: null,
+    scale: scale as number,
+    clearValue: { r: 0, g: 0, b: 0, a: 0 },
+  })),
 ];
 
 function makeCtx(): FrameView {
   // A view whose `id` echoes the target — the pyramid recorder reads it back to
   // prove which level each draw sampled.
   const viewOf = (id: string) => ({ id }) as unknown as GPUTextureView;
-  return {
+  return fake<FrameView>({
     snapshot: {
       renderTargets: {
         viewOf,
@@ -123,20 +178,47 @@ function makeCtx(): FrameView {
       },
     },
     canvasSize: { width: 1920, height: 1080 },
-  } as unknown as FrameView;
+  });
 }
 
-function makeState(pyramid: BloomPyramid | null): EngineState {
-  return {
-    gpu: { bloomPyramid: pyramid },
-    settings: { bloom: { enabled: true, threshold: 0.8, strength: 1.5 } },
-  } as unknown as EngineState;
+const FILM_ON: FilmSettings = {
+  ...DEFAULT_FILM,
+  enabled: true,
+  grade: { ...DEFAULT_FILM.grade, squeeze: 1.5 },
+  glow: { ...DEFAULT_FILM.glow, cap: 12, streakStrength: 1, veil: 0.3 },
+};
+
+// bloom0 is 1920/2 px wide in the mock ctx: the level-1 downsample's unsqueezed texel x.
+const BLOOM0_TEXEL_X = 1 / 960;
+// bloom2 is 1920/8 px wide: the band's coarse upsample texel x before the squeeze.
+const BLOOM2_TEXEL_X = 1 / 240;
+
+/** What `bright` and the level-1 downsample received: the cap and the squeeze land here. */
+function brightAndDownsampleArgs() {
+  const params = vi.mocked(drawBloomBright).mock.calls[0]![3];
+  const texel = vi.mocked(drawBloomDownsample).mock.calls[0]![4];
+  return { params, texel };
 }
 
-const NO_TIMING = {
+function makeState(film: FilmSettings = DEFAULT_FILM): EngineState {
+  return fake<EngineState>({
+    settings: { bloom: { enabled: true, threshold: 0.8, strength: 1.5 }, film },
+  });
+}
+
+const BLOOM_TIMING = fake<GpuTimingService>({
+  enabled: true,
+  descriptorFor: vi.fn(() => ({
+    querySet: { _stub: 'bloom' } as unknown as GPUQuerySet,
+    beginningOfPassWriteIndex: 10,
+    endOfPassWriteIndex: 11,
+  })),
+});
+
+const NO_TIMING = fake<GpuTimingService>({
   enabled: false,
   descriptorFor: () => undefined,
-} as unknown as GpuTimingService;
+});
 
 /** Read one pass descriptor's single colour attachment. */
 function attachmentOf(desc: GPURenderPassDescriptor): {
@@ -152,14 +234,14 @@ function attachmentOf(desc: GPURenderPassDescriptor): {
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('runBloom', () => {
-  it('drives bright → down(1..4) → up(3..0) → fold, each reading a level written earlier', () => {
+  it('with the look off the pass sequence is exactly bright → down(1..4) → up(3..0) → fold', () => {
     // The single assertion that would have caught the stale-read bug: every
     // downsample(L) reads bloom[L-1] and every upsample(L) reads bloom[L+1] —
     // a level the sequence wrote BEFORE this pass. The old wiring re-fired the
     // upsample at the downsample step, reading last frame's contents.
     const { pyramid, calls } = makePyramid();
     const { encoder } = makeEncoder();
-    runBloom(encoder, makeCtx(), makeState(pyramid), NO_TIMING);
+    runBloom(encoder, makeCtx(), makeState(), NO_TIMING, pyramid);
 
     expect(calls).toEqual([
       { method: 'bright', srcId: 'hdr' },
@@ -171,8 +253,76 @@ describe('runBloom', () => {
       { method: 'upsample', level: 2, srcId: 'bloom3' },
       { method: 'upsample', level: 1, srcId: 'bloom2' },
       { method: 'upsample', level: 0, srcId: 'bloom1' },
-      { method: 'fold', srcId: 'bloom0' },
+      { method: 'fold', srcId: 'bloom0', kind: 'bloom' },
     ]);
+    // The film glow's cap and squeeze must not leak while the look is off.
+    const { params, texel } = brightAndDownsampleArgs();
+    expect(params.cap).toBe(DEFAULT_BLOOM_CAP);
+    expect(params.capFloor).toBe(DEFAULT_BLOOM_CAP);
+    expect(texel[0]).toBeCloseTo(BLOOM0_TEXEL_X);
+  });
+
+  it('with the look on, the streak seeds from the bloom1 − bloom2 band after the downsample chain, veil reads bloom4, both folds precede the bloom fold, and the end timestamp rides the last pass', () => {
+    const { pyramid, calls } = makePyramid();
+    const { encoder, passDescs } = makeEncoder();
+    runBloom(encoder, makeCtx(), makeState(FILM_ON), BLOOM_TIMING, pyramid);
+
+    expect(
+      calls.map((c) => [
+        c.method,
+        c.srcId,
+        c.kind ?? c.iteration ?? c.axis ?? c.level ?? c.coarseId,
+      ]),
+    ).toEqual([
+      ['bright', 'hdr', undefined],
+      ['downsample', 'bloom0', 1],
+      ['downsample', 'bloom1', 2],
+      ['downsample', 'bloom2', 3],
+      ['downsample', 'bloom3', 4],
+      ['band', 'bloom1', 'bloom2'],
+      ['streak', 'streak0', 0],
+      ['streak', 'streak1', 1],
+      ['streak', 'streak0', 2],
+      ['upsample', 'bloom4', 3],
+      ['upsample', 'bloom3', 2],
+      ['upsample', 'bloom2', 1],
+      ['upsample', 'bloom1', 0],
+      ['veil', 'bloom4', 'x'],
+      ['veil', 'veil0', 'y'],
+      ['fold', 'veil1', 'veil'],
+      ['fold', 'streak1', 'streak'],
+      ['fold', 'bloom0', 'bloom'],
+    ]);
+    // Each pass writes the target the next one reads: band → streak0 → streak1 → streak0 → streak1, veil0 → veil1.
+    expect(passDescs.slice(5, 9).map((d) => attachmentOf(d).view.id)).toEqual([
+      'streak0',
+      'streak1',
+      'streak0',
+      'streak1',
+    ]);
+    expect(passDescs.slice(13, 15).map((d) => attachmentOf(d).view.id)).toEqual(['veil0', 'veil1']);
+    // The band's coarse upsample stretches with the squeeze like the pyramid's own.
+    expect(vi.mocked(drawBloomBand).mock.calls[0]![4][0]).toBeCloseTo(BLOOM2_TEXEL_X * 1.5);
+    type Tw = { timestampWrites?: GPURenderPassTimestampWrites };
+    expect((passDescs.at(-1) as Tw).timestampWrites?.endOfPassWriteIndex).toBe(11);
+    for (const desc of passDescs.slice(1, -1)) expect((desc as Tw).timestampWrites).toBeUndefined();
+    const { params, texel } = brightAndDownsampleArgs();
+    expect(params.cap).toBe(12);
+    expect(params.capFloor).toBe(DEFAULT_BLOOM_CAP);
+    expect(texel[0]).toBeCloseTo(BLOOM0_TEXEL_X * 1.5);
+  });
+
+  it('with the look on and streakStrength 0, no streak pass is encoded', () => {
+    // The render-target rows release streak0/1 on the same predicate, so an
+    // encoded streak pass here would throw on viewOf in production.
+    const { pyramid, calls } = makePyramid();
+    const { encoder } = makeEncoder();
+    const film = { ...FILM_ON, glow: { ...FILM_ON.glow, streakStrength: 0 } };
+    runBloom(encoder, makeCtx(), makeState(film), NO_TIMING, pyramid);
+
+    expect(
+      calls.some((c) => c.srcId.startsWith('streak') || ['streak', 'band'].includes(c.method)),
+    ).toBe(false);
   });
 
   it('opens each pass against the level it writes, clearing producers and loading folds', () => {
@@ -181,7 +331,7 @@ describe('runBloom', () => {
     // into hdr LOAD (they accumulate onto a level written earlier this sequence).
     const { pyramid } = makePyramid();
     const { encoder, passDescs } = makeEncoder();
-    runBloom(encoder, makeCtx(), makeState(pyramid), NO_TIMING);
+    runBloom(encoder, makeCtx(), makeState(), NO_TIMING, pyramid);
 
     expect(passDescs.map((d) => attachmentOf(d).view.id)).toEqual([
       'bloom0',
@@ -218,10 +368,10 @@ describe('runBloom', () => {
       beginningOfPassWriteIndex: 10,
       endOfPassWriteIndex: 11,
     }));
-    const timing = { enabled: true, descriptorFor } as unknown as GpuTimingService;
+    const timing = fake<GpuTimingService>({ enabled: true, descriptorFor });
     const { pyramid } = makePyramid();
     const { encoder, passDescs } = makeEncoder();
-    runBloom(encoder, makeCtx(), makeState(pyramid), timing);
+    runBloom(encoder, makeCtx(), makeState(), timing, pyramid);
 
     expect(descriptorFor).toHaveBeenCalledTimes(1);
     expect(descriptorFor).toHaveBeenCalledWith('bloom');

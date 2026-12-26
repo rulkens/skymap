@@ -1,5 +1,5 @@
 /**
- * SettingsPanelPreview — the store-free composite of skymap's real SettingsPanel,
+ * SettingsPanelPreview — the store-free composite of cosmomap's real SettingsPanel,
  * for the design-sync bundle.
  *
  * This is scratch tooling, NOT repo src: the one-component-per-file /
@@ -14,13 +14,13 @@
 import { useState } from 'react';
 
 import { Panel } from '../../src/components/common/Panel/Panel';
-import Button from '../../src/components/common/Button/Button';
+import Button from '../../packages/shared/src/components/common/Button/Button';
 import { TierChip } from '../../src/components/SettingsPanel/TierChip';
 import GalaxiesSection from '../../src/components/SettingsPanel/GalaxiesSection';
 import StarsSection from '../../src/components/SettingsPanel/StarsSection';
 import CosmicWebSection from '../../src/components/SettingsPanel/CosmicWebSection';
 import FlowSection from '../../src/components/SettingsPanel/FlowSection';
-import StructuresSection from '../../src/components/SettingsPanel/StructuresSection';
+import StructuresSection from '../../src/layers/structure/ui/StructuresSection/StructuresSection';
 import LabelsSection from '../../src/components/SettingsPanel/LabelsSection';
 import DisplaySection from '../../src/components/SettingsPanel/DisplaySection';
 import EarthSection from '../../src/components/SettingsPanel/EarthSection';
@@ -32,7 +32,7 @@ import { STAR_CATALOG_IDS } from '../../src/data/starCatalog/starCatalogIds';
 import { STRUCTURE_IDS } from '../../src/data/structure/structureIds';
 import { LABEL_CATEGORIES } from '../../src/data/structure/labelCategories';
 
-import type { Tier } from '../../src/@types/data/Tier';
+import type { Tier } from '../../packages/shared/src/@types/data/Tier';
 import type { SourceType } from '../../src/@types/data/SourceType';
 import type { BiasMode as BiasModeT } from '../../src/@types/data/galaxyCatalog/BiasMode';
 import type { ToneMapCurve as ToneMapCurveT } from '../../src/@types/data/ToneMapCurve';
@@ -40,7 +40,7 @@ import type { StarCatalogId } from '../../src/@types/data/starCatalog/StarCatalo
 import type { StarCatalogItemSettings } from '../../src/@types/settings/StarCatalogItemSettings';
 import type { StructureId } from '../../src/@types/data/structure/StructureId';
 import type { LabelCategory } from '../../src/@types/engine/data/LabelCategory';
-import type { FlowSettings } from '../../src/@types/settings/FlowSettings';
+import type { FlowSettings } from '../../src/layers/flow/@types/FlowSettings';
 
 // ── Seed helpers ─────────────────────────────────────────────────────────────
 
@@ -149,7 +149,7 @@ function SettingsPanelPreview({ defaultOpen = true }: { defaultOpen?: boolean })
       headerExtra={<TierChip tier={tier} onTierChange={setTier} />}
     >
       <GalaxiesSection
-        visibleSourceMask={visibleSourceMask}
+        sourceMask={visibleSourceMask}
         onToggleSource={(source, visible) =>
           setVisibleSourceMask((mask) =>
             visible ? mask | (1 << source) : mask & ~(1 << source),

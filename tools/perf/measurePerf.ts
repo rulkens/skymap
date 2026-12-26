@@ -1,5 +1,5 @@
 /**
- * measurePerf — the headless GPU-timing harness: drive skymap to a fixed camera
+ * measurePerf — the headless GPU-timing harness: drive cosmomap to a fixed camera
  * pose in real Chromium, sample per-pass GPU timings for both encode
  * strategies, and print a per-scenario table with a per-pass floor estimate.
  *
@@ -14,8 +14,9 @@
  * camera sits — how much geometry projects, how much fill each pass touches. A
  * benchmark must therefore place the camera at an exact, reproducible vantage
  * and read the GPU's own timestamp queries, neither of which belongs in the
- * shipping app. The app's entire contribution is the `window.__skymapPerf` seam
- * (installed only under `?perf`) that this process drives through
+ * shipping app. The app's entire contribution is the `window.__cosmomapPerf` seam
+ * (installed only under `?perf`; boot and `ready` go through `window.__cosmomap`)
+ * that this process drives through
  * `page.evaluate`: `setStrategy` flips the encode path, `setPose` hard-cuts the
  * camera, `collectTimings` resolves with the accumulated `PerfSample[]`, and
  * `slotGroups` snapshots the name→groupKey map (see below).
@@ -49,7 +50,8 @@
 
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { launchChromium } from '../utils/browser/launchChromium';
-import { bootHookedPage } from '../utils/browser/bootHookedPage';
+import { bootPerfScenario } from './bootPerfScenario';
+import { warnIfWrongCheckout } from '../utils/browser/warnIfWrongCheckout';
 import { collectPageErrors } from '../utils/browser/collectPageErrors';
 import { PERF_SCENARIOS, type PerfScenario } from './perfScenarios';
 import type { ScenarioReport, LayerStat } from './scenarioReport';
@@ -69,8 +71,8 @@ import { classifyBound } from '../utils/perf/classifyBound';
 import { ansiPalette } from '../utils/cli/ansiPalette';
 import type { PerfSample } from '../../src/@types/perf/PerfSample';
 import type { MemorySnapshot } from '../../src/@types/perf/MemorySnapshot';
-import type { Tier } from '../../src/@types/data/Tier';
-import { TIER_LADDER } from '../../src/data/tierLadder';
+import type { Tier } from '../../packages/shared/src/@types/data/Tier';
+import { TIER_LADDER } from '../../packages/shared/src/data/tierLadder';
 
 // Fixed viewport for every non-sweep run: pixel area is part of what determines
 // pass cost, so it stays constant across scenarios and only --dpr scales the
@@ -184,8 +186,8 @@ function parseArgs(argv: readonly string[]): PerfOptions {
 }
 
 /**
- * bootPerfPage — open a page, collect page errors, boot the `__skymapPerf`
- * hook (see bootHookedPage), and read the `slotGroups` map. Shared by
+ * bootPerfPage — open a page, collect page errors, boot the `__cosmomapPerf`
+ * hook with the scenario's setup (see bootPerfScenario), and read the `slotGroups` map. Shared by
  * `measureScenario` and `measureSweep` so their boot sequences can't drift.
  *
  * Page errors are collected rather than warned inline: a noisy page would
@@ -196,14 +198,16 @@ function parseArgs(argv: readonly string[]): PerfOptions {
 async function bootPerfPage(
   context: BrowserContext,
   url: string,
+  scenario: PerfScenario,
 ): Promise<{ page: Page; slotGroups: Record<string, string>; pageErrors: string[] }> {
   const page = await context.newPage();
   const pageErrors = collectPageErrors(page);
-  await bootHookedPage(page, `${url}/?perf`, '__skymapPerf');
+  await bootPerfScenario(page, url, scenario);
+  await warnIfWrongCheckout(page);
   const slotGroups = (await page.evaluate(
     () =>
-      (window as unknown as { __skymapPerf: { slotGroups: Record<string, string> } }).__skymapPerf
-        .slotGroups,
+      (window as unknown as { __cosmomapPerf: { slotGroups: Record<string, string> } })
+        .__cosmomapPerf.slotGroups,
   )) as Record<string, string>;
   return { page, slotGroups, pageErrors };
 }
@@ -227,13 +231,13 @@ async function applyTier(page: Page, tier: Tier | null): Promise<string> {
     await page.evaluate(
       (t) =>
         (
-          window as unknown as { __skymapPerf: { setTier: (tier: string) => Promise<void> } }
-        ).__skymapPerf.setTier(t),
+          window as unknown as { __cosmomapPerf: { setTier: (tier: string) => Promise<void> } }
+        ).__cosmomapPerf.setTier(t),
       tier,
     );
   }
   return (await page.evaluate(() =>
-    (window as unknown as { __skymapPerf: { getTier: () => string } }).__skymapPerf.getTier(),
+    (window as unknown as { __cosmomapPerf: { getTier: () => string } }).__cosmomapPerf.getTier(),
   )) as string;
 }
 
@@ -255,13 +259,13 @@ async function sampleStrategy(
     async (args) => {
       const hook = (
         window as unknown as {
-          __skymapPerf: {
+          __cosmomapPerf: {
             setStrategy: (s: string) => void;
             setPose: (p: typeof args.pose) => Promise<void>;
             collectTimings: (n: number) => Promise<{ slot: string; ms: number }[]>;
           };
         }
-      ).__skymapPerf;
+      ).__cosmomapPerf;
       hook.setStrategy(args.strategy);
       await hook.setPose(args.pose);
       return hook.collectTimings(args.frames);
@@ -277,7 +281,9 @@ async function sampleStrategy(
  */
 async function sampleMemory(page: Page): Promise<MemorySnapshot> {
   return (await page.evaluate(() =>
-    (window as unknown as { __skymapPerf: { memory: () => MemorySnapshot } }).__skymapPerf.memory(),
+    (
+      window as unknown as { __cosmomapPerf: { memory: () => MemorySnapshot } }
+    ).__cosmomapPerf.memory(),
   )) as MemorySnapshot;
 }
 
@@ -295,7 +301,7 @@ async function measureScenario(
     deviceScaleFactor: options.dpr,
   });
   try {
-    const { page, slotGroups, pageErrors } = await bootPerfPage(context, options.url);
+    const { page, slotGroups, pageErrors } = await bootPerfPage(context, options.url, scenario);
     // Apply --tier (if any) before sampling, then read the actual tier back for
     // the report — see applyTier.
     const tier = await applyTier(page, options.tier);
@@ -379,7 +385,7 @@ async function measureSweep(
       deviceScaleFactor: options.dpr,
     });
     try {
-      const boot = await bootPerfPage(context, options.url);
+      const boot = await bootPerfPage(context, options.url, scenario);
       tier = await applyTier(boot.page, options.tier);
       const samples = await sampleStrategy(boot.page, 'merged', scenario.pose, options.frames);
       mergedByScale.push(statsOf(samples));
@@ -463,7 +469,7 @@ async function measureTierCompare(
       deviceScaleFactor: options.dpr,
     });
     try {
-      const boot = await bootPerfPage(context, options.url);
+      const boot = await bootPerfPage(context, options.url, scenario);
       // Always hot-swap, even to `medium`: a uniform code path, no per-tier
       // branch. applyTier's same-tier no-op resolves fast after the debounce.
       await applyTier(boot.page, tier);

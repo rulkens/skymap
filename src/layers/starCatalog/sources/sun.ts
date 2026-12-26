@@ -1,5 +1,4 @@
 import type { SeededStarCatalogSourceEntry } from '../../../@types/data/starCatalog/SeededStarCatalogSourceEntry';
-import { Source } from '../../../data/source';
 
 /**
  * The Sun — the near-field descent's aim point, and the origin the whole
@@ -12,20 +11,17 @@ import { Source } from '../../../data/source';
  * the descent's aim point on screen — membership, not an `id === 'sun'` branch
  * in a shared loop, is what keeps the two apart.
  *
- * Its caption kind and `sunCaption` fade band stay where they are — those are
- * declutter and pacing concerns rather than visibility routing, and the Sun
- * genuinely does out-rank every other caption.
+ * Its caption kind stays its own: the Sun genuinely does out-rank every other
+ * caption.
  */
 export const SUN_ENTRY = {
   type: 'starCatalog',
-  code: Source.Sun,
   id: 'sun',
   label: 'Sun',
   // A single body at the near-field origin, not a sky patch — allSky:true
   // matches the other non-catalog rows.
   allSky: true,
   bearsLabel: true,
-  labelLayer: 'starCatalog',
   bearsMarker: false,
   detailLabel: 'Sun',
   shortLabel: 'Sun',

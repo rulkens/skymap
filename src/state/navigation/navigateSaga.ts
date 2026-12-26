@@ -2,8 +2,8 @@
  * navigateSaga — the one path from a `LinkIntent` to the screen, for the boot
  * arrival (`'cut'`) and every later hash change (`'fly'`). `t` and
  * `orientation` land first, so a subject framed below is framed at the linked
- * instant and in the linked frame; the arrival lands them itself, before the
- * runtime is seeded, and passes only the view. Every camera commit waits for
+ * instant and in the linked frame; the arrival lands them itself before the
+ * runtime is seeded, so here they land a second time, unchanged. Every camera commit waits for
  * the camera runtime (`liveCameraRuntimeSaga`).
  */
 import { all, call, cancelled, delay, getContext, put, race, select, take } from 'typed-redux-saga';
@@ -11,11 +11,12 @@ import type { Action } from '@reduxjs/toolkit';
 import type { SagaGenerator } from 'typed-redux-saga';
 
 import { liveCameraRuntimeSaga } from './liveCameraRuntimeSaga';
-import { applyLinkClockAndFrameSaga } from './applyLinkClockAndFrameSaga';
+import { applyLinkSettingsSaga } from './applyLinkSettingsSaga';
 import { requestFocus } from '../selection/requestFocus';
 import { requestSelect } from '../selection/requestSelect';
 import {
   clearSelection,
+  requestRetired,
   updateSelectionFocus,
   updateSelectionSelect,
 } from '../selection/selectionSlice';
@@ -23,30 +24,34 @@ import { selectFocusRow, selectPendingFocusId } from '../selection/selectors';
 import { setSelectionRow } from '../selectionRows/selectionRowsSlice';
 import { engineLoadProgressChanged } from '../engine/engineSlice';
 import { selectEngineStatus, selectLoadProgress } from '../engine/selectors';
-import { clipStarted, commitCameraPose } from '../camera/cameraSlice';
+import { clipStarted, commitCameraPose } from '../camera/cameraIntentSlice';
 import { startClip } from '../camera/clipActions';
-import { exitTakeover } from '../takeover/takeoverActions';
+import { exitTakeover, takeoverEnded } from '../takeover/takeoverActions';
+import { selectTakeoverSource } from '../takeover/selectors';
 import { openExhibit } from '../exhibits/exhibitActions';
 import { startTour } from '../tour/tourActions';
 import { selectCameraBase } from '../camera/selectors';
 import { selectTimeState } from '../time/selectors';
 import { selectOrientation } from '../settings/selectors';
-import { framingPose } from '../../services/engine/camera/framingPose';
-import { homePose } from '../../services/engine/camera/homePose';
-import { isWorldArm } from '../../services/engine/camera/rungs/isWorldArm';
-import { ROW_FOCUSABLE } from '../../services/engine/helpers/rowFocusable';
+import { framingPose } from '../../services/engine/camera/framing/framingPose';
+import { hostFacingPose } from '../../services/engine/camera/framing/hostFacingPose';
+import { homePose } from '../../services/engine/camera/framing/homePose';
+import { isTakeoverView } from '../../utils/url/isTakeoverView';
+import { isWorldArm } from '../../services/engine/camera/arms/world/isWorldArm';
+import { selectionKindOf } from '../../services/engine/selection/selectionKindOf';
 import { ORIENTATION_FRAMES } from '../../data/orientation/orientationFrames';
-import { exhibitRegistry } from '../../data/exhibits/exhibitRegistry';
-import { tourRegistry } from '../../data/animation/tours/tourRegistry';
-import { clipFactories } from '../../data/animation/clips/clipRegistry';
+import { APP_EXHIBIT_REGISTRY } from '../../compositions/appExhibits';
+import { APP_TOUR_REGISTRY } from '../../compositions/appTours';
+import { APP_CLIP_FACTORIES } from '../../compositions/appClips';
 import { isKeyOf } from '../../utils/object/isKeyOf';
-import { absoluteArm } from '../../utils/camera/absoluteArm';
+import { absoluteArm } from '../../utils/camera/arms/absoluteArm';
 import { deriveSimDays } from '../../utils/time/deriveSimDays';
 import { isCinemaMode } from '../../utils/url/isCinemaMode';
+import type { BodySelectionRow } from '../../@types/engine/selection/BodySelectionRow';
 import type { LinkIntent } from '../../@types/url/LinkIntent';
 import type { Transition } from '../../@types/navigation/Transition';
 import type { NavigateOutcome } from '../../@types/navigation/NavigateOutcome';
-import type { FramedCameraPose } from '../../@types/camera/FramedCameraPose';
+import type { FramedCameraPose } from '../../@types/camera/pose/FramedCameraPose';
 import type { LiveCameraRuntime, SagaContext } from '../../store/types';
 
 const OK: NavigateOutcome = { ok: true };
@@ -59,17 +64,24 @@ function* commitSaga(pose: FramedCameraPose) {
 
 const isLoadIdle = (action: Action): boolean =>
   engineLoadProgressChanged.match(action) && action.payload === null;
+const isFocusRetired = (action: Action): boolean =>
+  requestRetired.match(action) && action.payload.slot === 'focus';
 
 // Commits in the same tick the focus row lands, so the frame that first
 // follows a moving body already reads the commit as its framing and owes no
-// approach. An id still unresolved once every load has gone quiet names
-// nothing the loaded catalogs hold.
+// approach. A retired request (an absent id), or an id still unresolved once
+// every load has gone quiet, names nothing the loaded catalogs hold.
 function* frameFocusSaga(runtime: LiveCameraRuntime): SagaGenerator<NavigateOutcome> {
   while (
     (yield* select(selectPendingFocusId)) !== null ||
     (yield* select(selectFocusRow)) === null
   ) {
-    const { idle } = yield* race({ row: take(setSelectionRow), idle: take(isLoadIdle) });
+    const { idle, retired } = yield* race({
+      row: take(setSelectionRow),
+      idle: take(isLoadIdle),
+      retired: take(isFocusRetired),
+    });
+    if (retired !== undefined) return UNKNOWN_ID;
     if (idle === undefined) continue;
     // A catalog's count report, which resolves its ids, trails the idle
     // report it lands with by an async hop; a load that started in that hop
@@ -80,12 +92,22 @@ function* frameFocusSaga(runtime: LiveCameraRuntime): SagaGenerator<NavigateOutc
     if (ready && stillIdle && (yield* select(selectPendingFocusId)) !== null) return UNKNOWN_ID;
   }
   const row = (yield* select(selectFocusRow))!;
-  if (!ROW_FOCUSABLE[row.type]) return OK;
+  if (selectionKindOf(row.type).focus === null) return OK;
   // The committed base, not the runtime's `from`: at boot the runtime still
   // reports its pre-commit placeholder for one frame.
   const base = yield* select(selectCameraBase);
   const from = isWorldArm(base) ? base.pose : runtime.from;
-  yield* put(commitCameraPose(absoluteArm(framingPose(row, runtime.fovYRad, from))));
+  // A moon is framed from its host: a link names the moon, not the view it inherits.
+  const hostFacing =
+    row.type === 'body'
+      ? hostFacingPose(
+          (row as BodySelectionRow).id,
+          deriveSimDays(yield* select(selectTimeState), performance.now()),
+          runtime.fovYRad,
+          ORIENTATION_FRAMES[yield* select(selectOrientation)],
+        )
+      : null;
+  yield* put(commitCameraPose(absoluteArm(hostFacing ?? framingPose(row, runtime.fovYRad, from))));
   return OK;
 }
 
@@ -123,9 +145,16 @@ export function* navigateSaga(
   intent: LinkIntent,
   transition: Transition,
 ): SagaGenerator<NavigateOutcome> {
-  yield* call(applyLinkClockAndFrameSaga, intent);
-
   const { view } = intent;
+  // A superseded takeover restores the scene and clock it captured, inside the
+  // supersede, which would overwrite the link's settings; ending it first lands
+  // them after that restore. A hash change has already ended it
+  // (`applyNavigation`); this serves an arrival during which a remote started one.
+  if (isTakeoverView(view) && (yield* select(selectTakeoverSource)) !== null) {
+    yield* all([take(takeoverEnded), put(exitTakeover())]);
+  }
+  yield* call(applyLinkSettingsSaga, intent);
+
   switch (view.kind) {
     case 'home':
       // A hash change back to a bare URL keeps the camera where it is; the
@@ -145,18 +174,26 @@ export function* navigateSaga(
       return yield* call(frameFocusSaga, yield* call(liveCameraRuntimeSaga));
     }
     case 'exhibit':
-      if (!isKeyOf(exhibitRegistry, view.id)) return UNKNOWN_ID;
+      if (!isKeyOf(APP_EXHIBIT_REGISTRY, view.id)) return UNKNOWN_ID;
       // The fitted pose reads the live lens, so the cut waits for it.
       yield* call(liveCameraRuntimeSaga);
-      yield* put(openExhibit({ id: view.id, entry: transition }));
+      yield* put(
+        openExhibit({
+          id: view.id,
+          entry: transition,
+          atLinkedTime: intent.t !== undefined,
+          fromLink: true,
+          layers: intent.layers,
+        }),
+      );
       return OK;
     case 'tour':
-      if (!isKeyOf(tourRegistry, view.id)) return UNKNOWN_ID;
+      if (!isKeyOf(APP_TOUR_REGISTRY, view.id)) return UNKNOWN_ID;
       // A live start begins on the home framing, as from the splash.
       if (transition === 'cut') yield* call(homeSaga);
       return yield* call(firstClipSaga, startTour(view.id), transition);
     case 'clip':
-      if (!isKeyOf(clipFactories, view.id)) return UNKNOWN_ID;
+      if (!isKeyOf(APP_CLIP_FACTORIES, view.id)) return UNKNOWN_ID;
       if (transition === 'cut') {
         yield* call(homeSaga);
         // A tour clears the seeded focus itself; a clip does not, so Earth's

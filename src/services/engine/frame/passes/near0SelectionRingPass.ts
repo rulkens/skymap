@@ -1,11 +1,33 @@
+import { drawSelectionRing } from '../../../gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import { passDef } from '../passDef';
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { NEAR0 } from '../slabs';
+import { selectionHaloOf } from '../../helpers/selectionHaloOf';
+import { liveBodyPosition } from '../../camera/bodyFrame/liveBodyPosition';
+import { sceneBodyStates } from '../sceneBodyStates';
+import { sceneOccluderBodies } from '../sceneOccluderBodies';
+import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { NEAR0_RING_APPARENT_SCALE } from '../../../../data/selection/selectionRingScales.constants';
+import { overflowFade } from '../../../../utils/scene/overflowFade';
+import { LABEL_STYLES } from '../../../../data/labels/labelStyles';
+import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
+import { near0OverlayClipScale } from '../near0OverlayClipScale';
+import { near0OverlayVpF32 } from '../near0OverlayVpF32';
+import { clampVec3Length } from '../../../../utils/math/clampVec3Length';
+import { NEAR0_FAR_CLAMP_FRACTION } from '../../../../utils/camera/frustum/foregroundFrustum';
+import { subjectOccludedByBodies } from '../../../../utils/occlusion/subjectOccludedByBodies';
+import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
+import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsideNearPlane';
+
 /**
- * near0SelectionRingPass — the selection halo for a picked NEAR0-slab thing
+ * the selection halo for a picked NEAR0-slab thing
  * (today: a survey star), drawn OVER onto the swap chain post-tone-map.
  *
  * ## Why a NEAR0 sibling to `selectionRingPass`, and why they partition by slab
  *
  * The COSMO `selectionRingPass` and this layer feed the SAME
- * `state.gpu.selectionRingRenderer` and read the SAME `selectionHalo` table —
+ * `state.gpu.selectionRingRenderer` and read the SAME `selectionHaloOf` —
  * the difference is the slab their ring projects through. A picked galaxy sits
  * at Mpc scale and rings cleanly in COSMO, whose fixed 10 kpc near plane a
  * parsec-scale star anchor would fall inside of; a picked star sits at
@@ -13,8 +35,8 @@
  * 100 Mpc galaxy falls outside of.
  *
  * Each layer therefore gates on its OWN slab: this one draws only halos tagged
- * `slab === NEAR0`, the COSMO sibling only `slab === COSMO`. The `selectionHalo`
- * table stamps that affiliation per kind (star → NEAR0; galaxy/Milky-Way →
+ * `slab === NEAR0`, the COSMO sibling only `slab === COSMO`. Each kind's
+ * `focus.ring` stamps that affiliation (star → NEAR0; galaxy/Milky-Way →
  * COSMO). That partition is load-bearing, not cosmetic. Both layers share one
  * renderer whose `draw` calls `queue.writeBuffer` on a shared camera + selection
  * uniform buffer, and the whole frame records into ONE command encoder with ONE
@@ -28,8 +50,7 @@
  * with a shared buffer the last write wins for both draws, so it fails exactly
  * when a galaxy or the Milky Way is selected. Partitioning by slab makes exactly
  * one layer enabled per frame, so exactly one `writeBuffer` lands and the race
- * is gone by construction. A THIRD slab flavour would be the trigger to fold the
- * slab into the table (spec §10 "Adjacent").
+ * is gone by construction.
  *
  * ## The f64 rebase seam — why `view.slab.vp` + a camera-relative centre
  *
@@ -46,15 +67,14 @@
  *
  * ## CPU-side ringRadiusPx
  *
- * A NEAR0 target carries a REAL physical radius, so `near0RingRadiusPx` sizes
- * the halo from it — see that helper's header for the far floor and why the
- * apparent-size term is not the galaxy ring's. The `camDist` it takes is the
+ * A NEAR0 target carries a REAL physical radius, so `selectionRingRadiusPx` sizes
+ * the halo from it. The `camDist` it takes is the
  * camera-relative centre's length: the target's distance from the eye in the
  * origin-relative NEAR0 frame.
  *
  * ## Live-body centre — the ring tracks the animated body, not its pick pose
  *
- * A body's `selectionHalo` position is a SNAPSHOT stamped on the SelectionRow at
+ * A body's `selectionHaloOf` position is a SNAPSHOT stamped on the row at
  * selection time, but the sim clock keeps moving planets and moons along their
  * orbits every frame. Centring on the stale snapshot leaves the ring where the
  * body WAS when picked while the sphere drifts away. So a body row re-resolves
@@ -67,42 +87,25 @@
  * same authored value for anything static — only a body the clock moves needs
  * the live re-read at all.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { Vec3 } from '../../../../@types/math/Vec3';
-import { NEAR0 } from '../slabs';
-import { selectionHalo } from '../../helpers/selectionHaloTable';
-import { liveBodyPosition } from '../../camera/liveBodyPosition';
-import { sceneBodyStates } from '../sceneBodyStates';
-import { sceneOccluderBodies } from '../sceneOccluderBodies';
-import { near0RingRadiusPx } from '../../helpers/near0RingRadiusPx';
-import { overflowFade } from '../../../../utils/scene/overflowFade';
-import { rebaseViewProj } from '../../../../utils/camera/rebaseViewProj';
-import { NEAR0_OVERLAY_CLIP_SCALE } from '../near0OverlayClipScale';
-import { near0OverlayVpF32 } from '../near0OverlayVpF32';
-import { clampVec3Length } from '../../../../utils/math/clampVec3Length';
-import { NEAR0_FAR_CLAMP_FRACTION } from '../../../../utils/camera/foregroundFrustum';
-import { subjectOccludedByBodies } from '../../../../utils/occlusion/subjectOccludedByBodies';
-import { overlaySceneOcclusion } from '../overlaySceneOcclusion';
-import { pinInsideNearPlane } from '../../../../utils/camera/pinInsideNearPlane';
-
-export const near0SelectionRingPass: ContentPass = {
+export const near0SelectionRingPass: ContentPass = passDef({
   name: 'near0-selection-ring',
 
-  enabled(state, _ctx, _view) {
+  drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
+
+  enabled({ state }) {
     if (state.gpu.selectionRingRenderer === null) return false;
     const row = state.selectionRows.select;
-    // A row drives THIS ring iff the table yields a NEAR0-slab descriptor for
-    // its kind. The slab test is the whole point (see the module header): it
-    // keeps this layer and the COSMO sibling from both writing the shared
-    // renderer's uniforms in one frame.
-    const halo = selectionHalo(row);
+    // A row drives THIS ring iff its kind's ring is in the NEAR0 slab. The slab
+    // test is the whole point (see the module header): it keeps this layer and
+    // the COSMO sibling from both writing the shared renderer's uniforms in one
+    // frame.
+    const halo = selectionHaloOf(row);
     return halo !== null && halo.slab === NEAR0;
   },
 
-  draw(pass, view, ctx, state) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { selectionRingRenderer } }) {
     const row = state.selectionRows.select;
-    const halo = selectionHalo(row);
+    const halo = selectionHaloOf(row);
     if (halo === null) return;
     const { radiusMpc, worldPos } = halo;
 
@@ -123,7 +126,7 @@ export const near0SelectionRingPass: ContentPass = {
       centreWorld[2] - view.camPos[2],
     ];
     const camDist = Math.hypot(centre[0], centre[1], centre[2]);
-    const { ringRadiusPx, apparentRadiusPx } = near0RingRadiusPx(
+    const { ringRadiusPx, apparentRadiusPx } = selectionRingRadiusPx(
       radiusMpc,
       // The TRUE camera distance — NOT the far-plane-clamped length below. The
       // ring's apparent size (the 1.5×-apparent term) must stay physical, so it
@@ -135,25 +138,29 @@ export const near0SelectionRingPass: ContentPass = {
       // unchanged. It sizes both the far floor and the 1.5×-apparent term.
       ctx.drawPxPerRad,
       state.settings.galaxyCatalogs.sizePx,
+      NEAR0_RING_APPARENT_SCALE,
     );
 
-    // A ring wider than the screen is a stray arc beside the body, not a "this
-    // one" affordance, so it dissolves as the subject outgrows the viewport —
-    // the same rule the lifted caption rides. At zero, skip the draw entirely.
-    const alpha = overflowFade(2 * apparentRadiusPx, Math.min(...view.viewportPx));
+    // The ring dissolves on its caption's band (`overflowFade`), so ring, name and
+    // leader line go together. At zero, skip the draw entirely.
+    const alpha = overflowFade(
+      2 * apparentRadiusPx,
+      Math.min(...view.viewportPx),
+      LABEL_STYLES.caption.lift.radii,
+    );
     if (alpha <= 0) return;
 
     // Fold the eye offset into the vp so it pairs with the camera-relative
     // centre, then rescale to clip metres (`near0OverlayVpF32`) and narrow HERE,
     // at the GPU-upload boundary: the rescale is this pass's own because the
     // ring renderer is shared with the COSMO sibling, which must not carry it.
-    const rebasedVp = near0OverlayVpF32(rebaseViewProj(view.slab.vp, view.camPos));
+    const clipScale = near0OverlayClipScale(view.slab.near);
+    const rebasedVp = near0OverlayVpF32(rebaseViewProj(view.slab.vp, view.camPos), clipScale);
 
     // Keep the centre between the slab's planes — BOTH can be crossed. The
     // adaptive far plane (`max(orbit·100, 3e-11)` Mpc, `foregroundFrustum`)
     // drops below a pinned anchor when the orbit target is much nearer; the
-    // near plane is FLOORED at `MIN_NEAR_MPC` (~6.2 m) while a mesh body parks
-    // the camera at two of its own radii (0.9 m for the bowl of petunias). One
+    // near plane is FLOORED at `MIN_NEAR_MPC`. One
     // clip z/w serves all six quad vertices, so outside either plane the whole
     // primitive is discarded and the halo vanishes rather than clips. Scaling
     // the centre is exactly screen-preserving (`clampVec3Length`'s header), the
@@ -162,16 +169,16 @@ export const near0SelectionRingPass: ContentPass = {
     const clampedCentre = pinInsideNearPlane(
       clampVec3Length(centre, view.slab.far * NEAR0_FAR_CLAMP_FRACTION),
       rebasedVp,
-      view.slab.near * NEAR0_OVERLAY_CLIP_SCALE,
+      view.slab.near * clipScale,
     );
 
     // The per-pixel occlusion variant is selected by HANDING the renderer the
     // scene joint, so the depth verdict is made here: only a ring whose subject
-    // an opaque body actually hides gets attenuated. `overlaySceneOcclusion` is
+    // an opaque body actually hides gets attenuated. `sampledDepthOcclusion` is
     // undefined until the body pass has written this frame's `foreground:0`
     // (else the colour is stale and would blank the whole ring), and being the
     // first conjunct it keeps the body partition off those frames entirely.
-    const scene = overlaySceneOcclusion(ctx, view);
+    const scene = sampledDepthOcclusion(ctx, sampledDepth);
     const occluded =
       scene !== undefined &&
       subjectOccludedByBodies({
@@ -180,8 +187,9 @@ export const near0SelectionRingPass: ContentPass = {
         bodies: sceneOccluderBodies(state, ctx),
       });
 
-    state.gpu.selectionRingRenderer!.draw(
+    drawSelectionRing(
       pass,
+      selectionRingRenderer,
       rebasedVp,
       view.viewportPx,
       ctx.drawPxPerRad,
@@ -189,4 +197,4 @@ export const near0SelectionRingPass: ContentPass = {
       occluded ? scene : undefined,
     );
   },
-};
+});

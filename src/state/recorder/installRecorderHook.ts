@@ -1,5 +1,5 @@
 /**
- * installRecorderHook — expose `window.__skymapRecorder` (the recorder
+ * installRecorderHook — expose `window.__cosmomapRecorder` (the recorder
  * harness's single seam) when the page runs in cinema mode.
  *
  * The `?cinema` gate lives INSIDE the installer, not at the call site:
@@ -7,14 +7,6 @@
  * gate itself stays unit-testable by mocking `isCinemaMode`. Outside cinema
  * mode this is a pure no-op — nothing is attached to `window`, no store
  * subscription is created.
- *
- * ### `ready` — a debounced predicate, not a first-true resolve
- *
- * "Capture-ready" is the debounced stability window shared with the perf
- * harness: `ready` is `whenStablyReady(store)` from `../lifecycle/whenStablyReady`,
- * whose module header explains why a first-true resolve would fire mid-bootstrap
- * (the load-progress aggregate is null before the first slot starts) and why the
- * predicate must instead HOLD for `READY_STABLE_MS`.
  *
  * ### `startTour` — dispatch the existing action, observe the slice
  *
@@ -34,7 +26,8 @@
  * tour as done; the harness records takes strictly one at a time anyway.
  *
  * `startClip`'s guard cannot rely SOLELY on `runTour`'s store-state check.
- * `camera.clip` is only written by `clipStarted`, which `playClip` dispatches
+ * `camera.intent.clip` is only written by `clipStarted`, which `playClip` and the sky
+ * exit (`watchZoomLimitSaga`) dispatch. `playClip` dispatches it only
  * AFTER `clipBodySaga`'s `waitUntilSaga(clipFociReady && cameraRuntime)` clears —
  * an arbitrarily long window (catalog/structure loads) during which
  * `selectClipActive` reads false. A second `startClip` in that window would
@@ -48,7 +41,7 @@
  * and cleared on every settle path, covering the pre-activation window the
  * store check misses. `selectClipActive` stays in the check too: a tour beat's
  * clip (`visitBeatSaga` calls the `playClip` seam directly, bypassing the
- * `startClip` action) can flip `camera.clip` without ever touching
+ * `startClip` action) can flip `camera.intent.clip` without ever touching
  * `clipInFlight`, and the guard still needs to refuse a standalone start
  * while that's in flight.
  *
@@ -59,13 +52,12 @@
  */
 
 import { isCinemaMode } from '../../utils/url/isCinemaMode';
-import { whenStablyReady } from '../lifecycle/whenStablyReady';
 import { startTour } from '../tour/tourActions';
 import { selectTourActive } from '../tour/selectors';
 import { startClip } from '../camera/clipActions';
 import { selectClipActive } from '../camera/selectors';
 import type { AppStore } from '../../store/types';
-import type { SkymapRecorderHook } from '../../@types/recorder/SkymapRecorderHook';
+import type { CosmoMapRecorderHook } from '../../@types/recorder/CosmoMapRecorderHook';
 import type { RecorderWindow } from '../../@types/recorder/RecorderWindow';
 import type { TourId } from '../../@types/animation/tour/TourId';
 import type { BeatRange } from '../../@types/animation/tour/BeatRange';
@@ -105,13 +97,13 @@ export function installRecorderHook(store: AppStore): void {
   let clipInFlight = false;
 
   // Same seen-active latch `runTour` uses, guarding against `clipBodySaga`'s
-  // foci/runtime `waitUntilSaga` gate: `camera.clip` stays null across however
+  // foci/runtime `waitUntilSaga` gate: `camera.intent.clip` stays null across however
   // many store updates land before the clip activates, so a latch that
   // resolved on any inactive reading would resolve instantly and film zero
   // frames. Single-flight checks BOTH `clipInFlight` (covers this window) AND
   // `selectClipActive` (covers a clip started elsewhere — `visitBeatSaga`
   // calls the `playClip` seam directly, bypassing the `startClip` action
-  // entirely, so a tour beat's clip flips `camera.clip` without ever touching
+  // entirely, so a tour beat's clip flips `camera.intent.clip` without ever touching
   // `clipInFlight`). `clipInFlight` is set before dispatch and cleared in
   // `finally` so it covers rejection paths too, not just the resolve one.
   function runClip(id: ClipId): Promise<void> {
@@ -140,10 +132,9 @@ export function installRecorderHook(store: AppStore): void {
     });
   }
 
-  const hook: SkymapRecorderHook = {
-    ready: whenStablyReady(store),
+  const hook: CosmoMapRecorderHook = {
     startTour: (id: TourId, beats?: BeatRange) => runTour(store, id, beats),
     startClip: (id: ClipId) => runClip(id),
   };
-  (window as RecorderWindow).__skymapRecorder = hook;
+  (window as RecorderWindow).__cosmomapRecorder = hook;
 }

@@ -6,7 +6,7 @@
  * collapse affordance live in `components/common/Panel/Panel.module.css`;
  * this file only styles the rows, sliders, dropdowns, and divider that
  * render inside Panel's body.  All atoms reference tokens from
- * `src/styles/global.css`.
+ * `packages/shared/src/styles/global.css`.
  */
 
 /* A single label + control row */
@@ -16,6 +16,14 @@
   justify-content: space-between;
   gap: var(--space-5);
   padding: var(--space-2) 0;
+}
+
+/* Phone: one fixed-height row, so neighbouring switches' hit areas do not overlap. */
+@media (max-width: 768px) {
+  .panelRow {
+    min-height: var(--list-row-height);
+    padding-block: 0;
+  }
 }
 
 /* Label inside a panelRow */
@@ -152,8 +160,29 @@
  * is a real composed class the build resolves, not a copy of the pill CSS.
  */
 .toggle {
-  composes: pillToggle from './pillToggle.module.css';
+  composes: pillToggle from '../../../packages/shared/src/components/SettingsPanel/pillToggle.module.css';
   margin: 0;
+}
+
+/* A header-shaped switch row with no fold (Film look): the section header's pieces, chevron blank. */
+.switchHeader {
+  display: flex;
+  align-items: baseline;
+  padding: var(--space-3) 0 var(--space-2);
+}
+
+.switchHeaderChevron {
+  composes: chevron from './CollapsibleSection.module.css';
+  visibility: hidden;
+}
+
+.switchHeaderToggle {
+  composes: headerToggle from './CollapsibleSection.module.css';
+}
+
+.switchHeaderTitle {
+  composes: title from './CollapsibleSection.module.css';
+  cursor: pointer;
 }
 
 /*
@@ -167,4 +196,19 @@
   letter-spacing: var(--letter-spacing-mid);
   color: rgba(160, 200, 255, 0.6);
   margin-top: var(--space-2);
+}
+
+/* Sub-heading over a group of rows inside one section (Structures: Cosmic / Milky Way) */
+.groupHeading:first-child {
+  margin-top: var(--space-3);
+}
+
+.groupHeading {
+  margin: var(--space-7) 0 var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-control);
+  font-size: var(--font-size-sm);
+  letter-spacing: var(--letter-spacing-mid);
+  text-transform: uppercase;
+  color: var(--color-fg-dim);
 }

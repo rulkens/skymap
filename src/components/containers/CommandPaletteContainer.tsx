@@ -1,11 +1,10 @@
 /**
  * CommandPaletteContainer — store boundary for the command palette: the
  * famous/alias/structure index reads, the `paletteOpen`/`paletteTab` slice
- * reads, and the per-kind dispatch table a pick runs through. `focus` fires
- * `requestSelect` (pins the InfoCard) then `requestFocus` (flies the camera),
- * so a pick looks like a click plus a fly.
+ * reads, and dispatching the actions a pick resolves to
+ * (`actionsForPaletteAction`), in order.
  */
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import CommandPalette from '../CommandPalette/CommandPalette';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
@@ -16,44 +15,10 @@ import {
 } from '../../state/engine/selectors';
 import { selectPaletteOpen, selectPaletteTab } from '../../state/ui/selectors';
 import { setPaletteOpen, setPaletteTab } from '../../state/ui/uiSlice';
-import { requestFocus } from '../../state/selection/requestFocus';
-import { requestSelect } from '../../state/selection/requestSelect';
-import { openExhibit } from '../../state/exhibits/exhibitActions';
-import { startTour } from '../../state/tour/tourActions';
-import { flyToLonLat } from '../../state/camera/flyToLonLatActions';
 import { FEATURED_TABS } from '../../data/palette/featuredTabs';
-import type { PaletteAction } from '../../@types/palette/PaletteAction';
-import type { AppDispatch } from '../../store/types';
-
-const RUN_ACTION: Record<
-  PaletteAction['kind'],
-  (dispatch: AppDispatch, action: PaletteAction) => void
-> = {
-  focus: (dispatch, action) => {
-    if (action.kind !== 'focus') return;
-    dispatch(requestSelect(action.focusId));
-    dispatch(requestFocus({ id: action.focusId, transition: 'fly' }));
-  },
-  exhibit: (dispatch, action) => {
-    if (action.kind !== 'exhibit') return;
-    dispatch(openExhibit({ id: action.exhibitId, entry: 'fly' }));
-  },
-  tour: (dispatch, action) => {
-    if (action.kind !== 'tour') return;
-    dispatch(startTour(action.tourId));
-  },
-  flyTo: (dispatch, action) => {
-    if (action.kind !== 'flyTo') return;
-    dispatch(
-      flyToLonLat({
-        lonDeg: action.lonDeg,
-        latDeg: action.latDeg,
-        body: 'earth',
-        altKm: action.altKm,
-      }),
-    );
-  },
-};
+import { actionsForPaletteAction } from '../../utils/palette/actionsForPaletteAction';
+import { selectSkyEntry } from '../../state/sky/selectors/selectSkyEntry';
+import { selectSkyHost } from '../../state/sky/selectors/selectSkyHost';
 
 function CommandPaletteContainer(): React.ReactElement {
   const dispatch = useAppDispatch();
@@ -63,18 +28,24 @@ function CommandPaletteContainer(): React.ReactElement {
   const aliasIndex = useAppSelector(selectAliasIndex);
   const structures = useAppSelector(selectStructureSearchList);
   const layerRows = useAppSelector(selectLayerSearchRows);
+  const hereOpen = useAppSelector((state) => selectSkyEntry(state) !== null);
+  const host = useAppSelector(selectSkyHost);
+  const sky = useMemo(() => ({ hereOpen, host }), [hereOpen, host]);
   return (
     <CommandPalette
       entries={famousGalaxiesMeta}
       aliasIndex={aliasIndex}
       structures={structures}
       layerRows={layerRows}
+      sky={sky}
       tabs={FEATURED_TABS}
       tab={paletteTab}
       onTabChange={(id) => dispatch(setPaletteTab(id))}
       open={paletteOpen}
       onClose={() => dispatch(setPaletteOpen(false))}
-      onSelect={(action) => RUN_ACTION[action.kind](dispatch, action)}
+      onSelect={(action) => {
+        for (const a of actionsForPaletteAction(action)) dispatch(a);
+      }}
     />
   );
 }

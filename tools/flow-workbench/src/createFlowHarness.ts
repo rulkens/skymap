@@ -41,22 +41,27 @@ import type { AppState } from '../@types/state/AppState';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 import type { Mat4 } from '../../../src/@types/math/Mat4';
-import type { Vec2 } from '../../../src/@types/math/Vec2';
-import { initGpu, resizeCanvasToDisplay } from '../../../src/services/gpu/device';
-import { createOrbitCamera } from '../../../src/utils/camera/createOrbitCamera';
-import { updatePosition } from '../../../src/utils/camera/updatePosition';
-import { computeViewProj } from '../../../src/utils/camera/computeViewProj';
-import { symmetricFrustum } from '../../../src/utils/camera/symmetricFrustum';
-import { createFlowFieldRenderer } from '../../../src/layers/flow/render/flowFieldRenderer';
-import { flowCompute } from '../../../src/layers/flow/computes/flowCompute';
+import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
+import { initGpu, resizeCanvasToDisplay } from '../../../packages/shared/src/services/gpu/device';
+import { createOrbitCamera } from '../../../src/utils/camera/orbitCamera/createOrbitCamera';
+import { updatePosition } from '../../../src/utils/camera/orbitCamera/updatePosition';
+import { computeViewProj } from '../../../src/utils/camera/projection/computeViewProj';
+import { symmetricFrustum } from '../../../src/utils/camera/frustum/symmetricFrustum';
+import { createFlowFieldRenderer } from '../../../src/layers/flow/streamlines/render/flowFieldRenderer';
+import { drawFlowRibbons } from '../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons';
+import { createFlowSim } from '../../../src/layers/flow/streamlines/utils/createFlowSim';
+import { reconcileFlowSim } from '../../../src/layers/flow/streamlines/utils/reconcileFlowSim';
+import { uploadFlowField } from '../../../src/layers/flow/streamlines/utils/uploadFlowField';
+import { destroyRenderer } from '../../../src/services/gpu/destroyRenderer';
+import { ready } from '../../../src/services/gpu/ready';
+import { flowCompute } from '../../../src/layers/flow/streamlines/computes/flowCompute';
 import type { FlowRuntime } from '../../../src/layers/flow/@types/FlowRuntime';
 import {
   decodeScalarField,
   SCALAR_FIELD_DATA_PREFIX,
-} from '../../../src/data/volume/scalarFieldFormat';
-import { loadDataManifest } from '../../../src/services/loading/dataManifest';
-import { dataUrl } from '../../../src/services/loading/fetchWithProgress';
-import { makeShaderFactory } from './engine/gpu/makeShaderFactory';
+} from '../../../packages/shared/src/data/volume/scalarFieldFormat';
+import { loadDataManifest } from '../../../packages/shared/src/services/loading/dataManifest';
+import { dataUrl } from '../../../packages/shared/src/services/loading/fetchWithProgress';
 import { createRenderGraph } from './engine/RenderGraph';
 import { setCameraViewProj } from './state/slices/cameraSlice';
 
@@ -85,12 +90,12 @@ export async function createFlowHarness(
   store: Store<AppState>,
 ): Promise<FlowHarness> {
   const { device, context, format } = await initGpu(canvas);
-  const renderGraph = createRenderGraph(device, format, makeShaderFactory(device));
-  const renderer = createFlowFieldRenderer({ device, targetFormat: renderGraph.hdrFormat });
+  const renderGraph = await createRenderGraph(device, format);
+  const renderer = createFlowFieldRenderer(device, { targetFormat: renderGraph.hdrFormat });
+  const sim = createFlowSim();
 
-  // Fetch → decode → hand the cube to the renderer (which uploads it to a 3D
-  // texture internally and arms the first reseed). We pass the decoded
-  // ScalarCube, not an uploaded FlowField — upload owns the GPU upload.
+  // Fetch → decode → `uploadFlowField` (a 3D texture and the first reseed arm). We pass the
+  // decoded ScalarCube, not an uploaded FlowField — the upload owns the GPU upload.
   // The workbench's publicDir points at the repo's public/, so this resolves
   // through the same manifest the runtime boot sequence fetches.
   let loaded = false;
@@ -98,7 +103,7 @@ export async function createFlowHarness(
   const buf = await (
     await fetch(dataUrl(`${SCALAR_FIELD_DATA_PREFIX}/flowfield.scfd`))
   ).arrayBuffer();
-  renderer.upload(decodeScalarField(buf));
+  uploadFlowField(renderer, sim, decodeScalarField(buf));
   loaded = true;
 
   const initial = store.getSnapshot();
@@ -123,6 +128,7 @@ export async function createFlowHarness(
   // the renderer handle and a slot that reads ready once the cube is uploaded.
   const flowComputeRow = flowCompute({
     renderer,
+    sim,
     slot: { committed: () => (loaded ? { kind: 'ready' } : null) },
   } as unknown as FlowRuntime);
 
@@ -150,20 +156,25 @@ export async function createFlowHarness(
     resizeCanvasToDisplay(canvas);
     renderGraph.resize(canvas.width, canvas.height);
 
-    // The renderer owns the mode/count diff now (mirrors runFrame's per-frame
-    // milkyWayCloud.reconcile call) — the workbench just feeds it every frame.
-    renderer.reconcile({ mode: s.flow.mode, count: Math.round(s.flow.count) });
+    // The sim owns the mode/count diff (mirrors runFrame's per-frame planner) — fed every frame.
+    reconcileFlowSim(sim, { mode: s.flow.mode, count: Math.round(s.flow.count) });
+    // Null while the pipelines compile: the frame clears and draws nothing, as the engine's does.
+    const flow = ready(device, renderer);
 
     const encoder = device.createCommandEncoder();
 
-    // Compute pass (seed-when-armed + integrate). The gate skips entirely when
-    // the layer is off or the cube hasn't loaded.
-    flowComputeRow.encode(
-      encoder,
-      { snapshot: { nowMs: now } } as unknown as FrameView,
-      { settings: { flow: s.flow } } as unknown as PassState,
-      () => ({}),
-    );
+    // Compute pass (seed-when-armed + integrate). The handed value stands in for
+    // core's: 0 when the layer is off, so it skips; it also skips until the cube loads.
+    if (flow !== null) {
+      flowComputeRow.encode(
+        encoder,
+        { snapshot: { nowMs: now } } as unknown as FrameView,
+        { settings: { flow: s.flow } } as unknown as PassState,
+        () => ({}),
+        { flow },
+        s.flow.enabled ? 1 : 0,
+      );
+    }
 
     // HDR accumulation pass — the renderer draws its additive ribbons into it.
     const pass = encoder.beginRenderPass({
@@ -176,9 +187,9 @@ export async function createFlowHarness(
         },
       ],
     });
-    if (s.flow.enabled && loaded) {
+    if (s.flow.enabled && loaded && flow !== null) {
       const viewportPx: Vec2 = [canvas.width, canvas.height];
-      renderer.draw(pass, viewProj, viewportPx, s.flow, 1);
+      drawFlowRibbons(pass, flow, sim, viewProj, viewportPx, s.flow, 1);
     }
     pass.end();
 
@@ -204,7 +215,7 @@ export async function createFlowHarness(
     dispose(): void {
       running = false;
       if (rafHandle) cancelAnimationFrame(rafHandle);
-      renderer.destroy();
+      destroyRenderer(renderer);
       renderGraph.dispose();
     },
   };

@@ -1,10 +1,11 @@
 // localBubble/shell.wesl — the Local Bubble cavity-wall shell: vertex stage
 // projects the baked mesh; fragment stage shades it with the same additive
-// Fresnel rim as horizonShell/fragment.wesl (pow(1 - |N·V|, 3)), renormalising
+// Fresnel rim as horizonShell/fragment.wesl (lib/fresnel.wesl), renormalising
 // the interpolated normal so flat per-vertex normals don't show as facets.
 
 import package::lib::camera::CameraUniforms;
 import package::lib::camera::worldToClip;
+import package::lib::fresnel::fresnelRim;
 
 struct Uniforms {
   cam: CameraUniforms,
@@ -21,7 +22,7 @@ struct VSOut {
   @location(1) worldNormal: vec3<f32>,
 };
 
-@group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
 
 const RIM_POWER: f32 = 3.0;
 
@@ -31,17 +32,17 @@ fn vs(
   @location(1) normal: vec4<f32>,
 ) -> VSOut {
   var out: VSOut;
-  out.worldPos = (u.model * vec4<f32>(position.xyz, 1.0)).xyz;
-  out.worldNormal = (u.model * vec4<f32>(normal.xyz, 0.0)).xyz;
-  out.clipPos = worldToClip(u.cam, out.worldPos);
+  out.worldPos = (uniforms.model * vec4<f32>(position.xyz, 1.0)).xyz;
+  out.worldNormal = (uniforms.model * vec4<f32>(normal.xyz, 0.0)).xyz;
+  out.clipPos = worldToClip(uniforms.cam, out.worldPos);
   return out;
 }
 
 @fragment
 fn fs(input: VSOut) -> @location(0) vec4<f32> {
-  let n = normalize(input.worldNormal);
-  let v = normalize(u.eye - input.worldPos);
-  let rim = pow(1.0 - abs(dot(n, v)), RIM_POWER);
-  let value = rim * u.opacity;
-  return vec4<f32>(u.tint * value, value);
+  let normal = normalize(input.worldNormal);
+  let viewDir = normalize(uniforms.eye - input.worldPos);
+  let rim = fresnelRim(normal, viewDir, RIM_POWER);
+  let value = rim * uniforms.opacity;
+  return vec4<f32>(uniforms.tint * value, value);
 }

@@ -1,3 +1,8 @@
+import { fake } from '../../../helpers/fake';
+import type { SelectionRowBase } from '../../../../src/@types/engine/selection/SelectionRowBase';
+import type { StarCatalogSelectionRow } from '../../../../src/layers/starCatalog/selection/@types/StarCatalogSelectionRow';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
+import type { CompositorRenderer } from '../../../../src/@types/rendering/CompositorRenderer';
 import { describe, it, expect } from 'vitest';
 import { vec4 } from 'wgpu-matrix';
 
@@ -5,41 +10,46 @@ import { deriveFrameContext } from '../../../../src/services/engine/frame/frameC
 import { deriveView } from '../../../../src/services/engine/frame/deriveView';
 import { cubemapCaptureFrame } from '../../../../src/services/engine/frame/cubemapCaptureFrame';
 import { NEAR0 } from '../../../../src/services/engine/frame/slabs';
-import { deriveSourceMasks } from '../../../../src/services/engine/frame/deriveSourceMasks';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
-import { computeViewProj } from '../../../../src/utils/camera/computeViewProj';
-import { orbitForwardOf } from '../../../../src/utils/camera/orbitForwardOf';
+import { computeViewProj } from '../../../../src/utils/camera/projection/computeViewProj';
+import { orbitForwardOf } from '../../../../src/utils/camera/orbitPose/orbitForwardOf';
 import { assembleOrbitCamera } from '../../../../src/services/engine/camera/assembleOrbitCamera';
-import { mainViewSpec } from '../../../../src/utils/camera/mainViewSpec';
-import { faceViewSpec } from '../../../../src/utils/camera/faceViewSpec';
+import { mainViewSpec } from '../../../../src/utils/camera/viewRig/mainViewSpec';
+import { faceViewSpec } from '../../../../src/utils/camera/viewRig/faceViewSpec';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
-import { symmetricFrustum } from '../../../../src/utils/camera/symmetricFrustum';
-import { absoluteArm } from '../../../../src/utils/camera/absoluteArm';
+import { symmetricFrustum } from '../../../../src/utils/camera/frustum/symmetricFrustum';
+import { absoluteArm } from '../../../../src/utils/camera/arms/absoluteArm';
 import { multiply3x3 } from '../../../../src/utils/math/multiply3x3';
-import { normalize3 } from '../../../../src/utils/math/normalize3';
+import { normalize3 } from '../../../../packages/shared/src/utils/math/normalize3';
 import { rotXMat3 } from '../../../../src/utils/math/rotXMat3';
 import { rotateVec3ByTightMat3 } from '../../../../src/utils/math/rotateVec3ByTightMat3';
 import { rotYMat3 } from '../../../helpers/camera/rotYMat3';
 import { RENDER_ORIGIN_MPC } from '../../../../src/data/renderOrigin';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
-import { GALAXY_CATALOG_SOURCES, Source } from '../../../../src/data/sources';
-import { galaxyCatalogIdOf } from '../../../../src/utils/galaxyCatalogIdOf';
-import { CUBEMAP_CAPTURES } from '../../../../src/data/rendering/cubemapCaptures';
+import { APP_CUBEMAP_CAPTURE_REGISTRY } from '../../../../src/compositions/appCubemapCaptures';
+import { SCENE_SUN } from '../../../../src/layers/starCatalog/bodies/sceneSun';
+import { SCENE_PLANETS } from '../../../../src/data/bodies/scenePlanets';
+import { positionedBodiesOf } from '../../../helpers/frame/positionedBodiesOf';
+import { findByIdOrThrow } from '../../../../src/utils/object/findByIdOrThrow';
+import { outerBoundRadiusM } from '../../../../src/utils/occlusion/outerBoundRadiusM';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { ReadyFrameContext } from '../../../../src/@types/engine/frame/ReadyFrameContext';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
+import type { SlabRow } from '../../../../src/@types/engine/frame/SlabRow';
 import type { ViewSpec } from '../../../../src/@types/engine/frame/ViewSpec';
 import type { CaptureFrame } from '../../../../src/@types/engine/frame/CaptureFrame';
-import type { ViewFrustum } from '../../../../src/@types/camera/ViewFrustum';
-import type { CameraPose } from '../../../../src/@types/camera/CameraPose';
-import type { CameraProjection } from '../../../../src/@types/camera/CameraProjection';
-import type { FramedCameraPose } from '../../../../src/@types/camera/FramedCameraPose';
+import type { ViewFrustum } from '../../../../src/@types/camera/projection/ViewFrustum';
+import type { CameraPose } from '../../../../src/@types/camera/pose/CameraPose';
+import type { CameraProjection } from '../../../../src/@types/camera/projection/CameraProjection';
+import type { FramedCameraPose } from '../../../../src/@types/camera/pose/FramedCameraPose';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
-import type { FadeId } from '../../../../src/@types/animation/FadeId';
-import type { BodyId } from '../../../../src/@types/data/body/BodyId';
 import type { Mat3 } from '../../../../src/@types/math/Mat3';
 import type { Size } from '../../../../src/@types/rendering/Size';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
+import type { SceneBody } from '../../../../src/@types/scene/SceneBody';
+import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/datumOnlyTerrainHeight';
+import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
+import type { PositionedId } from '../../../../src/@types/scene/PositionedId';
 
 // Roll and a rotated orientation basis keep every lookAt element off ±0, so the
 // pin below compares real values rather than the sign of a zero.
@@ -58,21 +68,27 @@ const UP: Mat3 = [1, 0, 0, 0, 0, -1, 0, 1, 0];
 // every fixture below can pass this SAME value rather than reading it off
 // the frame context, which carries no `cam` field.
 const CAM = assembleOrbitCamera(POSE, PROJECTION, BASIS, BASIS);
+const CANVAS_FRUSTUM = symmetricFrustum(CAM.fovYRad, CAM.aspect);
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     booted: true,
-    gpu: { galaxyPointRenderer: {}, renderTargets: {}, galaxyPickRenderer: {}, compositor: {} },
-    subsystems: { texturedDisks: {} },
+    gpu: {
+      renderTargets: {},
+      compositorTonemap: {},
+      compositorFilm: {},
+      compositorOver: {},
+      compositorCopy: {},
+    },
+    terrainHeightAt: datumOnlyTerrainHeight,
     selectionRows: { hover: null, select: null, focus: null },
     slabRows: [],
-    data: { bodies: { earth: null, planets: [], meshBodies: [] } },
+    visibilityEntries: [],
     settings: {
-      starCatalogs: { enabled: false, items: { famousStar: { enabled: false } } },
       bodies: { items: {} },
     },
-    picking: { pickInFlight: false, pointerDown: false, cursorTexPx: null },
-  } as unknown as EngineState;
+    picking: { pickInFlight: false },
+  });
 }
 
 function frame(arm: FramedCameraPose = absoluteArm(POSE)): ReadyFrameContext {
@@ -84,7 +100,7 @@ function frame(arm: FramedCameraPose = absoluteArm(POSE)): ReadyFrameContext {
     altitudeMpc: POSE.distance,
     nowMs: 0,
     simDays: CONST_J2000,
-    visibleSourceMask: 0,
+    bodyStates: deriveBodyStates(CONST_J2000),
   });
   if (!ctx.isReady) throw new Error('fixture not ready');
   return ctx;
@@ -97,17 +113,17 @@ function spec(overrides: Partial<ViewSpec> = {}): ViewSpec {
     eyeOffsetMpc: [0, 0, 0],
     frustum: symmetricFrustum(PROJECTION.fovYRad, PROJECTION.aspect),
     sizePx: CANVAS,
+    dpr: 1,
     slot: 0,
     kind: 'frame',
     ...overrides,
   };
 }
 
-/** A turned view beside the canvas view of the SAME frame, to compare against. */
 function view(overrides: Partial<ViewSpec> = {}): { canvas: FrameView; v: FrameView } {
   const snapshot = frame();
   return {
-    canvas: deriveView(snapshot, CAM, mainViewSpec(CAM, CANVAS)),
+    canvas: deriveView(snapshot, CAM, mainViewSpec(CANVAS, CANVAS_FRUSTUM, 1)),
     v: deriveView(snapshot, CAM, spec(overrides)),
   };
 }
@@ -138,7 +154,6 @@ describe('deriveView', () => {
     const want = basisOf(v.vp);
     expectVec(orbitForwardOf(v.cam), want.forward);
     expectVec(basisOf(canvas.vp).right, want.forward);
-    // The shells' target − eye.
     const aim = [0, 1, 2].map((i) => v.cam.target[i]! - v.cam.position[i]!) as Vec3;
     expectVec(normalize3(aim), want.forward);
     const camVp = computeViewProj(v.cam, spec().frustum);
@@ -147,7 +162,7 @@ describe('deriveView', () => {
 
   it('five dome-like specs derive five distinct vps from one frame', () => {
     const snapshot = frame();
-    const cam = basisOf(deriveView(snapshot, CAM, mainViewSpec(CAM, CANVAS)).vp);
+    const cam = basisOf(deriveView(snapshot, CAM, mainViewSpec(CANVAS, CANVAS_FRUSTUM, 1)).vp);
     const camBasis: Mat3 = [...cam.right, ...cam.up, ...cam.forward];
     const faces = [[1, 0, 0, 0, 1, 0, 0, 0, 1] as Mat3, YAW_LEFT, YAW_RIGHT, BACK, UP].map(
       (rotation, slot) => {
@@ -175,7 +190,6 @@ describe('deriveView', () => {
   it('an asymmetric frustum survives into view.vp and drawPxPerRad', () => {
     const frustum: ViewFrustum = { tanLeft: -0.3, tanRight: 0.9, tanDown: -0.5, tanUp: 0.4 };
     const { canvas, v } = view({ frustum, sizePx: { width: 800, height: 600 } });
-    // Each frustum edge, one unit deep along the camera's own axes, lands on NDC ±1.
     const { right, up, forward } = basisOf(canvas.vp);
     const ndc = (tx: number, ty: number): [number, number] => {
       const p = [0, 1, 2].map(
@@ -193,14 +207,12 @@ describe('deriveView', () => {
   });
 
   it("an eye offset moves drawCamPos by the rotated offset and leaves the frame's pose untouched", () => {
-    // Half a unit along the turned view's right, which is the camera's back.
     const { canvas, v } = view({ rotation: YAW_RIGHT, eyeOffsetMpc: [0.5, 0, 0] });
     expect(v.cam.position).toEqual(v.drawCamPos);
     expect(v.cam.distance).toBe(CAM.distance);
     expect(CAM.position).toEqual(canvas.drawCamPos);
     const back = basisOf(canvas.vp).forward.map((x) => -0.5 * x) as Vec3;
     expectVec([0, 1, 2].map((i) => v.drawCamPos[i]! - canvas.drawCamPos[i]!) as Vec3, back);
-    // Both matrices put the moved eye at the eye-space origin: clip (0, 0, ·, 0).
     const eye = v.drawCamPos;
     const cosmo = vec4.transformMat4([eye[0], eye[1], eye[2], 1], Float64Array.from(v.vp));
     const rel = [0, 1, 2].map((i) => eye[i]! - RENDER_ORIGIN_MPC[i]!);
@@ -217,14 +229,19 @@ describe('deriveView', () => {
     // from a camera 100 Mpc out (frameContext.test.ts's routing fixture).
     const basisLocal: Mat3 = [1, 0, 0, 0, 0, 1, 0, -1, 0];
     const arm: FramedCameraPose = {
-      frame: { body: 'earth' },
-      pose: { bodyId: 'earth', anchorLocalM: [10, 20, 30], eyeRelAnchorM: [1, 2, 3], basisLocal },
+      frame: { body: asSceneBodyId('earth') },
+      pose: {
+        bodyId: asSceneBodyId('earth'),
+        anchorLocalM: [10, 20, 30],
+        eyeRelAnchorM: [1, 2, 3],
+        basisLocal,
+      },
     };
     // 2 m along the TURNED view's right: basisLocal·YAW_RIGHT's first column is
     // local +y (the unturned basis would put it on +x).
     const eyeOffsetMpc: Vec3 = [2 * SCALE_UNITS.M_TO_MPC, 0, 0];
     const v = deriveView(frame(arm), CAM, spec({ rotation: YAW_RIGHT, eyeOffsetMpc }));
-    const pose = v.bodyPose('earth');
+    const pose = v.bodyPose(asSceneBodyId('earth'));
     expect(pose).not.toBeNull();
     expectVec(pose!.eyeRelBodyM, [11, 24, 33], 9);
     expect(pose!.basisM).toEqual(multiply3x3(basisLocal, YAW_RIGHT));
@@ -232,7 +249,7 @@ describe('deriveView', () => {
 
   it('two views of one frame share the snapshot by reference', () => {
     const snapshot = frame();
-    const a = deriveView(snapshot, CAM, mainViewSpec(CAM, CANVAS));
+    const a = deriveView(snapshot, CAM, mainViewSpec(CANVAS, CANVAS_FRUSTUM, 1));
     const b = deriveView(snapshot, CAM, spec({ rotation: YAW_RIGHT, slot: 1 }));
     // Reference equality, not value: a copied context would drift the moment
     // `runFrame` stamps focus on one of them, and the clock and body sample
@@ -276,11 +293,9 @@ describe('deriveView', () => {
 });
 
 describe('deriveView — the canvas view is the pre-split one', () => {
-  // Captured from this branch's HEAD before the split, through the SAME fixture
-  // and today's `deriveFrameContext` with no view spec. Element-wise `toBe`:
-  // the ruling was that the canvas view goes through `turnedOrbitCamera` like
-  // every other view BECAUSE an identity turn and a zero offset are exact, and
-  // this is the only guard that the ruling held.
+  // Golden values captured through the SAME fixture. Element-wise `toBe`: the canvas view goes
+  // through `turnedOrbitCamera` like every other view because an identity turn and a zero offset
+  // are exact, and this is the only guard that holds.
   const VP = [
     0.7586652040481567, -0.39352402091026306, -0.6410056948661804, -0.6409992575645447,
     0.20353782176971436, 1.7850372791290283, -0.09983441233634949, -0.0998334139585495,
@@ -296,7 +311,7 @@ describe('deriveView — the canvas view is the pre-split one', () => {
 
   it('the canvas view’s vp, drawCamPos and slab vps are bit-identical to the pre-split values', () => {
     const snapshot = frame();
-    const canvas = deriveView(snapshot, CAM, mainViewSpec(CAM, CANVAS));
+    const canvas = deriveView(snapshot, CAM, mainViewSpec(CANVAS, CANVAS_FRUSTUM, 1));
     for (let i = 0; i < 16; i++) expect(canvas.vp[i]).toBe(VP[i]);
     for (let i = 0; i < 3; i++) expect(canvas.drawCamPos[i]).toBe(DRAW_CAM_POS[i]);
     expect(canvas.slabs).toHaveLength(2);
@@ -306,8 +321,6 @@ describe('deriveView — the canvas view is the pre-split one', () => {
   });
 });
 
-// A capture face is `deriveView(capture.snapshot, capture.cam,
-// faceViewSpec(key, face, size, slotBase))` and nothing else.
 describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpec)', () => {
   const CAPTURE_LAST_POSE: CameraPose = { target: [1, 2, 3], yaw: 0.5, pitch: 0.1, distance: 50 };
   const CAPTURE_PROJECTION: CameraProjection = {
@@ -318,7 +331,7 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
   };
   const CAPTURE_LAST_SIM_DAYS = 2460000.0;
   const CAPTURE_EYE_MPC: Readonly<Vec3> = [12, -34, 56];
-  // Stands in for a capture row's `nearMpc`/`viewSlotBase` (CUBEMAP_CAPTURES.sgrAStar).
+  // Stands in for a capture row's `nearMpc`/`viewSlotBase` (APP_CUBEMAP_CAPTURE_REGISTRY.sgrAStar).
   const CAPTURE_NEAR_MPC = 0.1 * SCALE_UNITS.AU_TO_MPC;
   const CAPTURE_VIEW_SLOT_BASE = 1;
 
@@ -332,64 +345,44 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     [0, 0, -1],
   ];
 
-  /**
-   * Build an `EngineState`-shaped fixture with every bootstrap-gate handle
-   * populated (so `isEngineReady` passes by default) and a `cameraRuntime`
-   * carrying the live projection + last-frame epoch that `cubemapCaptureFrame`
-   * reads for far and `simDays`.
-   */
   function makeCaptureState(
     overrides: {
       booted?: boolean;
-      galaxyPointRenderer?: unknown;
-      renderTargets?: unknown;
-      galaxyPickRenderer?: unknown;
-      compositor?: unknown;
-      texturedDisks?: unknown;
+      renderTargets?: RenderTargets | null;
+      compositor?: CompositorRenderer | null;
+      focus?: SelectionRowBase | null;
     } = {},
   ): EngineState {
-    const galaxyPointRenderer =
-      overrides.galaxyPointRenderer === undefined ? ({} as unknown) : overrides.galaxyPointRenderer;
     const renderTargets =
-      overrides.renderTargets === undefined ? ({} as unknown) : overrides.renderTargets;
-    const galaxyPickRenderer =
-      overrides.galaxyPickRenderer === undefined ? ({} as unknown) : overrides.galaxyPickRenderer;
-    const compositor = overrides.compositor === undefined ? ({} as unknown) : overrides.compositor;
-    const texturedDisks =
-      overrides.texturedDisks === undefined ? ({} as unknown) : overrides.texturedDisks;
+      overrides.renderTargets === undefined ? fake<RenderTargets>({}) : overrides.renderTargets;
+    const compositor =
+      overrides.compositor === undefined ? fake<CompositorRenderer>({}) : overrides.compositor;
 
-    const items = Object.fromEntries(
-      GALAXY_CATALOG_SOURCES.map((s) => [
-        galaxyCatalogIdOf(s),
-        { enabled: true, labelEnabled: true },
-      ]),
-    );
-
-    return {
+    return fake<EngineState>({
       booted: overrides.booted ?? true,
-      gpu: { galaxyPointRenderer, renderTargets, galaxyPickRenderer, compositor },
-      subsystems: {
-        texturedDisks,
-        fades: { opacityOf: (id: FadeId) => (id.kind === 'galaxyCatalog' ? 0 : 0) },
+      gpu: {
+        renderTargets,
+        compositorTonemap: compositor,
+        compositorFilm: compositor,
+        compositorOver: compositor,
+        compositorCopy: compositor,
       },
       settings: {
-        galaxyCatalogs: { items },
         orientation: 'equatorial',
-        starCatalogs: { enabled: false, items: { famousStar: { enabled: false } } },
         bodies: { items: {} },
       },
-      selectionRows: { hover: null, select: null, focus: null },
+      selectionRows: { hover: null, select: null, focus: overrides.focus ?? null },
       slabRows: [],
-      data: { bodies: { earth: null, planets: [], meshBodies: [] } },
+      visibilityEntries: [],
+      terrainHeightAt: datumOnlyTerrainHeight,
       cameraRuntime: {
-        register: { pose: CAPTURE_LAST_POSE },
+        register: { pose: absoluteArm(CAPTURE_LAST_POSE) },
         outputs: { projection: CAPTURE_PROJECTION, simDays: CAPTURE_LAST_SIM_DAYS },
       },
-      picking: { pickInFlight: false, pointerDown: false, cursorTexPx: null },
-    } as unknown as EngineState;
+      picking: { pickInFlight: false },
+    });
   }
 
-  /** The row's one frame, ready-narrowed — `null` bubbles a not-ready fixture up loudly. */
   function captureFrame(
     state: EngineState,
     overrides: { nearMpc?: number; axes?: Parameters<typeof cubemapCaptureFrame>[0]['axes'] } = {},
@@ -400,6 +393,7 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
       nearMpc: overrides.nearMpc ?? CAPTURE_NEAR_MPC,
       nowMs: 0,
       axes: overrides.axes,
+      bodyStates: deriveBodyStates(CAPTURE_LAST_SIM_DAYS),
     });
     return capture.isReady ? capture : null;
   }
@@ -441,16 +435,16 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
         eyeMpc: CAPTURE_EYE_MPC,
         nearMpc: CAPTURE_NEAR_MPC,
         nowMs: 0,
+        bodyStates: deriveBodyStates(CAPTURE_LAST_SIM_DAYS),
       }).isReady,
     ).toBe(false);
-    // D13: the galaxy/pick renderers are no longer part of isEngineReady's
-    // gate — only the two core handles (renderTargets, compositor) block.
     expect(
       cubemapCaptureFrame({
         state: makeCaptureState({ renderTargets: null }),
         eyeMpc: CAPTURE_EYE_MPC,
         nearMpc: CAPTURE_NEAR_MPC,
         nowMs: 0,
+        bodyStates: deriveBodyStates(CAPTURE_LAST_SIM_DAYS),
       }).isReady,
     ).toBe(false);
     expect(
@@ -459,16 +453,9 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
         eyeMpc: CAPTURE_EYE_MPC,
         nearMpc: CAPTURE_NEAR_MPC,
         nowMs: 0,
+        bodyStates: deriveBodyStates(CAPTURE_LAST_SIM_DAYS),
       }).isReady,
     ).toBe(false);
-  });
-
-  it('carries the draw mask, not the pick mask, as visibleSourceMask', () => {
-    const state = makeCaptureState();
-    const capture = captureFrame(state);
-    expect(capture).not.toBeNull();
-    if (capture === null) return;
-    expect(capture.snapshot.visibleSourceMask).toBe(deriveSourceMasks(state, 0).draw);
   });
 
   it('renders a cube-axis direction to the exact (s,t) the WGSL cube sampler computes for it, under world and host axes', () => {
@@ -499,7 +486,6 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
       if (capture === null) continue;
 
       for (const d of directions) {
-        // Cube-face selection + (s,t) per the GL table 8.19 / WGSL rules.
         const [x, y, z] = d;
         const ax = Math.abs(x);
         const ay = Math.abs(y);
@@ -533,7 +519,7 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
           faceViewSpec('sgrAStar', face as CubeFace, 256, CAPTURE_VIEW_SLOT_BASE),
         );
 
-        const w = rotateVec3ByTightMat3(d as Vec3, axes);
+        const w = rotateVec3ByTightMat3(axes, d as Vec3);
         // World point 1 Mpc out along axes·d, through the face's cosmo vp
         // (column-major, clip = vp · [p, 1]).
         const p: Vec3 = [
@@ -545,7 +531,6 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
         const cx = vp[0]! * p[0] + vp[4]! * p[1] + vp[8]! * p[2] + vp[12]!;
         const cy = vp[1]! * p[0] + vp[5]! * p[1] + vp[9]! * p[2] + vp[13]!;
         const cw = vp[3]! * p[0] + vp[7]! * p[1] + vp[11]! * p[2] + vp[15]!;
-        // WebGPU viewport transform: top-left origin, y down.
         const u = (cx / cw + 1) / 2;
         const v = (1 - cy / cw) / 2;
 
@@ -590,9 +575,8 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     // real camera that is the pose distance minus the focus's radius. A face's
     // pose is synthetic and orbits no pivot: with a rover on Mars focused, the
     // subtraction would drive a metre-scale probe altitude hugely negative.
-    const faceAt = (focus: unknown) => {
-      const state = makeCaptureState();
-      (state as unknown as { selectionRows: { focus: unknown } }).selectionRows.focus = focus;
+    const faceAt = (focus: SelectionRowBase | null) => {
+      const state = makeCaptureState({ focus });
       const capture = captureFrame(state);
       return capture === null
         ? null
@@ -604,15 +588,15 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     };
     // A star half the capture distance across: the subtraction, if applied,
     // halves the altitude and with it the bracket.
-    const halfWayStar = {
+    const halfWayStar = fake<StarCatalogSelectionRow>({
       type: 'starCatalog',
-      source: Source.GaiaStars,
+      source: 'gaiaStars',
       index: 0,
       id: null,
       label: 'Field star',
       positionMpc: [0, 0, 0],
       radiusM: 0.05 * SCALE_UNITS.AU_TO_MPC * SCALE_UNITS.MPC_TO_M,
-    };
+    });
     const focused = faceAt(halfWayStar);
     const unfocused = faceAt(null);
     expect(focused).not.toBeNull();
@@ -628,13 +612,14 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     // rounding (to zero, NaN vp, further out). In the host's own frame the
     // face's forward is the bare cube axis.
     const bodyStates = deriveBodyStates(CAPTURE_LAST_SIM_DAYS);
-    const voyager = bodyStates.get('voyager1')!;
+    const voyager = bodyStates.get(asSceneBodyId('voyager1'))!;
     const capture = cubemapCaptureFrame({
       state: makeCaptureState(),
       eyeMpc: voyager.positionMpc,
-      nearMpc: CUBEMAP_CAPTURES.probe.nearMpc,
+      nearMpc: APP_CUBEMAP_CAPTURE_REGISTRY.probe.nearMpc,
       nowMs: 0,
       axes: voyager.orientation,
+      bodyStates,
     });
     expect(capture.isReady).toBe(true);
     if (!capture.isReady) return;
@@ -645,7 +630,7 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     );
     expect(Array.from(view.vp).every(Number.isFinite)).toBe(true);
     expect(Array.from(view.slabs[0]!.vp).every(Number.isFinite)).toBe(true);
-    const { basisM } = view.bodyPose('voyager1' as BodyId)!;
+    const { basisM } = view.bodyPose(asSceneBodyId('voyager1'))!;
     expect(basisM[6]).toBeCloseTo(0, 9);
     expect(basisM[7]).toBeCloseTo(0, 9);
     expect(basisM[8]).toBeCloseTo(1, 9);
@@ -660,19 +645,11 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
   });
 
   it("each face's vp and cam.poseBasis match the pre-split values", () => {
-    // Captured from this branch's HEAD before the split, through the SAME
-    // fixture and today's `computeViewProj`/`assembleOrbitCamera` (unchanged
-    // by the split) fed the old per-face `FACE_BASES` basis directly, then
-    // `flipClipY`. Element-wise `toBe` on every nonzero element — the guard
-    // that `FACE_VIEW_ROTATIONS` reproduces the old per-face basis exactly,
-    // AND (post-K6) that `clipYFlip` applied at the projection builder lands
-    // on the SAME numbers the old post-derive `flipClipY` mutation did.
-    // Ruling: a handful of elements land at `0` vs `-0`
-    // (a harmless term-order artefact, not a value drift, per the Task 3
-    // review's identical finding on the canvas view) — `toBe` cannot tell a
-    // captured `-0` from `0` at the literal, so every ZERO-valued element
-    // uses `toBeCloseTo(0, 12)` instead, which is sign-blind; any real
-    // regression still fails it the moment the value is no longer ~0.
+    // Golden values captured through the SAME fixture from the per-face basis fed directly to
+    // `computeViewProj`/`assembleOrbitCamera` then `flipClipY`: guards that `FACE_VIEW_ROTATIONS`
+    // reproduces that basis and that `clipYFlip` at the projection builder lands on the same numbers.
+    // A few elements are `0` vs `-0` (term-order artefact) and `toBe` cannot tell them apart at the
+    // literal, so ZERO-valued elements use the sign-blind `toBeCloseTo(0, 12)`.
     const VP: readonly (readonly number[])[] = [
       [0, 0, 1, 1, 0, 1, 0, 0, -1, 0, 0, 0, 56, 34, -12, -12],
       [0, 0, -1, -1, 0, 1, 0, 0, 1, 0, 0, 0, -56, 34, 12, 12],
@@ -706,5 +683,101 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
       for (let i = 0; i < 16; i++) pin(view.vp[i]!, VP[face]![i]!);
       for (let i = 0; i < 9; i++) pin(view.cam.poseBasis![i]!, POSE_BASIS[face]![i]!);
     }
+  });
+});
+
+describe('deriveView — NEAR0 range from the spheres it draws', () => {
+  const STATES = deriveBodyStates(CONST_J2000);
+  const SUN_MPC = STATES.get(asSceneBodyId('sun'))!.positionMpc;
+  const SUN_OUTER_M = outerBoundRadiusM(findByIdOrThrow(SCENE_SUN, 'sun', 'test').surface);
+  const MERCURY = findByIdOrThrow(SCENE_PLANETS, 'mercury', 'test');
+
+  function frameAt(pose: CameraPose, bodies: readonly SceneBody[]) {
+    const cam = assembleOrbitCamera(pose, PROJECTION, BASIS, BASIS);
+    const state = makeState();
+    const snapshot = deriveFrameContext(state, {
+      cam,
+      arm: absoluteArm(pose),
+      altitudeMpc: pose.distance,
+      nowMs: 0,
+      simDays: CONST_J2000,
+      bodyStates: deriveBodyStates(CONST_J2000),
+    });
+    if (!snapshot.isReady) throw new Error('fixture not ready');
+    return { cam, snapshot: { ...snapshot, sceneBodies: positionedBodiesOf(bodies, STATES) } };
+  }
+
+  const sunRangeOf = (view: FrameView): readonly [number, number] => {
+    const dM =
+      Math.hypot(
+        SUN_MPC[0] - view.drawCamPos[0],
+        SUN_MPC[1] - view.drawCamPos[1],
+        SUN_MPC[2] - view.drawCamPos[2],
+      ) * SCALE_UNITS.MPC_TO_M;
+    return [dM - SUN_OUTER_M, dM + SUN_OUTER_M];
+  };
+
+  // 1e6 km out the Sun spans ~1000 px; a view whose eye sits 1e4 AU off sees it sub-pixel.
+  const NEAR_SUN: CameraPose = {
+    target: [...SUN_MPC],
+    yaw: 0,
+    pitch: 0,
+    distance: 1e6 * SCALE_UNITS.KM_TO_MPC,
+  };
+
+  it('spans a resolved Sun, sized at each view’s own camera', () => {
+    const { cam, snapshot } = frameAt(NEAR_SUN, SCENE_SUN);
+    const near = deriveView(snapshot, cam, spec());
+    const range = near.slabs[NEAR0]!.distanceRangeM!;
+    const [nearM, farM] = sunRangeOf(near);
+    expect(range[0]).toBeCloseTo(nearM, -3);
+    expect(range[1]).toBeCloseTo(farM, -3);
+
+    const far = deriveView(
+      snapshot,
+      cam,
+      spec({ eyeOffsetMpc: [1e4 * SCALE_UNITS.AU_TO_MPC, 0, 0] }),
+    );
+    expect(far.slabs[NEAR0]!.distanceRangeM).toBeNull();
+  });
+
+  it('a star faded to 0 neither sizes NEAR0 nor occludes', () => {
+    const { cam, snapshot } = frameAt(NEAR_SUN, []);
+    expect(deriveView(snapshot, cam, spec()).slabs[NEAR0]!.distanceRangeM).toBeNull();
+  });
+
+  it('NEAR0 never spans a planet', () => {
+    // 1e5 km off Mercury both it (~30 px) and the Sun (~15 px) resolve; Mercury
+    // draws in its own body slab, so NEAR0's range is the Sun's alone.
+    const mercuryMpc = STATES.get(asSceneBodyId('mercury'))!.positionMpc;
+    const pose: CameraPose = {
+      target: [...mercuryMpc],
+      yaw: 0,
+      pitch: 0,
+      distance: 1e5 * SCALE_UNITS.KM_TO_MPC,
+    };
+    const withPlanet = frameAt(pose, [...SCENE_SUN, MERCURY]);
+    const sunAlone = frameAt(pose, SCENE_SUN);
+    const range = deriveView(withPlanet.snapshot, withPlanet.cam, spec()).slabs[NEAR0]!
+      .distanceRangeM!;
+    expect(range).toEqual(
+      deriveView(sunAlone.snapshot, sunAlone.cam, spec()).slabs[NEAR0]!.distanceRangeM,
+    );
+    expect(range).not.toBeNull();
+  });
+
+  it('a Layer slab row anchored on a body leaves NEAR0 spanning it', () => {
+    // A Layer's own slab row anchored on a star must not pull that star out of NEAR0. The
+    // cast is the one every body anchor takes (`bodySlabRowOf`).
+    const { cam, snapshot } = frameAt(NEAR_SUN, SCENE_SUN);
+    const layerRow: SlabRow = {
+      anchorId: 'sun' as PositionedId,
+      drawRadiusM: () => SUN_OUTER_M,
+      footprintRadiusM: SUN_OUTER_M,
+    };
+    const withRow = { ...snapshot, slabBodyCandidates: [...snapshot.slabBodyCandidates, layerRow] };
+    expect(deriveView(withRow, cam, spec()).slabs[NEAR0]!.distanceRangeM).toEqual(
+      deriveView(snapshot, cam, spec()).slabs[NEAR0]!.distanceRangeM,
+    );
   });
 });

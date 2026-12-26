@@ -18,17 +18,26 @@ import { rootReducer } from '../../../src/store/rootReducer';
 import { watchTakeoverSaga } from '../../../src/state/takeover/watchTakeoverSaga';
 import { exitTakeover } from '../../../src/state/takeover/takeoverActions';
 import { startClip } from '../../../src/state/camera/clipActions';
+import { clockTo } from '../../../src/state/tour/clockTo';
+import { watchClockToSaga } from '../../../src/state/tour/watchClockToSaga';
+import { selectTakeoverSource } from '../../../src/state/takeover/selectors';
 import { hashBodyFor } from '../../../src/state/url/hashBodyFor';
 import { setRate, setSimDays, goLive, pause, resume } from '../../../src/state/time/timeSlice';
 import { deriveSimDays } from '../../../src/utils/time/deriveSimDays';
 import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
 import { CONST_J2000 } from '../../../src/data/time/constJ2000';
-import { clipRegistry } from '../../../src/data/animation/clips/clipRegistry';
-import { selectionResolverOver } from '../../support/selectionResolverOver';
+import { APP_CLIP_REGISTRY } from '../../../src/compositions/appClips';
+import {
+  selectionResolverOver,
+  type StructureRowFixture,
+} from '../../support/selectionResolverOver';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
 import type { LiveCameraRuntime } from '../../../src/store/types';
 import type { StructureInfo } from '../../../src/@types/data/structure/StructureInfo';
+import { asSceneBodyId } from '../../../src/utils/scene/asSceneBodyId';
+import { installAppSelectionKinds } from '../../support/installAppSelectionKinds';
+
+installAppSelectionKinds();
 
 // CANCEL is typed as `string` in @redux-saga/core, but its runtime value is a
 // Symbol. Cast so we can use it as a property key on the seam Promise stub.
@@ -39,7 +48,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 // A real registered clip — the saga resolves the id to this clip's ClipData
 // before handing it to the seam.
 const CLIP_ID = 'flyout' as const;
-const EXPECTED = clipRegistry[CLIP_ID].data;
+const EXPECTED = APP_CLIP_REGISTRY[CLIP_ID].data;
 
 type PlayClipStub = ReturnType<typeof vi.fn<(clip: ClipData) => Promise<void>>>;
 
@@ -52,10 +61,8 @@ function blockingSeam(onCancel: () => void): PlayClipStub {
   });
 }
 
-// Default deps resolve nothing — fine for focus-free clips like flyout.
-const EMPTY_DEPS: ResolveDeps = {
-  structures: { byId: () => null, byCategory: () => [] },
-};
+// The default store resolves nothing — fine for focus-free clips like flyout.
+const EMPTY_STRUCTURES: StructureRowFixture = { byId: () => null, byCategory: () => [] };
 
 const RUNTIME: LiveCameraRuntime = {
   from: { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1 },
@@ -64,7 +71,7 @@ const RUNTIME: LiveCameraRuntime = {
   upBasisQuat: [0, 0, 0, 1],
 };
 
-function buildHarness(seam: PlayClipStub, resolveDeps: ResolveDeps = EMPTY_DEPS) {
+function buildHarness(seam: PlayClipStub, structures: StructureRowFixture = EMPTY_STRUCTURES) {
   const sagaMiddleware = createSagaMiddleware();
   const store = configureStore({
     reducer: rootReducer,
@@ -72,11 +79,11 @@ function buildHarness(seam: PlayClipStub, resolveDeps: ResolveDeps = EMPTY_DEPS)
   });
   sagaMiddleware.setContext({
     playClip: (clip: ClipData) => seam(clip),
-    resolveDeps: () => resolveDeps,
-    selection: selectionResolverOver(resolveDeps),
+    selection: selectionResolverOver(structures),
     cameraRuntime: () => RUNTIME,
   });
   sagaMiddleware.run(watchTakeoverSaga);
+  sagaMiddleware.run(watchClockToSaga);
   return { store };
 }
 
@@ -124,40 +131,41 @@ describe('clipBodySaga', () => {
     // the tour does. A flyPath with atFocus waypoints would otherwise reach
     // compileClip unresolved and throw at the first frame.
     const groups: Record<string, StructureInfo> = {
-      'group-m81-group': {
+      'galaxy-group-m81-group': {
         type: 'structure',
-        category: 'group',
-        id: 'group-m81-group',
+        category: 'galaxy-group',
+        id: 'galaxy-group-m81-group',
         name: 'M81 Group',
         worldPos: [10, 0, 0],
         featured: true,
         physicalRadiusMpc: 2,
       } as StructureInfo,
-      'group-cen-a-group': {
+      'galaxy-group-cen-a-group': {
         type: 'structure',
-        category: 'group',
-        id: 'group-cen-a-group',
+        category: 'galaxy-group',
+        id: 'galaxy-group-cen-a-group',
         name: 'Cen A Group',
         worldPos: [0, 10, 0],
         featured: true,
         physicalRadiusMpc: 3,
       } as StructureInfo,
-      'group-sculptor-group': {
+      'galaxy-group-sculptor-group': {
         type: 'structure',
-        category: 'group',
-        id: 'group-sculptor-group',
+        category: 'galaxy-group',
+        id: 'galaxy-group-sculptor-group',
         name: 'Sculptor Group',
         worldPos: [0, 0, 10],
         featured: true,
         physicalRadiusMpc: 2,
       } as StructureInfo,
     };
-    const deps: ResolveDeps = {
-      structures: { byId: (id) => groups[id] ?? null, byCategory: () => [] },
+    const structures: StructureRowFixture = {
+      byId: (id) => groups[id] ?? null,
+      byCategory: () => [],
     };
 
     const seam = vi.fn<(clip: ClipData) => Promise<void>>().mockResolvedValue(undefined);
-    const { store } = buildHarness(seam, deps);
+    const { store } = buildHarness(seam, structures);
 
     store.dispatch(startClip('flyPathDemo'));
     await flush();
@@ -254,8 +262,8 @@ describe('clipBodySaga', () => {
     // earthFlyout bakes a concrete start pose (not a 'live' capture).
     const start = handed.start;
     if (start === undefined || start === 'live') throw new Error('expected a baked start pose');
-    const liveEarth = deriveBodyStates(SIM).get('earth')!.positionMpc;
-    const j2000Earth = deriveBodyStates(CONST_J2000).get('earth')!.positionMpc;
+    const liveEarth = deriveBodyStates(SIM).get(asSceneBodyId('earth'))!.positionMpc;
+    const j2000Earth = deriveBodyStates(CONST_J2000).get(asSceneBodyId('earth'))!.positionMpc;
 
     // Opened on the live instant's Earth, to sub-Mpc precision.
     expect(start.target[0]).toBeCloseTo(liveEarth[0]);
@@ -280,6 +288,21 @@ describe('clipBodySaga', () => {
     const after = store.getState().time;
     expect(after.mode).toBe('live');
     expect(after.paused).toBe(false);
+  });
+
+  it('leaves a paused live clock paused at its instant after a clip, as the tour does', async () => {
+    const seam = vi.fn<(clip: ClipData) => Promise<void>>().mockResolvedValue(undefined);
+    const { store } = buildHarness(seam);
+    store.dispatch(goLive({ simDays: 2451545, nowMs: 100 }));
+    store.dispatch(pause({ nowMs: 100 }));
+
+    store.dispatch(startClip(CLIP_ID));
+    await flush();
+    await flush();
+
+    const after = store.getState().time;
+    expect(after).toMatchObject({ mode: 'live', paused: true });
+    expect(deriveSimDays(after, 999_999)).toBe(2451545);
   });
 
   it('restores manual playback after a clip, including the cancel path', async () => {
@@ -334,5 +357,63 @@ describe('clipBodySaga', () => {
       .map(([action]) => (action as { type: string }).type)
       .filter((t) => t === resume.type || t === goLive.type);
     expect(restored).toEqual([]);
+  });
+
+  describe('a clip that moves the clock (a tour beat played alone)', () => {
+    const JD = 2_460_000;
+    const NIGHT = JD + 0.4;
+
+    // A paused manual clock; the seam stands in for the clip player firing `scene(clockTo(…))`.
+    function pausedClockHarness(
+      slide: (dispatch: (a: ReturnType<typeof clockTo>) => void) => Promise<void>,
+    ) {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+      let dispatch: (a: ReturnType<typeof clockTo>) => void = () => {};
+      const seam = vi
+        .fn<(clip: ClipData) => Promise<void>>()
+        .mockImplementation(() => slide(dispatch));
+      const { store } = buildHarness(seam);
+      dispatch = store.dispatch;
+      store.dispatch(setSimDays({ simDays: JD, nowMs: performance.now() }));
+      store.dispatch(pause({ nowMs: performance.now() }));
+      const at = () => deriveSimDays(store.getState().time, performance.now());
+      return { store, at };
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('puts the clock back at the frozen instant, paused, when the clip ends', async () => {
+      const { store, at } = pausedClockHarness((dispatch) => {
+        dispatch(clockTo({ simDays: NIGHT, overSec: 10 }));
+        return new Promise<void>((resolve) => setTimeout(resolve, 11_000));
+      });
+
+      store.dispatch(startClip('tourParkOpeningDwell'));
+      await vi.advanceTimersByTimeAsync(12_000);
+
+      expect(selectTakeoverSource(store.getState())).toBeNull();
+      expect(store.getState().time).toMatchObject({ mode: 'manual', paused: true, profile: null });
+      expect(at()).toBe(JD);
+    });
+
+    it('Esc mid clock slide puts the clock back and stops the slide', async () => {
+      const { store, at } = pausedClockHarness((dispatch) => {
+        dispatch(clockTo({ simDays: NIGHT, overSec: 30 }));
+        return new Promise<void>(() => {});
+      });
+
+      store.dispatch(startClip('tourParkOpeningDwell'));
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(at()).toBeGreaterThan(JD);
+      store.dispatch(exitTakeover());
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.getState().time).toMatchObject({ mode: 'manual', paused: true, profile: null });
+      expect(at()).toBe(JD);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(at()).toBe(JD);
+    });
   });
 });

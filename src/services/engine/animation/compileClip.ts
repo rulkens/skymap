@@ -54,23 +54,39 @@
  * ### Single-writer check
  *
  * After building `baseTracks`, `compileClip` calls `validateSingleWriter` to
- * assert that no two base writers overlap on any channel. Any clash throws
+ * assert that no two base writers overlap on any channel, except the crossfade
+ * pairs `resolveSeqJoins` marked in an overlapping `seq`. Any clash throws
  * immediately at registration time, before the `CompiledClip` is returned.
  */
 
 import type { ClipData } from '../../../@types/animation/ClipData';
 import type { CompiledClip } from '../../../@types/animation/compiledClip/CompiledClip';
 import type { Effect } from '../../../@types/animation/Effect';
-import type { Channel } from '../../../@types/animation/Channel';
-import type { CameraPose } from '../../../@types/camera/CameraPose';
+import type { EffectPath } from '../../../@types/animation/EffectPath';
+import type { CameraPose } from '../../../@types/camera/pose/CameraPose';
 import type { Mat3 } from '../../../@types/math/Mat3';
 import { CHANNEL_SPACE } from './channelSpace';
 import { validateSingleWriter } from './validateSingleWriter';
+import { validateCompositeExclusivity } from './validateCompositeExclusivity';
 import { buildPathTrack } from './buildPathTrack';
+import { buildGeodesicTrack } from './buildGeodesicTrack';
+import { hasDuration } from './hasDuration';
+import { validateSeqOverlap } from './validateSeqOverlap';
+import { validateSeqCueOrder } from './validateSeqCueOrder';
+import { resolveSeqJoins } from './resolveSeqJoins';
+import { baseTracksOf } from './baseTracksOf';
+import { ClipCompileError } from './ClipCompileError';
+import { CompileFault } from './CompileFault';
+import type { ClipCompileReason } from '../../../@types/animation/ClipCompileReason';
+import type { SeqOverlap } from '../../../@types/animation/SeqOverlap';
+import type { SeqSteps } from '../../../@types/animation/SeqSteps';
+import type { StepSpan } from '../../../@types/animation/StepSpan';
+import { channelValueAt } from './channelValueAt';
+import type { CompositeSample } from '../../../@types/animation/compiledClip/CompositeSample';
 import type { BaseSegment } from '../../../@types/animation/compiledClip/BaseSegment';
 import type { VelRamp } from '../../../@types/animation/compiledClip/VelRamp';
 import type { OscTrack } from '../../../@types/animation/compiledClip/OscTrack';
-import type { PathTrack } from '../../../@types/animation/compiledClip/PathTrack';
+import type { CompositeTrack } from '../../../@types/animation/compiledClip/CompositeTrack';
 import type { SceneCue } from '../../../@types/animation/compiledClip/SceneCue';
 
 // ---------------------------------------------------------------------------
@@ -79,9 +95,6 @@ import type { SceneCue } from '../../../@types/animation/compiledClip/SceneCue';
 // ---------------------------------------------------------------------------
 
 const ZERO_POSE: CameraPose = { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 0 };
-
-// Every channel, used to build the initial baseTracks record.
-const ALL_CHANNELS: Channel[] = ['distance', 'yaw', 'pitch', 'roll', 'target'];
 
 // ---------------------------------------------------------------------------
 // Mutable accumulator — threaded through the recursive walk.
@@ -92,15 +105,122 @@ type Accum = {
   readonly velRamps: VelRamp[];
   readonly oscTracks: OscTrack[];
   readonly cues: SceneCue[];
-  readonly pathTracks: PathTrack[];
-  // The resolved clip start pose — a `flyPath` flies out of it (it is the first
-  // spline knot), so the walk needs it when it reaches a `flyPath` leaf.
+  readonly compositeTracks: CompositeTrack[];
+  readonly seqs: SeqSteps[];
+  // Which effect emitted each base segment, composite track and cue, so a
+  // validator's `CompileFault` (it names those objects) reports effect paths.
+  readonly origin: Map<object, EffectPath>;
+  // The resolved clip start pose — the seed of every channel's running value, so
+  // a composite leaf can start from where the camera is (`startPoseAt`).
   readonly start: CameraPose;
   // The STEADY orientation-frame basis this clip compiles under; a `flyPath`
   // encodes its world tangents to (yaw, pitch) through it (see `buildPathTrack`).
   // Absent ⇒ identity (world-frame aim), so every non-frame caller is unchanged.
   readonly frameBasis?: Mat3;
 };
+
+function emitted<T extends object>(acc: Accum, path: EffectPath, item: T): T {
+  acc.origin.set(item, path);
+  return item;
+}
+
+// A mid-walk refusal, wrapped once at the node being walked: it alone knows the path.
+function refusedAt<T>(reason: ClipCompileReason, path: EffectPath, run: () => T): T {
+  try {
+    return run();
+  } catch (e) {
+    throw new ClipCompileError((e as Error).message, reason, [path], e);
+  }
+}
+
+// A composite leaf starts from the running value of each channel at `atSec`,
+// so it continues the previous move rather than snapping to the clip start.
+// Known limit: read in walk order (the track's duration needs it), so a base
+// segment in a LATER `all` sibling is not yet accumulated.
+function startPoseAt(atSec: number, acc: Accum): CameraPose {
+  const { start } = acc;
+  const at = <C extends keyof CompositeSample>(ch: C, seed: NonNullable<CompositeSample[C]>) =>
+    channelValueAt(ch, atSec, acc.baseSegs, acc.compositeTracks, seed).value;
+  return {
+    ...start,
+    target: at('target', start.target),
+    distance: at('distance', start.distance),
+    yaw: at('yaw', start.yaw),
+    pitch: at('pitch', start.pitch),
+  };
+}
+
+// The first base segment after a composite continues from its final sample;
+// `from` stays absent otherwise, so a clip without composites compiles as before.
+// No composite writes `roll` or `fov` (`CompositeSample`), so neither continues one.
+function continuedFromComposite(seg: BaseSegment, acc: Accum): BaseSegment {
+  if (seg.from !== undefined || seg.channel === 'roll' || seg.channel === 'fov') return seg;
+  const ch = seg.channel;
+  const { value, byComposite } = channelValueAt(
+    ch,
+    seg.startSec,
+    acc.baseSegs,
+    acc.compositeTracks,
+    acc.start[ch],
+  );
+  return byComposite ? { ...seg, from: value } : seg;
+}
+
+// A seq with `overlap`: step k+1 (with a duration) starts `overlap[k]` before
+// step k ends. Zero-length children wait for the next step with a duration and
+// fire at its start (at the seq end when none follows), so they never count as joins.
+function walkOverlappedSeq(
+  children: readonly Effect[],
+  overlap: SeqOverlap,
+  path: EffectPath,
+  atSec: number,
+  acc: Accum,
+): number {
+  const joins = Math.max(children.filter(hasDuration).length - 1, 0);
+  // Rule 1 needs only the join count (infinite steps make rule 2 vacuous); rule 2
+  // needs the real durations, so it runs again after the walk.
+  const per = refusedAt('seqOverlap', path, () =>
+    validateSeqOverlap(atSec, overlap, Array(joins + 1).fill(Infinity)),
+  );
+  const lens = () => [acc.baseSegs.length, acc.compositeTracks.length, acc.cues.length] as const;
+  const span = (a: readonly number[], b: readonly number[]): StepSpan => ({
+    segs: [a[0]!, b[0]!],
+    composites: [a[1]!, b[1]!],
+    cues: [a[2]!, b[2]!],
+  });
+  const steps: StepSpan[] = [];
+  const durs: number[] = [];
+  let pendingFrom = lens();
+  let pending: number[] = [];
+  let endSec = atSec;
+  const flush = (startSec: number) => {
+    for (const i of pending) walk(children[i]!, [...path, i], startSec, acc);
+    pending = [];
+  };
+  for (const [i, child] of children.entries()) {
+    if (!hasDuration(child)) {
+      pending.push(i);
+      continue;
+    }
+    const startSec = durs.length === 0 ? atSec : endSec - per[durs.length - 1]!;
+    flush(startSec);
+    const dur = walk(child, [...path, i], startSec, acc);
+    if (dur <= 0) {
+      const message = `seq at ${atSec}s: a step with a duration compiled to ${dur}s`;
+      throw new ClipCompileError(message, 'seqOverlap', [path]);
+    }
+    durs.push(dur);
+    endSec = startSec + dur;
+    const after = lens();
+    steps.push(span(pendingFrom, after));
+    pendingFrom = after;
+  }
+  flush(endSec);
+  steps.push(span(pendingFrom, lens()));
+  acc.seqs.push({ startSec: atSec, steps });
+  refusedAt('seqOverlap', path, () => validateSeqOverlap(atSec, overlap, durs));
+  return endSec - atSec;
+}
 
 // ---------------------------------------------------------------------------
 // Core recursive walk.
@@ -110,13 +230,16 @@ type Accum = {
 // keeps the enclosing scope alive.
 // ---------------------------------------------------------------------------
 
-function walk(effect: Effect, atSec: number, acc: Accum): number {
+function walk(effect: Effect, path: EffectPath, atSec: number, acc: Accum): number {
   switch (effect.kind) {
     // --- Structural: sequential composition ---
     case 'seq': {
+      if (effect.overlap !== undefined) {
+        return walkOverlappedSeq(effect.children, effect.overlap, path, atSec, acc);
+      }
       let cursor = atSec;
-      for (const child of effect.children) {
-        cursor += walk(child, cursor, acc);
+      for (const [i, child] of effect.children.entries()) {
+        cursor += walk(child, [...path, i], cursor, acc);
       }
       return cursor - atSec;
     }
@@ -124,8 +247,8 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
     // --- Structural: concurrent composition; awaited on the LONGEST child ---
     case 'all': {
       let maxDur = 0;
-      for (const child of effect.children) {
-        const dur = walk(child, atSec, acc);
+      for (const [i, child] of effect.children.entries()) {
+        const dur = walk(child, [...path, i], atSec, acc);
         if (dur > maxDur) maxDur = dur;
       }
       return maxDur;
@@ -133,7 +256,7 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
 
     // --- Structural: forked (fire and forget) — duration is 0 ---
     case 'fork': {
-      walk(effect.child, atSec, acc);
+      walk(effect.child, [...path, 0], atSec, acc);
       return 0;
     }
 
@@ -144,33 +267,37 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
 
     // --- Camera leaves: scalar tween (set) ---
     case 'set': {
-      acc.baseSegs.push({
-        segKind: 'tween',
-        channel: effect.ch,
-        startSec: atSec,
-        endSec: atSec + effect.over,
-        to: effect.to,
-        ease: effect.ease,
-        space: effect.space,
-        // Conditional so an untagged endpoint compiles to the byte-identical
-        // segment it always did — `frame` absent, not `frame: undefined`.
-        ...(effect.frame !== undefined ? { frame: effect.frame } : {}),
-      });
+      acc.baseSegs.push(
+        emitted(acc, path, {
+          segKind: 'tween',
+          channel: effect.ch,
+          startSec: atSec,
+          endSec: atSec + effect.over,
+          to: effect.to,
+          curve: { kind: 'ease', ease: effect.ease },
+          space: effect.space,
+          // Conditional so an untagged endpoint compiles to the byte-identical
+          // segment it always did — `frame` absent, not `frame: undefined`.
+          ...(effect.frame !== undefined ? { frame: effect.frame } : {}),
+        }),
+      );
       return effect.over;
     }
 
     // --- Camera leaves: Vec3 tween (setVec) ---
     case 'setVec': {
-      acc.baseSegs.push({
-        segKind: 'tween',
-        channel: effect.ch,
-        startSec: atSec,
-        endSec: atSec + effect.over,
-        to: effect.to,
-        ease: effect.ease,
-        space: 'lin',
-        ...(effect.frame !== undefined ? { frame: effect.frame } : {}),
-      });
+      acc.baseSegs.push(
+        emitted(acc, path, {
+          segKind: 'tween',
+          channel: effect.ch,
+          startSec: atSec,
+          endSec: atSec + effect.over,
+          to: effect.to,
+          curve: { kind: 'ease', ease: effect.ease },
+          space: 'lin',
+          ...(effect.frame !== undefined ? { frame: effect.frame } : {}),
+        }),
+      );
       return effect.over;
     }
 
@@ -180,16 +307,18 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
       // channel value rather than interpolating toward an absolute bearing.
       // `space` falls back to CHANNEL_SPACE[ch] since spin has no `space`
       // field in CameraAction.
-      acc.baseSegs.push({
-        segKind: 'spin',
-        channel: effect.ch,
-        startSec: atSec,
-        endSec: atSec + effect.over,
-        to: effect.by,
-        ease: effect.ease,
-        space: CHANNEL_SPACE[effect.ch],
-        ...(effect.loop !== undefined ? { loop: effect.loop } : {}),
-      });
+      acc.baseSegs.push(
+        emitted(acc, path, {
+          segKind: 'spin',
+          channel: effect.ch,
+          startSec: atSec,
+          endSec: atSec + effect.over,
+          to: effect.by,
+          curve: { kind: 'ease', ease: effect.ease },
+          space: CHANNEL_SPACE[effect.ch],
+          ...(effect.loop !== undefined ? { loop: effect.loop } : {}),
+        }),
+      );
       return effect.over;
     }
 
@@ -203,24 +332,40 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
         }
         return w;
       });
-      const track = buildPathTrack({
-        start: acc.start,
-        startSec: atSec,
-        over: effect.over,
-        ease: effect.ease,
-        waypoints,
-        align: effect.align,
-        rampSec: effect.rampSec,
-        linger: effect.linger,
-        lingerSec: effect.lingerSec,
-        spline: effect.spline,
-        passBy: effect.passBy,
-        frameBasis: acc.frameBasis,
-      });
-      acc.pathTracks.push(track);
+      const track = refusedAt('flyPath', path, () =>
+        buildPathTrack({
+          start: startPoseAt(atSec, acc),
+          startSec: atSec,
+          over: effect.over,
+          ease: effect.ease,
+          waypoints,
+          align: effect.align,
+          rampSec: effect.rampSec,
+          linger: effect.linger,
+          lingerSec: effect.lingerSec,
+          spline: effect.spline,
+          passBy: effect.passBy,
+          frameBasis: acc.frameBasis,
+        }),
+      );
+      acc.compositeTracks.push(emitted(acc, path, track));
       // A dwell (`linger` + `lingerSec`) ADDS time, so the real duration is the
       // track's — not the authored `over` (the cruise budget). Return it so the
       // cursor and the single-writer window land on the true end.
+      return track.endSec - atSec;
+    }
+
+    // --- Camera leaves: zoom/pan geodesic (composite writer over target + distance) ---
+    case 'geodesic': {
+      const track = buildGeodesicTrack({
+        start: startPoseAt(atSec, acc),
+        startSec: atSec,
+        to: effect.to,
+        tuning: effect.tuning,
+        fovYRad: effect.fovYRad,
+        over: effect.over,
+      });
+      acc.compositeTracks.push(emitted(acc, path, track));
       return track.endSec - atSec;
     }
 
@@ -269,7 +414,7 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
     case 'scene':
     case 'focus':
     case 'frameTo': {
-      acc.cues.push({ atSec, effect });
+      acc.cues.push(emitted(acc, path, { atSec, effect }));
       return 0;
     }
 
@@ -298,6 +443,17 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
 // compileClip — public entry point.
 // ---------------------------------------------------------------------------
 
+// Post-walk validators name compiled objects; report them by the effects that emitted them.
+function reportedByPath<T>(acc: Accum, run: () => T): T {
+  try {
+    return run();
+  } catch (e) {
+    if (!(e instanceof CompileFault)) throw e;
+    const paths = e.culprits.map((c) => acc.origin.get(c)!);
+    throw new ClipCompileError(e.message, e.reason, paths, e);
+  }
+}
+
 /**
  * compileClip — pure function; walks `data.timeline` once and produces the
  * flat `CompiledClip` the evaluator and cue-firer consume.
@@ -314,9 +470,9 @@ function walk(effect: Effect, atSec: number, acc: Accum): number {
  *                    omit it.
  * @returns           A `CompiledClip` ready for the evaluator.
  *
- * @throws      Throws via `validateSingleWriter` when a base-layer write clash
- *              is detected on a channel (two overlapping `[start, end)` windows
- *              on the same channel's base track).
+ * @throws      `ClipCompileError` naming the effects at fault when the clip
+ *              breaks a rule (writer clash, seq overlap, cue order, flyPath
+ *              timing); a plain `Error` for an unresolved focus effect.
  */
 export function compileClip(data: ClipData, frameBasis?: Mat3): CompiledClip {
   // Resolve the starting pose — 'live' and absent both fall through to the
@@ -330,7 +486,9 @@ export function compileClip(data: ClipData, frameBasis?: Mat3): CompiledClip {
     velRamps: [],
     oscTracks: [],
     cues: [],
-    pathTracks: [],
+    compositeTracks: [],
+    seqs: [],
+    origin: new Map(),
     start,
     frameBasis,
   };
@@ -339,23 +497,29 @@ export function compileClip(data: ClipData, frameBasis?: Mat3): CompiledClip {
   // leading `wait` simply advances the cursor before the rest, which is the
   // whole of the lead-in mechanism.
   let awaitedDur = 0;
-  for (const effect of data.timeline) {
-    awaitedDur += walk(effect, awaitedDur, acc);
+  for (const [i, effect] of data.timeline.entries()) {
+    awaitedDur += walk(effect, [i], awaitedDur, acc);
   }
 
   const sortedCues: SceneCue[] = [...acc.cues].sort((a, b) => a.atSec - b.atSec);
 
-  // Build baseTracks as Record<Channel, BaseSegment[]> with an entry for
-  // every channel (sorted ascending by startSec within each channel).
-  const baseTracks = Object.fromEntries(
-    ALL_CHANNELS.map((ch) => [
-      ch,
-      acc.baseSegs.filter((s) => s.channel === ch).sort((a, b) => a.startSec - b.startSec),
-    ]),
-  ) as Record<Channel, BaseSegment[]>;
-
-  validateSingleWriter(baseTracks);
-  validatePathExclusivity(baseTracks, acc.pathTracks);
+  const baseTracks = reportedByPath(acc, () => {
+    validateSeqCueOrder(acc.seqs, acc.cues);
+    // Both passes keep array positions, so a rewritten segment inherits its
+    // original's path by index.
+    const inherit = (segs: readonly BaseSegment[]) =>
+      segs.forEach((seg, i) => acc.origin.set(seg, acc.origin.get(acc.baseSegs[i]!)!));
+    // After the walk, so a segment walked before the composite it follows (an
+    // earlier `all` sibling) still picks it up.
+    const continued = acc.baseSegs.map((seg) => continuedFromComposite(seg, acc));
+    inherit(continued);
+    const resolved = resolveSeqJoins(continued, acc.compositeTracks, acc.seqs, start);
+    inherit(resolved);
+    const tracks = baseTracksOf(resolved);
+    validateSingleWriter(tracks);
+    validateCompositeExclusivity(tracks, acc.compositeTracks);
+    return tracks;
+  });
 
   return {
     start,
@@ -364,34 +528,6 @@ export function compileClip(data: ClipData, frameBasis?: Mat3): CompiledClip {
     velTracks: acc.velRamps,
     oscTracks: acc.oscTracks,
     cues: sortedCues,
-    pathTracks: acc.pathTracks,
+    compositeTracks: acc.compositeTracks,
   };
-}
-
-/**
- * validatePathExclusivity — a `flyPath` is a COMPOSITE base writer: it drives
- * every camera channel over its window (roll it only holds). So just like two `set`s on the same
- * channel clash, a base segment that overlaps a path window is a clash too — the
- * evaluator would let the path silently win, which is a footgun, not a feature.
- * Catch it at registration time with the same loud-throw discipline as
- * `validateSingleWriter`.
- */
-function validatePathExclusivity(
-  baseTracks: Record<Channel, BaseSegment[]>,
-  pathTracks: PathTrack[],
-): void {
-  for (const path of pathTracks) {
-    for (const ch of ALL_CHANNELS) {
-      for (const seg of baseTracks[ch]) {
-        const overlaps = seg.startSec < path.endSec && path.startSec < seg.endSec;
-        if (overlaps) {
-          throw new Error(
-            `flyPath window [${path.startSec}, ${path.endSec}) overlaps a base '${ch}' writer ` +
-              `[${seg.startSec}, ${seg.endSec}). A flyPath owns all camera channels for its window — ` +
-              `move the conflicting camera action outside it.`,
-          );
-        }
-      }
-    }
-  }
 }

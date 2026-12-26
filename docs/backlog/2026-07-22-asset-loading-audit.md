@@ -13,14 +13,16 @@ Two related asks:
 
 - Registry: `src/services/engine/wiring/assetWiring.ts:203-313` — `ASSET_WIRING` rows `{key, factory, req, demand, release?}`. Demand predicates exist for every row; `release` exists for **body textures only** (`:186-201` — load inside `loadRadiusMpc(body)`, release past 2×, hysteresis gap prevents thrash). Filaments, MCPM, CF4 density, flow, structure catalog, star catalogs, galaxy catalogs: demand-load, never release.
 - Demand loop: `src/services/engine/wiring/reevaluateDemand.ts` re-runs the whole table on any relevant state change and re-issues `req(tier)`.
-- Slot machinery: `src/services/loading/AssetSlot.ts` (forceReload/cancel/subscribe), fetchers + slot builders under `src/services/loading/`, `aggregateRegistry.ts` snapshots for UI.
+- Slot machinery: `packages/shared/src/services/loading/AssetSlot.ts` (forceReload/cancel/subscribe), fetchers + slot builders under `src/services/loading/`, `aggregateRegistry.ts` snapshots for UI.
 - Debug UI: `src/components/DebugPanel/AssetLoadingSection.tsx` — subscribes to every slot (`:40-46`), one `SlotRow` each with state/summary/Reload/Cancel (`:76-108`), MB progress formatting (`:111-126`). Toggled via `d` (`useKeyboardShortcuts.ts:129-132`).
 
 ## The inventory half is done
 
 The "what loads, when, and how big" audit was completed during the boot load-priority grill: `docs/grill-sessions/boot-load-priority-2026-07-24.md`. It carries the full `ASSET_WIRING` row-by-row inventory, per-asset byte sizes, defaults, and the ~101.7 MB boot total (~420 MB at tier `large`). Do not redo it.
 
-What remains here is the **policy** half (eviction/residency) and the **debug UI** sweep.
+The residency half (what each row frees, and what it doesn't) is in the
+[GPU memory audit](../research/engine/gpu-memory-audit-2026-10-13.md), whose findings
+are filed as their own backlog items. What remains here is the **policy** half (eviction/residency) and the **debug UI** sweep.
 
 ## Directions to explore (design decides)
 
@@ -36,4 +38,3 @@ What remains here is the **policy** half (eviction/residency) and the **debug UI
 ## Related
 
 - DebugPanel sections → modules + containers: `backlog/2026-06-30-debugpanel-sections-modules-containers.md` (the UI sweep should ride or follow it).
-- Source-registry factory: `backlog/2026-06-29-source-registry-factory.md` (same wiring table is its subject).

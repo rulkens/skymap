@@ -32,7 +32,9 @@ import {
   clipStarted,
   commitCameraPose,
   startCameraTween,
-} from '../../../src/state/camera/cameraSlice';
+} from '../../../src/state/camera/cameraIntentSlice';
+import { deriveSimDays } from '../../../src/utils/time/deriveSimDays';
+import { unixMsToJulianDays } from '../../../src/utils/time/unixMsToJulianDays';
 import { setSimDays } from '../../../src/state/time/timeSlice';
 import {
   selectFocusRef,
@@ -41,26 +43,28 @@ import {
 } from '../../../src/state/selection/selectors';
 import { selectArrival } from '../../../src/state/arrival/selectors';
 import { arrived } from '../../../src/state/arrival/arrivalSlice';
-import { coreSelectionRows } from '../../../src/services/engine/selection/coreSelectionRows';
+import { bodySelectionRow } from '../../../src/layers/body/selection/bodySelectionRow';
+import { structureSelectionRow } from '../../../src/layers/structure/selection/structureSelectionRow';
 import { composeSelectionRows } from '../../../src/services/engine/selection/composeSelectionRows';
-import { milkyWaySelectionRow } from '../../../src/layers/milkyWay/present/milkyWaySelectionRow';
+import { milkyWaySelectionRow } from '../../../src/layers/milkyWay/selection/milkyWaySelectionRow';
 import { MILKY_WAY_FOCUS_ID } from '../../../src/services/url/milkyWayFocusId';
-import { absoluteArm } from '../../../src/utils/camera/absoluteArm';
-import { sphereFitDistance } from '../../../src/utils/camera/sphereFitDistance';
+import { absoluteArm } from '../../../src/utils/camera/arms/absoluteArm';
+import { sphereFitDistance } from '../../../src/utils/camera/orbitCamera/sphereFitDistance';
 import { linkIntentFrom } from '../../../src/utils/url/linkIntentFrom';
-import { exhibitRegistry } from '../../../src/data/exhibits/exhibitRegistry';
-import { ALL_KINDS_ENABLED } from '../../support/allKindsEnabled';
+import { APP_EXHIBIT_REGISTRY } from '../../../src/compositions/appExhibits';
+import { NO_KINDS_OFF } from '../../support/noKindsOff';
 import { worldArmOf } from '../../fixtures/worldArmOf';
-import type { ResolveDeps } from '../../../src/@types/engine/ResolveDeps';
+import type { StructureRowFixture } from '../../support/selectionResolverOver';
 import type { LinkIntent } from '../../../src/@types/url/LinkIntent';
 import type { Transition } from '../../../src/@types/navigation/Transition';
+import { bodyPickCodes, milkyWayPickCode, structureRowRuntime } from '../../support/layerPickCodes';
+import { installAppSelectionKinds } from '../../support/installAppSelectionKinds';
+
+installAppSelectionKinds();
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-const resolveDeps = (): ResolveDeps =>
-  ({
-    structures: { byId: () => null, byCategory: () => [], loaded: () => true },
-  }) as unknown as ResolveDeps;
+const EMPTY_STRUCTURES: StructureRowFixture = { byId: () => null, byCategory: () => [] };
 
 const PLAYS = [
   ['tour', 'grandTour', startTour.match],
@@ -70,6 +74,7 @@ const PLAYS = [
 const CLIP_STARTED: Parameters<typeof clipStarted>[0] = {
   data: { timeline: [] },
   frame: 'equatorial',
+  by: 'player',
 };
 
 function build() {
@@ -85,10 +90,13 @@ function build() {
     middleware: (g) => g().concat(recorder, mw),
   });
   mw.setContext({
-    resolveDeps,
     selection: composeSelectionRows(
-      () => [...coreSelectionRows(resolveDeps), milkyWaySelectionRow()],
-      () => ALL_KINDS_ENABLED,
+      () => [
+        bodySelectionRow({ pickCodes: bodyPickCodes() }),
+        structureSelectionRow(structureRowRuntime(EMPTY_STRUCTURES)),
+        milkyWaySelectionRow(milkyWayPickCode()),
+      ],
+      () => NO_KINDS_OFF,
     ),
     cameraRuntime: () => ({
       from: { target: [0, 0, 0], yaw: 0.5, pitch: -0.2, distance: 9 },
@@ -141,7 +149,7 @@ describe('navigateSaga', () => {
 
     expect(h.commits()).toBe(1);
     expect(h.tweens()).toBe(0);
-    expect(h.store.getState().camera.base).toEqual(POSE);
+    expect(h.store.getState().camera.intent.base).toEqual(POSE);
     expect(selectFocusRef(h.store.getState())).toEqual({ type: 'milkyWay' });
   });
 
@@ -155,6 +163,16 @@ describe('navigateSaga', () => {
     expect(selectFocusRef(h.store.getState())).toBeNull();
   });
 
+  it('a cold moon link frames the host-facing side, not the inherited view', async () => {
+    const h = build();
+    await h.navigate({ view: { kind: 'focus', id: 'body-moon' } }, 'cut');
+    await flush();
+
+    const pose = worldArmOf(h.store.getState().camera.intent.base);
+    // The runtime's carried-over view is yaw 0.5, pitch -0.2.
+    expect([pose.yaw, pose.pitch]).not.toEqual([0.5, -0.2]);
+  });
+
   it('navigate applies t before framing', async () => {
     const h = build();
     const t = Date.UTC(1990, 0, 1);
@@ -163,6 +181,22 @@ describe('navigateSaga', () => {
 
     const types = h.recorded.map((a) => a.type);
     expect(types.indexOf(setSimDays.type)).toBeLessThan(types.indexOf(commitCameraPose.type));
+  });
+
+  it('a t= link that supersedes a running exhibit lands at the link instant', async () => {
+    const h = build();
+    await h.navigate({ view: { kind: 'exhibit', id: 'observableUniverse' } }, 'cut');
+    await flush();
+    const t = Date.UTC(1990, 0, 1);
+
+    await h.navigate({ view: { kind: 'exhibit', id: 'cosmicWeb' }, t }, 'cut');
+    await flush();
+
+    expect(selectTakeoverSource(h.store.getState())).toMatchObject({ id: 'cosmicWeb' });
+    expect(deriveSimDays(h.store.getState().time, performance.now() + 1e7)).toBeCloseTo(
+      unixMsToJulianDays(t),
+      5,
+    );
   });
 
   it('navigate exhibit cut commits the fitted pose and plays no clip', async () => {
@@ -176,8 +210,8 @@ describe('navigateSaga', () => {
     expect(outcome).toEqual({ ok: true });
     expect(h.playClip).not.toHaveBeenCalled();
     expect(h.commits()).toBe(1);
-    const { fitRadiusMpc } = exhibitRegistry.observableUniverse;
-    expect(worldArmOf(h.store.getState().camera.base).distance).toBe(
+    const { fitRadiusMpc } = APP_EXHIBIT_REGISTRY.observableUniverse;
+    expect(worldArmOf(h.store.getState().camera.intent.base).distance).toBe(
       sphereFitDistance(fitRadiusMpc!, 0.8, 16 / 9),
     );
     expect(selectTakeoverSource(h.store.getState())).toEqual({
@@ -185,6 +219,14 @@ describe('navigateSaga', () => {
       id: 'observableUniverse',
       entry: 'cut',
     });
+  });
+
+  it('opens an exhibit link flagged fromLink, so its exit lands on the live clock', async () => {
+    const h = build();
+    await h.navigate({ view: { kind: 'exhibit', id: 'observableUniverse' } }, 'cut');
+    await flush();
+
+    expect(h.recorded.find(openExhibit.match)?.payload.fromLink).toBe(true);
   });
 
   it('exhibit link selects nothing even with a focus key', async () => {

@@ -9,7 +9,7 @@
  * truncation rules) while still telling the user which catalog the row
  * actually came from.
  *
- * Per-galaxy catalog prefixes live on `SOURCE_REGISTRY[source].iauPrefix`
+ * Per-galaxy catalog prefixes live on `APP_SOURCE_REGISTRY[source].iauPrefix`
  * (e.g. SDSS → "SDSS J…", 2MRS → "2MASX J…", Milliquas → "MQ J…").
  *
  * The coordinate part itself is identical across galaxy catalogs and lives in
@@ -22,8 +22,8 @@
  */
 
 import { iauRaDecSuffix } from './iauRaDecSuffix';
-import { SOURCE_REGISTRY } from '../../data/sources';
-import type { SourceType } from '../../@types/data/SourceType';
+import { APP_SOURCE_REGISTRY } from '../../compositions/appSources';
+import type { SourceId } from '../../@types/data/SourceId';
 
 /**
  * Galaxy catalog-aware IAU designation.  Returns "<prefix> J<RA><Dec>" where the
@@ -34,8 +34,8 @@ import type { SourceType } from '../../@types/data/SourceType';
  * designation. Reaching the throw means a structure pick is being formatted by
  * galaxy-headline code; route structure picks through their dedicated info path.
  */
-export function iauName(source: SourceType, raDeg: number, decDeg: number): string {
-  const entry = SOURCE_REGISTRY[source];
+export function iauName(source: SourceId, raDeg: number, decDeg: number): string {
+  const entry = APP_SOURCE_REGISTRY[source];
   if (entry.type !== 'galaxyCatalog') {
     throw new Error(`iauName: structure source ${source} has no IAU designation`);
   }

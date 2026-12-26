@@ -22,5 +22,14 @@
     "license": "unknown",
     "author": "Digital Sky Survey"
   },
-  "processedAt": "2026-05-18T23:21:54.450Z"
+  "processedAt": "2026-05-18T23:21:54.450Z",
+  "disk": {
+    "centerPx": [
+      398.7,
+      400.5
+    ],
+    "radiusPx": 125.3,
+    "paDeg": 243.87,
+    "deproject": false
+  }
 }

@@ -1,7 +1,7 @@
 /**
  * orthoVrtXml — PDAL's `filters.colorization` needs a GDAL-readable raster
  * in the points' SRS, but the GeoDanmark harvest is bare `<x>/<y>.jpg` on
- * skymap's equirect grid with no georeferencing of its own. A VRT gives the
+ * cosmomap's equirect grid with no georeferencing of its own. A VRT gives the
  * tile rect one geotransform and points `<SimpleSource>`s at the JPEGs in
  * place, so the bake never re-encodes pixels or litters the raw-data tree
  * with world-file sidecars.
@@ -10,7 +10,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { surfaceTileColumns } from '../../../src/utils/surfaceTiles/surfaceTileColumns';
+import { surfaceTileColumns } from '../../../src/layers/body/surfaceTiles/format/utils/surfaceTileColumns';
 import type { TileIndexRect } from '../../@types/scene/TileIndexRect';
 
 export type OrthoVrtSpec = {

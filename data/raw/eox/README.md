@@ -35,6 +35,14 @@ what has actually been harvested and when, one row per `npm run fetch-eox
 | Giza               | 2026-09-03 | 360       |
 | Sjælland           | 2026-09-03 | 3472      |
 | Malmö              | 2026-09-23 | 180       |
+| Cape Canaveral     | 2026-11-05 | 195       |
+| Baikonur           | 2026-11-05 | 312       |
+| Kourou             | 2026-11-05 | 110       |
+| Vandenberg         | 2026-11-05 | 108       |
+| Starbase           | 2026-11-05 | 210       |
+| Wenchang           | 2026-11-05 | 195       |
+| Tanegashima        | 2026-11-05 | 196       |
+| Sriharikota        | 2026-11-05 | 182       |
 
 ## Per-region layout
 
@@ -59,7 +67,7 @@ measured and applied at bake time.
 
 The harvest uses the **2025** `s2cloudless-2025` layer. Upstream, it is
 CC BY-NC-SA 4.0; EOX IT Services GmbH granted the maintainer written
-permission by email in September 2026 for skymap to use the newest
+permission by email in September 2026 for CosmoMap to use the newest
 vintages, so this repo runs under that permission rather than the licence's
 own ShareAlike terms. The layer id is pinned in `tools/fetch/fetchEoxTiles.ts`;
 there is no CLI flag to select a different one.
@@ -70,11 +78,11 @@ The URL path is **`{z}/{row}/{col}`** — row before column. Most XYZ/slippy
 tile schemes go col-then-row, so this ordering is easy to get backwards; it
 is load-bearing for every request this fetcher makes.
 
-The WGS84 TMS grid is the same ladder as skymap's own `earthTileColumns`
+The WGS84 TMS grid is the same ladder as CosmoMap's own `earthTileColumns`
 (`src/utils/scene/earthTileColumns.ts`, `(512 << z) / tilePx` at
 `tilePx = 256`): `earthTileColumns(13, 256) === 16384 === 2^14`, matching
 `columns(13) = 2^(13+1)`. z13 tiles from this harvest composite straight into
-skymap's own bake pyramid with no re-numbering.
+CosmoMap's own bake pyramid with no re-numbering.
 
 ## z13 only
 

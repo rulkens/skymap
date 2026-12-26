@@ -1,101 +1,70 @@
-/**
- * labelsPass — MSDF text label draw call.
- *
- * A swap-target layer, NOT an hdr-target one — see `passes/index.ts`
- * module header for why marker-lines + labels moved out of the HDR
- * sequence.  The swap render step opens one `beginRenderPass` on the
- * swap-chain texture and iterates the swap-target layers inside that
- * single pass, so this layer's `draw` writes directly to the
- * tone-mapped swap chain without further compression.
- *
- * ### What it draws
- *
- * World-anchored text labels rendered via the MSDF (multi-channel
- * signed distance field) technique.  Each glyph is an instanced
- * quad whose per-fragment alpha is derived from the font atlas's
- * distance channels, giving crisp anti-aliased edges at any zoom
- * level without requiring mipmaps.  Blend mode is premultiplied-
- * alpha OVER (not additive) — labels are UI overlay, not emissive
- * content.
- *
- * ### When it draws
- *
- * Two conditions must both hold:
- *
- *   1. `state.gpu.labelRenderer` must be non-null.  It's null until
- *      the atlas fetch + `createLabelRenderer` construction complete
- *      in `initGpu.ts`.
- *
- *   2. `labelRenderer.glyphCount() > 0` — the label director must
- *      have called `setLabels` with at least one label this frame
- *      (e.g. from `produceMilkyWayLabel`).  When the camera is far
- *      from the origin the producer emits an empty label set and
- *      `glyphCount()` returns 0, making this layer a cheap early-return.
- *
- * ### Position among the swap-target layers
- *
- * Placed AFTER `markerLinesPass` so the label text composites over
- * the line where they overlap, preserving readability.
- */
-
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import type { LabelsPassRow } from '../../../../@types/engine/frame/LabelsPassRow';
+import { drawLabelPicks } from '../../../gpu/renderers/labels/render/draw/drawLabelPicks';
+import { drawLabels } from '../../../gpu/renderers/labels/render/draw/drawLabels';
+import { passDef } from '../passDef';
 import { overlaySceneOcclusion } from '../overlaySceneOcclusion';
-import { cosmoLabelProjection } from '../cosmoLabelProjection';
-import { hasPickableLabel } from '../../../../utils/labels/hasPickableLabel';
-import { labelPickQuads } from '../../../../utils/labels/labelPickQuads';
+import { shownLabelRecords } from '../../labels/shownLabelRecords';
+import { recordPickQuads } from '../../../../utils/labels/recordPickQuads';
+import { hasClickableRecord } from '../../../../utils/labels/hasClickableRecord';
 
-export const labelsPass: ContentPass = {
-  name: 'labels',
+/**
+ * draws one label director's records (`shownLabelRecords`), which
+ * `runLabelDirector` uploads earlier in `runFrame`, so `enabled` reads this frame's demand.
+ * A swap-target layer, not an hdr one (`passes/index.ts` says why): the text writes straight
+ * into the tone-mapped swap chain, premultiplied OVER, as UI overlay rather than emissive
+ * content.
+ */
+export function labelsPass(row: LabelsPassRow): ContentPass {
+  return passDef({
+    name: row.name,
+    pickTarget: row.pickTarget,
 
-  enabled(state, _ctx, _view) {
-    if (state.gpu.labelRenderer === null) return false;
-    return state.gpu.labelRenderer.glyphCount() > 0;
-  },
+    drawRenderers: (state) => ({ labels: state.gpu[row.renderer] }),
 
-  // Pick gate — NARROWER than `enabled`: a drawn label only invites a click
-  // when it names a selectable subject, and a frame of pure decoration (the
-  // constellation captions carry no `pickId`) must not pull an r32uint pick
-  // target into existence for a draw that would stamp nothing.
-  pickEnabled(state, _ctx) {
-    const renderer = state.gpu.labelRenderer;
-    if (renderer === null || renderer.glyphCount() === 0) return false;
-    return hasPickableLabel(renderer.packedLabels());
-  },
+    pickRenderers: (state) => ({ picks: state.gpu[row.pickRenderer] }),
 
-  draw(pass, view, ctx, state) {
-    // Every COSMO label carries occludeWeight 1, so only the coverage half of
-    // the joint decides anything here — the depth half is bound because the
-    // pipeline layout demands it, and reads as a no-op against the labels'
-    // zero cutoff.
-    state.gpu.labelRenderer!.draw(
-      pass,
-      view.vp,
-      view.viewportPx,
-      ctx.drawPxPerRad,
-      overlaySceneOcclusion(ctx, view),
-    );
-  },
+    // Written by the dome's `occlusion-mask` resample; mono lists none and reads null.
+    samples: ['dome-occlusion'],
 
-  // Pick aspect — grace-padded ink boxes for the drawn labels, stamped with
-  // each subject's own packed id (see `labelPickQuads`), from the SAME
-  // projection the director declutters through, resolved fresh per pick call
-  // so the boxes track where the glyphs are now.
-  //
-  // Scene occlusion is deliberately NOT reproduced: the visual pass fades
-  // caption pixels behind a nearer body (`fragmentOcclude`), which the flat
-  // pick quad can't see — so an occluded label stays clickable. Pick wider
-  // than draw is the safe direction for a click affordance.
-  drawPick(pass, _view, ctx, state) {
-    const renderer = state.gpu.labelRenderer;
-    const pickRenderer = state.gpu.labelPickRenderer;
-    if (renderer === null || pickRenderer === null) return;
+    enabled({ state }) {
+      return state.gpu[row.renderer] !== null && shownLabelRecords(state, row.slab) !== null;
+    },
 
-    const projection = cosmoLabelProjection(ctx);
-    const quads = labelPickQuads({
-      labels: renderer.packedLabels(),
-      projection,
-      measure: (label) => renderer.measure(label),
-    });
-    pickRenderer.draw(pass, quads, projection.viewportPx);
-  },
-};
+    // Pick gate — NARROWER than `enabled`: a frame whose records carry no pick word (the
+    // constellation names) must not allocate a pick target for a draw that stamps nothing.
+    pickEnabled({ state }) {
+      if (state.gpu[row.renderer] === null) return false;
+      const shown = shownLabelRecords(state, row.slab);
+      return shown !== null && hasClickableRecord(shown.records, shown.frame);
+    },
+
+    draw({ pass, sampledDepth, ctx, state, renderers: { labels }, sampled }) {
+      const shown = shownLabelRecords(state, row.slab);
+      if (shown === null) return;
+      // The joint the renderer binds: the coverage alpha AND the sampled depth the captions
+      // clip their glyphs against.
+      drawLabels(
+        pass,
+        labels,
+        shown.records,
+        shown.view,
+        overlaySceneOcclusion(ctx, sampled['dome-occlusion'], sampledDepth),
+      );
+    },
+
+    // Grace-padded ink boxes stamped with the SAME packed id the subject's own geometry pick
+    // writes, so a label click and a subject click resolve to one selection. Scene occlusion
+    // is deliberately NOT reproduced: an occluded label stays clickable, the safe direction.
+    drawPick({ pass, view, state, renderers: { picks } }) {
+      const shown = shownLabelRecords(state, row.slab);
+      if (shown === null) return;
+      drawLabelPicks(
+        pass,
+        picks,
+        recordPickQuads(shown.records, shown.frame, shown.view.projection.pxScale),
+        view.window,
+      );
+    },
+  });
+}

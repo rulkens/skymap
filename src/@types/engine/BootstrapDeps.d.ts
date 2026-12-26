@@ -2,9 +2,10 @@ import type { EngineCallbacks } from './EngineCallbacks';
 import type { EngineHandle } from './EngineHandle';
 import type { EngineComposition } from './EngineComposition';
 import type { Layer } from './layer/Layer';
-import type { AssetSlot } from '../loading/AssetSlot';
+import type { AssetSlot } from '../../../packages/shared/src/@types/loading/AssetSlot';
 import type { PhaseLocals } from './PhaseLocals';
 import type { SelectionResolver } from './selection/SelectionResolver';
+import type { RootState } from '../../store/types';
 
 /**
  * Closure captures the bootstrap phases rely on.  Every entry was a
@@ -19,6 +20,9 @@ export type BootstrapDeps = {
   canvas: HTMLCanvasElement;
   /** createEngine arg — UI-callback sink. */
   cb: EngineCallbacks;
+
+  /** The engine's one root read (`engine.ts`): read the root through it, never `cb.store.getState()`. */
+  readonly readRoot: () => RootState;
 
   /** createEngine arg — the app's composition; `wireInput` reads its `home`. */
   readonly composition: EngineComposition<readonly Layer<string, unknown>[]>;
@@ -40,15 +44,6 @@ export type BootstrapDeps = {
    * module boundary.
    */
   frameRef: { current: () => void };
-
-  /**
-   * Mutable: orbit-controls detach handle.  `wireInput` writes the
-   * detach function returned by `attachOrbitControls`; `engine.ts`'s
-   * `destroy()` reads `detachControlsRef.current?.()` to remove the
-   * listeners.  Boxed for the same write-across-modules reason as
-   * `frameRef`.
-   */
-  detachControlsRef: { current: (() => void) | null };
 
   /**
    * Mutable: the public `EngineHandle`. The handle literal is evaluated

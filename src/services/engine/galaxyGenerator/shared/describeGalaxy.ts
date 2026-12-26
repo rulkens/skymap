@@ -8,8 +8,8 @@
  * rerolls every galaxy in the gallery. A pinned value (`barAngleDeg`,
  * `armAges[a]`) still CONSUMES its draw and throws it away for that reason.
  */
-import { lerp } from '../../../../utils/math/lerp';
-import { mulberry32 } from '../../../../utils/random/mulberry32';
+import { lerp } from '../../../../../packages/shared/src/utils/math/lerp';
+import { mulberry32 } from '../../../../../packages/shared/src/utils/random/mulberry32';
 import { normalizeGenerationSeed } from '../../../../utils/galaxy/normalizeGenerationSeed';
 import { gaussian } from '../../../../../tools/utils/random/gaussian';
 import { classifyHubbleType } from './classifyHubbleType';
@@ -17,11 +17,11 @@ import { computeBarGeometry } from './computeBarGeometry';
 import { galaxyLightDecomposition } from './galaxyLightDecomposition';
 import { hiiPalette } from './hiiPalette';
 import { outerRadiusOf } from './outerRadiusOf';
-import { GENERATION_UBO } from './generationUboLayout';
+import { MODEL_ARRAY_COUNTS } from './modelArrayCounts';
 import type { GalaxyDescription } from '../../../../@types/galaxy/GalaxyDescription';
 import type { GalaxyFieldArmRecord } from '../../../../@types/galaxy/GalaxyFieldArmRecord';
 import type { GalaxyParams } from '../../../../@types/galaxy/GalaxyParams';
-import type { Vec3 } from '../../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 /**
  * Per-arm age bands: alternating old/young by parity, each with its own
@@ -62,10 +62,10 @@ const ARM_EXTENT_AT_FALLOFF_1 = 0.65;
 const ARM_EXTENT_FLOOR = 0.5;
 
 /**
- * Mirrors `v2/armRidgeGeometry.ts`'s `ARM_SPAN_START_FRAC` (1.05) — an ordinary
+ * Mirrors `field/arms/data/armSpanStartFrac.ts`'s `ARM_SPAN_START_FRAC` (1.05) — an ordinary
  * arm's `spanStartLogR` default. Duplicated rather than imported: `shared/`
  * must gain no import edge onto either tier (`shared/README.md`'s landmine on
- * `v1/`, mirrored here for `v2/` — the folder's whole point is that both tiers
+ * `v1/`, mirrored here for `field/` — the folder's whole point is that both tiers
  * read it by DATA, never by import). `tests/…/shared/describeGalaxy.test.ts`
  * pins the two constants equal so they cannot drift apart silently.
  */
@@ -77,9 +77,9 @@ const ARM_SPAN_START_FRAC = 1.05;
  * model constants all the same, and the loop bounds below must match or the
  * draw sequence moves.
  */
-const MAX_ARMS = GENERATION_UBO.arrays.armTable.countVec4 / 4;
-const IRREGULAR_CLUMPS = GENERATION_UBO.arrays.clumpCenters.countVec4;
-const LENTICULAR_CLOUDS = GENERATION_UBO.arrays.cloudCenters.countVec4;
+const MAX_ARMS = MODEL_ARRAY_COUNTS.arms;
+const IRREGULAR_CLUMPS = MODEL_ARRAY_COUNTS.clumps;
+const LENTICULAR_CLOUDS = MODEL_ARRAY_COUNTS.clouds;
 
 const ZERO_ARM = (): GalaxyFieldArmRecord => ({
   phase: 0,

@@ -14,8 +14,7 @@
  * inspector gates them as a single override (like `SplineConfig`'s causal arm):
  *
  *   - `offset` — how far off-centre the eye passes, in units of the subject's
- *     RADIUS. 0 = through the centre; ~4 = the galaxy fills roughly a third of
- *     the frame at closest approach; framing distance is ~16 radii (gentle).
+ *     drawn RADIUS. 0 = through the centre; 4 = the galaxy's framing distance.
  *   - `dir` — which perpendicular the offset points along. See `PassByDir`.
  */
 import type { PassByDir } from './PassByDir';

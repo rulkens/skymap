@@ -8,12 +8,12 @@
 
 import { createClipOpacityChannel } from '../../animation/clipOpacityChannel';
 import { compileClip } from '../animation/compileClip';
-import { advanceEpoch, elapsedMs } from '../camera/cameraEpochs';
+import { advanceEpoch, elapsedMs } from '../camera/drivers/cameraEpochs';
 import { applySceneEffect } from '../../animation/applySceneEffect';
-import { clipEnded } from '../../../state/camera/cameraSlice';
+import { clipEnded } from '../../../state/camera/cameraIntentSlice';
 import type { ClipPlayer } from '../../../@types/engine/subsystems/ClipPlayer';
 import type { CameraEpochs } from '../../../@types/engine/camera/CameraEpochs';
-import type { VisibilityLayerKey } from '../../../@types/animation/VisibilityLayerKey';
+import type { VisibilityAddress } from '../../../@types/animation/VisibilityAddress';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { RootState } from '../../../store/types';
 import type { AppDispatch } from '../../../store/types';
@@ -56,7 +56,7 @@ export function createClipPlayer(deps: ClipPlayerDeps): ClipPlayer {
   let compileCache: CompileCache | null = null;
 
   // The `playClip` Promise resolver. Not cleared by `resetState`: it must fire
-  // AFTER `clipEnded()` lands so the awaiter sees `camera.clip === null`.
+  // AFTER `clipEnded()` lands so the awaiter sees `camera.intent.clip === null`.
   let endResolver: (() => void) | null = null;
 
   function getCompiled(data: ClipData): CompiledClip {
@@ -83,9 +83,9 @@ export function createClipPlayer(deps: ClipPlayerDeps): ClipPlayer {
     const { effect } = cue;
     if (effect.kind === 'fade') {
       // The fade verb is the player's own (`applySceneEffect` throws on it).
-      for (const layer of effect.layers) {
+      for (const address of effect.args) {
         // `effect.over` is SECONDS; `fadeTo` takes ms.
-        clipOpacity.fadeTo(layer, effect.to, effect.over * 1000, nowMs);
+        clipOpacity.fadeTo(address, effect.to, effect.over * 1000, nowMs);
       }
       requestRender();
     } else {
@@ -103,10 +103,10 @@ export function createClipPlayer(deps: ClipPlayerDeps): ClipPlayer {
       fireEndResolver();
       // Advanced against the POST-dispatch clip: the resolver may start the
       // next clip synchronously, and the driver reads this epoch this frame.
-      return { clipEpoch: advanceEpoch(clipEpoch, store.getState().camera.clip, nowMs) };
+      return { clipEpoch: advanceEpoch(clipEpoch, store.getState().camera.intent.clip, nowMs) };
     }
 
-    const clip = store.getState().camera.clip;
+    const clip = store.getState().camera.intent.clip;
     const advanced = advanceEpoch(clipEpoch, clip, nowMs);
     if (clip === null) return { clipEpoch: advanced };
 
@@ -144,8 +144,8 @@ export function createClipPlayer(deps: ClipPlayerDeps): ClipPlayer {
     fireEndResolver();
   }
 
-  function clipOpacityOf(layer: VisibilityLayerKey, nowMs: number): number {
-    return clipOpacity.factorOf(layer, nowMs);
+  function clipOpacityOf(address: VisibilityAddress, nowMs: number): number {
+    return clipOpacity.factorOf(address, nowMs);
   }
 
   function destroy(): void {

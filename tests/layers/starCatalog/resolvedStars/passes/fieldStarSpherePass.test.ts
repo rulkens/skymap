@@ -1,0 +1,387 @@
+import { fake } from '../../../../helpers/fake';
+/**
+ * fieldStarSpherePass — unit tests for the close-range field-star sphere whose
+ * PRESENCE is derived from PROXIMITY, not selection.
+ *
+ * The un-braid this suite pins: the layer draws a solar-radius sphere for the
+ * nearest catalogued star the camera has descended into resolving range of —
+ * with NO reference to `state.selectionRows`. Clicking the background (which
+ * nulls both selection slots) must not blink the sphere out while the camera
+ * still sits at solar-radius range. Selection only decorates (halo, InfoCard);
+ * it never decides whether the body exists.
+ *
+ * A distance HYSTERESIS band guards the presence flag against threshold strobe
+ * under camera jitter: a star turns ON once its sphere clears STAR_RESOLVE_PX
+ * and stays ON until it recedes below 0.8×STAR_RESOLVE_PX. Between those
+ * distances the answer depends on the stored state — present stays present,
+ * absent stays absent — which the two-sub-case hysteresis test exercises.
+ */
+
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { residencyOf } from '../../../../fixtures/residencyOf';
+
+import { fieldStarSpherePass } from '../../../../../src/layers/starCatalog/resolvedStars/passes/fieldStarSpherePass';
+import { resolveStarRecord } from '../../../../../src/layers/starCatalog/selection/utils/resolveStarRecord';
+import type { OctreeResidency } from '../../../../../src/@types/octree/OctreeResidency';
+import type { Octree } from '../../../../../src/@types/octree/Octree';
+import { starOctreeOfRows } from '../../../../helpers/octree/starOctreeOfRows';
+import { SOLAR_RADIUS_KM } from '../../../../../src/data/bodies/solarRadiusKm';
+import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
+import { STAR_RESOLVE_PX } from '../../../../../src/layers/starCatalog/bodies/starResolvePx';
+import { unpackPick } from '../../../../../src/data/selectionEncoding';
+import { makeSlab } from '../../../../fixtures/makeSlab';
+import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
+import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@types/StarCatalogRuntime';
+import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
+import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
+import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
+import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCodes';
+import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
+import { testPickCode } from '../../../../support/testPickCode';
+
+const drawStarMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../src/layers/starCatalog/resolvedStars/render/draw/drawStar', () => ({
+  drawStar: drawStarMock,
+}));
+const STAR_RECORD = { starRenderer: {} } as never;
+const pickSphereSpy = vi.hoisted(() =>
+  vi.fn<(pass: GPURenderPassEncoder, args: { packedId: number }) => void>(),
+);
+beforeEach(() => pickSphereSpy.mockClear());
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
+  drawBodyPickSphere: (pass: GPURenderPassEncoder, _pick: unknown, args: { packedId: number }) =>
+    pickSphereSpy(pass, args),
+}));
+
+/** Codes from 40 up: a stamp that packs the catalog value instead fails. */
+const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('starCatalog'));
+
+// The star entry's handed value with every catalog fully faded in.
+const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
+
+const FOV = Math.PI / 3;
+const VIEWPORT_H = 720;
+
+/**
+ * A single leaf cell holding three stars at distinct in-cell offsets, so the
+ * middle one (record index 1) is an unambiguous nearest when the camera parks by
+ * it — the neighbours (records 0 and 2, ~0.4 pc away) are far outside the
+ * AU-scale resolve radius, so only record 1 is ever in range.
+ */
+function threeStarCatalog(): Octree<StarColumns> {
+  return starOctreeOfRows([[0, 0, 0, 0, 3, 0]], {
+    cellEdge: 1,
+    recordCount: 3,
+    totalRecords: 3,
+    stars: [
+      { frac: [100 / 1024, 100 / 1024, 100 / 1024], absMag: 5, colourIndex: 0.3 },
+      { frac: [500 / 1024, 500 / 1024, 500 / 1024], absMag: 4, colourIndex: 0.65 },
+      { frac: [900 / 1024, 900 / 1024, 900 / 1024], absMag: 3, colourIndex: 0.9 },
+    ],
+  });
+}
+
+/** Distance (Mpc) at which a solar-radius sphere subtends `px` — the gate inversion. */
+function distForPx(px: number): number {
+  const diameterKpc = (SOLAR_RADIUS_KM * 2 * SCALE_UNITS.KM_TO_MPC) / SCALE_UNITS.KPC_TO_MPC;
+  const pxPerRad = VIEWPORT_H / (2 * Math.tan(FOV / 2));
+  return (diameterKpc * pxPerRad) / (px * 1000);
+}
+
+const ON_MPC = distForPx(STAR_RESOLVE_PX); // sphere subtends exactly 4 px here
+const OFF_MPC = distForPx(0.8 * STAR_RESOLVE_PX); // subtends 3.2 px — farther than ON
+
+/** A camera `distMpc` along +x from a star position. */
+function camAt(starPos: Readonly<Vec3>, distMpc: number): Vec3 {
+  return [starPos[0] + distMpc, starPos[1], starPos[2]];
+}
+
+const NO_CHUNKS: OctreeResidency<StarColumns> = residencyOf();
+
+function makeCtx(camPos: Vec3): FrameView {
+  return fake<FrameView>({
+    drawCamPos: camPos,
+    canvasSize: { width: 1280, height: VIEWPORT_H },
+    drawPxPerRad: VIEWPORT_H / (2 * Math.tan(FOV / 2)),
+  });
+}
+
+/**
+ * The Layer's runtime exposing the two handles the layer touches: the catalog
+ * renderer (`loadedCatalogs` — the presence-query seam) and the sphere
+ * renderer.
+ */
+function makeRuntime(catalog: Octree<StarColumns> | null): StarCatalogRuntime {
+  return fake<StarCatalogRuntime>({
+    surveys: new Map(catalog === null ? [] : [['gaiaStars', { octree: catalog }]]),
+    chunkStreams: new Map(),
+    starRenderer: {},
+    pickCodes: PICK_CODES,
+  });
+}
+
+/**
+ * Engine state exposing the core `bodyPickRenderer` handle. NO
+ * `selectionRows` — the layer must not read them.
+ */
+function makeState(): EngineState {
+  return fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
+}
+
+const PASS_STUB = {} as unknown as GPURenderPassEncoder;
+
+/** A NEAR0 view whose f64 `slab.vp` differs from the f32 `vp` (the compose seam). */
+function makeNear0View(camPos: Vec3): SlabView {
+  const slab: Slab = makeSlab();
+  return {
+    slab,
+    vp: new Float32Array(16),
+    camPos,
+    viewportPx: [1280, VIEWPORT_H],
+    window: { originPx: [0, 0], sizePx: [1280, VIEWPORT_H] },
+  };
+}
+
+// A chunkless catalog: its pool index is its ordinal.
+vi.mock('../../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
+  starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
+}));
+vi.mock('../../../../../src/layers/starCatalog/survey/utils/snapshotStarPickSlots', () => ({
+  snapshotStarPickSlots: () => {},
+}));
+
+describe('fieldStarSpherePass.enabled', () => {
+  it('is present for a nearby star with NO selection at all — the core un-braid', () => {
+    const cat = threeStarCatalog();
+    const pass = fieldStarSpherePass(makeRuntime(cat));
+    const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
+    // Camera well within the ON distance; state carries no selectionRows.
+    const cam = camAt(starPos, ON_MPC * 0.5);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+  });
+
+  it('honours the hysteresis band: present stays present, absent stays absent', () => {
+    const bandDist = (ON_MPC + OFF_MPC) / 2; // between the ON and OFF thresholds
+
+    // Sub-case A — was PRESENT (a prior close frame adopted the star): a band
+    // frame keeps it. Fresh catalog so the WeakMap starts empty.
+    const catA = threeStarCatalog();
+    const passA = fieldStarSpherePass(makeRuntime(catA));
+    const posA = resolveStarRecord(catA, NO_CHUNKS, 1)!.positionMpc;
+    const camAOn = camAt(posA, ON_MPC * 0.5);
+    expect(
+      passA.enabled({
+        state: makeState(),
+        ctx: makeCtx(camAOn),
+        view: makeNear0View(camAOn),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    const camABand = camAt(posA, bandDist);
+    expect(
+      passA.enabled({
+        state: makeState(),
+        ctx: makeCtx(camABand),
+        view: makeNear0View(camABand),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+
+    // Sub-case B — was ABSENT (camera only ever saw the band): stays absent. A
+    // separate catalog keeps its WeakMap entry independent of sub-case A.
+    const catB = threeStarCatalog();
+    const passB = fieldStarSpherePass(makeRuntime(catB));
+    const posB = resolveStarRecord(catB, NO_CHUNKS, 1)!.positionMpc;
+    const camBBand = camAt(posB, bandDist);
+    expect(
+      passB.enabled({
+        state: makeState(),
+        ctx: makeCtx(camBBand),
+        view: makeNear0View(camBBand),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+  });
+
+  it('is absent (and clears its stored state) once the camera recedes past OFF', () => {
+    const cat = threeStarCatalog();
+    const pass = fieldStarSpherePass(makeRuntime(cat));
+    const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
+    // Adopt it up close, then pull well past OFF — the star drops.
+    const camOn = camAt(starPos, ON_MPC * 0.5);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(camOn),
+        view: makeNear0View(camOn),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    const camOff = camAt(starPos, OFF_MPC * 4);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(camOff),
+        view: makeNear0View(camOff),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    // Cleared, not merely hidden: back in the band it stays absent (the prior
+    // presence did not survive the recede).
+    const bandDist = (ON_MPC + OFF_MPC) / 2;
+    const camBand = camAt(starPos, bandDist);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(camBand),
+        view: makeNear0View(camBand),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+  });
+
+  it('is absent while the catalog is not loaded (pre-bootstrap)', () => {
+    const pass = fieldStarSpherePass(makeRuntime(null));
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx([0, 0, 0]),
+        view: makeNear0View([0, 0, 0]),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+  });
+
+  it("the field-star sphere is off while its catalog's value is 0", () => {
+    const cat = threeStarCatalog();
+    const pass = fieldStarSpherePass(makeRuntime(cat));
+    const cam = camAt(resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc, ON_MPC * 0.5);
+    const enabledAt = (gaiaStars: number) =>
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade: { ...ALL_ON, gaiaStars },
+        sampledDepth: null,
+      });
+    expect(enabledAt(0)).toBe(false);
+    expect(enabledAt(0.5)).toBe(true);
+  });
+});
+
+describe('fieldStarSpherePass.draw', () => {
+  it('draws the resolved present star (populated by enabled, read here)', () => {
+    const cat = threeStarCatalog();
+    const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
+    const cam = camAt(starPos, ON_MPC * 0.5);
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
+    const pass = fieldStarSpherePass(makeRuntime(cat));
+    const state = makeState();
+
+    // enabled runs first (the executor's contract) → stores the present star.
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(cam),
+      ctx: makeCtx(cam),
+      state,
+      renderers: STAR_RECORD,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a sphere draws with its catalog's handed value", () => {
+    const cat = threeStarCatalog();
+    const cam = camAt(resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc, ON_MPC * 0.5);
+    const drawSpy = drawStarMock;
+    drawSpy.mockClear();
+    const pass = fieldStarSpherePass(makeRuntime(cat));
+    const state = makeState();
+    const fade = { ...ALL_ON, gaiaStars: 0.5 };
+
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(cam),
+      ctx: makeCtx(cam),
+      state,
+      renderers: STAR_RECORD,
+      fade,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(drawSpy.mock.calls[0]![4]).toBe(0.5);
+  });
+});
+
+describe('fieldStarSpherePass.drawPick', () => {
+  it('packs the PRESENT star’s Gaia record index — the id the point pick packs', () => {
+    const cat = threeStarCatalog();
+    const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
+    const cam = camAt(starPos, ON_MPC * 0.5);
+
+    const pass = fieldStarSpherePass(makeRuntime(cat));
+    const state = makeState();
+
+    expect(
+      pass.enabled({
+        state,
+        ctx: makeCtx(cam),
+        view: makeNear0View(cam),
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    pass.drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(cam),
+      ctx: makeCtx(cam),
+      state,
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+      fade: ALL_ON,
+    });
+
+    expect(pickSphereSpy).toHaveBeenCalledTimes(1);
+    // The nearest resolvable record is the middle star, index 1.
+    const decoded = unpackPick(pickSphereSpy.mock.calls[0]![1].packedId)!;
+    expect(decoded.sourceCode).toBe(PICK_CODES.pickCodeOf('gaiaStars'));
+    expect(decoded.localIdx).toBe(1);
+  });
+});

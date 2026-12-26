@@ -1,0 +1,48 @@
+import type { CloudShellRenderer } from '../@types/CloudShellRenderer';
+import type { CloudShellRendererOptions } from '../@types/CloudShellRendererOptions';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { mapLayers } from '../../../../services/gpu/resources/mapLayers';
+import { meshBuffers } from '../../../../services/gpu/resources/meshBuffers';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uvSphereMesh } from '../../../../utils/math/uvSphereMesh';
+import { CLOUD_SHELL_MAP_KINDS } from '../data/cloudShellMapKinds.constants';
+import { CLOUD_SHELL_MAP_SAMPLER } from './samplers/cloudShellMapSampler';
+import { CLOUD_SHELL_TESSELLATION } from '../data/cloudShellTessellation.constants';
+import { CLOUD_SHELL_UNIFORMS } from './uniforms/cloudShellUniforms';
+import { CLOUD_SHELL_LAYOUT } from './layouts/cloudShellLayout';
+import { cloudShellPipeline } from './pipelines/cloudShellPipeline';
+
+/**
+ * cloudShellRenderer: the body-agnostic translucent cloud shell above a planet's opaque surface.
+ * One closed `uvSphereMesh`, an equirectangular grey coverage map (`r8unorm`, sampled raw), the
+ * shared sun-relative Lambert term, straight-alpha OVER. It holds no body facts: the caller scales
+ * the unit sphere via `composeBodyMvp`. Depth-TESTED against the
+ * opaque planet, never written; `drawCloudShell`'s `inside` picks the front-cull variant.
+ */
+export function createCloudShellRenderer(
+  device: GPUDevice,
+  opts: CloudShellRendererOptions,
+): CloudShellRenderer {
+  const mesh = uvSphereMesh(CLOUD_SHELL_TESSELLATION.segments, CLOUD_SHELL_TESSELLATION.rings);
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'cloudShell',
+      pipelines: {
+        outside: cloudShellPipeline({ ...opts, cullMode: 'back' }),
+        inside: cloudShellPipeline({ ...opts, cullMode: 'front' }),
+      },
+      resources: {
+        uniforms: uniformBuffer(CLOUD_SHELL_UNIFORMS.size),
+        mesh: meshBuffers({ positions: mesh.positions, uvs: mesh.uvs, indices: mesh.indices }),
+        maps: mapLayers({
+          maps: CLOUD_SHELL_MAP_KINDS,
+          layout: CLOUD_SHELL_LAYOUT,
+          sampler: CLOUD_SHELL_MAP_SAMPLER,
+        }),
+      },
+    }),
+  );
+}
