@@ -242,11 +242,19 @@ jobs:
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools/cloud-bake-rs
+
+      - name: Format
+        run: cargo fmt --check --manifest-path tools/cloud-bake-rs/Cargo.toml
+
+      - name: Clippy
+        run: cargo clippy --release --all-targets --manifest-path tools/cloud-bake-rs/Cargo.toml -- -D warnings
 
       - name: Test
         run: cargo test --release --manifest-path tools/cloud-bake-rs/Cargo.toml
@@ -262,11 +270,19 @@ jobs:
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools/stars-rs
+
+      - name: Format
+        run: cargo fmt --check --manifest-path tools/stars-rs/Cargo.toml
+
+      - name: Clippy
+        run: cargo clippy --release --all-targets --manifest-path tools/stars-rs/Cargo.toml -- -D warnings
 
       - name: Test
         run: cargo test --release --manifest-path tools/stars-rs/Cargo.toml

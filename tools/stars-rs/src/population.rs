@@ -18,6 +18,9 @@ use crate::taper::keep_star;
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+/// One Gaia chunk's stars, ids and counters (no Bailer-Jones, no photometry, hip, famous, gap).
+type GaiaChunk = (Vec<Star>, Vec<StarIds>, u64, u64, u64, u64, u64);
+
 /// Hipparcos-2 bright-star cut: Gaia saturates on stars brighter than this.
 pub const HP_BRIGHT_CUT: f64 = 4.0;
 
@@ -219,6 +222,9 @@ fn positional_gap_subtraction(
 /// GCNS and Hipparcos star sheds it before its absolute magnitude, so the runtime
 /// extinction is the only dimming it sees. `app_mag` stays observed: it ranks the
 /// stratification and matches constellation vertices against catalog magnitudes.
+// One over clippy's limit; the inputs are independent catalogs, and a bundle struct would only
+// rename them at every call site.
+#[allow(clippy::too_many_arguments)]
 pub fn build_population(
     gaia: &[GaiaMainRow],
     gcns: &[GcnsRow],
@@ -311,7 +317,7 @@ pub fn build_population(
     // the subtraction bookkeeping is three integer counters (order-free
     // sums). Chunked map + ordered flatten keeps the output order identical
     // to a sequential loop.
-    let chunks: Vec<(Vec<Star>, Vec<StarIds>, u64, u64, u64, u64, u64)> = gaia
+    let chunks: Vec<GaiaChunk> = gaia
         .par_chunks(1 << 16)
         .map(|chunk| {
             let mut out = Vec::with_capacity(chunk.len());

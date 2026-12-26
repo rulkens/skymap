@@ -77,6 +77,8 @@ pub struct Grid {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // `!(a < b)` is deliberately not `a >= b`: the NaN case must pass both negations.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     #[test]
     fn lut_quantization_boundaries() {
         // Exactly on a bin edge floors into the upper bin (floor semantics).

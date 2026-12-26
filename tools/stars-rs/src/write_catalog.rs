@@ -139,7 +139,7 @@ fn encode(magic: &[u8; 4], header: &str, object: &OctreeObject) -> Vec<u8> {
 
 fn quantise_offsets(values: &[f32]) -> Vec<u8> {
     let mut out = vec![0u8; values.len() / 3 * ColumnStore::U16x3.bytes()];
-    for (r, xyz) in values.chunks_exact(3).enumerate() {
+    for (r, xyz) in values.as_chunks::<3>().0.iter().enumerate() {
         let b = r * ColumnStore::U16x3.bytes();
         for (f, at) in xyz
             .iter()

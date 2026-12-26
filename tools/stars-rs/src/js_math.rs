@@ -7,8 +7,12 @@
 //!   the platform `std::pow` plus two shortcuts, so it is platform-dependent.
 //! - `js_log2` / `js_log10` port V8's fdlibm (`src/base/ieee754.cc`), which V8 uses on every OS;
 //!   the platform libm and the `libm` crate (newer FreeBSD/musl forms) differ in ~0.1–4% of inputs.
-//! Node's arm64 build contracts `log`'s final sums into FMAs, ~0.1% of results 1 ulp off this
-//! port; the f32 output columns absorb that, and copying a compiler's choice is not worth it.
+//!   Node's arm64 build contracts `log`'s final sums into FMAs, ~0.1% of results 1 ulp off this
+//!   port; the f32 output columns absorb that, and copying a compiler's choice is not worth it.
+
+// The fdlibm constants are V8's decimal literals verbatim; their extra digits and the LOG10_E
+// lookalike are what keep the bits identical, so a "nearer" Rust constant would change output.
+#![allow(clippy::excessive_precision, clippy::approx_constant)]
 
 /// `Math.round(x)`: half rounds toward +∞, where Rust's `round` goes away from zero. V8's form,
 /// not `(x + 0.5).floor()`, whose sum itself rounds (0.49999999999999994 → 1, 2^52 + 1 → +2).

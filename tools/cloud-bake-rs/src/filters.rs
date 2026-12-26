@@ -112,7 +112,7 @@ pub fn median3_u8(x: &[u8], h: usize, w: usize) -> Vec<u8> {
     let mut out = vec![0u8; h * w];
     out.par_chunks_mut(w).enumerate().for_each(|(y, o)| {
         let rows = [y.saturating_sub(1), y, (y + 1).min(h - 1)].map(|r| &x[r * w..(r + 1) * w]);
-        for i in 0..w {
+        for (i, oi) in o.iter_mut().enumerate() {
             let cs = [i.saturating_sub(1), i, (i + 1).min(w - 1)];
             let mut v = [0u8; 9];
             for (a, r) in rows.iter().enumerate() {
@@ -121,7 +121,7 @@ pub fn median3_u8(x: &[u8], h: usize, w: usize) -> Vec<u8> {
                 }
             }
             v.sort_unstable();
-            o[i] = v[4];
+            *oi = v[4];
         }
     });
     out

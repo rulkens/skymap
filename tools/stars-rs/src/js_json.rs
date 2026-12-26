@@ -50,7 +50,7 @@ fn shortest_digits(x: f64) -> (String, i32) {
     let k = digits.len();
     let tail = exact.as_bytes();
     if exact_exponent == exponent && tail[k] == b'5' && tail[k + 1..].iter().all(|&b| b == b'0') {
-        let mut even = exact[..k].as_bytes().to_vec();
+        let mut even = exact.as_bytes()[..k].to_vec();
         let last = even[k - 1];
         if (last - b'0') % 2 == 1 {
             // An odd last digit of 9 would carry into a shorter string, which `{:e}` would have found.
@@ -74,6 +74,8 @@ fn split_exp(sci: &str) -> (String, i32) {
 mod tests {
     use super::*;
 
+    // The literals are the exact decimal expansions of the f32 halfway cases under test.
+    #[allow(clippy::excessive_precision)]
     #[test]
     fn js_number_matches_json_stringify() {
         let cases: [(f64, &str); 14] = [
