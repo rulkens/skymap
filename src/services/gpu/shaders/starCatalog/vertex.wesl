@@ -30,7 +30,7 @@
 //
 //   1. Flux is additive. flux = 10^(-0.4 * absMag) dequantizes the record's
 //      magnitude. An aggregate stores its subtree's MEAN star flux
-//      (mergeFluxAggregate stores -2.5*log10(sum/N)), because a summed
+//      (tools/stars-rs/src/octree/aggregate.rs stores -2.5*log10(sum/N)), because a summed
 //      magnitude of thousands of stars is 10+ mag past the LUT's single-star
 //      floor and would clamp (a box lattice, and a flux jump at refine).
 //      Multiplying by 'blobCount' (1.0 for an own record) recovers the summed
@@ -136,7 +136,7 @@ import package::lib::extinction::EXTINCTION_PC_PER_MPC;
 @group(3) @binding(1) var<uniform> extinctionKRgb: vec3<f32>;
 
 // Dequant constants, mirroring the frozen windows in
-// src/data/starCatalog/starCatalogFormat.ts (never diverge):
+// src/data/starCatalog/starPhotometryLut.ts (never diverge):
 //   lutIndexToAbsMag(i) = STAR_ABSMAG_MIN + (i + 0.5) * STAR_ABSMAG_STEP
 //   colorIdxToBpRp(i)   = STAR_COLORIDX_MIN + (i + 0.5) * STAR_COLORIDX_STEP
 const STAR_ABSMAG_MIN: f32 = -6.0;

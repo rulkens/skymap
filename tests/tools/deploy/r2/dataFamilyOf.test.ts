@@ -5,12 +5,9 @@
  * invisible to every other check — R2 would hold bytes labelled wrongly.
  */
 import { describe, expect, it } from 'vitest';
-import { OCTREE_CATALOGS } from '../../../../tools/deploy/r2/octreeCatalogs';
-import { OCTREE_FAMILIES } from '../../../../src/data/octree/octreeFamilies';
 import { dataFamilyOf } from '../../../../tools/deploy/r2/dataFamilyOf';
 
 const GALAXY = { label: 'galaxy-catalog', transport: 'wrangler', gzipOnWire: true };
-const STARS = { label: 'star-catalog-v1', transport: 'wrangler', gzipOnWire: false };
 const STARS_V2_INDEX = { label: 'star-catalog-v2-index', transport: 'wrangler', gzipOnWire: true };
 const STARS_V2_CHUNKS = { label: 'star-catalog-v2-chunks', transport: 'bulk', gzipOnWire: true };
 const SCALAR = { label: 'scalar-field', transport: 'wrangler', gzipOnWire: true };
@@ -33,9 +30,6 @@ const TRACKED: [string, typeof GALAXY][] = [
   ['galaxy-catalog/v9/desi-deep.bin', GALAXY],
   ['desi-wedge.bin', GALAXY],
   ['desi-sgw.a3f19c2e.bin', GALAXY],
-  ['stars-small.bin', STARS],
-  ['stars-medium.a3f19c2e.bin', STARS],
-  ['star-catalog/v1/stars-large.bin', STARS],
   ['star-catalog/v2/stars.bin', STARS_V2_INDEX],
   ['star-catalog/v2/stars.a3f19c2e.bin', STARS_V2_INDEX],
   ['star-catalog/v2/stars/6-12345.a3f19c2e.bin', STARS_V2_CHUNKS],
@@ -82,15 +76,17 @@ const UNTRACKED = [
   'desi-wedge-large.bin',
   'desi-sgw-large.bin',
   'stars-huge.bin',
+  // The retired v1 star tiers.
+  'stars-small.bin',
   // Retired tiered volume files.
   'mcpm-small.scfd',
   'polyphorm-2mrs-medium.a3f19c2e.scfd',
   // A pyramid level outside its folder.
   'mcpm.astc6.L1.bin',
-  // A download in flight, a chunk outside its dir, and a v2 name in the v1 epoch.
+  // A download in flight, a chunk outside its dir, and a v2 name in an unknown epoch.
   'star-catalog/v2/stars/6-12345.bin.part',
   'stars/6-12345.a3f19c2e.bin',
-  'star-catalog/v1/stars.bin',
+  'star-catalog/v3/stars.bin',
   'images/famous/x.webp',
   'whale.mesh',
   'other/whale_albedo.webp',

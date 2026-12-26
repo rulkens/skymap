@@ -1,5 +1,4 @@
 import type { SourceEntryBase } from '../SourceEntryBase';
-import type { StarCatalogFormat } from './StarCatalogFormat';
 import type { OctreeBudgets } from '../../octree/OctreeBudgets';
 
 /**
@@ -13,9 +12,7 @@ import type { OctreeBudgets } from '../../octree/OctreeBudgets';
  */
 export type SurveyStarCatalogSourceEntry = SourceEntryBase & {
   readonly type: 'starCatalog';
-  /** `skst`: one `-<tier>.bin` per tier; `octree`: one index plus chunks serve every tier. */
-  readonly format: StarCatalogFormat;
-  /** Filename stem the fetcher builds the format's path from. */
+  /** Filename stem the fetcher builds the octree index path from. */
   readonly binBaseName: string;
   /** Per-tier limits: the cut's draw budget and the octree pool's slots. */
   readonly budgets: OctreeBudgets;

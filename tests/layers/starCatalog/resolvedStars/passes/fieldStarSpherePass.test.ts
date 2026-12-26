@@ -22,15 +22,9 @@ import { residencyOf } from '../../../../fixtures/residencyOf';
 
 import { fieldStarSpherePass } from '../../../../../src/layers/starCatalog/resolvedStars/passes/fieldStarSpherePass';
 import { resolveStarRecord } from '../../../../../src/layers/starCatalog/selection/utils/resolveStarRecord';
-import { buildStarOctree } from '../../../../../tools/stars/buildStarOctree';
 import type { OctreeResidency } from '../../../../../src/@types/octree/OctreeResidency';
-import type { OctreeLeafStar, StarOctreeGrid } from '../../../../../tools/stars/buildStarOctree';
-import {
-  encodeSkstCatalog,
-  decodeSkstCatalog,
-} from '../../../../../src/data/starCatalog/starCatalogFormat';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../../helpers/octree/starOctreeOfRows';
 import { SOLAR_RADIUS_KM } from '../../../../../src/data/bodies/solarRadiusKm';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { STAR_RESOLVE_PX } from '../../../../../src/layers/starCatalog/bodies/starResolvePx';
@@ -67,30 +61,26 @@ const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('star
 // The star entry's handed value with every catalog fully faded in.
 const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
 
-const GRID: StarOctreeGrid = { mortonBitsPerAxis: 9, cellEdgePc: 1.0, gridOrigin: [0, 0, 0] };
 const FOV = Math.PI / 3;
 const VIEWPORT_H = 720;
-
-/** Ascending-Morton sort — buildStarOctree's precondition. */
-function sorted(stars: OctreeLeafStar[]): OctreeLeafStar[] {
-  return [...stars].sort((a, b) => a.mortonIndex - b.mortonIndex);
-}
 
 /**
  * A single leaf cell holding three stars at distinct in-cell offsets, so the
  * middle one (record index 1) is an unambiguous nearest when the camera parks by
  * it — the neighbours (records 0 and 2, ~0.4 pc away) are far outside the
- * AU-scale resolve radius, so only record 1 is ever in range. Built through the
- * real octree + encode/decode path so the reconstruction matches the runtime.
+ * AU-scale resolve radius, so only record 1 is ever in range.
  */
-async function threeStarCatalog(): Promise<Octree<StarColumns>> {
-  const stars: OctreeLeafStar[] = [
-    { mortonIndex: 0, offset: [100, 100, 100], absMag: 5, bpRp: 0.3 },
-    { mortonIndex: 0, offset: [500, 500, 500], absMag: 4, bpRp: 0.65 },
-    { mortonIndex: 0, offset: [900, 900, 900], absMag: 3, bpRp: 0.9 },
-  ];
-  const octree = buildStarOctree(sorted(stars), GRID);
-  return starOctreeFromSkst(await decodeSkstCatalog(await encodeSkstCatalog(octree)));
+function threeStarCatalog(): Octree<StarColumns> {
+  return starOctreeOfRows([[0, 0, 0, 0, 3, 0]], {
+    cellEdge: 1,
+    recordCount: 3,
+    totalRecords: 3,
+    stars: [
+      { frac: [100 / 1024, 100 / 1024, 100 / 1024], absMag: 5, colourIndex: 0.3 },
+      { frac: [500 / 1024, 500 / 1024, 500 / 1024], absMag: 4, colourIndex: 0.65 },
+      { frac: [900 / 1024, 900 / 1024, 900 / 1024], absMag: 3, colourIndex: 0.9 },
+    ],
+  });
 }
 
 /** Distance (Mpc) at which a solar-radius sphere subtends `px` — the gate inversion. */
@@ -154,7 +144,7 @@ function makeNear0View(camPos: Vec3): SlabView {
   };
 }
 
-// A v1 catalog has no chunks: its pool index is its ordinal.
+// A chunkless catalog: its pool index is its ordinal.
 vi.mock('../../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
   starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
 }));
@@ -163,8 +153,8 @@ vi.mock('../../../../../src/layers/starCatalog/survey/utils/snapshotStarPickSlot
 }));
 
 describe('fieldStarSpherePass.enabled', () => {
-  it('is present for a nearby star with NO selection at all — the core un-braid', async () => {
-    const cat = await threeStarCatalog();
+  it('is present for a nearby star with NO selection at all — the core un-braid', () => {
+    const cat = threeStarCatalog();
     const pass = fieldStarSpherePass(makeRuntime(cat));
     const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
     // Camera well within the ON distance; state carries no selectionRows.
@@ -180,12 +170,12 @@ describe('fieldStarSpherePass.enabled', () => {
     ).toBe(true);
   });
 
-  it('honours the hysteresis band: present stays present, absent stays absent', async () => {
+  it('honours the hysteresis band: present stays present, absent stays absent', () => {
     const bandDist = (ON_MPC + OFF_MPC) / 2; // between the ON and OFF thresholds
 
     // Sub-case A — was PRESENT (a prior close frame adopted the star): a band
     // frame keeps it. Fresh catalog so the WeakMap starts empty.
-    const catA = await threeStarCatalog();
+    const catA = threeStarCatalog();
     const passA = fieldStarSpherePass(makeRuntime(catA));
     const posA = resolveStarRecord(catA, NO_CHUNKS, 1)!.positionMpc;
     const camAOn = camAt(posA, ON_MPC * 0.5);
@@ -211,7 +201,7 @@ describe('fieldStarSpherePass.enabled', () => {
 
     // Sub-case B — was ABSENT (camera only ever saw the band): stays absent. A
     // separate catalog keeps its WeakMap entry independent of sub-case A.
-    const catB = await threeStarCatalog();
+    const catB = threeStarCatalog();
     const passB = fieldStarSpherePass(makeRuntime(catB));
     const posB = resolveStarRecord(catB, NO_CHUNKS, 1)!.positionMpc;
     const camBBand = camAt(posB, bandDist);
@@ -226,8 +216,8 @@ describe('fieldStarSpherePass.enabled', () => {
     ).toBe(false);
   });
 
-  it('is absent (and clears its stored state) once the camera recedes past OFF', async () => {
-    const cat = await threeStarCatalog();
+  it('is absent (and clears its stored state) once the camera recedes past OFF', () => {
+    const cat = threeStarCatalog();
     const pass = fieldStarSpherePass(makeRuntime(cat));
     const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
     // Adopt it up close, then pull well past OFF — the star drops.
@@ -279,8 +269,8 @@ describe('fieldStarSpherePass.enabled', () => {
     ).toBe(false);
   });
 
-  it("the field-star sphere is off while its catalog's value is 0", async () => {
-    const cat = await threeStarCatalog();
+  it("the field-star sphere is off while its catalog's value is 0", () => {
+    const cat = threeStarCatalog();
     const pass = fieldStarSpherePass(makeRuntime(cat));
     const cam = camAt(resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc, ON_MPC * 0.5);
     const enabledAt = (gaiaStars: number) =>
@@ -297,8 +287,8 @@ describe('fieldStarSpherePass.enabled', () => {
 });
 
 describe('fieldStarSpherePass.draw', () => {
-  it('draws the resolved present star (populated by enabled, read here)', async () => {
-    const cat = await threeStarCatalog();
+  it('draws the resolved present star (populated by enabled, read here)', () => {
+    const cat = threeStarCatalog();
     const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
     const cam = camAt(starPos, ON_MPC * 0.5);
     const drawSpy = drawStarMock;
@@ -329,8 +319,8 @@ describe('fieldStarSpherePass.draw', () => {
     expect(drawSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("a sphere draws with its catalog's handed value", async () => {
-    const cat = await threeStarCatalog();
+  it("a sphere draws with its catalog's handed value", () => {
+    const cat = threeStarCatalog();
     const cam = camAt(resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc, ON_MPC * 0.5);
     const drawSpy = drawStarMock;
     drawSpy.mockClear();
@@ -362,8 +352,8 @@ describe('fieldStarSpherePass.draw', () => {
 });
 
 describe('fieldStarSpherePass.drawPick', () => {
-  it('packs the PRESENT star’s Gaia record index — the id the point pick packs', async () => {
-    const cat = await threeStarCatalog();
+  it('packs the PRESENT star’s Gaia record index — the id the point pick packs', () => {
+    const cat = threeStarCatalog();
     const starPos = resolveStarRecord(cat, NO_CHUNKS, 1)!.positionMpc;
     const cam = camAt(starPos, ON_MPC * 0.5);
 

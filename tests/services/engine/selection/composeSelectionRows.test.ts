@@ -47,18 +47,13 @@ import { SURFACE_STANDOFF_RADII } from '../../../../src/utils/camera/orbitCamera
 import { bodyDriverGeometry } from '../../../../src/utils/scene/bodyDriverGeometry';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
 import { resolveStarRecord } from '../../../../src/layers/starCatalog/selection/utils/resolveStarRecord';
-import { buildStarOctree } from '../../../../tools/stars/buildStarOctree';
-import {
-  encodeSkstCatalog,
-  decodeSkstCatalog,
-} from '../../../../src/data/starCatalog/starCatalogFormat';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import { makeGalaxyCatalog } from '../../../fixtures/makeGalaxyCatalog';
 
 import type { GalaxyCatalog } from '../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { StructureInfo } from '../../../../src/@types/data/structure/StructureInfo';
 import type { Octree } from '../../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../helpers/octree/starOctreeOfRows';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
 import type { SelectionKindRow } from '../../../../src/@types/engine/layer/SelectionKindRow';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';
@@ -297,7 +292,7 @@ describe('extractRow, composed', () => {
   });
 
   it('survey star ref resolves against the loaded catalog', async () => {
-    const catalog = await makeStarCatalog();
+    const catalog = makeStarCatalog();
     const starResolver = selectionResolverOver(structures, galaxies, starsFixture(catalog));
     const record = resolveStarRecord(catalog, residencyOf(), 1)!;
     expect(
@@ -367,15 +362,16 @@ describe('extractRow, composed', () => {
   });
 });
 
-async function makeStarCatalog(): Promise<Octree<StarColumns>> {
-  const octree = buildStarOctree(
-    [
-      { mortonIndex: 0, offset: [3, 1, 2], absMag: 5, bpRp: 0.3 },
-      { mortonIndex: 0, offset: [7, 8, 9], absMag: 4, bpRp: 0.5 },
+function makeStarCatalog(): Octree<StarColumns> {
+  return starOctreeOfRows([[0, 0, 0, 0, 2, 0]], {
+    cellEdge: 1,
+    recordCount: 2,
+    totalRecords: 2,
+    stars: [
+      { frac: [3 / 1024, 1 / 1024, 2 / 1024], absMag: 5, colourIndex: 0.3 },
+      { frac: [7 / 1024, 8 / 1024, 9 / 1024], absMag: 4, colourIndex: 0.5 },
     ],
-    { mortonBitsPerAxis: 9, cellEdgePc: 1.0, gridOrigin: [0, 0, 0] },
-  );
-  return starOctreeFromSkst(await decodeSkstCatalog(await encodeSkstCatalog(octree)));
+  });
 }
 
 // ─── resolveFocusId / focusIdOf (was resolveFocusId.test.ts) ────────────────
@@ -487,11 +483,7 @@ describe('resolveFocusId, composed', () => {
     // bin commits instead of resolving to a record nothing can extract.
     expect(resolver.resolveFocusId('star-42')).toEqual(PENDING);
 
-    const loaded = selectionResolverOver(
-      structures,
-      galaxies,
-      starsFixture(await makeStarCatalog()),
-    );
+    const loaded = selectionResolverOver(structures, galaxies, starsFixture(makeStarCatalog()));
     const ref: SelectionRefBase = { type: 'starCatalog', source: 'gaiaStars', index: 42 };
     expect(loaded.resolveFocusId('star-42')).toEqual(hit(ref));
     expect(loaded.focusIdOf(ref)).toBe('star-42');

@@ -40,15 +40,6 @@ import { selectionRoute, selectionRowsRoute } from '../../../src/store/constants
 import { requestFocus } from '../../../src/state/selection/requestFocus';
 import { selectFocusId } from '../../../src/state/selection/selectors';
 import { makeGalaxyCatalog } from '../../fixtures/makeGalaxyCatalog';
-import {
-  buildStarOctree,
-  type OctreeLeafStar,
-  type StarOctreeGrid,
-} from '../../../tools/stars/buildStarOctree';
-import {
-  encodeSkstCatalog,
-  decodeSkstCatalog,
-} from '../../../src/data/starCatalog/starCatalogFormat';
 import { selectionResolverOver } from '../../support/selectionResolverOver';
 import type {
   GalaxyRowFixture,
@@ -57,7 +48,7 @@ import type {
 } from '../../support/selectionResolverOver';
 import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { Octree } from '../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../helpers/octree/starOctreeOfRows';
 import type { StarColumns } from '../../../src/layers/starCatalog/survey/@types/StarColumns';
 import { asSceneBodyId } from '../../../src/utils/scene/asSceneBodyId';
 import type { PlacedRow } from '../../../src/@types/engine/selection/PlacedRow';
@@ -84,19 +75,18 @@ function makeCloud(): GalaxyCatalog {
   });
 }
 
-// A one-leaf star octree round-tripped through the real encode/decode path, so
-// resolveStarRecord (which extractSelectionRow's star arm calls) resolves record
-// index 0 to a real row. Two stars keep the leaf non-degenerate; index 0 lands
-// in the dense leaf at grid origin, an exact reconstruction.
-const STAR_GRID: StarOctreeGrid = { mortonBitsPerAxis: 9, cellEdgePc: 1.0, gridOrigin: [0, 0, 0] };
-async function makeStarCatalog(): Promise<Octree<StarColumns>> {
-  const stars: OctreeLeafStar[] = [
-    { mortonIndex: 0, offset: [1, 2, 3], absMag: 5, bpRp: 0.3 },
-    { mortonIndex: 0, offset: [4, 5, 6], absMag: 5, bpRp: 0.3 },
-  ];
-  return starOctreeFromSkst(
-    await decodeSkstCatalog(await encodeSkstCatalog(buildStarOctree(stars, STAR_GRID))),
-  );
+// A one-leaf star octree so resolveStarRecord (which extractSelectionRow's star arm
+// calls) resolves record index 0 to a real row. Two stars keep the leaf non-degenerate.
+function makeStarCatalog(): Octree<StarColumns> {
+  return starOctreeOfRows([[0, 0, 0, 0, 2, 0]], {
+    cellEdge: 1,
+    recordCount: 2,
+    totalRecords: 2,
+    stars: [
+      { frac: [1 / 1024, 2 / 1024, 3 / 1024], absMag: 5, colourIndex: 0.3 },
+      { frac: [4 / 1024, 5 / 1024, 6 / 1024], absMag: 5, colourIndex: 0.3 },
+    ],
+  });
 }
 
 describe('watchSelectionRowsSaga', () => {
@@ -214,7 +204,7 @@ describe('watchSelectionRowsSaga', () => {
     await flush();
     expect(store.getState()[selectionRowsRoute].focus).toBeNull();
 
-    starCatalog = await makeStarCatalog();
+    starCatalog = makeStarCatalog();
     store.dispatch(engineSourceCountReported({ source: 'gaiaStars', count: 2 }));
     await flush();
     expect(store.getState()[selectionRowsRoute].focus).toMatchObject({
