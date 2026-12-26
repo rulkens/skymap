@@ -21,7 +21,7 @@ export type BootstrapDeps = {
   /** createEngine arg — UI-callback sink. */
   cb: EngineCallbacks;
 
-  /** The engine's one root read (`engine.ts`): read the root through it, never `cb.store.getState()`. */
+  /** The engine's one root read (`engine.ts`): read `settings`/`selection`/`selectionRows` through it, never `cb.store`. */
   readonly readRoot: () => RootState;
 
   /** createEngine arg — the app's composition; `wireInput` reads its `home`. */

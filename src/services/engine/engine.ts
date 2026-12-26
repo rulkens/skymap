@@ -23,6 +23,7 @@ import { createLabelDirectorState } from './labels/createLabelDirectorState';
 import { LABEL_DIRECTORS } from '../../data/labels/labelDirectors';
 import { createRecedingFocusSubsystem } from './subsystems/recedingFocusSubsystem';
 import { createClipPlayer } from './subsystems/clipPlayer';
+import { syncVisibilityTargets } from './wiring/syncVisibilityTargets';
 import { createClipPathInspector } from './subsystems/clipPathInspector';
 import { datumOnlyTerrainHeight } from '../../utils/camera/terrain/datumOnlyTerrainHeight';
 import { createMeshShadowLedger } from '../../utils/meshBodies/createMeshShadowLedger';
@@ -95,9 +96,32 @@ export function createEngine(
   // keeps `settled()` pending: a throwing frame draws nothing, so a shot would be blank.
   const frameStats = { fps: 0, cpuMs: 0, lastStartMs: 0, threw: false };
 
-  // The engine's only read of the root (enforced by `engineRootRead.test.ts`): one seam, so a
-  // later overlay on the read (a playing clip's scene) reaches every engine reader at once.
-  const readRoot = (): RootState => cb.store.getState();
+  // Before `state`: the root read goes through it. Its hooks reach `state` and `selection`
+  // lazily, from `tick`, never at construction.
+  const clipPlayer = createClipPlayer({
+    store: cb.store,
+    getCameraRuntime: () => state.cameraRuntime,
+    // At the last drawn sim instant, never a wall-clock read (the recorder steps the clock).
+    extractFocusRow: (ref) => {
+      const row = selection.extractRow(ref, state.cameraRuntime.outputs.simDays);
+      const encoded = ref && row ? selection.focusIdOf(ref) : null;
+      return { row, id: ref && encoded ? { id: encoded, ref } : null };
+    },
+    syncVisibility: (settings, overMs) =>
+      syncVisibilityTargets(
+        {
+          settings,
+          subsystems: state.subsystems,
+          visibilityEntries: state.visibilityEntries,
+          visibilityGates: state.visibilityGates,
+        },
+        overMs,
+      ),
+  });
+
+  // The engine's only read of the root (enforced by `engineRootRead.test.ts`): intent with a
+  // playing clip's scene folded in, so the overlay reaches every engine reader at once.
+  const readRoot = (): RootState => clipPlayer.view(cb.store.getState());
 
   // Seeded with placeholders; wireInput re-seeds once the initial OrbitCamera
   // exists. The register seeds from the camera slice's initial `base` — the
@@ -213,11 +237,7 @@ export function createEngine(
         requestRender: () => state.subsystems.scheduler.requestRender(),
       }),
 
-      clipPlayer: createClipPlayer({
-        store: cb.store,
-        requestRender: () => state.subsystems.scheduler.requestRender(),
-        getEngineState: () => state,
-      }),
+      clipPlayer,
 
       clipPathInspector: createClipPathInspector(),
 
