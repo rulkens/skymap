@@ -1,4 +1,4 @@
-//! Capacity-bounded, nesting chunking — port of the retired TS `chunkOctree.ts`. From the top
+//! Capacity-bounded, nesting chunking. From the top
 //! down, a row with children whose strict descendants fit both bounds roots a chunk; its row
 //! stays above (own records + blob) and every row below moves into the chunk. Passes repeat over
 //! the rows left above until that top object, the index, fits too. Then, from the last pass down,
@@ -152,7 +152,7 @@ pub(crate) fn chunk(tree: &StratifiedTree, capacity: usize, node_capacity: usize
     let mut chunk_of_root = vec![TOP; count];
     let mut built: Vec<(i32, Vec<usize>)> = Vec::new();
     for pass in (1..=passes).rev() {
-        // Hosts in first-seen order, as the TS Map iterates.
+        // Hosts in first-seen order (fixed: it decides chunk ids, which are in the shipped hashes).
         let mut groups: Vec<(i32, Vec<usize>)> = Vec::new();
         let mut group_of: FxHashMap<i32, usize> = FxHashMap::default();
         for i in (0..count).filter(|&i| root_pass[i] == pass) {

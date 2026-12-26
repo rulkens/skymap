@@ -110,7 +110,7 @@ What the app does to brightness and colour on the way to the screen is on the Sc
 
 ## Stars
 
-Stars go through the same steps with other tools: <Repo path="tools/stars-rs" />. The build writes one index and about a thousand chunk files, which the app fetches as the camera needs them. The build is written in Rust, and has two rules for duplicate stars. The rows are <Source id="gaia">Gaia</Source>’s, each with a distance from the <Source id="bailer-jones">Bailer-Jones</Source> table.
+Stars go through the same steps with other tools: <Repo path="tools/stars-rs" />. The build writes one index and about a thousand chunk files, which the app fetches as the camera needs them. The build is written in Rust, and drops duplicate stars that appear in both Gaia and Hipparcos. The rows are <Source id="gaia">Gaia</Source>’s, each with a distance from the <Source id="bailer-jones">Bailer-Jones</Source> table.
 
 <Fact id="sci-star-observables" />
 

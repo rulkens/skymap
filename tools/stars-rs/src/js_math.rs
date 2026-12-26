@@ -1,8 +1,10 @@
-//! JS-exact numeric primitives. Stratify and aggregate feed these into hashed bytes, so each
-//! returns V8's bits (Node 24, V8 13.6.233.17), not whatever the platform libm returns:
+//! JS-exact numeric primitives. Stratify and aggregate feed these into hashed bytes: they keep
+//! the chunk hashes equal to the shipped bake, and make `js_log2`/`js_log10` platform-independent
+//! so the committed fixtures check the same on Linux CI as on macOS. Each returns V8's bits
+//! (Node 24, V8 13.6.233.17), not whatever the platform libm returns:
 //! - `js_round` is `Math.round`.
 //! - `js_pow` is V8's `math::pow` (`src/numbers/ieee754.cc`): by default (`--use-std-math-pow`)
-//!   the platform `std::pow` plus two shortcuts, so it matches Node on the same OS.
+//!   the platform `std::pow` plus two shortcuts, so it is platform-dependent.
 //! - `js_log2` / `js_log10` port V8's fdlibm (`src/base/ieee754.cc`), which V8 uses on every OS;
 //!   the platform libm and the `libm` crate (newer FreeBSD/musl forms) differ in ~0.1–4% of inputs.
 //! Node's arm64 build contracts `log`'s final sums into FMAs, ~0.1% of results 1 ulp off this

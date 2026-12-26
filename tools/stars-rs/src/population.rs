@@ -1,32 +1,12 @@
-//! Population assembly — the fused port of the retired TS `buildStars.ts`'s resolve/place
-//! stage plus `selectStars.ts`'s set formula, `countClamps`, `deriveGrid`,
-//! and `quantizeStar`.
+//! Population assembly: resolves distances, places stars, applies the dedup
+//! subtractions (Hipparcos-matched, famous by Gaia id and HIP, positional gap),
+//! counts clamps, derives the grid and snaps rows to the frozen LUT bins.
 //!
-//! ── Why the TS stages are fused here ───────────────────────────────────────
-//!
-//! The TS build materialises `GaiaSelectedRow[]`, hands it to `selectStars`,
-//! then re-associates truncation tags across the dedup via position-array
-//! identity. That reference-join exists because two owners (set algebra vs
-//! build bookkeeping) share rows across a function boundary. In Rust the
-//! subtraction sets (`hipMatched`, `famousGaiaIds`) are both known *before*
-//! any Gaia row is processed — they derive from Hipparcos + the cross-match,
-//! not from Gaia — so the set formula can be applied inline during the single
-//! pass that resolves distances and places stars. Same formula, same counter
-//! semantics (the hipMatched test strictly before the famous test, per row),
-//! one pass instead of three materialisations. Population order is preserved
-//! exactly: Gaia mains in page order, then GCNS-only supplements in GCNS file
-//! order, then Hipparcos bright rows — the order every later stable sort's
-//! tie-breaking observes.
-//!
-//! ── GCNS distances arrive already in parsecs ──────────────────────────────
-//!
-//! The GCNS CSV's `dist_50` column is KILOparsecs; the ×1000 conversion to
-//! parsecs happens exactly once at the parse boundary (see the
-//! `GcnsRow::dist_pc` docstring in `parse.rs`), so this module — like every
-//! consumer of a catalog parser in the repo — speaks parsecs uniformly. The
-//! original TS build consumed dist_50 verbatim as pc, cramming the ~217k
-//! GCNS-only supplements 1000× too near (visible as the absMag clamp count ≈
-//! the supplement population); the TS side carries the same fix.
+//! Subtraction sets derive from Hipparcos + the cross-match, not from Gaia, so they
+//! apply inline in the one pass over Gaia rows. Population order is fixed (Gaia mains
+//! in page order, GCNS-only supplements, then Hipparcos bright rows): every later
+//! stable sort breaks ties by it, so it is in the shipped chunk hashes. GCNS `dist_50`
+//! is kiloparsecs; the ×1000 happens once at the parse boundary (`GcnsRow::dist_pc`).
 
 use crate::format::{
     abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, color_idx_to_bp_rp, lut_index_to_abs_mag,
@@ -64,17 +44,15 @@ pub const GAP_MATCH_MAG_WINDOW: f64 = 1.0;
 pub const GAP_MATCH_MAX_GAIA_MAG: f64 = 6.0;
 
 /// Maximum heliocentric distance a star may sit at and still join the built
-/// population; farther stars are dropped before the grid is derived. Mirror of
-/// the TS `MAX_STAR_DISTANCE_PC` (retired `buildStars.ts`) — see that constant's docstring
-/// for the measured evidence: the population is sharply peaked at the Sun
+/// population; farther stars are dropped before the grid is derived. Measured: the
+/// population is sharply peaked at the Sun
 /// (p99.9 ≈ 11 kpc) but LMC/SMC members + bad-parallax junk stretch the bounding
 /// box to ~98 kpc, bloating every fixed-`2^bits` leaf cell 4–8×. Positions are
 /// heliocentric parsecs, so a star's distance is `|position|`.
 pub const MAX_STAR_DISTANCE_PC: f64 = 12_000.0;
 
-/// Octree grid resolution — 10 bits/axis = 1024³ leaf cells. Fits the locked
-/// SKST format with no version bump: a node's mortonIndex is a u32 and 3×10 = 30
-/// bits stay inside it; the runtime reads mortonBitsPerAxis + cellEdgePc from the
+/// Octree grid resolution — 10 bits/axis = 1024³ leaf cells. A node's mortonIndex is a u32 and
+/// 3×10 = 30 bits stay inside it; the runtime reads mortonBitsPerAxis + cellEdgePc from the
 /// header rather than assuming a resolution.
 pub const DEFAULT_MORTON_BITS: u32 = 10;
 
@@ -98,7 +76,7 @@ pub struct ClampCounts {
     pub color_idx: u64,
 }
 
-/// One deduped population star, pre-quantization (TS `StarInput` + its tag).
+/// One deduped population star, pre-quantization.
 pub struct Star {
     pub position: [f64; 3],
     pub abs_mag: f64,
@@ -223,14 +201,14 @@ fn positional_gap_subtraction(
 ///
 ///   stars = ((gaiaPlaced ∪ gcnsOnly) ∖ hipMatched ∖ famous) ∪ (hipBright ∖ famous)
 ///
-/// with the TS counter semantics: per Gaia row, the hipMatched subtraction is
+/// with these counter semantics: per Gaia row, the hipMatched subtraction is
 /// tested before the famous one; a bright Hipparcos row is famous only via
 /// its cross-matched Gaia id.
 ///
 /// `tau_v` is the Sun-side dust column (A_V, mag) to an equatorial position in pc. Every Gaia,
-/// GCNS and Hipparcos star sheds it before its absolute magnitude, as the retired `buildStars.ts` did, so
-/// the runtime extinction is the only dimming it sees. `app_mag` stays observed: it ranks the
-/// tier cut and matches constellation vertices against catalog magnitudes.
+/// GCNS and Hipparcos star sheds it before its absolute magnitude, so the runtime
+/// extinction is the only dimming it sees. `app_mag` stays observed: it ranks the
+/// stratification and matches constellation vertices against catalog magnitudes.
 pub fn build_population(
     gaia: &[GaiaMainRow],
     gcns: &[GcnsRow],
@@ -280,7 +258,7 @@ pub fn build_population(
         gcns.iter().map(|r| (r.source_id, r.dist_pc)).collect();
 
     // Every Gaia main id — including rows later dropped for lacking a
-    // distance — so GCNS-only detection matches the TS `mainSourceIds` set.
+    // distance — so a Gaia main later dropped is still not GCNS-only.
     let mut main_source_ids: FxHashSet<u64> =
         FxHashSet::with_capacity_and_hasher(gaia.len() * 2, Default::default());
     for row in gaia {
@@ -297,7 +275,7 @@ pub fn build_population(
     // The distance resolve + placement is pure per-row, so it parallelises;
     // the subtraction bookkeeping is three integer counters (order-free
     // sums). Chunked map + ordered flatten keeps the output order identical
-    // to the sequential TS loop.
+    // to a sequential loop.
     let chunks: Vec<(Vec<Star>, Vec<StarIds>, u64, u64, u64, u64, u64)> = gaia
         .par_chunks(1 << 16)
         .map(|chunk| {
@@ -326,7 +304,7 @@ pub fn build_population(
                     continue;
                 }
                 // Set formula, hipMatched strictly before famous (a row that
-                // is both counts as hipGaiaSubtracted, per the TS comment); the
+                // is both counts as hipGaiaSubtracted, so the counters stay stable); the
                 // positional-gap set is tested last, after the famous union, so
                 // a row that is both famous and a gap twin counts famous.
                 if hip_matched.contains(&row.source_id) {
@@ -373,11 +351,9 @@ pub fn build_population(
 
     // ── GCNS-only supplements, in GCNS file order ─────────────────────────
     // The outer-edge taper is applied FIRST — before the hipMatched/famous
-    // subtractions — so it matches the TS order exactly: there a GCNS row is
-    // taper-dropped in the GCNS loop (before it enters `selectStars`), so a
-    // taper-dropped row is never counted against any subtraction counter. The
-    // decision is a pure hash of `source_id`, taken once here, so every tier
-    // sees the same tapered set. `dist_pc` is the already-parsec GCNS distance,
+    // subtractions, so a taper-dropped row is never counted against any
+    // subtraction counter. The decision is a pure hash of `source_id`, so
+    // every bake drops the same set. `dist_pc` is the already-parsec GCNS distance,
     // equal to `|position|`.
     for row in gcns {
         if main_source_ids.contains(&row.source_id) {
@@ -446,9 +422,8 @@ pub fn build_population(
     }
 
     // ── Distance cap: drop far outliers before the grid is derived ────────
-    // Mirror of the TS `MAX_STAR_DISTANCE_PC` filter (buildStars.ts), applied at
-    // the same conceptual seam — after the population is assembled, before the
-    // clamps, grid, and octree all read this same `stars` Vec. Capping here keeps
+    // Applied after the population is assembled, before the clamps, grid and
+    // octree all read this same `stars` Vec. Capping here keeps
     // the quantization grid tight around the local sample instead of the ~98 kpc
     // box a handful of LMC/SMC + bad-parallax outliers would otherwise force.
     // `retain` preserves population order, which the later stable sorts observe.
@@ -506,7 +481,7 @@ pub fn derive_grid(stars: &[Star], morton_bits_per_axis: u32) -> Grid {
         return Grid { morton_bits_per_axis, cell_edge_pc: 1.0, origin: [0.0; 3] };
     }
     // min/max are associative + commutative over f64 (no NaNs reach here in
-    // practice; a NaN would poison TS the same way), so the parallel
+    // practice; a NaN would poison the box), so the parallel
     // reduction is order-independent and thread-count-deterministic.
     let (min, max) = stars
         .par_iter()
@@ -539,7 +514,7 @@ pub struct OctreeInput {
     pub colour: Vec<f32>,
 }
 
-/// A magnitude snapped to its LUT bin centre, as the f32 the bake columns hold (retired `buildStars.ts`):
+/// A magnitude snapped to its LUT bin centre, as the f32 the bake columns hold:
 /// a blob's flux must sum what its records will draw, and a star past the LUT floor draws there.
 pub(crate) fn snap_abs_mag(abs_mag: f64) -> f32 {
     lut_index_to_abs_mag(abs_mag_to_lut_index(abs_mag)) as f32
@@ -550,7 +525,7 @@ pub(crate) fn snap_colour(bp_rp: f64) -> f32 {
 }
 
 pub fn snap_population(stars: &[Star], grid: &Grid) -> OctreeInput {
-    // TS would carry a NaN into every ancestor blob; a NaN here is a parse bug, so stop.
+    // A NaN would reach every ancestor blob; it is a parse bug, so stop.
     for (i, s) in stars.iter().enumerate() {
         assert!(
             s.abs_mag.is_finite() && s.bp_rp.is_finite(),

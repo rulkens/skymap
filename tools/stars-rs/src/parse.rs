@@ -1,22 +1,11 @@
-//! Raw-input parsers — ports of the CSV/`.dat` readers in
-//! the retired TS `buildStars.ts` and `tools/parsers/hipparcos2.ts`.
+//! Raw-input parsers for the Gaia paged CSVs, the GCNS supplement and the Hipparcos-2 patch.
 //!
-//! The TS build streams the paged Gaia CSVs through `readline` because Node
-//! cannot hold a 1.8 GB string; here each ~7 MB page is read whole and parsed
-//! independently, which is what makes the parse embarrassingly parallel —
-//! rayon maps over pages and the results are concatenated **in sorted page
-//! order**, so the assembled row order is byte-identical to the sequential
-//! TS stream regardless of thread count.
-//!
-//! Parsing fidelity notes (each mirrors a specific TS behaviour):
-//! - A line whose first field fails to parse as an integer id is skipped —
-//!   that is how the TS code skips the header (`BigInt('source_id')` throws).
-//! - `numOrNull`: empty/whitespace cell → None; unparseable/non-finite →
-//!   None. Missing required floats parse to NaN and flow through (never a
-//!   drop) exactly as `Number.parseFloat(undefined) → NaN` does in TS.
-//! - Rust's `str::parse::<f64>` and JS's `parseFloat` are both correctly
-//!   rounded, so numeric cells produce bit-identical f64s. (JS's tolerance
-//!   for trailing garbage is not replicated; the TAP CSVs are clean.)
+//! Each ~7 MB page is read whole and parsed independently (rayon), and the results are
+//! concatenated in sorted page order, so the row order does not depend on thread count.
+//! A line whose first field is not an integer id is skipped (the header). Empty or
+//! non-finite optional cells become None; a missing required float parses to NaN and
+//! flows through, never a drop. `str::parse::<f64>` is correctly rounded, so numeric
+//! cells are exact; JS-style tolerance for trailing garbage is not replicated.
 
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
@@ -44,9 +33,8 @@ pub struct GcnsRow {
     /// parallax 11.0285 mas (⇒ 90.7 pc) next to dist_50 = 0.090678625 — so
     /// the ×1000 conversion happens exactly once, here at the parse
     /// boundary, and everything downstream speaks parsecs like every other
-    /// catalog. (The original TS build consumed dist_50 verbatim as pc; that
-    /// bug crammed the ~217k GCNS-only supplement stars 1000× too near and
-    /// showed up as the absMag clamp count ≈ the supplement population.)
+    /// catalog. (Read as pc it would cram the ~217k GCNS-only supplement stars
+    /// 1000× too near; the absMag clamp count would equal the supplement population.)
     pub dist_pc: f64,
     pub g_mag: f64,
     pub bp_rp: f64,
@@ -75,7 +63,7 @@ fn num_or_null(cell: &str) -> Option<f64> {
 }
 
 /// Split a CSV line into at most `N` leading fields (the tail is ignored,
-/// like the TS parsers which index only the columns they consume). Tolerates
+/// indexing only the columns it consumes). Tolerates
 /// a trailing `\r`.
 fn fields<const N: usize>(line: &str) -> [&str; N] {
     let line = line.strip_suffix('\r').unwrap_or(line);

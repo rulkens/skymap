@@ -6,26 +6,11 @@
  */
 
 /**
- * ── Magnitude / colour LUT windows (frozen constants) ─────────────────────
- *
- * Absolute magnitude and BP-RP colour are quantized to small integer LUT
- * indices packed into each record. The windows below are *astrophysically
- * motivated*, chosen to bracket the real stellar population the catalog
- * ships: the bright-blue end covers hot O stars and white dwarfs, and the
- * faint-red end reaches the late-M dwarfs of the Gaia Catalogue of Nearby
- * Stars. The absolute-magnitude span is fixed at `128 x 0.19 = 24.32` mag,
- * so `STAR_ABSMAG_MIN = -6.0` sets a ceiling of `+18.32`.
- *
- * These endpoints were *intended* to be measured from the fetched Gaia +
- * GCNS + Hipparcos distribution; that fetch is deferred, so the plan's
- * starting windows are frozen here verbatim. They are not a guess left
- * unchecked: at encode time the build pipeline runs a counted-clamp log
- * that counts every value saturating against these endpoints. A window
- * that is too narrow surfaces as a loud clamp count against the real
- * data — a wrong endpoint is caught, not silently saturated — which is
- * exactly why the quantizers below clamp rather than reject: the caller
- * compares its inputs against these constants and reports, the quantizer
- * stays a pure total function.
+ * The windows bracket the real stellar population: the bright-blue end covers hot O stars and
+ * white dwarfs, the faint-red end the late-M dwarfs of the Gaia Catalogue of Nearby Stars. The
+ * absolute-magnitude span is `128 x 0.19 = 24.32` mag, so `STAR_ABSMAG_MIN = -6.0` sets a ceiling
+ * of `+18.32`. The quantizers below clamp rather than reject: the caller compares its inputs
+ * against these constants and counts the clamps, so a too-narrow window shows as a loud count.
  */
 
 /** Absolute-magnitude LUT resolution — 7-bit index (0..127). */

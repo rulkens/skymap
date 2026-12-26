@@ -23,7 +23,7 @@ pub(crate) struct Stratify {
     pub ref_unit: f64,
 }
 
-/// `GAIA_STRATIFY` in the retired TS `buildStars.ts`; `thr` must equal the app's `refineThreshold`.
+/// The production star stratification; `thr` must equal the app's `refineThreshold`.
 pub(crate) const GAIA_STRATIFY: Stratify = Stratify {
     thr: 0.16,
     m_lim: 10.0,

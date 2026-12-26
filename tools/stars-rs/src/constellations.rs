@@ -1,38 +1,13 @@
-//! Constellation overlay build stage — turns the vendored d3-celestial
-//! stick-figure lines into a true-3D artifact (`public/data/constellations.json`)
-//! that the runtime layer draws as line segments between real star positions.
+//! Constellation overlay build stage: resolves each vertex of the vendored d3-celestial
+//! stick figures to the heliocentric position of the star it traces, so the figure sits
+//! on real stars in the 3D volume (`public/data/constellations.json`).
 //!
-//! ── Why resolve, and not just draw the 2D lines ────────────────────────────
-//!
-//! d3-celestial's `constellations.lines.json` is a flat sky map: each figure is
-//! a `MultiLineString` of `[ra, dec]` vertices, drawn on the celestial sphere at
-//! a nominal radius. skymap is a real 3D volume, so a flat overlay would float
-//! at a wrong depth and shear as the camera leaves Earth. Instead every polyline
-//! vertex is resolved to the actual heliocentric position of the star it traces,
-//! so the figure sits on its real stars and only reads as "the constellation"
-//! from near the Sun — which is the honest thing for a 3D map to do.
-//!
-//! ── The four-step resolver (build pipeline step 2) ─────────────────────────
-//!
-//! Per vertex, in order (first hit wins):
-//!   1. Famous-star seed, by angular proximity. Famous positions are
-//!      authoritative — that is exactly where the labelled body renders, whether
-//!      or not the star was subtracted from the Gaia bin (the brightest stars
-//!      saturate Gaia and live only in the seed + Hipparcos patch).
-//!   2. Else the nearest bright star in the id-carrying population within the
-//!      angular tolerance, restricted to an apparent-magnitude window so a faint
-//!      field star that happens to sit near the line can't outrank the intended
-//!      bright star.
-//!   3. Else an explicit override (a HIP id resolved through the population's
-//!      ids, or a literal position) keyed by constellation + vertex coordinate.
-//!   4. Else a HARD build failure naming the constellation, the vertex, and the
-//!      nearest miss in arcmin — never a silently dropped line. The failure
-//!      message is the instruction for extending the override seed.
-//!
-//! ── Determinism ────────────────────────────────────────────────────────────
-//!
-//! Output order is input-file order. Nothing iterates a HashMap to build the
-//! artifact, so the JSON is byte-stable across runs.
+//! Per vertex, first hit wins: (1) the famous-star seed by angular proximity (authoritative:
+//! the brightest stars saturate Gaia and live only in the seed + Hipparcos patch); (2) the
+//! nearest bright star within tolerance and an apparent-magnitude window; (3) an explicit
+//! override keyed by constellation + vertex; (4) a hard failure naming the vertex and the
+//! nearest miss. Output order is input-file order (no HashMap iteration), so the JSON is
+//! byte-stable.
 
 use crate::population::{
     ra_dec_dist_to_cartesian, ClampCounts, DropCounts, Population, Star, StarIds,
@@ -161,8 +136,8 @@ pub fn load_famous_seed(path: &Path) -> FamousSeed {
 }
 
 /// The Gaia and Hipparcos ids the population subtracts as famous: every non-null `gaiaDr3`, and
-/// every non-null `hip` with its `hipCompanions`. Mirrors `selectDedupEntries` / `selectHipEntries`
-/// in `tools/parsers/famousStarsSeed.ts`.
+/// every non-null `hip` with its `hipCompanions`. The seed is read with this module's own serde,
+/// not through `tools/parsers/famousStarsSeed.ts`.
 pub fn famous_dedup_ids(seed: &FamousSeed) -> (FxHashSet<u64>, FxHashSet<u32>) {
     let gaia = seed
         .entries

@@ -1,5 +1,5 @@
 //! `JSON.stringify` number text. Header JSON is hashed into the chunk file names, so every
-//! number must print as JS prints it: `10` not `10.0`, `1e+21` not `1e21`, `1e-7` not `0.0000001`.
+//! number must print as JS prints it, so the file names match the shipped bake: `10` not `10.0`, `1e+21` not `1e21`, `1e-7` not `0.0000001`.
 
 /// Below 2^53 every digit of an integral f64 is significant, so its exact text is JS's text.
 const EXACT_INTEGER_LIMIT: f64 = 9007199254740992.0;

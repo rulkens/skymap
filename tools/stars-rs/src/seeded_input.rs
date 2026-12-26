@@ -1,11 +1,11 @@
-//! Seeded records — port of the retired TS `randomOctreeRecords` over
-//! `mulberry32` (`packages/shared/src/utils/random/mulberry32.ts`), call for call, so a Rust test
-//! or fixture builds the same input as its TS twin. absMag and colour come back raw (as the TS
-//! `Float32Array`s hold them); a caller that wants the bake's LUT snap applies it.
+//! Seeded records over `mulberry32`
+//! (`packages/shared/src/utils/random/mulberry32.ts`), so the fixtures subcommand builds the same
+//! input on every run. absMag and colour come back raw; a caller that wants the bake's LUT snap
+//! applies it.
 
 use crate::population::OctreeInput;
 
-/// The TS PRNG: u32 state, a uniform f64 in [0, 1) per call.
+/// `mulberry32`: u32 state, a uniform f64 in [0, 1) per call.
 pub(crate) fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
     let mut s = seed;
     move || {
@@ -48,7 +48,7 @@ mod tests {
 
     #[test]
     fn mulberry32_matches_ts() {
-        // `mulberry32(7)`'s first three draws × 2^32, from the TS function.
+        // `mulberry32(7)`'s first three draws × 2^32, from the reference function.
         let mut rand = mulberry32(7);
         let draws: Vec<f64> = (0..3).map(|_| rand() * 4_294_967_296.0).collect();
         assert_eq!(draws, [50271532.0, 266108690.0, 4195786334.0]);

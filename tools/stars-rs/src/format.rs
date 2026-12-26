@@ -2,9 +2,8 @@
 //! `src/data/starCatalog/starPhotometryLut.ts`. The app decodes the baked columns against these
 //! constants, so they are copied, not chosen; `tests/fixtures/star-octree` proves them.
 //!
-//! The quantizers replicate JS's NaN flow-through: `Math.floor(NaN)` is NaN, both range comparisons
-//! are false and `NaN & 0x7f` is 0, so NaN quantizes to index 0. Rust's `f64 as i64` of NaN is 0
-//! too, and the comparisons mirror the TS ones.
+//! The quantizers clamp to the bin range; a NaN falls through both comparisons and the
+//! `as i64` cast yields 0. The builder asserts finite input first, so that is a backstop only.
 
 pub const STAR_ABSMAG_LEVELS: i64 = 128;
 pub const STAR_ABSMAG_STEP: f64 = 0.19;
@@ -16,8 +15,7 @@ pub const STAR_COLORIDX_STEP: f64 =
     (STAR_COLORIDX_MAX - STAR_COLORIDX_MIN) / STAR_COLORIDX_LEVELS as f64;
 
 /// Raw (un-clamped) absMag bin: `floor((absMag − MIN) / STEP)` as f64, so the
-/// caller can both count clamps (TS `countClamps`) and quantize, with the
-/// exact JS NaN/out-of-range semantics in one place.
+/// caller can both count clamps and quantize from one place.
 #[inline]
 pub fn abs_mag_bin(abs_mag: f64) -> f64 {
     ((abs_mag - STAR_ABSMAG_MIN) / STAR_ABSMAG_STEP).floor()
@@ -28,9 +26,8 @@ pub fn bp_rp_bin(bp_rp: f64) -> f64 {
     ((bp_rp - STAR_COLORIDX_MIN) / STAR_COLORIDX_STEP).floor()
 }
 
-/// Clamp a raw bin into `[0, max]`, mirroring TS `clampIndex`: NaN fails both
-/// comparisons and falls through to the cast, which yields 0 — same as JS's
-/// `NaN & mask`.
+/// Clamp a raw bin into `[0, max]`: NaN fails both comparisons and falls through to the cast, which
+/// yields 0.
 #[inline]
 fn clamp_index(bin: f64, max: i64) -> u32 {
     if bin < 0.0 {
@@ -38,7 +35,7 @@ fn clamp_index(bin: f64, max: i64) -> u32 {
     } else if bin > max as f64 {
         max as u32
     } else {
-        bin as i64 as u32 // NaN → 0, matching `NaN & 0x7f` in the TS packer
+        bin as i64 as u32 // NaN → 0
     }
 }
 
@@ -69,7 +66,7 @@ pub fn color_idx_to_bp_rp(i: u32) -> f64 {
     STAR_COLORIDX_MIN + (i as f64 + 0.5) * STAR_COLORIDX_STEP
 }
 
-/// Everything the header carries besides counts.
+/// The Morton grid the positions are quantized onto.
 #[derive(Clone, Copy, Debug)]
 pub struct Grid {
     pub morton_bits_per_axis: u32,

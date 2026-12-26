@@ -1,8 +1,8 @@
-//! A row's subtree totals and the records they produce — ports the retired TS `aggregateRules.ts`
-//! (per `columnAggregate.ts`: offset → fluxCentroid, absMag → fluxMeanMagnitude, colourIndex →
-//! fluxWeightedMean) and the flux helpers of `mergeFluxAggregate.ts` (git history).
-//! Sums are f64 and add in the TS order, children by octant then own records: an f64 reordering
-//! moves quantised bytes. Each output value is cast to f32 where TS stores it in a Float32Array.
+//! A row's subtree totals and the records they produce (offset → flux centroid, absMag → flux
+//! mean magnitude, colourIndex → flux-weighted mean).
+//! Sums are f64 and add in a fixed order, children by octant then own records: an f64 reordering
+//! moves quantised bytes, which are in the shipped hashes. Each output value is cast to f32, the
+//! width the app's column stores hold.
 
 use crate::js_math::{js_log10, js_pow};
 
@@ -24,7 +24,7 @@ pub(crate) struct Record {
     pub colour: f32,
 }
 
-/// Running totals of a row's records so far. TS also keeps fluxMeanMagnitude's own sum, Σ
+/// Running totals of a row's records so far. The flux-mean-magnitude column has no sum of its own, Σ
 /// `fluxFromAbsMag(absMag)`; the magnitude column IS absMag, so that sum is `flux`, bit for bit.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct SubtreeSums {

@@ -1,8 +1,8 @@
-//! Quantises and encodes every object — port of the retired TS `writeOctreeCatalog.ts`. An object's
+//! Quantises and encodes every object. An object's
 //! header names its child chunks' hashes, so children encode before parents (descending id, since
 //! ids run breadth-first) and the index comes last: written in this order, a crash mid-bake never
-//! leaves an object naming a chunk that is not on disk. Header JSON keeps the TS key order and
-//! `JSON.stringify` number text, because it is hashed into the file names.
+//! leaves an object naming a chunk that is not on disk. Header JSON keeps its fixed key order and
+//! `JSON.stringify` number text, because it is hashed into the file names, which are in the shipped bake.
 
 use crate::chunk::{OctreeObject, OctreeObjects};
 use crate::content_hash::content_hash8;

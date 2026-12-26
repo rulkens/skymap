@@ -1,35 +1,12 @@
-//! taper — thin the GCNS supplement's outer edge so the local star map fades
-//! into the survey background instead of ending at a hard shell. Port of
-//! the retired TS `supplementTaper.ts` (+ `tools/utils/random/splitmix64.ts`).
+//! taper: thins the GCNS supplement's outer edge so the local star map fades into the
+//! survey background instead of ending at a hard shell at 100 pc (the uncorrected
+//! flux density steps down 2.2x there, which draws as a bright ball around the Sun).
+//! Everything inside 70 pc is kept, then the keep probability falls linearly to zero
+//! at 100 pc. Main-catalog stars are never touched.
 //!
-//! ── The problem this fixes ─────────────────────────────────────────────────
-//!
-//! The GCNS supplement contributes the faint nearby dwarfs the G<14 main cut
-//! never saw, all inside ~100 pc, and supplements are exempt from per-tier
-//! apparent-magnitude truncation — so every one survives to every tier. The
-//! built bin's flux density is uniformly ~1.0–1.26 flux/pc³ from 0–100 pc, then
-//! steps DOWN 2.2× at exactly 100 pc (measured on the large bin: 0.985 → 0.438
-//! across the boundary). The renderer draws that as a bright ball around the Sun
-//! with a hard edge — the supplement's shell, not a real feature of the sky.
-//!
-//! ── The fix: a probabilistic outer taper ──────────────────────────────────
-//!
-//! Keep everything inside 70 pc, then linearly thin the keep probability to
-//! zero at 100 pc, so the density eases into the survey floor. Main-catalog
-//! stars are never touched: a bright GCNS-region star that passed the survey cut
-//! is a *main* row, so the taper only thins the faint supplement dwarfs.
-//!
-//! ── Why a hash, not an RNG ─────────────────────────────────────────────────
-//!
-//! The keep/drop coin is a pure hash of the star's Gaia DR3 `source_id`
-//! (`splitmix64` → top-53-bit float in [0,1)), never a stateful PRNG. This Rust
-//! builder is compared record-for-record against the TS one, and rebuilds must
-//! be byte-reproducible — a stateful generator would make the decision depend on
-//! iteration order and the two would disagree on which shell dwarf survives.
-//! Hashing the identity makes the decision a pure, order- and language-free
-//! function of the star. The `wrapping_*` u64 arithmetic mirrors the TS BigInt
-//! `& 0xFFFF…` masking exactly, and the `>> 11` top-53-bit convention matches so
-//! float rounding cannot make the two languages diverge at the same star.
+//! The coin is a pure hash of the Gaia `source_id` (`splitmix64`, top 53 bits as a
+//! float in [0,1)), not a stateful PRNG, so a rebuild drops the same stars in any
+//! iteration order. Those stars are in the shipped chunk hashes.
 
 /// Inside this heliocentric radius (parsecs) every supplement star is kept.
 pub const SUPPLEMENT_TAPER_START_PC: f64 = 70.0;
@@ -82,8 +59,7 @@ mod tests {
     #[test]
     fn splitmix64_known_answer() {
         // The canonical reference vector — if the constants or schedule drift,
-        // this changes. Must equal the TS `splitmix64(0n)` for the two builders
-        // to agree record-for-record.
+        // this changes.
         assert_eq!(splitmix64(0), 0xE220A8397B1DCDAF);
     }
 

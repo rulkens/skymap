@@ -129,7 +129,7 @@ fn main() {
         t0.elapsed().as_secs_f64()
     );
 
-    // The dust bricks come from `--out`, so this runs after `build-dust-bricks`, as the TS build.
+    // The dust bricks come from `--out`, so this runs after `build-dust-bricks`.
     eprintln!("reading the dust bricks…");
     let dust = dust::read_dust_bricks(&args.out_dir, dust::EDENHOFER_DUST_ID);
 
@@ -193,7 +193,7 @@ fn main() {
         t0.elapsed().as_secs_f64()
     );
 
-    // stdout carries exactly this one line; the launcher and CI parse it. Hand-assembled
+    // stdout carries exactly this one line; the contract is one JSON line. Hand-assembled
     // because serde_json's map would sort the keys, and the contract fixes their order.
     let files_json = serde_json::to_string(&files).expect("serialize file list");
     println!(

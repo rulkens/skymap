@@ -1,7 +1,7 @@
 import type { Fact } from '../@types/Fact';
 import { REPO_BLOB } from './siteIdentity';
 
-const CHECKED = '2026-10-07';
+const CHECKED = '2026-12-26';
 const IN_REPO = 'in the Skymap repository';
 
 /**
@@ -29,8 +29,8 @@ export const DOCS_DATA_FACTS: readonly Fact[] = [
   },
   {
     id: 'pipe-star-budgets',
-    text: 'The star file of each data size is cut to fit a compressed download of 10, 30 or 75 megabytes: stars are dropped from the faintest up until the file fits. The faint stars that come only from the Gaia Catalogue of Nearby Stars are kept however faint. They are thinned from 70 parsecs outwards, more of them the farther out, and gone at 100, so that the neighbourhood of the Sun fades out gradually. Which ones go is fixed by each star’s Gaia number, so every build drops the same stars.',
-    source: `${REPO_BLOB}/tools/stars-rs/src/main.rs`,
+    text: 'One star file serves every data size, and the size picks how much of it is read. The faint stars that come only from the Gaia Catalogue of Nearby Stars are kept however faint. They are thinned from 70 parsecs outwards, more of them the farther out, and gone at 100, so that the neighbourhood of the Sun fades out gradually. Which ones go is fixed by each star’s Gaia number, so every build drops the same stars.',
+    source: `${REPO_BLOB}/tools/stars-rs/src/taper.rs`,
     sourceLabel: `the star build, ${IN_REPO}`,
     checked: CHECKED,
   },
