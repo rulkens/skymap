@@ -36,7 +36,7 @@ async function main(): Promise<void> {
         await warnIfWrongCheckout(page);
         const rows = await page.evaluate(
           async (args) => {
-            const hook = (window as PerfWindow).__skymapPerf!;
+            const hook = (window as PerfWindow).__cosmomapPerf!;
             await hook.setPose(args.pose);
             return hook.collectCpu(args.frames);
           },

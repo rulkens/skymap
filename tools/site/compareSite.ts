@@ -1,5 +1,5 @@
 /**
- * Visual gate for the website: shoots every page of two built `dist/home/`
+ * Visual gate for the website: shoots every page of two built `dist/`
  * trees at 1440 and 400 px wide and diffs each pair.
  *
  *   npm run site:compare -- --baseline <dir> --current <dir> [--only /docs/] [--out <dir>]
@@ -8,7 +8,7 @@
  * <out>/<page>-<width>-{base,cur,diff}.png (default out: the temp folder's
  * `site-compare`). Exits 1 when a page differs in more than
  * RATIO_LIMIT of its pixels, or only one tree has it. Pages are read from the
- * trees' files: the preview build writes no sitemap.
+ * trees' files, which hold the 404 the sitemap leaves out.
  */
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

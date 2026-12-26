@@ -4,7 +4,7 @@ category: HUD
 
 # InfoCard
 
-The floating detail card skymap shows when the user hovers or selects an object
+The floating detail card CosmoMap shows when the user hovers or selects an object
 in the 3D scene. It is a fixed-position HUD overlay anchored to the top-right
 corner of the viewport, rendered over the black starfield, so its surface is a
 translucent dark-blue glass panel that reads against a dark scene.

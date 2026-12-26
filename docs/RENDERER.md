@@ -1,4 +1,4 @@
-# Skymap — renderer map & WebGPU landmines
+# CosmoMap — renderer map & WebGPU landmines
 
 Read this before touching `src/services/gpu/`, `engine`, shaders, or debugging anything about rendering.
 

@@ -1,5 +1,5 @@
 /*
- * tokens.css — skymap design tokens + font faces, imported by global.css and the website.
+ * tokens.css — cosmomap design tokens + font faces, imported by global.css and the website.
  *
  * Raw rgba/hex values appear here once; CSS modules reference the semantic name
  * (`--surface-panel`) or the scalar rung (`--space-4`). A deviation (the scale bar's

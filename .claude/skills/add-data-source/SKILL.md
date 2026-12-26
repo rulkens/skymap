@@ -1,13 +1,13 @@
 ---
 name: add-data-source
-description: Use when adding a new data source or featured category to skymap — a new survey catalog feeding the point cloud, or (the common case) a new featured structure category / POI type rendered as marker rings + labels (galaxy-cluster / supercluster / void / galaxy-group and the four Milky Way categories are the existing eight). Triggers like "add a data source", "add a new structure category", "add galaxy groups / walls / a new POI layer", "wire up a new survey". Maps the full edit surface so no parallel site is missed.
+description: Use when adding a new data source or featured category to CosmoMap — a new survey catalog feeding the point cloud, or (the common case) a new featured structure category / POI type rendered as marker rings + labels (galaxy-cluster / supercluster / void / galaxy-group and the four Milky Way categories are the existing eight). Triggers like "add a data source", "add a new structure category", "add galaxy groups / walls / a new POI layer", "wire up a new survey". Maps the full edit surface so no parallel site is missed.
 ---
 
 # `/add-data-source` — add a new data source or featured category
 
 ## Overview
 
-skymap has two kinds of "data source", with very different edit surfaces:
+CosmoMap has two kinds of "data source", with very different edit surfaces:
 
 - **Path A — a new survey catalog** feeding the galaxy point cloud (like SDSS /
   2MRS / GLADE). New parser → `crossMatch` → `.bin`. Mostly file-plumbing; the

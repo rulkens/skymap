@@ -5,7 +5,7 @@
  * and no deep link: its address and what to do there are given by hand, and
  * the README lists the command each picture was taken with.
  *
- *   npx tsx tools/site/shootWorkbench.ts galaxy https://skymap.rulkens.com/galaxy/
+ *   npx tsx tools/site/shootWorkbench.ts galaxy https://cosmomap.org/galaxy/
  *   npx tsx tools/site/shootWorkbench.ts flow http://localhost:5300/ --fill intensity=0.6 --wheel=-1800
  *
  * Done in this order: `--dark` (the page is asked for its dark colours),

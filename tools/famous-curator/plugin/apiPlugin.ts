@@ -74,7 +74,7 @@ const PREVIEW_RE = /^\/api\/preview\/([a-f0-9]+)\/([\w.-]+)$/;
 const CURATED_RE = /^\/api\/curated\/([\w-]+)\/([\w.-]+)$/;
 
 const USER_AGENT =
-  'skymap-curator/0.3 (https://github.com/rulkens/skymap; skymap-curator@example.com)';
+  'cosmomap-curator/0.3 (https://github.com/rulkens/skymap; cosmomap-curator@example.com)';
 
 // MIME type map for preview-served files.  Only image types we produce;
 // anything else gets the generic octet-stream fallback.

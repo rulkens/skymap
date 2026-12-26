@@ -75,7 +75,7 @@ export const DOCS_TREE: readonly DocsGroup<DocsRow>[] = [
         title: 'Glossary',
         path: '/docs/reference/glossary/',
         status: 'live',
-        job: 'What does this word mean in Skymap, and where is it explained further?',
+        job: 'What does this word mean in CosmoMap, and where is it explained further?',
       },
     ],
   },
@@ -87,7 +87,7 @@ export const DOCS_TREE: readonly DocsGroup<DocsRow>[] = [
         title: 'All sources at a glance',
         path: '/docs/data/',
         status: 'live',
-        job: 'Which sources does Skymap use, and what may I do with each?',
+        job: 'Which sources does CosmoMap use, and what may I do with each?',
       },
       { path: '/docs/data/pipeline/', status: 'live' },
       ...DATA_PAGES.map((page) => ({
@@ -127,7 +127,7 @@ export const DOCS_TREE: readonly DocsGroup<DocsRow>[] = [
         path: '/docs/credits/',
         status: 'live',
         up: '/domes/',
-        job: 'Who made what Skymap shows, what credit do they ask for, and how may I use it?',
+        job: 'Who made what CosmoMap shows, what credit do they ask for, and how may I use it?',
       },
       { path: '/docs/cite/', status: 'live', up: '/science/' },
       {

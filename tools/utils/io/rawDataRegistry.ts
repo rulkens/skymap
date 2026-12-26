@@ -566,7 +566,7 @@ export const RAW_DATA = {
     kind: 'file',
     source: 'committed',
     description:
-      'Provenance for the DESI DR1 LSS clustering catalogs — upstream URL, licence, row counts, byte layout, columns skymap consumes.',
+      'Provenance for the DESI DR1 LSS clustering catalogs — upstream URL, licence, row counts, byte layout, columns cosmomap consumes.',
   },
   'desi.sha256': {
     path: 'data/raw/desi/desi_dr1_lss.sha256',
@@ -1358,7 +1358,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      "GeoDanmark orthophoto WMS harvest, z19 only, `19/<x>/<y>.jpg` on skymap's own equirect grid, bbox snapped to the z14 tile grid — pyramided down to z14 at bake time like EOX (see README).",
+      "GeoDanmark orthophoto WMS harvest, z19 only, `19/<x>/<y>.jpg` on cosmomap's own equirect grid, bbox snapped to the z14 tile grid — pyramided down to z14 at bake time like EOX (see README).",
     readme: 'geodanmark.readme',
   },
   'geodanmark.readme': {
@@ -1579,7 +1579,7 @@ export const RAW_DATA = {
     path: 'data/raw/hirise/jezero/README.md',
     kind: 'file',
     source: 'committed',
-    description: 'USGS archive README for the Jezero mosaics, plus the files skymap bakes.',
+    description: 'USGS archive README for the Jezero mosaics, plus the files cosmomap bakes.',
   },
 
   'skadi.dir': {

@@ -18,7 +18,7 @@ describe('parseCameraControls', () => {
     });
 
     expect(parseCameraControls(raw)).toEqual({
-      scheme: 'skymap',
+      scheme: 'cosmomap',
       friction: 0.2,
       frictionOn: { rotational: false, zoom: true, roll: true },
     });

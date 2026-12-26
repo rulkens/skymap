@@ -11,7 +11,7 @@ import { lookupLocalHash } from './lookupLocalHash';
  * `public/data` (whose drift guard would refuse it), and kept across reboots
  * that clear the OS temp dir. Losing it only costs one full re-hash.
  */
-const CACHE_PATH = 'node_modules/.cache/skymap-sync/hashes.json';
+const CACHE_PATH = 'node_modules/.cache/cosmomap-sync/hashes.json';
 
 /**
  * `localUploadHash` for each file of `groups` whose key passes `include`, keyed

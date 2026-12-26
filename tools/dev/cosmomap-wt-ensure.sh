@@ -14,7 +14,7 @@
 # server is running (we never start a server from a git hook).
 #
 # Used by:
-#   - tools/dev/skymap-tmux.sh   — initial scan when the hub attaches
+#   - tools/dev/cosmomap-tmux.sh   — initial scan when the hub attaches
 #   - .git/hooks/post-checkout   — auto-spawn on `git worktree add` /
 #                                  EnterWorktree
 
@@ -22,7 +22,7 @@ set -euo pipefail
 
 wt="${1:-}"
 [ -z "$wt" ] && { echo "usage: $0 <worktree-path>" >&2; exit 2; }
-[ -d "$wt" ] || { echo "skymap-wt-ensure: not a directory: $wt" >&2; exit 2; }
+[ -d "$wt" ] || { echo "cosmomap-wt-ensure: not a directory: $wt" >&2; exit 2; }
 
 command -v tmux >/dev/null 2>&1 || exit 0
 

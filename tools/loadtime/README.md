@@ -22,7 +22,7 @@ npm run loadtime -- --serve --rebuild             # serve the build at https://l
 | `mounted`          | React rendered into `#root`: the bundle has downloaded and run.                                                                           |
 | `firstFrame`       | The engine's first `getCurrentTexture()` call: the canvas is drawing.                                                                     |
 | `ctaReady`         | The splash's Explore button is enabled. Never set on a splash-less link.                                                                  |
-| `loaded`           | `window.__skymap.ready`: every boot download has settled.                                                                                 |
+| `loaded`           | `window.__cosmomap.ready`: every boot download has settled.                                                                               |
 | `firstSurfaceTile` | First finished 206 response for an albedo `.pack` range.                                                                                  |
 | `surfaceRequests`  | Count of requests under `earth-tiles/vN/` or `mars-tiles/vN/` before `loaded` or the timeout; tiles, indexes, parts and 404s. Not a time. |
 

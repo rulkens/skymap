@@ -1,9 +1,9 @@
 # Attributions
 
-Skymap's source code is MIT-licensed (see [LICENSE](LICENSE)); the TypeScript,
+CosmoMap's source code is MIT-licensed (see [LICENSE](LICENSE)); the TypeScript,
 WGSL and React source under `src/`, `tools/` and `tests/` is © Alexander
 Rulkens. This file lists the data, imagery, models, fonts and code of others
-that skymap ships, fetches or was built from, with the terms each rights holder
+that CosmoMap ships, fetches or was built from, with the terms each rights holder
 states. If something is missing or wrong, please open an issue.
 
 ## How to read and extend this file
@@ -11,8 +11,8 @@ states. If something is missing or wrong, please open an issue.
 Every third-party thing is one `###` entry with the same bullets:
 
 - **What** it is, **By** whom, the **Licence** or terms, the **Attribution**
-  asked for, the **Upstream** link, where it **Enters skymap**, and whether
-  skymap **Modified** it.
+  asked for, the **Upstream** link, where it **Enters CosmoMap**, and whether
+  CosmoMap **Modified** it.
 - **Use** is the Licence bullet in one of twelve fixed terms, for a reader who
   must know at a glance what may be done with a thing. It takes the most
   restrictive term the licence text supports; two terms joined by `;` both
@@ -26,7 +26,7 @@ Every third-party thing is one `###` entry with the same bullets:
     only under the same licence (CC BY-SA, the SIL Open Font License).
   - `Copyleft code`: a program under the GPL, the AGPL or CeCILL; a copy, or a
     work based on it, must carry the same licence. The entry says whether
-    skymap ships the program or only runs it.
+    CosmoMap ships the program or only runs it.
   - `Conditions apply`: the holder allows use with credit and sets conditions
     on some uses, or speaks for one country only; the entry quotes them
     (NASA's media guidelines).
@@ -71,7 +71,7 @@ The entries state terms; they are not legal advice.
 
 ## Catalogue data
 
-Several catalogues in this file reach skymap through CDS (VizieR or its FTP mirror).
+Several catalogues in this file reach CosmoMap through CDS (VizieR or its FTP mirror).
 What CDS displays about reuse on its page "Rules of usage of VizieR data" is
 referred to as "the CDS terms" in the entries: "The data retrieved with VizieR
 are free of usage in a scientific context; however, as it is the usage in
@@ -119,7 +119,7 @@ unclear, and no entry here reads them as a licence.
 
 - **Upstream:** <https://www.sdss4.org/dr17/>, queried through SkyServer /
   CasJobs.
-- **Enters skymap:** `data/raw/sdss/Skyserver_*.csv` → `tools/parsers/sdssCsv.ts`
+- **Enters CosmoMap:** `data/raw/sdss/Skyserver_*.csv` → `tools/parsers/sdssCsv.ts`
   → `public/data/galaxy-catalog/`.
 - **Modified:** Yes. Filtered by our SQL, cross-matched, cut to the most
   luminous rows per data size and re-encoded.
@@ -136,7 +136,7 @@ unclear, and no entry here reads them as a licence.
 - **By:** Huchra et al. 2012, ApJS 199, 26.
 - **Licence:** Not stated. The authors state none: the survey's own page and
   the VizieR ReadMe (J/ApJS/199/26) carry no licence or copyright section, and
-  the catalogue's VizieR page shows no licence line. skymap uses the copy CDS
+  the catalogue's VizieR page shows no licence line. CosmoMap uses the copy CDS
   serves, and the CDS terms apply to it: "The data retrieved with VizieR are
   free of usage in a scientific context", and "The commercial usage of the
   data is subject to rules depending of the origin". For a table from an AAS
@@ -163,7 +163,7 @@ unclear, and no entry here reads them as a licence.
   <https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/ApJS/199/26>. (The
   app's Splash links the name 2MRS to NASA LAMBDA's page on 2MASS, which is
   why that host is listed here; it is not the survey's page.)
-- **Enters skymap:** `data/raw/2mrs/2mrs_table3.dat` → `tools/parsers/twoMrs.ts`.
+- **Enters CosmoMap:** `data/raw/2mrs/2mrs_table3.dat` → `tools/parsers/twoMrs.ts`.
 - **Modified:** Yes. Cross-matched, given distances and re-encoded.
 - **Checked:** 2026-10-07: <http://tdc-www.harvard.edu/2mrs/>,
   <https://www.ipac.caltech.edu/2mass/releases/allsky/faq.html>,
@@ -186,7 +186,7 @@ unclear, and no entry here reads them as a licence.
   licence for it, and the ReadMe of the copy CDS serves (VII/233) has no
   copyright or licence section. The survey's own archive, IRSA, says: "Most
   data served by IRSA is public, with no usage restrictions." (it does not
-  name 2MASS in that sentence). skymap uses the CDS copy, and the CDS terms
+  name 2MASS in that sentence). CosmoMap uses the CDS copy, and the CDS terms
   apply to it: "The data retrieved with VizieR are free of usage in a
   scientific context", and "The commercial usage of the data is subject to
   rules depending of the origin"; for those rules CDS points to the
@@ -205,7 +205,7 @@ unclear, and no entry here reads them as a licence.
   VizieR was helpful for your research work, the following acknowledgment
   would be appreciated" (see entry: vizier).
 - **Upstream:** <https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=VII/233>
-- **Enters skymap:** `tools/fetch/fetch2massXsc.ts` → `data/raw/2mrs/2mass_xsc_pa.csv`.
+- **Enters CosmoMap:** `tools/fetch/fetch2massXsc.ts` → `data/raw/2mrs/2mass_xsc_pa.csv`.
 - **Modified:** Yes. Two columns kept, joined to 2MRS by 2MASS id.
 - **Checked:** 2026-10-07: <https://www.ipac.caltech.edu/2mass/releases/allsky/faq.html>,
   <https://irsa.ipac.caltech.edu/data_use_terms.html>,
@@ -222,7 +222,7 @@ unclear, and no entry here reads them as a licence.
 - **By:** Dálya et al. 2018, MNRAS 479, 2374.
 - **Licence:** Not stated. The catalogue's page carries "© Copyright Gergely
   Dálya" and no licence; the VizieR ReadMe (VII/281) has no copyright section
-  and the catalogue's VizieR page shows no licence line. skymap uses the copy
+  and the catalogue's VizieR page shows no licence line. CosmoMap uses the copy
   CDS serves, and the CDS terms apply to it: "The data retrieved with VizieR
   are free of usage in a scientific context", and "The commercial usage of
   the data is subject to rules depending of the origin".
@@ -232,7 +232,7 @@ unclear, and no entry here reads them as a licence.
   the description of v2.3.)
 - **Upstream:** <https://glade.elte.hu/>;
   <https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=VII/281>
-- **Enters skymap:** `data/raw/glade/glade2.3.dat` → `tools/parsers/glade.ts`.
+- **Enters CosmoMap:** `data/raw/glade/glade2.3.dat` → `tools/parsers/glade.ts`.
 - **Modified:** Yes. Deduplicated against SDSS and 2MRS, subsampled, re-encoded.
 - **Checked:** 2026-10-07: <https://glade.elte.hu/>,
   <https://cds.unistra.fr/vizier-org/licences_vizier.html>,
@@ -248,7 +248,7 @@ unclear, and no entry here reads them as a licence.
   twelve catalogues.
 - **By:** Tranin et al. 2026, A&A 706, A284.
 - **Licence:** Not stated on VizieR, in the paper or in the authors' GitHub
-  repository. skymap uses the copy CDS serves, and the CDS terms apply to it:
+  repository. CosmoMap uses the copy CDS serves, and the CDS terms apply to it:
   "The data retrieved with VizieR are free of usage in a scientific context",
   and "The commercial usage of the data is subject to rules depending of the
   origin".
@@ -257,7 +257,7 @@ unclear, and no entry here reads them as a licence.
   before redistributing derived `.bin` files.
 - **Upstream:** <https://cdsarc.cds.unistra.fr/viz-bin/cat/J/A+A/706/A284>;
   <https://github.com/htranin/regalade>
-- **Enters skymap:** `data/raw/regalade/regalade.dat` →
+- **Enters CosmoMap:** `data/raw/regalade/regalade.dat` →
   `tools/parsers/regalade.ts` (parser only; no `.bin` is built yet).
 - **Modified:** Not yet. The parser derives redshift from the luminosity
   distance and keeps a subset of the columns.
@@ -278,7 +278,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** "If HyperLeda was helpful to your research an
   acknowledgment would be appreciated"; cite Makarov et al. 2014.
 - **Upstream:** <http://atlas.obs-hp.fr/hyperleda/>
-- **Enters skymap:** `tools/fetch/fetchHyperLeda.ts`, `tools/fetch/buildPgcAliases.ts`
+- **Enters CosmoMap:** `tools/fetch/fetchHyperLeda.ts`, `tools/fetch/buildPgcAliases.ts`
   → `data/raw/hyperleda/`; a gzipped copy of the orientation cache is hosted
   on R2 for contributors.
 - **Modified:** Yes. Selected columns, cached per PGC.
@@ -298,7 +298,7 @@ unclear, and no entry here reads them as a licence.
   (arXiv:2308.01505)" (the ReadMe). HEASARC's copy adds: "If you use this
   catalog in published research, the author requests that you please cite it."
 - **Upstream:** <https://quasars.org/milliquas.htm>
-- **Enters skymap:** `npm run fetch-milliquas` → `data/raw/milliquas/milliquas.txt`
+- **Enters CosmoMap:** `npm run fetch-milliquas` → `data/raw/milliquas/milliquas.txt`
   → `tools/parsers/milliquas.ts` → `public/data/galaxy-catalog/milliquas-*.bin`.
 - **Modified:** Yes. Rows with a usable redshift kept, placed by redshift,
   subsampled, re-encoded.
@@ -327,7 +327,7 @@ unclear, and no entry here reads them as a licence.
   > This research used data obtained with the Dark Energy Spectroscopic Instrument (DESI). DESI construction and operations is managed by the Lawrence Berkeley National Laboratory. This material is based upon work supported by the U.S. Department of Energy, Office of Science, Office of High-Energy Physics, under Contract No. DE–AC02–05CH11231, and by the National Energy Research Scientific Computing Center, a DOE Office of Science User Facility under the same contract. Additional support for DESI was provided by the U.S. National Science Foundation (NSF), Division of Astronomical Sciences under Contract No. AST-0950945 to the NSF’s National Optical-Infrared Astronomy Research Laboratory; the Science and Technology Facilities Council of the United Kingdom; the Gordon and Betty Moore Foundation; the Heising-Simons Foundation; the French Alternative Energies and Atomic Energy Commission (CEA); the National Council of Humanities, Science and Technology of Mexico (CONAHCYT); the Ministry of Science and Innovation of Spain (MICINN), and by the DESI Member Institutions: www.desi.lbl.gov/collaborating-institutions. The DESI collaboration is honored to be permitted to conduct scientific research on I’oligam Du’ag (Kitt Peak), a mountain with particular significance to the Tohono O’odham Nation. Any opinions, findings, and conclusions or recommendations expressed in this material are those of the author(s) and do not necessarily reflect the views of the U.S. National Science Foundation, the U.S. Department of Energy, or any of the listed funding agencies.
 
 - **Upstream:** <https://data.desi.lbl.gov/public/dr1/survey/catalogs/dr1/LSS/iron/LSScats/v1.5/>
-- **Enters skymap:** `npm run fetch-desi` → `data/raw/desi/*.fits` →
+- **Enters CosmoMap:** `npm run fetch-desi` → `data/raw/desi/*.fits` →
   `tools/parsers/desiFits.ts` → `desi-{deep,wedge,sgw}.bin`.
 - **Modified:** Yes. Cut to three regions (`tools/catalog/desiPatches.ts`),
   deduplicated against the other surveys, re-encoded.
@@ -343,7 +343,7 @@ unclear, and no entry here reads them as a licence.
   ([arXiv:2209.11238](https://arxiv.org/abs/2209.11238)).
 - **Licence:** Not stated for the table. The authors state none; the VizieR
   ReadMe (J/ApJ/944/94) carries no copyright or licence section and the
-  catalogue's VizieR page shows no licence line. skymap uses the copy CDS
+  catalogue's VizieR page shows no licence line. CosmoMap uses the copy CDS
   serves, and the CDS terms apply to it: "The data retrieved with VizieR are
   free of usage in a scientific context", and "The commercial usage of the
   data is subject to rules depending of the origin". For a table from an AAS
@@ -359,7 +359,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** No licence stated
 - **Attribution:** Cite Tully et al. 2023.
 - **Upstream:** <https://cdsarc.cds.unistra.fr/ftp/J/ApJ/944/94/>
-- **Enters skymap:** `npm run fetch-cf4` → `data/raw/cf4/table2.dat` →
+- **Enters CosmoMap:** `npm run fetch-cf4` → `data/raw/cf4/table2.dat` →
   `tools/parsers/cosmicflows4.ts` → `tools/catalog/catalogDistanceFor.ts`.
 - **Modified:** Yes. One distance per PGC number is read; it moves a galaxy's
   position.
@@ -399,7 +399,7 @@ unclear, and no entry here reads them as a licence.
 
 - **Upstream:** <https://gea.esac.esa.int/tap-server/tap/sync> (the Gaia
   archive's TAP service).
-- **Enters skymap:** `npm run fetch-gaia` → `data/raw/gaia/gaia_page_*.csv` →
+- **Enters CosmoMap:** `npm run fetch-gaia` → `data/raw/gaia/gaia_page_*.csv` →
   `npm run build-stars` → `public/data/star-catalog/v2/`.
 - **Modified:** Yes. Selected, given distances, deduplicated, quantised into an
   octree.
@@ -427,7 +427,7 @@ unclear, and no entry here reads them as a licence.
   Collaboration, Prusti et al. 2016, A&A 595, A1, and Gaia Collaboration,
   Brown et al. 2021, A&A 649, A1.
 - **Upstream:** <https://gea.esac.esa.int/tap-server/tap/sync>
-- **Enters skymap:** the same `fetch-gaia` query; `tools/stars-rs/src/input/population/assemble.rs`.
+- **Enters CosmoMap:** the same `fetch-gaia` query; `tools/stars-rs/src/input/population/assemble.rs`.
 - **Modified:** Yes. One distance per star is chosen and sets its position.
 - **Checked:** 2026-10-07: <https://www.cosmos.esa.int/web/gaia-users/license>,
   <https://gea.esac.esa.int/archive/documentation/GEDR3/Miscellaneous/sec_credit_and_citation_instructions/>
@@ -451,7 +451,7 @@ unclear, and no entry here reads them as a licence.
   Prusti et al. 2016, A&A 595, A1, and Gaia Collaboration, Brown et al.
   2021, A&A 649, A1.
 - **Upstream:** <https://gea.esac.esa.int/tap-server/tap/sync>
-- **Enters skymap:** `npm run fetch-gaia` → `data/raw/gaia/gcns_main.csv`.
+- **Enters CosmoMap:** `npm run fetch-gaia` → `data/raw/gaia/gcns_main.csv`.
 - **Modified:** Yes. Merged into the star set.
 - **Checked:** 2026-10-07: <https://www.cosmos.esa.int/web/gaia-users/license>,
   <https://gea.esac.esa.int/archive/documentation/GEDR3/Miscellaneous/sec_credit_and_citation_instructions/>
@@ -464,7 +464,7 @@ unclear, and no entry here reads them as a licence.
   the Gaia archive's Hipparcos cross-match table.
 - **By:** van Leeuwen 2007, A&A 474, 653.
 - **Licence:** Not stated. The ReadMe (I/311) carries no copyright or licence
-  section and the catalogue's VizieR page shows no licence line. skymap uses
+  section and the catalogue's VizieR page shows no licence line. CosmoMap uses
   the copy CDS serves, and the CDS terms apply to it: "The data retrieved
   with VizieR are free of usage in a scientific context", and "The
   commercial usage of the data is subject to rules depending of the origin".
@@ -476,7 +476,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** Cite van Leeuwen 2007.
 - **Upstream:** <https://cdsarc.cds.unistra.fr/ftp/I/311/>; the cross-match
   table comes from the Gaia archive (`gea.esac.esa.int`).
-- **Enters skymap:** `npm run fetch-gaia` → `data/raw/gaia/hip2.dat` →
+- **Enters CosmoMap:** `npm run fetch-gaia` → `data/raw/gaia/hip2.dat` →
   `tools/parsers/hipparcos2.ts`. The website's star field is baked from the
   same file (`tools/site/buildStarField.ts` →
   `packages/website/src/assets/starField.bin`).
@@ -513,7 +513,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** No licence stated
 - **Attribution:** Cite Gillessen et al. 2017.
 - **Upstream:** <https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/ApJ/837/30>
-- **Enters skymap:** typed by hand into `src/layers/starCatalog/bodies/sStarElements.ts`
+- **Enters CosmoMap:** typed by hand into `src/layers/starCatalog/bodies/sStarElements.ts`
   (one source line per row) and `tests/fixtures/sStarAstrometry.json`.
 - **Modified:** No values changed. The 40th published row, S111, is left out as
   unbound.
@@ -536,7 +536,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper.
 - **Upstream:** <https://arxiv.org/abs/2607.12664>
-- **Enters skymap:** one row of `src/layers/starCatalog/bodies/sStarElements.ts`.
+- **Enters CosmoMap:** one row of `src/layers/starCatalog/bodies/sStarElements.ts`.
 - **Modified:** No.
 - **Checked:** 2026-10-07: <https://api.crossref.org/works/10.1038/s41586-026-10894-w>
   and <https://export.arxiv.org/abs/2607.12664> (the reference: authors, title,
@@ -554,7 +554,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper.
 - **Upstream:** <https://doi.org/10.1051/0004-6361/201935656> (A&A 625, L10).
-- **Enters skymap:** `src/data/bodies/sgrAStarMassSolar.ts`,
+- **Enters CosmoMap:** `src/data/bodies/sgrAStarMassSolar.ts`,
   `src/layers/starCatalog/bodies/sStarOrbitInfo.ts` and the S-star scale.
 - **Modified:** No.
 - **Checked:** 2026-10-07: <https://api.crossref.org/works/10.1051/0004-6361/201935656>
@@ -572,7 +572,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper.
 - **Upstream:** <https://doi.org/10.1088/0067-0049/208/1/9> (ApJS 208, 9).
-- **Enters skymap:** `src/layers/starCatalog/bodies/sStarAppearance.ts`.
+- **Enters CosmoMap:** `src/layers/starCatalog/bodies/sStarAppearance.ts`.
 - **Modified:** The values in the file are our own representative table, not
   the paper's.
 - **Checked:** 2026-10-07: <https://api.crossref.org/works/10.1088/0067-0049/208/1/9>
@@ -600,7 +600,7 @@ unclear, and no entry here reads them as a licence.
   https://ssd.jpl.nasa.gov”".
 - **Upstream:** <https://ssd.jpl.nasa.gov/planets/approx_pos.html>,
   <https://ssd.jpl.nasa.gov/sats/elem/>
-- **Enters skymap:** typed by hand into `src/data/bodies/orbitalElements.ts`.
+- **Enters CosmoMap:** typed by hand into `src/data/bodies/orbitalElements.ts`.
 - **Modified:** No values changed; corrections fitted to Horizons are added on
   top (see entry: horizons).
 - **Checked:** 2026-10-07: <https://ssd.jpl.nasa.gov/planets/approx_pos.html>,
@@ -620,7 +620,7 @@ unclear, and no entry here reads them as a licence.
   retrieved on (Downloaded Year, Month, Date). (Title of the Page).
   https://ssd.jpl.nasa.gov”".
 - **Upstream:** <https://ssd.jpl.nasa.gov/api/horizons.api>
-- **Enters skymap:** `npm run fetch-horizons` → `data/raw/horizons/` →
+- **Enters CosmoMap:** `npm run fetch-horizons` → `data/raw/horizons/` →
   `npm run build-ephemeris-corrections` →
   `src/layers/body/bodies/ephemerisCorrections.generated.ts`. Also the orbit rows of
   the spacecraft bodies (see each model's README).
@@ -641,9 +641,9 @@ unclear, and no entry here reads them as a licence.
   credit or commercial use. Whether a daily copy may be republished from our
   own storage is to be asked of CelesTrak before the satellites Layer ships.
 - **Use:** No licence stated
-- **Attribution:** None asked on the pages read; skymap credits CelesTrak.
+- **Attribution:** None asked on the pages read; CosmoMap credits CelesTrak.
 - **Upstream:** <https://celestrak.org/NORAD/elements/gp.php>
-- **Enters skymap:** the daily `.github/workflows/live-datasets.yml` (or
+- **Enters CosmoMap:** the daily `.github/workflows/live-datasets.yml` (or
   `npm run fetch-celestrak` locally) → `data/raw/celestrak/` →
   `npm run build-satellites` → a dated `satellites.satg` under `live/v1/` on R2.
 - **Modified:** Yes. De-duplicated across groups, records SGP4 cannot run
@@ -673,7 +673,7 @@ unclear, and no entry here reads them as a licence.
   beside the data and the address of updated copies
   (<https://www.minorplanetcenter.net/iau/MPCORB/MPCORB.DAT>).
 - **Upstream:** <https://www.minorplanetcenter.net/iau/MPCORB/MPCORB.DAT.gz>
-- **Enters skymap:** `npm run fetch-mpcorb` → `data/raw/mpcorb/` →
+- **Enters CosmoMap:** `npm run fetch-mpcorb` → `data/raw/mpcorb/` →
   `npm run build-asteroids` → `asteroids/v1/asteroids.astb`,
   `asteroid-names.bin` and `mpcorb-header.txt` on R2.
 - **Modified:** Yes. Numbered rows only, without the centaurs and the objects
@@ -701,7 +701,7 @@ unclear, and no entry here reads them as a licence.
   retrieved on (Downloaded Year, Month, Date). (Title of the Page).
   https://ssd.jpl.nasa.gov”".
 - **Upstream:** <https://ssd-api.jpl.nasa.gov/sbdb_query.api>
-- **Enters skymap:** `npm run fetch-sbdb-diameters` → `data/raw/sbdb/` →
+- **Enters CosmoMap:** `npm run fetch-sbdb-diameters` → `data/raw/sbdb/` →
   `npm run build-asteroids` → `asteroids/v1/asteroid-diameters.bin` on R2.
 - **Modified:** Yes. Only the asteroids the asteroids Layer draws, with
   diameter and albedo as 32-bit floats; the uncertainties are left out.
@@ -717,7 +717,7 @@ unclear, and no entry here reads them as a licence.
   (VizieR J/A+A/534/A109).
 - **By:** Piffaretti et al. 2011, A&A 534, A109.
 - **Licence:** Not stated. The ReadMe carries no copyright or licence section
-  and the catalogue's VizieR page shows no licence line. skymap uses the copy
+  and the catalogue's VizieR page shows no licence line. CosmoMap uses the copy
   CDS serves, and the CDS terms apply to it: "The data retrieved with VizieR
   are free of usage in a scientific context", and "The commercial usage of
   the data is subject to rules depending of the origin". The policy of A&A,
@@ -728,7 +728,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** No licence stated
 - **Attribution:** Cite Piffaretti et al. 2011.
 - **Upstream:** <https://cdsarc.cds.unistra.fr/ftp/J/A+A/534/A109/>
-- **Enters skymap:** `npm run fetch-structures` → `data/raw/mcxc/mcxc.dat` →
+- **Enters CosmoMap:** `npm run fetch-structures` → `data/raw/mcxc/mcxc.dat` →
   `tools/structures/buildStructures.ts` → `public/data/structure-catalog/`.
 - **Modified:** Yes. Filtered by mass; hand-placed anchors win over catalogue
   rows near them.
@@ -745,7 +745,7 @@ unclear, and no entry here reads them as a licence.
 - **What:** 601 superclusters of Abell/ACO clusters (VizieR J/MNRAS/445/4073).
 - **By:** Chow-Martínez et al. 2014, MNRAS 445, 4073.
 - **Licence:** Not stated. The ReadMe carries no copyright or licence section
-  and the catalogue's VizieR page shows no licence line. skymap uses the copy
+  and the catalogue's VizieR page shows no licence line. CosmoMap uses the copy
   CDS serves, and the CDS terms apply to it: "The data retrieved with VizieR
   are free of usage in a scientific context", and "The commercial usage of
   the data is subject to rules depending of the origin". The policy of
@@ -754,7 +754,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** No licence stated
 - **Attribution:** Cite Chow-Martínez et al. 2014.
 - **Upstream:** <https://cdsarc.cds.unistra.fr/ftp/J/MNRAS/445/4073/>
-- **Enters skymap:** `npm run fetch-structures` → `data/raw/mscc/mscc.dat` →
+- **Enters CosmoMap:** `npm run fetch-structures` → `data/raw/mscc/mscc.dat` →
   `tools/structures/buildStructures.ts`.
 - **Modified:** Yes. Filtered by richness.
 - **Checked:** 2026-10-07: <https://cds.unistra.fr/vizier-org/licences_vizier.html>,
@@ -777,7 +777,7 @@ unclear, and no entry here reads them as a licence.
   notice, the conditions and the disclaimer; they are in
   `data/raw/constellations/README.md`.
 - **Upstream:** <https://github.com/ofrohn/d3-celestial>
-- **Enters skymap:** vendored at `data/raw/constellations/constellations.lines.json`
+- **Enters CosmoMap:** vendored at `data/raw/constellations/constellations.lines.json`
   → `tools/stars-rs` → `public/data/constellations.json`.
 - **Modified:** Yes. Each vertex is resolved to a catalogued star's 3D position.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/ofrohn/d3-celestial/master/LICENSE>
@@ -807,7 +807,7 @@ unclear, and no entry here reads them as a licence.
   (Digital Object Identifier), as well as the source by mentioning the CDS
   service that supplied them".
 - **Upstream:** <https://vizier.cds.unistra.fr/>
-- **Enters skymap:** `tools/fetch/fetch2massXsc.ts`, `fetchCosmicflows4.ts`,
+- **Enters CosmoMap:** `tools/fetch/fetch2massXsc.ts`, `fetchCosmicflows4.ts`,
   `fetchStructureCatalogs.ts`, `fetchGaia.ts` (build time only).
 - **Modified:** Not applicable (a service).
 - **Checked:** 2026-10-07: <https://cds.unistra.fr/vizier-org/licences_vizier.html>,
@@ -835,7 +835,7 @@ unclear, and no entry here reads them as a licence.
   Database's CF4 calculator (`https://edd.ifa.hawaii.edu/CF4calculator/`);
   the array is cut from that npz, so the registry's link looks wrong,
   and that site could not be reached on 2026-10-07 to read its terms.
-- **Enters skymap:** `data/raw/cf4/CF4pp_mean_std_grids.npz` (the two mean
+- **Enters CosmoMap:** `data/raw/cf4/CF4pp_mean_std_grids.npz` (the two mean
   arrays are also hosted on R2 for contributors) → `npm run build-flow-field` →
   `public/data/scalar-field/v4/flowfield.scfd`.
 - **Modified:** Yes. Two of the six arrays are packed to 16-bit floats.
@@ -862,7 +862,7 @@ unclear, and no entry here reads them as a licence.
   2021 and SDSS DR17 (Abdurro'uf et al. 2022), with the SDSS-IV
   acknowledgement (see entry: sdss).
 - **Upstream:** <https://www.sdss4.org/dr17/data_access/value-added-catalogs/?vac_id=cosmic-web-environmental-densities-from-mcpm-slimemold>
-- **Enters skymap:** `tools/volumes/extractMcpmCube.py` (with pyslime) →
+- **Enters CosmoMap:** `tools/volumes/extractMcpmCube.py` (with pyslime) →
   `data/raw/mcpm/mcpm_sdss_d{2,4,8}.npy` (hosted on R2 for contributors) →
   `npm run build-mcpm` → `public/data/volume-pyramid/v2/mcpm.*`.
 - **Modified:** Yes. Downsampled to three sizes, log-normalised, 16-bit.
@@ -879,9 +879,9 @@ unclear, and no entry here reads them as a licence.
 - **Licence:** BSD 3-Clause. "Copyright (c) 2017, J. Xavier Prochaska".
 - **Use:** Free with credit
 - **Attribution:** The licence's notice, for redistributions of the code;
-  skymap redistributes none of it.
+  CosmoMap redistributes none of it.
 - **Upstream:** <https://github.com/jnburchett/pyslime>
-- **Enters skymap:** imported by `tools/volumes/extractMcpmCube.py`.
+- **Enters CosmoMap:** imported by `tools/volumes/extractMcpmCube.py`.
 - **Modified:** No.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/jnburchett/pyslime/master/LICENSE>
 
@@ -890,7 +890,7 @@ unclear, and no entry here reads them as a licence.
 <!-- attribution: id=polyphorm; keys=polyphorm.dir,mcpm-workbench.* -->
 
 - **What:** The software and method behind the density cubes. Three things in
-  skymap descend from it: (1) the simulation kernels in
+  CosmoMap descend from it: (1) the simulation kernels in
   `src/services/gpu/shaders/mcpm/`, which their own headers describe as a port
   of Polyphorm's D3D11 kernels ("the algorithm verbatim"), served on the
   `/mcpm/` workbench page; (2) five colour ramps in
@@ -909,7 +909,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** None is asked in the repository's README; the app's Cosmic
   Web exhibit cites the two papers and links the repository.
 - **Upstream:** <https://github.com/CreativeCodingLab/Polyphorm>
-- **Enters skymap:** as listed under What; the 2MRS run through
+- **Enters CosmoMap:** as listed under What; the 2MRS run through
   `tools/volumes/extractPolyphormExport.py` → `data/raw/polyphorm/` →
   `buildVolumePyramid.ts`; workbench exports through
   `npm run promote-mcpm-workbench`.
@@ -935,7 +935,7 @@ unclear, and no entry here reads them as a licence.
   data files are byte for byte those of version 1.0,
   doi:10.5281/zenodo.8187943).
 - **Upstream:** <https://zenodo.org/records/10658339>
-- **Enters skymap:** downloaded as `data/raw/edenhofer/README.md` describes →
+- **Enters CosmoMap:** downloaded as `data/raw/edenhofer/README.md` describes →
   `tools/volumes/extractDustCube.py` → `edenhofer_median_d{1,2,4,8}.npy` in
   `data/raw/edenhofer/cache/` → `npm run build-dust` / `build-dust-bricks` →
   the `edenhofer-dust` files in `public/data/volume-pyramid/v2/`.
@@ -957,7 +957,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** None required by CC0; cite the paper (ApJ 973, 136) and
   the dataset, doi:10.7910/DVN/INB1RB.
 - **Upstream:** <https://doi.org/10.7910/DVN/INB1RB>
-- **Enters skymap:** `npm run fetch-local-bubble` → `data/raw/localbubble/` →
+- **Enters CosmoMap:** `npm run fetch-local-bubble` → `data/raw/localbubble/` →
   `public/data/local-bubble/v1/local-bubble.shell`.
 - **Modified:** Yes. Baked to a triangle mesh with normals.
 - **Checked:** 2026-10-07: <https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/INB1RB>
@@ -977,7 +977,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** Cite the paper and the dataset: Vasiliev, Belokurov &
   Erkal 2021, Zenodo, doi:10.5281/zenodo.4300977.
 - **Upstream:** <https://zenodo.org/records/4300977>
-- **Enters skymap:** `npm run fetch-vasiliev2021` → `data/raw/vasiliev2021/` →
+- **Enters CosmoMap:** `npm run fetch-vasiliev2021` → `data/raw/vasiliev2021/` →
   `npm run build-stellar-streams` →
   `public/data/stellar-streams/v1/stellar-streams.bin`.
 - **Modified:** Yes. 60,000 of the particles picked at random, rotated into
@@ -998,7 +998,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** Keep the licence notice; cite Mateu 2023 and, for a single
   stream, the paper of its track.
 - **Upstream:** <https://github.com/cmateu/galstreams> (commit `6a304c0`)
-- **Enters skymap:** `npm run fetch-galstreams` → `data/raw/galstreams/` →
+- **Enters CosmoMap:** `npm run fetch-galstreams` → `data/raw/galstreams/` →
   `npm run build-stellar-streams` →
   `public/data/stellar-streams/v1/stellar-streams.bin` and
   `stellar_streams_meta.json`.
@@ -1010,7 +1010,7 @@ unclear, and no entry here reads them as a licence.
 
 <!-- attribution: id=harris-gc -->
 
-- **What:** The [Fe/H] of 19 globular clusters whose streams skymap draws
+- **What:** The [Fe/H] of 19 globular clusters whose streams CosmoMap draws
   (`mwgc.dat` Part II, December 2010 revision).
 - **By:** William E. Harris. Harris 1996, AJ 112, 1487 (2010 edition).
 - **Licence:** The file's own notice: "THE DATA IN THIS CATALOG ARE SUPPLIED
@@ -1022,7 +1022,7 @@ unclear, and no entry here reads them as a licence.
   published work you derive from it ... please use 'Harris 1996 (2010
   edition)'".
 - **Upstream:** <https://physics.mcmaster.ca/~harris/mwgc.dat>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamMetallicity.constants.ts` → the stream colours
   and the stream card's Metallicity row.
 - **Modified:** No values changed.
@@ -1039,7 +1039,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper.
 - **Upstream:** <https://arxiv.org/abs/2110.06950>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamMetallicity.constants.ts` → the stream colours
   and the stream card's Metallicity row.
 - **Modified:** Orphan and Chenab, measured apart, enter as one
@@ -1060,7 +1060,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper.
 - **Upstream:** <https://arxiv.org/abs/1912.06707>
-- **Enters skymap:** `tools/streams/data/streamsBuild.constants.ts`
+- **Enters CosmoMap:** `tools/streams/data/streamsBuild.constants.ts`
   (`SGR_FEH_*`) → `stellar-streams.bin`.
 - **Modified:** The two medians are joined by a line in stripping time of
   our own.
@@ -1079,7 +1079,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.3847/1538-4357/aacdab.
 - **Upstream:** <https://arxiv.org/abs/1801.03097>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed. Each is the mass inside the DES
@@ -1099,7 +1099,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.1088/0004-637X/712/1/260.
 - **Upstream:** <https://arxiv.org/abs/0907.1085>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed.
@@ -1118,7 +1118,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.1093/mnras/sty2226.
 - **Upstream:** <https://arxiv.org/abs/1711.09103>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed.
@@ -1137,7 +1137,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.1093/mnras/stab2325.
 - **Upstream:** <https://arxiv.org/abs/2108.04340>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed.
@@ -1156,7 +1156,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.3847/1538-3881/ab8cbf.
 - **Upstream:** <https://arxiv.org/abs/2004.14350>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed.
@@ -1176,7 +1176,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.1051/0004-6361/202142347.
 - **Upstream:** <https://arxiv.org/abs/2112.03973>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed; the median of the paper's 100 realisations.
@@ -1196,7 +1196,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Reference only
 - **Attribution:** Cite the paper, doi:10.1093/mnras/stad551.
 - **Upstream:** <https://arxiv.org/abs/2211.04495>
-- **Enters skymap:** typed into
+- **Enters CosmoMap:** typed into
   `tools/streams/data/streamStellarMass.constants.ts` → the stream card's
   Stellar mass row.
 - **Modified:** No values changed.
@@ -1219,7 +1219,7 @@ unclear, and no entry here reads them as a licence.
 - **Attribution:** Cite Dotter 2016 and Choi et al. 2016.
 - **Upstream:** <https://waps.cfa.harvard.edu/MIST/model_grids.html>
   (`MIST_v1.2_vvcrit0.4_UBVRIplus.txz`)
-- **Enters skymap:** `tools/streams/data/streamsBuild.constants.ts`
+- **Enters CosmoMap:** `tools/streams/data/streamsBuild.constants.ts`
   (`STREAM_POPULATION_*`) → `stellar-streams.bin`.
 - **Modified:** Yes. Integrated by us over a Kroupa initial mass function
   into two rounded anchors; nothing of MIST's is shipped as a file.
@@ -1239,7 +1239,7 @@ unclear, and no entry here reads them as a licence.
 - **Use:** Copyleft code
 - **Attribution:** Cite Sousbie 2011.
 - **Upstream:** <https://github.com/thierry-sousbie/DisPerSE>
-- **Enters skymap:** `npm run build-filaments` → `data/raw/filaments/` →
+- **Enters CosmoMap:** `npm run build-filaments` → `data/raw/filaments/` →
   `public/data/filament/v1/filaments.bin`.
 - **Modified:** Not applicable: the output is our own derived product.
 - **Checked:** 2026-10-07: <https://api.github.com/repos/thierry-sousbie/DisPerSE/license>
@@ -1277,7 +1277,7 @@ unclear, and no entry here reads them as a licence.
   unaltered". The ShareAlike licences (14 images) ask that adaptations be
   shared under the same licence.
 - **Upstream:** the `sourceUrl` of each record.
-- **Enters skymap:** `tools/famous-curator` (`npm run curate-famous`) →
+- **Enters CosmoMap:** `tools/famous-curator` (`npm run curate-famous`) →
   `public/images/famous-curated/`, loaded by the galaxy thumbnail layer.
 - **Modified:** Yes. Cropped, stars removed with StarNet2, sky faded to
   transparent, optionally deprojected, resized to WebP.
@@ -1330,7 +1330,7 @@ paying a fee."
   Terms of Use accept; the cards link it. For images, the author and the licence
   named for each under Licence.
 - **Upstream:** `https://en.wikipedia.org/api/rest_v1/page/summary/<title>`
-- **Enters skymap:** `tools/famous/fetchFamousImages.ts` →
+- **Enters CosmoMap:** `tools/famous/fetchFamousImages.ts` →
   `data/raw/famous/wikipedia_famous_cache.json` → `public/images/famous/` and
   `famous_galaxies_meta.json`; descriptions also sit in
   `data/seeds/famous_galaxies.seed.json`. Streams:
@@ -1357,7 +1357,7 @@ paying a fee."
 - **Attribution:** Per layer; <https://www.legacysurvey.org/acknowledgment/>
   lists each survey's policy.
 - **Upstream:** <https://www.legacysurvey.org/viewer/cutout.jpg>
-- **Enters skymap:** `tools/famous/fetchFamousImages.ts` (build time).
+- **Enters CosmoMap:** `tools/famous/fetchFamousImages.ts` (build time).
 - **Modified:** Would be resized and faded at the edge.
 - **Checked:** 2026-10-07: <https://www.legacysurvey.org/acknowledgment/>
 
@@ -1382,9 +1382,9 @@ paying a fee."
 - **Attribution:** "Unless otherwise stated, images should be credited to the
   Sloan Digital Sky Survey."
 - **Upstream:** `https://skyserver.sdss.org/dr18/SkyServerWS/ImgCutout/getjpeg`
-- **Enters skymap:** `src/utils/math/sdssThumbnailUrl.ts` →
+- **Enters CosmoMap:** `src/utils/math/sdssThumbnailUrl.ts` →
   `src/utils/network/fetchGalaxyBitmap.ts`, in the visitor's browser; nothing
-  is stored by skymap.
+  is stored by CosmoMap.
 - **Modified:** Drawn on a disc with a faded edge.
 - **Checked:** 2026-10-07: <https://www.sdss4.org/collaboration/#image-use>,
   <https://www.sdss.org/collaboration/#image-use>
@@ -1407,7 +1407,7 @@ paying a fee."
   any publications resulting from that use. Commercial, for-profit use of the
   copyrighted collections is prohibited without written permission from the
   copyright holder(s). Contact archive@stsci.edu for details." And, of what
-  skymap fetches: "Color DSS Images: For use of color DSS images not covered
+  CosmoMap fetches: "Color DSS Images: For use of color DSS images not covered
   by above use policy, contact archive@stsci.edu." The holders are Caltech, the Anglo-Australian
   Observatory Board, the UK SERC/PPARC (now STFC) and AURA, by plate. The CDS
   tile set names `hips_license = ODbL-1.0` and
@@ -1420,7 +1420,7 @@ paying a fee."
   > The Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S. Government grant NAG W-2166. The images of these surveys are based on photographic data obtained using the Oschin Schmidt Telescope on Palomar Mountain and the UK Schmidt Telescope. The plates were processed into the present compressed digital form with the permission of these institutions. The National Geographic Society - Palomar Observatory Sky Atlas (POSS-I) was made by the California Institute of Technology with grants from the National Geographic Society. The Second Palomar Observatory Sky Survey (POSS-II) was made by the California Institute of Technology with funds from the National Science Foundation, the National Geographic Society, the Sloan Foundation, the Samuel Oschin Foundation, and the Eastman Kodak Corporation. The Oschin Schmidt Telescope is operated by the California Institute of Technology and Palomar Observatory. The UK Schmidt Telescope was operated by the Royal Observatory Edinburgh, with funding from the UK Science and Engineering Research Council (later the UK Particle Physics and Astronomy Research Council), until 1988 June, and thereafter by the Anglo-Australian Observatory. The blue plates of the southern Sky Atlas and its Equatorial Extension (together known as the SERC-J), as well as the Equatorial Red (ER), and the Second Epoch [red] Survey (SES) were all taken with the UK Schmidt. All data are subject to the copyright given in the copyright summary. Copyright information specific to individual plates is provided in the downloaded FITS headers. Supplemental funding for sky-survey work at the ST ScI is provided by the European Southern Observatory.
 
 - **Upstream:** `https://alasky.cds.unistra.fr/hips-image-services/hips2fits`
-- **Enters skymap:** `src/utils/math/dssThumbnailUrl.ts` →
+- **Enters CosmoMap:** `src/utils/math/dssThumbnailUrl.ts` →
   `src/utils/network/fetchGalaxyBitmap.ts`, in the visitor's browser; and
   `tools/capture/captureStructureCutouts.ts`, which writes those shots to
   `public/images/structures/` that ship with the app.
@@ -1452,7 +1452,7 @@ paying a fee."
   the National Science Foundation." The primary journal reference is
   Skrutskie et al. 2006, AJ 131, 1163 (see entry: 2mass-xsc).
 - **Upstream:** `https://alasky.cds.unistra.fr/hips-image-services/hips2fits`
-- **Enters skymap:** `tools/capture/captureStructureCutouts.ts`, through the
+- **Enters CosmoMap:** `tools/capture/captureStructureCutouts.ts`, through the
   `STRUCTURE_CUTOUT_OVERRIDES` row for Trumpler 14.
 - **Modified:** Yes. Resampled to 204×204 pixels and re-encoded as webp.
 - **Checked:** 2026-10-11, from the 2MASS and IRSA wording already recorded
@@ -1482,7 +1482,7 @@ paying a fee."
   v1 weights its author says "You must give appropriate credit for usage of
   these weights."
 - **Upstream:** <https://www.starnetastro.com/>
-- **Enters skymap:** `tools/famous-curator/plugin/starnet.ts`, at curation time;
+- **Enters CosmoMap:** `tools/famous-curator/plugin/starnet.ts`, at curation time;
   weights downloaded by hand to `data/starnet/`.
 - **Modified:** No.
 - **Checked:** 2026-10-07: <https://www.starnetastro.com/>,
@@ -1502,7 +1502,7 @@ paying a fee."
 - **Use:** Per item
 - **Attribution:** None until a file is committed or shipped.
 - **Upstream:** None fetched from the repository.
-- **Enters skymap:** `data/raw/galaxy-dust/`, read by the curator's trace view;
+- **Enters CosmoMap:** `data/raw/galaxy-dust/`, read by the curator's trace view;
   nothing from it is built into the app.
 - **Modified:** No.
 - **Checked:** 2026-12-23
@@ -1552,7 +1552,7 @@ countries.
 - **Attribution:** The site gives no wording. Ours: "Textures by Solar System
   Scope (solarsystemscope.com), licensed under CC BY 4.0."
 - **Upstream:** <https://www.solarsystemscope.com/textures/>
-- **Enters skymap:** `npm run fetch-textures` → `data/raw/textures/*.jpg` →
+- **Enters CosmoMap:** `npm run fetch-textures` → `data/raw/textures/*.jpg` →
   `npm run build-textures`.
 - **Modified:** Yes. Downsampled; the Moon's is also lit by a normal map baked
   from LOLA heights.
@@ -1573,7 +1573,7 @@ countries.
 - **Use:** Free, no credit asked
 - **Attribution:** None asked in the records. Ours: "NASA / USGS".
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/>
-- **Enters skymap:** `npm run fetch-textures` → `build-textures`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `build-textures`.
 - **Modified:** Yes. Downsampled; Europa and Callisto are grey and tinted.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/io_galileo_ssi_voyager_color_merged_global_mosaic_1km>,
   <https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m>,
@@ -1598,7 +1598,7 @@ countries.
 - **Attribution:** "Please cite authors": the originators named under By, and
   Bland et al. 2018. Ours: "NASA/JPL/Space Science Institute".
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Enceladus_Cassini_mosaic_global_110m.tif>
-- **Enters skymap:** `npm run fetch-textures` → `build-textures`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `build-textures`.
 - **Modified:** Yes. Downsampled, tinted and brightened.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/enceladus_cassini_global_mosaic_110m>
 
@@ -1626,7 +1626,7 @@ countries.
   Planetary Institute".
 - **Upstream:** <https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/>
   and its four siblings; the files are on `assets.science.nasa.gov`.
-- **Enters skymap:** `npm run fetch-textures` → `build-textures`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `build-textures`.
 - **Modified:** Yes. Brightness only is kept and tinted; each map is turned
   half a turn to put longitude 0 at the centre.
 - **Checked:** 2026-10-07: <https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/>,
@@ -1651,7 +1651,7 @@ countries.
   Science 43, 1049.
 - **Upstream:** <https://sbnarchive.psi.edu/pds4/non_mission/gaskell.mimas.shape-model/>
   (and `gaskell.tethys.shape-model`, `gaskell.dione.shape-model`).
-- **Enters skymap:** `npm run fetch-textures` → `tools/textures/bakeNormalMap.ts`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `tools/textures/bakeNormalMap.ts`.
 - **Modified:** Yes. Turned into a normal map.
 - **Checked:** 2026-10-07: <https://sbnarchive.psi.edu/pds4/non_mission/gaskell.mimas.shape-model/readme.txt>
 - **Not verified:** the Tethys and Dione readmes.
@@ -1669,7 +1669,7 @@ countries.
   doi:10.1016/j.icarus.2023.115827.
 - **Upstream:** <https://astrogeology.usgs.gov/search/map/enceladus-cassini-global-dem-200m-schenk>;
   the file is on USGS's bucket `asc-astropedia.s3.us-west-2.amazonaws.com`.
-- **Enters skymap:** `npm run fetch-textures` → `bakeNormalMap.ts`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `bakeNormalMap.ts`.
 - **Modified:** Yes. Turned into a normal map.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/enceladus-cassini-global-dem-200m-schenk>
 
@@ -1689,7 +1689,7 @@ countries.
 - **Attribution:** Cite the repository record and Schenk & Moore 2020, Phil.
   Trans. R. Soc. A 378, 20200102.
 - **Upstream:** <https://repository.hou.usra.edu/handle/20.500.11753/1687>
-- **Enters skymap:** downloaded by hand in a browser → `build-textures`.
+- **Enters CosmoMap:** downloaded by hand in a browser → `build-textures`.
 - **Modified:** Yes. Scaled to each moon's albedo, unseen areas filled with
   flat grey, downsampled.
 - **Checked:** 2026-10-07: <https://repository.hou.usra.edu/handle/20.500.11753/1687>,
@@ -1716,7 +1716,7 @@ countries.
   and Schenk et al. 2018, "Breaking Up is Hard to Do: Global Cartography and
   Topography of Charon from New Horizons", Icarus 315, 124.
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/>
-- **Enters skymap:** `npm run fetch-textures` → `build-textures`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `build-textures`.
 - **Modified:** Yes. Charon is tinted; Pluto's mosaic gives the brightness of a
   texture whose colour comes from two NASA maps (see entry: nasa-pluto-colour).
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m>,
@@ -1751,7 +1751,7 @@ countries.
 - **Upstream:** <https://science.nasa.gov/photojournal/pluto-color-map/>,
   <https://science.nasa.gov/resource/true-colors-of-pluto/>; the files are on
   `assets.science.nasa.gov`.
-- **Enters skymap:** `npm run fetch-textures` → `tools/textures/fitPlutoChroma.ts`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `tools/textures/fitPlutoChroma.ts`.
 - **Modified:** Yes. PIA11707's colour is un-stretched by a fit against the
   true-colour view before any of it reaches a texture; neither file is shipped
   as it is. That PIA11707 is enhanced colour is our inference, set out in
@@ -1773,7 +1773,7 @@ countries.
   with the originators "NASA, Jet Propulsion Laboratory, Dr. Paul Schenk".
   The record names the map as PIA18668 of NASA's Photojournal.
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif>
-- **Enters skymap:** `npm run fetch-textures` → `build-textures`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `build-textures`.
 - **Modified:** Yes. The unlit northern part is painted with the mean colour.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/triton_voyager_2_global_color_mosaic_600m>
 
@@ -1793,7 +1793,7 @@ countries.
   Probable Ocean World with Comparison to Pluto and Charon", Remote Sensing
   13, 3476.
 - **Upstream:** <https://repository.hou.usra.edu/items/97fc385d-8a66-4120-b3b7-f35562877a94>
-- **Enters skymap:** downloaded by hand → `bakeNormalMap.ts`.
+- **Enters CosmoMap:** downloaded by hand → `bakeNormalMap.ts`.
 - **Modified:** Yes. Turned into a normal map.
 - **Checked:** 2026-10-07: <https://repository.hou.usra.edu/items/97fc385d-8a66-4120-b3b7-f35562877a94>,
   in a browser (it answers HTTP 403 to a script).
@@ -1821,7 +1821,7 @@ countries.
 - **Attribution:** "Please give credit for this item to: NASA's Scientific
   Visualization Studio".
 - **Upstream:** <https://svs.gsfc.nasa.gov/4720>
-- **Enters skymap:** `npm run fetch-textures` → `bakeNormalMap.ts`.
+- **Enters CosmoMap:** `npm run fetch-textures` → `bakeNormalMap.ts`.
 - **Modified:** Yes. Turned into a normal map.
 - **Checked:** 2026-10-07: <https://svs.gsfc.nasa.gov/4720>
 
@@ -1862,7 +1862,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   from `assets.science.nasa.gov` and `eoimages.gsfc.nasa.gov` (URLs in the
   registry). The water mask is fetched from the Internet Archive's copy
   (`web.archive.org`) of NASA's retired NEO archive.
-- **Enters skymap:** `npm run fetch-textures` → `build-textures` (base globe,
+- **Enters CosmoMap:** `npm run fetch-textures` → `build-textures` (base globe,
   night, clouds, material and normal maps) and `build-surface-tiles` (tile
   levels 3 to 7).
 - **Modified:** Yes. Downsampled and tiled; cloud opacity derived from
@@ -1908,7 +1908,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   Himawari.
 - **Upstream:** <https://gibs.earthdata.nasa.gov/> and
   <https://view.eumetsat.int/>; details in `data/raw/clouds/README.md`.
-- **Enters skymap:** `npm run build-live-clouds`, run nightly by the Live
+- **Enters CosmoMap:** `npm run build-live-clouds`, run nightly by the Live
   datasets workflow, bakes yesterday's map and uploads three grey tiers under
   a dated `data/live/v1/files/clouds/` folder on R2, behind the
   `live/v1/clouds.json` pointer. The web app's Earth cloud shell loads the
@@ -1932,7 +1932,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
 - **Licence:** "For the years 2018 to 2025, EOxCloudless WM(T)S layers is
   licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
   International License." (The 2016 layer alone is CC BY 4.0.) Commercial use
-  needs EOX's commercial licence. skymap uses the 2025 layer with written
+  needs EOX's commercial licence. CosmoMap uses the 2025 layer with written
   permission from EOX IT Services GmbH, given to the maintainer by email in
   September 2026; the email is not in the repository.
 - **Use:** Non-commercial only; Share-alike
@@ -1942,7 +1942,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   in on-line publications (social-networks etc.) it shall include the links
   and show the text as described below."
 - **Upstream:** <https://cloudless.eox.at>; tiles from `tiles.maps.eox.at`.
-- **Enters skymap:** `npm run fetch-eox` → `data/raw/eox/` →
+- **Enters CosmoMap:** `npm run fetch-eox` → `data/raw/eox/` →
   `build-surface-tiles` → `earth-tiles/…/albedo/`.
 - **Modified:** Yes. Re-tiled, colour-matched to Blue Marble, filled from Blue
   Marble at region edges.
@@ -1963,9 +1963,9 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   “@geodanmark”, hvor du skal linke til denne side." The string baked into the
   tile manifest is "Ortofoto © GeoDanmark / Klimadatastyrelsen (CC BY 4.0)".
 - **Upstream:** `https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS`
-- **Enters skymap:** harvested by hand (`data/raw/geodanmark/README.md`) →
+- **Enters CosmoMap:** harvested by hand (`data/raw/geodanmark/README.md`) →
   `build-surface-tiles`.
-- **Modified:** Yes. Re-tiled on skymap's grid and averaged down to level 14.
+- **Modified:** Yes. Re-tiled on CosmoMap's grid and averaged down to level 14.
 - **Checked:** 2026-10-07: <https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/>,
   <https://www.klimadatastyrelsen.dk/om-klimadatastyrelsen/vilkaar-og-priser>,
   <https://datafordeler.dk/vejledning/brugervilkaar/>
@@ -1990,7 +1990,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   Information. https://doi.org/10.25921/fd45-gt74. Accessed [date]."
 - **Upstream:** <https://www.ncei.noaa.gov/products/etopo-global-relief-model>;
   the tiles are on `www.ngdc.noaa.gov`.
-- **Enters skymap:** `npm run fetch-height` → `data/raw/etopo/` →
+- **Enters CosmoMap:** `npm run fetch-height` → `data/raw/etopo/` →
   `build-surface-tiles` → `earth-tiles/…/height/`.
 - **Modified:** Yes. Re-gridded, quantised to 0.1 m; water flattened to its
   shore level.
@@ -2018,7 +2018,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   out. Citation asked by the registry: "Terrain Tiles was accessed on DATE
   from https://registry.opendata.aws/terrain-tiles."
 - **Upstream:** <https://elevation-tiles-prod.s3.amazonaws.com/skadi/>
-- **Enters skymap:** `npm run fetch-height -- --skadi` → `data/raw/skadi/` →
+- **Enters CosmoMap:** `npm run fetch-height -- --skadi` → `data/raw/skadi/` →
   `build-surface-tiles`.
 - **Modified:** Yes. Re-gridded and quantised.
 - **Checked:** 2026-10-07: <https://registry.opendata.aws/terrain-tiles/>,
@@ -2041,7 +2041,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   data." (terrain), "Danmarks Højdemodel (Punktsky) © Klimadatastyrelsen (CC BY
   4.0)" (point cloud).
 - **Upstream:** `https://api.datafordeler.dk/FileDownloads/`
-- **Enters skymap:** `npm run fetch-height -- --dhm-terraen` →
+- **Enters CosmoMap:** `npm run fetch-height -- --dhm-terraen` →
   `build-surface-tiles`; `tools/fetch/fetchDhm.ts` → `tools/scene-recon/bakeLidar.ts`.
 - **Modified:** Yes. Reprojected from UTM, re-gridded, quantised.
 - **Checked:** 2026-10-07: <https://www.klimadatastyrelsen.dk/om-klimadatastyrelsen/vilkaar-og-priser>,
@@ -2069,7 +2069,7 @@ The surface tile manifests under `public/data/images/earth-tiles/` and
   BY 4.0); photogrammetry by Alexander Rulkens".
 - **Upstream:** <https://dataforsyningen.dk/> (STAC API
   `api.dataforsyningen.dk/rest/skraafoto_api/v1.0`).
-- **Enters skymap:** `tools/fetch/fetchSkraafoto.ts` → `data/raw/skraafoto/` →
+- **Enters CosmoMap:** `tools/fetch/fetchSkraafoto.ts` → `data/raw/skraafoto/` →
   `tools/scene-recon/bakeMesh.ts`, `cropMesh.ts` →
   `data/raw/meshes/soendermarken/mesh.glb` → `npm run build-meshes`.
 - **Modified:** Yes. A derived 3D model, cropped to the park.
@@ -2100,7 +2100,7 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
 - **Attribution:** None asked. Ours: "MOLA 463 m DEM: NASA/GSFC MGS MOLA team,
   USGS Astrogeology (public domain)."
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif>
-- **Enters skymap:** fetched by hand (`data/raw/mola/README.md`) →
+- **Enters CosmoMap:** fetched by hand (`data/raw/mola/README.md`) →
   `tools/textures/surfaceBodies/marsSurfaceBake.ts`.
 - **Modified:** Yes. Converted to Float32, re-gridded, raised 6,190 m to the
   scene's datum.
@@ -2117,7 +2117,7 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
 - **Attribution:** None asked. Ours: "Viking MDIM 2.1 colour mosaic:
   NASA/JPL/USGS Astrogeology (public domain)."
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Mars_Viking_MDIM21_ClrMosaic_global_232m.tif>
-- **Enters skymap:** fetched by hand (`data/raw/viking/README.md`) →
+- **Enters CosmoMap:** fetched by hand (`data/raw/viking/README.md`) →
   `marsSurfaceBake.ts`.
 - **Modified:** Yes. Re-tiled; it also sets the colour of the grey orthophotos.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/mars_viking_colorized_global_mosaic_232m>
@@ -2131,7 +2131,7 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
 - **By:** DEM: "Timothy Parker and Fred J. Calef III"; originators
   "JPL-Caltech, NASA, USGS Astrogeology Science Center, University of
   Arizona". The record read for the orthophoto is the 25 cm merged mosaic by
-  the same two authors; the colour file skymap bakes
+  the same two authors; the colour file CosmoMap bakes
   (`MSL_Gale_HiRISE-LRGB_78quads_sharp_cog.tif`) has no record that was found.
 - **Licence:** Access constraints "Please credit authors"; use constraints
   "None" (both records).
@@ -2143,13 +2143,13 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
   https://astrogeology.usgs.gov/search/map/mars_msl_gale_merged_dem_1m" (the
   record's own words, title included); the orthophoto's: "Calef III, F. J., &
   Parker, T. (2016). MSL Gale Merged Orthophoto Mosaic. PDS Annex, U.S.
-  Geological Survey." Note, of what skymap ships and not of what the
+  Geological Survey." Note, of what CosmoMap ships and not of what the
   holders ask: the string our bake wrote into the tile manifest is
   `HiRISE: NASA/JPL/University of Arizona; MSL Gale DEM and 78-quad colour mosaic, USGS Astrogeology / JPL (public domain).`
   It is ours and it is wrong: it names neither author, and the words
   `public domain` are in neither record.
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Mars/MSL/>
-- **Enters skymap:** fetched by hand (`data/raw/hirise/gale/README.md`) →
+- **Enters CosmoMap:** fetched by hand (`data/raw/hirise/gale/README.md`) →
   `marsSurfaceBake.ts`.
 - **Modified:** Yes. Re-tiled and raised to the scene's datum.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/mars_msl_gale_merged_dem_1m>,
@@ -2169,7 +2169,7 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
   Navigation HiRISE DTM and Orthoimage Mosaics, USGS Data Release,
   https://doi.org/10.5066/P13CPYYU"
 - **Upstream:** <https://doi.org/10.5066/P13CPYYU>
-- **Enters skymap:** fetched by hand (`data/raw/hirise/jezero/README.md`) →
+- **Enters CosmoMap:** fetched by hand (`data/raw/hirise/jezero/README.md`) →
   `marsSurfaceBake.ts`.
 - **Modified:** Yes. Re-tiled, raised to the scene's datum.
 - **Checked:** 2026-10-07: <https://astrogeology.usgs.gov/search/map/mars-sample-return-terrain-relative-navigation-hirise-dtm-mosaic>
@@ -2189,7 +2189,7 @@ bake credits "HiRISE: NASA/JPL/University of Arizona".
 - **Attribution:** None required by CC0. Ours: "HiRISE: NASA/JPL/University of
   Arizona; DTEEC\_…, USGS Astrogeology (CC0)."
 - **Upstream:** `https://astrogeo-ard.s3-us-west-2.amazonaws.com/mars/mro/hirise/controlled/dtm/`
-- **Enters skymap:** fetched by hand → `marsSurfaceBake.ts`.
+- **Enters CosmoMap:** fetched by hand → `marsSurfaceBake.ts`.
 - **Modified:** Yes. Re-tiled; the grey orthophotos are coloured from Viking.
 - **Checked:** 2026-10-07: no record could be opened (the STAC collection
   addresses tried answered 404).
@@ -2211,7 +2211,7 @@ Baked by `npm run build-surface-tiles -- --body moon` into `moon-tiles/`.
 - **Attribution:** None asked. Ours: "LROC WAC mosaic: NASA/GSFC/Arizona State
   University, USGS Astrogeology (public domain)."
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Lunar_LRO_LROC-WAC_Mosaic_global_100m_June2013.tif>
-- **Enters skymap:** fetched by hand (`data/raw/lroc/README.md`) →
+- **Enters CosmoMap:** fetched by hand (`data/raw/lroc/README.md`) →
   `tools/textures/surfaceBodies/moonSurfaceBake.ts`.
 - **Modified:** Yes. Re-tiled, de-lit against LOLA and tinted to the base
   globe's colour.
@@ -2232,7 +2232,7 @@ Baked by `npm run build-surface-tiles -- --body moon` into `moon-tiles/`.
 - **Attribution:** None asked. Ours: "LOLA 118 m DEM: NASA/GSFC LOLA team, USGS
   Astrogeology (public domain)."
 - **Upstream:** <https://planetarymaps.usgs.gov/mosaic/Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif>
-- **Enters skymap:** fetched by hand (`data/raw/lola/README.md`) →
+- **Enters CosmoMap:** fetched by hand (`data/raw/lola/README.md`) →
   `moonSurfaceBake.ts`.
 - **Modified:** Yes. Converted to Float32 metres, re-gridded, raised 400 m to
   the scene's datum.
@@ -2273,7 +2273,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   > This work is based on "Livyatan melvillei" (https://sketchfab.com/3d-models/livyatan-melvillei-8313bd7fde514b108c9ef469817b62ba) by Major (https://sketchfab.com/majorgalah) licensed under CC-BY-4.0
 
 - **Upstream:** <https://sketchfab.com/3d-models/livyatan-melvillei-8313bd7fde514b108c9ef469817b62ba>
-- **Enters skymap:** downloaded by hand → `npm run build-meshes` →
+- **Enters CosmoMap:** downloaded by hand → `npm run build-meshes` →
   `public/data/meshes/whale.*`.
 - **Modified:** Yes. Rig removed, primitives merged, textures resized.
 - **Checked:** 2026-10-07: <https://sketchfab.com/3d-models/livyatan-melvillei-8313bd7fde514b108c9ef469817b62ba>,
@@ -2295,7 +2295,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   > This work is based on "Flowers Petunia White" (https://sketchfab.com/3d-models/74c653b4413f40ba8ec753004b2deea0) by Marianne Goudriaan (https://sketchfab.com/mariannegoudriaan) licensed under CC-BY-4.0
 
 - **Upstream:** <https://sketchfab.com/3d-models/74c653b4413f40ba8ec753004b2deea0>
-- **Enters skymap:** downloaded by hand → `npm run import-mesh -- petunias`,
+- **Enters CosmoMap:** downloaded by hand → `npm run import-mesh -- petunias`,
   `npm run prebake-mesh -- petunias` (Blender) → `npm run build-meshes`.
 - **Modified:** Yes. Eleven materials baked into one set of atlases.
 - **Checked:** 2026-10-07: <https://sketchfab.com/3d-models/74c653b4413f40ba8ec753004b2deea0>,
@@ -2326,7 +2326,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Attribution:** NASA asks to be acknowledged as the source. Ours: "NASA /
   Michael D. Carbajal (NASA Headquarters)".
 - **Upstream:** <https://science.nasa.gov/3d-resources/voyager-probe-b/>
-- **Enters skymap:** downloaded by hand → Blender pre-bake → `build-meshes`.
+- **Enters CosmoMap:** downloaded by hand → Blender pre-bake → `build-meshes`.
 - **Modified:** Yes. Flattened to one mesh and one set of atlases.
 - **Checked:** 2026-10-07: <https://science.nasa.gov/3d-resources/voyager-probe-b/>,
   <https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/README.md>,
@@ -2357,7 +2357,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Attribution:** Ours: "NASA, “Hubble Space Telescope (A)” — NASA 3D
   Resources".
 - **Upstream:** <https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Hubble%20Space%20Telescope%20(A)>
-- **Enters skymap:** downloaded by hand → `npm run import-mesh -- hubble`,
+- **Enters CosmoMap:** downloaded by hand → `npm run import-mesh -- hubble`,
   `npm run prebake-mesh -- hubble` → `build-meshes` →
   `public/data/meshes/hubble.*`.
 - **Modified:** Yes. Scaled from inches to metres, foil materials made
@@ -2390,7 +2390,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Use:** Conditions apply
 - **Attribution:** Ours: "Brian Kumanchik, NASA/JPL-Caltech".
 - **Upstream:** <https://science.nasa.gov/3d-resources/mars-2020-perseverance-rover/>
-- **Enters skymap:** downloaded by hand → Blender pre-bake → `build-meshes`.
+- **Enters CosmoMap:** downloaded by hand → Blender pre-bake → `build-meshes`.
 - **Modified:** Yes. Posed mast-up, reduced to 100k triangles, flattened.
 - **Checked:** 2026-10-07: <https://science.nasa.gov/3d-resources/mars-2020-perseverance-rover/>
 
@@ -2416,7 +2416,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Use:** Conditions apply
 - **Attribution:** Ours: "Brian Kumanchik, NASA/JPL-Caltech".
 - **Upstream:** <https://science.nasa.gov/3d-resources/curiosity-rover-msl/>
-- **Enters skymap:** downloaded by hand (a zip holding one `.blend`) → Blender
+- **Enters CosmoMap:** downloaded by hand (a zip holding one `.blend`) → Blender
   import and pre-bake → `build-meshes`.
 - **Modified:** Yes. Three defects of the source repaired, flattened.
 - **Checked:** 2026-10-07: <https://science.nasa.gov/3d-resources/curiosity-rover-msl/>
@@ -2446,7 +2446,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Upstream:** <https://science.nasa.gov/3d-resources/mars-exploration-rover-spirit-and-opportunity/>;
   the file itself comes from <https://github.com/nasa/NASA-3D-Resources>,
   because the page's own download link was dead when it was fetched.
-- **Enters skymap:** downloaded by hand → Blender pre-bake → `build-meshes`.
+- **Enters CosmoMap:** downloaded by hand → Blender pre-bake → `build-meshes`.
 - **Modified:** Yes. Posed deployed, flattened.
 - **Checked:** 2026-10-07: <https://science.nasa.gov/3d-resources/mars-exploration-rover-spirit-and-opportunity/>
 
@@ -2468,7 +2468,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   Astrogeology".
 - **Upstream:** <https://naif.jpl.nasa.gov/pub/naif/ROSETTA/kernels/dsk/PHOBOS_M003_GAS_V01.OBJ>,
   <https://planetarymaps.usgs.gov/mosaic/Phobos_Viking_Mosaic_40ppd_DLRcontrol.tif>
-- **Enters skymap:** downloaded by hand → Blender import and relief pre-bake →
+- **Enters CosmoMap:** downloaded by hand → Blender import and relief pre-bake →
   `build-meshes`.
 - **Modified:** Yes. Decimated to 150k triangles with the full surface baked
   into a normal atlas; the mosaic resampled, rescaled to the seed albedo and
@@ -2488,7 +2488,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
 - **Attribution:** Ours: "Shape: P. Thomas (Cornell), Deimos shape model K005,
   NASA PDS / NAIF".
 - **Upstream:** <https://naif.jpl.nasa.gov/pub/naif/ROSETTA/kernels/dsk/DEIMOS_K005_THO_V01.OBJ>
-- **Enters skymap:** downloaded by hand → Blender import and pre-bake →
+- **Enters CosmoMap:** downloaded by hand → Blender import and pre-bake →
   `build-meshes`.
 - **Modified:** Yes. Painted the seed albedo; no colour map is used.
 - **Checked:** 2026-10-19: <https://naif.jpl.nasa.gov/pub/naif/ROSETTA/kernels/dsk/>
@@ -2512,7 +2512,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS Astrogeology".
 - **Upstream:** <https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_vesta_grv_icq0512_v1.bds>,
   <https://planetarymaps.usgs.gov/mosaic/Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd.tif>
-- **Enters skymap:** downloaded by hand → DSK converted to OBJ once →
+- **Enters CosmoMap:** downloaded by hand → DSK converted to OBJ once →
   Blender import and relief pre-bake → `build-meshes`.
 - **Modified:** Yes. Decimated to 150k triangles with the full surface baked
   into a normal atlas; the mosaic's gaps and unlit north filled with its
@@ -2538,7 +2538,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS Astrogeology".
 - **Upstream:** <https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_ceres_grv_icq0256_v2.bds>,
   <https://planetarymaps.usgs.gov/mosaic/Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif>
-- **Enters skymap:** downloaded by hand → DSK converted to OBJ once →
+- **Enters CosmoMap:** downloaded by hand → DSK converted to OBJ once →
   Blender import and relief pre-bake → `build-meshes`.
 - **Modified:** Yes. Decimated to 150k triangles with the full surface baked
   into a normal atlas; the mosaic resampled and rescaled to the seed albedo.
@@ -2564,7 +2564,7 @@ rewritten only by `npm run build-meshes`, which re-bakes the models.
   Arizona, USGS Astrogeology".
 - **Upstream:** <https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/bennu_g_00880mm_alt_obj_0000n00000_v020.bds>,
   <https://planetarymaps.usgs.gov/mosaic/Bennu/Bennu_global_ShapeV20_GndControl_ROLOphase_ALBEDO_8bit_v6.tif>
-- **Enters skymap:** downloaded by hand → DSK converted to OBJ once →
+- **Enters CosmoMap:** downloaded by hand → DSK converted to OBJ once →
   Blender import and relief pre-bake → `build-meshes`.
 - **Modified:** Yes. Decimated to 150k triangles with the full surface baked
   into a normal atlas; the mosaic's polar gaps filled with its median,
@@ -2608,7 +2608,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   font; `public/fonts/OFL-CormorantGaramond.txt` and an `OFL.txt` beside
   each other copy in the repository hold them.
 - **Upstream:** <https://github.com/CatharsisFonts/Cormorant>
-- **Enters skymap:** `data/raw/fonts/CormorantGaramond-SemiBold.ttf` →
+- **Enters CosmoMap:** `data/raw/fonts/CormorantGaramond-SemiBold.ttf` →
   `npm run build-fonts` → `public/fonts/cormorant.{json,webp}`;
   `public/fonts/CormorantGaramond-SemiBold.woff2`;
   `tools/site/fonts/CormorantGaramond-SemiBold.ttf`;
@@ -2635,7 +2635,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Attribution:** The copyright notice and the licence with each copy of the
   font; `public/fonts/OFL-Sora.txt` holds them.
 - **Upstream:** <https://github.com/sora-xor/sora-font>
-- **Enters skymap:** `public/fonts/Sora-Thin.woff2` (`@font-face` in
+- **Enters CosmoMap:** `public/fonts/Sora-Thin.woff2` (`@font-face` in
   `packages/shared/src/styles/tokens.css`).
 - **Modified:** Converted to WOFF2; whether it was subsetted is not recorded.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/sora-xor/sora-font/master/OFL.txt>
@@ -2658,7 +2658,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Attribution:** The copyright notice and the licence with each copy of the
   font; `public/fonts/OFL-Jost.txt` holds them.
 - **Upstream:** <https://github.com/indestructible-type/Jost>
-- **Enters skymap:** the npm package `@fontsource-variable/jost`
+- **Enters CosmoMap:** the npm package `@fontsource-variable/jost`
   (`packages/website/package.json`), bundled by the site build.
 - **Modified:** No.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/indestructible-type/Jost/master/OFL.txt>
@@ -2685,7 +2685,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Attribution:** None required by CC0; `util.wesl` names the source,
   `math.wesl` says only "the ShaderToy GLSL original".
 - **Upstream:** <https://www.shadertoy.com/view/wsBBWD>
-- **Enters skymap:** hand-ported to WGSL.
+- **Enters CosmoMap:** hand-ported to WGSL.
 - **Modified:** Yes. Translated from GLSL; `rot2` returns its result instead
   of changing its argument.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/GabeRundlett/shadertoy-api-shaders/f6d538adf936215ccf2d11ba9b4a6c79ccb448c5/shaders/wsBBWD.json>
@@ -2717,7 +2717,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   of the Software." The notice is quoted whole under Licence, and `util.wesl`
   names the author, the licence and this entry.
 - **Upstream:** <https://www.shadertoy.com/view/4djSRW>
-- **Enters skymap:** hand-ported to WGSL.
+- **Enters CosmoMap:** hand-ported to WGSL.
 - **Modified:** Yes. Translated from GLSL.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/GabeRundlett/shadertoy-api-shaders/f6d538adf936215ccf2d11ba9b4a6c79ccb448c5/shaders/4djSRW.json>
   (a copy); ShaderToy itself answered HTTP 403.
@@ -2745,7 +2745,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   `chealpix.c`. Its header: "HEALPix is free software; you can redistribute
   it and/or modify it under the terms of the GNU General Public License as
   published by the Free Software Foundation; either version 2 of the
-  License, or (at your option) any later version." skymap's own code is
+  License, or (at your option) any later version." CosmoMap's own code is
   under MIT; this file's origin is under the GPL. Until 2026-10-07 the
   file's header named "healpy's `pixelfunc.lonlat_to_healpix` (BSD-licensed)"
   as its source. No such function exists in healpy, whose `COPYING` is the
@@ -2760,7 +2760,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Upstream:** <https://healpix.sourceforge.io/>;
   <https://github.com/healpy/healpixmirror> (healpy's mirror of the library's
   source); <https://github.com/astropy/astropy-healpix>
-- **Enters skymap:** written by hand in TypeScript.
+- **Enters CosmoMap:** written by hand in TypeScript.
 - **Modified:** Yes. Translated from C; the bit interleave is written anew.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/healpy/healpixmirror/trunk/src/C/subs/chealpix.c>
   (a mirror kept by the healpy project; the library's own site answered HTTP
@@ -2781,14 +2781,14 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   and Sample Code", 2012.
 - **Licence:** CC BY-SA 4.0. The page's footer: "©2020 Tanner Helland Text and
   images are CC BY-SA 4.0." The article gives no separate licence for its
-  pseudocode, which is part of that text. skymap took the pseudocode's
+  pseudocode, which is part of that text. CosmoMap took the pseudocode's
   structure and its eight fitted constants (329.698727446 and the others).
 - **Use:** Share-alike
 - **Attribution:** CC BY-SA 4.0 asks for credit, a link to the licence, a note
   of changes, and that adaptations of the licensed material be shared under
   the same licence. The file names the author, the licence and the article.
 - **Upstream:** <https://tannerhelland.com/2012/09/18/convert-temperature-rgb-algorithm-code.html>
-- **Enters skymap:** written by hand from the article's formulae.
+- **Enters CosmoMap:** written by hand from the article's formulae.
 - **Modified:** Yes. Output converted from sRGB to linear light and normalised.
 - **Checked:** 2026-10-07: <https://tannerhelland.com/2012/09/18/convert-temperature-rgb-algorithm-code.html>
 
@@ -2807,7 +2807,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Use:** Free, no credit asked
 - **Attribution:** None required; the file names the author and links the gist.
 - **Upstream:** <https://gist.github.com/tommyettinger/46a874533244883189143505d203312c>
-- **Enters skymap:** written by hand in TypeScript from the gist's C.
+- **Enters CosmoMap:** written by hand in TypeScript from the gist's C.
 - **Modified:** Yes. Translated; returns a float in [0, 1).
 - **Checked:** 2026-10-07: <https://gist.githubusercontent.com/tommyettinger/46a874533244883189143505d203312c/raw>
 
@@ -2825,7 +2825,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Use:** Free, no credit asked
 - **Attribution:** None required under CC0; the files name the author.
 - **Upstream:** <https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/>
-- **Enters skymap:** hand-ported from HLSL to WGSL and TypeScript.
+- **Enters CosmoMap:** hand-ported from HLSL to WGSL and TypeScript.
 - **Modified:** Translated; constants unchanged.
 - **Checked:** 2026-10-07: <https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/>
 
@@ -2847,7 +2847,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Use:** No derivatives; No licence stated
 - **Attribution:** Cite the paper; the file does.
 - **Upstream:** <https://jcgt.org/published/0009/03/02/>
-- **Enters skymap:** hand-ported from the paper's listing to WGSL.
+- **Enters CosmoMap:** hand-ported from the paper's listing to WGSL.
 - **Modified:** Translated; the arithmetic is the listing's.
 - **Checked:** 2026-10-07: <https://jcgt.org/published/0009/03/02/paper.pdf>
 - **Not verified:** any licence stated with the authors' ShaderToy code
@@ -2873,7 +2873,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   MDT's License Agreement and MDT's notice of copyright, i.e., "Copyright (c)
   2012- Matplotlib Development Team; All Rights Reserved" are retained in
   matplotlib alone or in any derivative version". Kenneth Moreland's page
-  states no licence for the colour table. skymap's `coolwarm` anchors are not
+  states no licence for the colour table. CosmoMap's `coolwarm` anchors are not
   matplotlib's numbers: matplotlib's table runs (59, 76, 192) →
   (221, 221, 221) → (180, 4, 38), ours (20, 60, 180) → (245, 245, 240) →
   (180, 30, 30).
@@ -2883,7 +2883,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Upstream:** <https://bids.github.io/colormap/>,
   <https://github.com/matplotlib/matplotlib>,
   <https://www.kennethmoreland.com/color-maps/>
-- **Enters skymap:** typed by hand as anchor colours.
+- **Enters CosmoMap:** typed by hand as anchor colours.
 - **Modified:** Yes. Five anchors per map, interpolated; `coolwarm` re-chosen
   by eye and given an opacity per anchor.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/BIDS/colormap/master/LICENSE.txt>,
@@ -2910,7 +2910,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Attribution:** None recorded.
 - **Upstream:** None recorded. <https://github.com/Cyan4973/xxHash> for the
   constants.
-- **Enters skymap:** written by hand in WGSL.
+- **Enters CosmoMap:** written by hand in WGSL.
 - **Modified:** Not known.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/Cyan4973/xxHash/dev/xxhash.h>
 - **Not verified:** where the function was taken from.
@@ -2920,7 +2920,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 <!-- attribution: id=dialkit -->
 
 - **What:** `packages/shared/src/components/common/Slider/Slider.tsx`, which its header calls
-  "a reimplementation of dialkit's Slider adapted to skymap's tokens". The
+  "a reimplementation of dialkit's Slider adapted to CosmoMap's tokens". The
   package is not a dependency and, by the header, none of its animation code
   is used.
 - **By:** Josh Puckett (dialkit).
@@ -2931,7 +2931,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
   software; whether any of dialkit's code, as opposed to its design, is in the
   file was not established.
 - **Upstream:** <https://github.com/joshpuckett/dialkit>
-- **Enters skymap:** written by hand in React and CSS.
+- **Enters CosmoMap:** written by hand in React and CSS.
 - **Modified:** A reimplementation.
 - **Checked:** 2026-10-07: <https://api.github.com/repos/joshpuckett/dialkit>,
   <https://registry.npmjs.org/dialkit/latest>
@@ -2954,7 +2954,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Attribution:** Cite the two papers.
 - **Upstream:** <https://github.com/ebruneton/precomputed_atmospheric_scattering>,
   <https://sebh.github.io/publications/egsr2020.pdf>
-- **Enters skymap:** as a design, in our own WGSL.
+- **Enters CosmoMap:** as a design, in our own WGSL.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: no page opened.
 - **Not verified:** the licence of the reference implementations (not used).
@@ -2973,7 +2973,7 @@ three projects declares a Reserved Font Name in its `OFL.txt`.
 - **Use:** Reference only
 - **Attribution:** Cite the paper.
 - **Upstream:** <https://github.com/ebruneton/black_hole_shader>
-- **Enters skymap:** as a design, in our own WGSL.
+- **Enters CosmoMap:** as a design, in our own WGSL.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: no page opened.
 - **Not verified:** the licence of the reference implementation (not used).
@@ -2998,7 +2998,7 @@ and where they come from".
   `docs/DATA.md`.
 - **Upstream:** <https://nssdc.gsfc.nasa.gov/planetary/factsheet/> (the
   comparison, not a recorded source).
-- **Enters skymap:** `data/seeds/planet_facts.seed.json` →
+- **Enters CosmoMap:** `data/seeds/planet_facts.seed.json` →
   `npm run build-planet-facts` → `src/data/bodies/bodyFacts.generated.ts`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: <https://nssdc.gsfc.nasa.gov/planetary/factsheet/>,
@@ -3019,7 +3019,7 @@ and where they come from".
 - **Use:** Ours (MIT)
 - **Attribution:** None.
 - **Upstream:** None recorded.
-- **Enters skymap:** `data/seeds/structure_anchors.seed.json` →
+- **Enters CosmoMap:** `data/seeds/structure_anchors.seed.json` →
   `npm run build-structures` → `public/data/structure-catalog/`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: the file itself; no outside page.
@@ -3073,7 +3073,7 @@ and where they come from".
 - **Upstream:** <https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/A+A/686/A42>,
   <https://people.smp.uq.edu.au/HolgerBaumgardt/globular/>,
   <https://www.mrao.cam.ac.uk/surveys/snrs/>, <https://simbad.cds.unistra.fr/>
-- **Enters skymap:** `data/seeds/structure_anchors.seed.json` (the rows whose
+- **Enters CosmoMap:** `data/seeds/structure_anchors.seed.json` (the rows whose
   category is a Milky Way one) → bundled by
   `src/layers/structure/load/buildStaticAnchorStructures.ts`.
 - **Modified:** Yes. Units converted; an angular size becomes a radius at the
@@ -3103,7 +3103,7 @@ and where they come from".
   acknowledgment would be appreciated"; cite Makarov et al. 2014. Wikipedia:
   a link to the article, which the cards carry.
 - **Upstream:** <http://atlas.obs-hp.fr/hyperleda/>, <https://en.wikipedia.org/>
-- **Enters skymap:** `data/seeds/famous_galaxies.seed.json` →
+- **Enters CosmoMap:** `data/seeds/famous_galaxies.seed.json` →
   `npm run build-famous` → `famous.bin`, `famous_galaxies_meta.json`.
 - **Modified:** Yes. Units converted; descriptions shortened.
 - **Checked:** 2026-10-07: <http://atlas.obs-hp.fr/hyperleda/>,
@@ -3120,7 +3120,7 @@ and where they come from".
 - **Use:** Ours (MIT)
 - **Attribution:** None needed.
 - **Upstream:** None; made here.
-- **Enters skymap:** `npm run curate-famous` → `data/seeds/galaxy_structures/`;
+- **Enters CosmoMap:** `npm run curate-famous` → `data/seeds/galaxy_structures/`;
   nothing from it is built into the app.
 - **Modified:** No.
 - **Checked:** 2026-12-22
@@ -3138,7 +3138,7 @@ and where they come from".
 - **Use:** Ours (MIT)
 - **Attribution:** None.
 - **Upstream:** None recorded.
-- **Enters skymap:** `data/seeds/famous_stars.seed.json`, `sun.seed.json` →
+- **Enters CosmoMap:** `data/seeds/famous_stars.seed.json`, `sun.seed.json` →
   `npm run build-famous-stars`; `constellation_overrides.seed.json` →
   `tools/stars-rs`.
 - **Modified:** Not applicable.
@@ -3157,15 +3157,15 @@ and where they come from".
 - **Use:** Ours (MIT)
 - **Attribution:** The source named in each row.
 - **Upstream:** Per row; most were looked up in NED.
-- **Enters skymap:** `data/seeds/local_volume_distances.seed.json` →
+- **Enters CosmoMap:** `data/seeds/local_volume_distances.seed.json` →
   `tools/catalog/catalogDistanceFor.ts`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: the file itself; no outside page.
 - **Not verified:** each row against its named source.
 
-### skymap's own records and hosts
+### CosmoMap's own records and hosts
 
-<!-- attribution: id=skymap-own; keys=textures.dir,textures.sha256,textures.readme,meshes.dir,meshes.sha256,meshes.readme; hosts=skymap-data.rulkens.com,skymap.rulkens.com,rulkens.com -->
+<!-- attribution: id=cosmomap-own; keys=textures.dir,textures.sha256,textures.readme,meshes.dir,meshes.sha256,meshes.readme; hosts=data.cosmomap.org,cosmomap.org,rulkens.com -->
 
 - **What:** Checksum files, provenance READMEs and download folders of the
   registry that belong to no single source; and the project's own hosts: the
@@ -3177,13 +3177,13 @@ and where they come from".
 - **Use:** Ours (MIT); Per item
 - **Attribution:** As each entry states.
 - **Upstream:** <https://github.com/rulkens/skymap>
-- **Enters skymap:** `.env.production` (`VITE_DATA_BASE_URL`); `docs/DEPLOY.md`.
+- **Enters CosmoMap:** `.env.production` (`VITE_DATA_BASE_URL`); `docs/DEPLOY.md`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: the repository itself.
 
-### Pictures and films made with skymap
+### Pictures and films made with CosmoMap
 
-<!-- attribution: id=skymap-pictures -->
+<!-- attribution: id=cosmomap-pictures -->
 
 - **What:** Every render of the app that is published: the website's stills
   (76 rows in `packages/website/src/data/siteShots.ts`, files under
@@ -3229,10 +3229,10 @@ and where they come from".
   be offered for unrestricted reuse, and the website offers none.
 
 - **Use:** Per item; Non-commercial only
-- **Attribution:** "skymap / Alexander Rulkens", followed by the credit of
+- **Attribution:** "CosmoMap / Alexander Rulkens", followed by the credit of
   each source in the frame as its entry words it.
 - **Upstream:** the app itself; `tools/site/README.md`, `tools/capture/README.md`.
-- **Enters skymap:** `npm run site:shots`, `npm run site:media`,
+- **Enters CosmoMap:** `npm run site:shots`, `npm run site:media`,
   `npm run capture-featured`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: the entries this one names, on the pages they
@@ -3255,7 +3255,7 @@ and where they come from".
 - **Use:** Reference only
 - **Attribution:** None for a link.
 - **Upstream:** <https://ned.ipac.caltech.edu/>
-- **Enters skymap:** `src/utils/math/nedByNameUrl.ts`, `nedNearPositionUrl.ts`.
+- **Enters CosmoMap:** `src/utils/math/nedByNameUrl.ts`, `nedNearPositionUrl.ts`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: no page opened.
 - **Not verified:** NED's terms and the acknowledgement it asks for.
@@ -3271,7 +3271,7 @@ and where they come from".
 - **Attribution:** The MIT notice with copies of the software; we serve its
   tracker script unchanged from our deployment.
 - **Upstream:** <https://github.com/benvinegar/counterscale>
-- **Enters skymap:** `.env.production` (`VITE_COUNTERSCALE_URL`) →
+- **Enters CosmoMap:** `.env.production` (`VITE_COUNTERSCALE_URL`) →
   `src/utils/analytics/injectAnalytics.ts`.
 - **Modified:** No.
 - **Checked:** 2026-10-07: <https://raw.githubusercontent.com/benvinegar/counterscale/main/LICENSE>
@@ -3287,7 +3287,7 @@ and where they come from".
 - **Use:** Reference only
 - **Attribution:** None.
 - **Upstream:** <https://challenges.cloudflare.com/turnstile/v0/siteverify>
-- **Enters skymap:** `src/data/worker/contactConfig.ts`,
+- **Enters CosmoMap:** `src/data/worker/contactConfig.ts`,
   `src/utils/worker/verifyTurnstile.ts`.
 - **Modified:** Not applicable.
 - **Checked:** 2026-10-07: no page opened.
@@ -3305,7 +3305,7 @@ and where they come from".
 - **Use:** Reference only
 - **Attribution:** None.
 - **Upstream:** the links themselves.
-- **Enters skymap:** the exhibits' `*.copy.ts` (`src/compositions/exhibits/`,
+- **Enters CosmoMap:** the exhibits' `*.copy.ts` (`src/compositions/exhibits/`,
   `src/layers/*/exhibits/`), `src/components/Splash/`,
   `src/unsupportedPage.ts`, `index.html`.
 - **Modified:** Not applicable.
@@ -3341,7 +3341,7 @@ and where they come from".
   (`@ungap/structured-clone`). The website's build and the three dev-tool
   pages (`/galaxy/`, `/mcpm/`, `/flow/`) write no such file.
 - **Upstream:** <https://www.npmjs.com/>
-- **Enters skymap:** `package.json`, `packages/website/package.json`,
+- **Enters CosmoMap:** `package.json`, `packages/website/package.json`,
   `packages/desktop/package.json`.
 - **Modified:** No.
 - **Checked:** 2026-10-07: the `license` field of each of the fourteen

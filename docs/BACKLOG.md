@@ -1,4 +1,4 @@
-# Skymap Backlog
+# CosmoMap Backlog
 
 Pickup-able work + surfaced issues. The git log is ground truth for _what shipped_; this file is ground truth for _what's next_. Shipped work is deleted from here and lives in `plans/completed/` + `specs/completed/`.
 
@@ -281,7 +281,7 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 - [ ] **Capability-selected pipeline specs** `ready` — atmosphere shell + aerial perspective compile a multiply/add pair and a dual-source variant; dual-source desktops never draw 4 of them. → [details](backlog/2026-12-21-capability-selected-pipeline-specs.md)
 - [ ] **Samplers as spec consts** `deferred` — ~25 inline `createSampler` calls are the last device objects outside the materialiser; low value. → [details](backlog/2026-12-21-samplers-as-spec-consts.md)
 - [ ] **WESL types from a TS 7.1 content mapper** `ready` — owner-ruled: its own PR after #1232; the gate moves to tsc 7.1 + `--runExternalCode`, `?static` imports go, the generated `.d.ts` goes. → [details](backlog/2026-12-21-wesl-content-mapper.md)
-- [ ] **`@skymap/shared` import alias** `ready` — owner-ruled: its own PR after #1232; 1535 files deep-relative-import `packages/shared`; needs tsconfig paths, vite alias, `move-files` support, the convention updated, then a codemod. → [details](backlog/2026-12-21-shared-import-alias.md)
+- [ ] **`@cosmomap/shared` import alias** `ready` — owner-ruled: its own PR after #1232; 1535 files deep-relative-import `packages/shared`; needs tsconfig paths, vite alias, `move-files` support, the convention updated, then a codemod. → [details](backlog/2026-12-21-shared-import-alias.md)
 - [ ] **Unused imports and locals are not flagged** `ready` — owner-ruled: its own PR after #1232; `tsc --noUnusedLocals` finds 172 (many leftover `scratch` imports); enable a check, fix, keep the gate fast. → [details](backlog/2026-12-21-no-unused-locals.md)
 - [ ] **GPU device-loss recovery** `needs-design` — a lost device leaves a blank canvas; renderers are values now, so a new device could re-materialise them from their defs. → [details](backlog/2026-12-21-device-loss-recovery.md)
 
@@ -330,6 +330,7 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 
 ## Docs & process
 
+- [ ] **Path deep links** `ready` — `cosmomap.org/app/mars/` instead of `#focus=…` hashes; designed and planned, starts after the switch to cosmomap.org. → [details](backlog/2026-12-21-path-deep-links.md)
 - [ ] **Website docs rows per Layer UI entry are hand-copied** `needs-design` — a new debug section, settings leaf, script or toggle needs a hand row in `packages/website/src/data/` (tests catch the omission); the `ui` entries carry no docs metadata to derive them from.
 - [ ] **`matteHiddenPasses` has no coverage test** `ready` — `tools/site/matteHiddenPasses.ts` is a hand list; its test only checks listed names exist, so a new sky pass silently stays in matte shots. Classify every FRAME_ORDER pass, or give `ContentPass` a sky/subject role.
 - [ ] **Commercial build that cannot ship non-commercial data** `needs-design` — Gaia, Hipparcos, DSS2, EOX 2025 and others forbid commercial use or need permission; a build flag leaves them out, and a guard keyed on `ATTRIBUTIONS.md` markers fails any build that would ship them. → [details](backlog/2026-10-12-commercial-build.md)

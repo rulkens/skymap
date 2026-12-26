@@ -117,7 +117,7 @@ describe('PhoneHudContainer', () => {
     const { store } = setup();
     store.dispatch(dismissSplash(1));
     expect(selectSplashVisible(store.getState())).toBe(false);
-    fireEvent.click(dockButton('About skymap'));
+    fireEvent.click(dockButton('About CosmoMap'));
     expect(selectSplashVisible(store.getState())).toBe(true);
   });
 

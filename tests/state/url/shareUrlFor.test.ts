@@ -20,7 +20,7 @@ import { julianDaysToUnixMs } from '../../../src/utils/time/julianDaysToUnixMs';
 
 const FRAMED = absoluteArm({ target: [1, 2, 3], yaw: 0.7, pitch: -0.2, distance: 5.5 });
 const SIM_DAYS = 2461304.571778822;
-const BASE = { origin: 'https://skymap.test', pathname: '/', search: '' };
+const BASE = { origin: 'https://cosmomap.test', pathname: '/', search: '' };
 
 describe('shareUrlFor', () => {
   it('overrides `t` from simDays rather than the clock anchor, even in manual mode', () => {
@@ -43,7 +43,7 @@ describe('shareUrlFor', () => {
 
     const url = shareUrlFor(store.getState(), FRAMED, SIM_DAYS, BASE);
 
-    expect(url.startsWith('https://skymap.test/#')).toBe(true);
+    expect(url.startsWith('https://cosmomap.test/#')).toBe(true);
     const params = parseHashParams(url.slice(url.indexOf('#') + 1));
     expect(params.get('orientation')).toBe('galactic');
     expect(params.get('t')).toBe(new Date(julianDaysToUnixMs(SIM_DAYS)).toISOString());
@@ -72,6 +72,6 @@ describe('shareUrlFor', () => {
 
     const url = shareUrlFor(store.getState(), FRAMED, SIM_DAYS, base);
 
-    expect(url.startsWith('https://skymap.test/?tour=x#')).toBe(true);
+    expect(url.startsWith('https://cosmomap.test/?tour=x#')).toBe(true);
   });
 });

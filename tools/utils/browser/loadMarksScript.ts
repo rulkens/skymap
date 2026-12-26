@@ -29,8 +29,8 @@ export const LOAD_MARKS_SCRIPT = `
     };
   }
   const poll = setInterval(() => {
-    if (window.__skymap === undefined) return;
+    if (window.__cosmomap === undefined) return;
     clearInterval(poll);
-    window.__skymap.ready.then(() => mark('loaded'));
+    window.__cosmomap.ready.then(() => mark('loaded'));
   }, 50);
 `;

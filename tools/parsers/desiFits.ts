@@ -62,7 +62,7 @@ import { parseFitsBinTable } from './parseFitsBinTable';
 // ─── Row decoding → ParsedRecord ────────────────────────────────────────────
 
 /**
- * The four DESI DR1 LSS clustering tracers skymap ingests. The short
+ * The four DESI DR1 LSS clustering tracers cosmomap ingests. The short
  * names abbreviate the upstream filenames (BGS = BGS_BRIGHT,
  * ELG = ELG_LOPnotqso); each corresponds to one
  * `<TRACER>_NGC_clustering.dat.fits` file in `data/raw/desi/`.

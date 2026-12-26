@@ -59,9 +59,9 @@ describe('Debug page', () => {
 });
 
 describe('Developer workbenches page', () => {
-  // The app and this site have rows in both tables and are not workbenches.
+  // The app has rows in both tables and is not a workbench.
   it('lists every page built beside the app, at its path', () => {
-    const published = Object.entries(toolPages).filter(([name]) => name !== 'website');
+    const published = Object.entries(toolPages).filter(([name]) => name !== 'app');
     expect(sorted(WORKBENCHES.flatMap((bench) => bench.publicPath ?? []))).toEqual(
       sorted(published.map(([, folder]) => `/${folder}/`)),
     );

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Start (or reattach to) tmux sessions for skymap development.
+# Start (or reattach to) tmux sessions for cosmomap development.
 #
 # Layout:
-#   - session "skymap"            rooted at the repo root (windows: main, shell)
+#   - session "cosmomap"            rooted at the repo root (windows: main, shell)
 #   - session "wt-<name>"         per worktree under .claude/worktrees/
 #                                 (windows: claude, shell — both at the worktree)
 #
@@ -20,23 +20,23 @@
 #   1. PRUNE  — kill wt-* sessions whose worktree directory is gone
 #               (git has no worktree-remove hook).
 #   2. ENSURE — make sure each existing worktree has a session, via
-#               skymap-wt-ensure.sh. The same helper is invoked from
+#               cosmomap-wt-ensure.sh. The same helper is invoked from
 #               .git/hooks/post-checkout, so new worktrees pop up
 #               immediately on `git worktree add` / EnterWorktree —
 #               you only need to re-run this script for prune.
 #
 # Usage:
-#   ./tools/dev/skymap-tmux.sh        (from outside tmux: attaches the hub)
-#   ./tools/dev/skymap-tmux.sh        (from inside tmux : runs prune + ensure only)
+#   ./tools/dev/cosmomap-tmux.sh        (from outside tmux: attaches the hub)
+#   ./tools/dev/cosmomap-tmux.sh        (from inside tmux : runs prune + ensure only)
 #
-# Detach with Ctrl-b d; reattach with `tmux attach -t skymap` or by
+# Detach with Ctrl-b d; reattach with `tmux attach -t cosmomap` or by
 # re-running this script. Jump straight to a worktree with
 # `tmux attach -t wt-<name>`.
 
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-HUB=skymap
+HUB=cosmomap
 
 if ! command -v tmux >/dev/null 2>&1; then
   echo "tmux not installed — \`brew install tmux\` first." >&2
@@ -63,12 +63,12 @@ done < <(tmux list-sessions -F '#S' 2>/dev/null || true)
 
 # One session per worktree. The "wt-" prefix groups them together in
 # the session picker and avoids clashing with ad-hoc session names.
-# Delegates the per-worktree work to skymap-wt-ensure.sh so the same
+# Delegates the per-worktree work to cosmomap-wt-ensure.sh so the same
 # logic also serves the post-checkout hook.
 if [ -d "$REPO/.claude/worktrees" ]; then
   for wt in "$REPO"/.claude/worktrees/*/; do
     [ -d "$wt" ] || continue
-    "$REPO/tools/dev/skymap-wt-ensure.sh" "${wt%/}"
+    "$REPO/tools/dev/cosmomap-wt-ensure.sh" "${wt%/}"
   done
 fi
 

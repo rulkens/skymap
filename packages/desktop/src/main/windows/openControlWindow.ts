@@ -18,7 +18,7 @@ export function openControlWindow(mayClose: () => boolean): ControlWindow {
     minWidth: 800,
     minHeight: 640,
     center: true,
-    title: 'Skymap Control',
+    title: 'CosmoMap Control',
     backgroundColor: '#000000',
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hidden', titleBarOverlay: true, trafficLightPosition: { x: 24, y: 14 } }

@@ -32,7 +32,7 @@ the generated `MESH_ASSETS.whale` row, which is the machine-readable original:
 > This work is based on "Livyatan melvillei" (https://sketchfab.com/3d-models/livyatan-melvillei-8313bd7fde514b108c9ef469817b62ba) by Major (https://sketchfab.com/majorgalah) licensed under CC-BY-4.0
 
 CC BY 4.0 permits use, adaptation and redistribution, commercial included, so
-long as that credit is given. Skymap ships a derivative: `npm run build-meshes`
+long as that credit is given. CosmoMap ships a derivative: `npm run build-meshes`
 de-rigs the model, merges its primitives and resizes its textures.
 
 ## As inspected (2026-09-10)

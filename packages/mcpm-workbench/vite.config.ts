@@ -19,7 +19,7 @@ import { toolPages } from '../../tools/utils/io/toolPages.ts';
 
 // publicDir is off in build, yet the tab icon is the main app's own file: emit
 // just that one, at the /favicon.svg the page links (dev serves it from publicDir).
-const skymapFavicon = (): Plugin => ({
+const cosmoMapFavicon = (): Plugin => ({
   name: 'mcpm-workbench-favicon',
   generateBundle() {
     const source = readFileSync(resolve(import.meta.dirname, '../../public/favicon.svg'));
@@ -41,6 +41,6 @@ export default defineConfig(({ command }) => ({
   plugins: [
     weslStaticPlugin({ weslToml: resolve(import.meta.dirname, 'wesl.toml') }),
     react(),
-    skymapFavicon(),
+    cosmoMapFavicon(),
   ],
 }));

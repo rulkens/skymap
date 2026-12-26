@@ -1,5 +1,5 @@
 /**
- * measurePerf — the headless GPU-timing harness: drive skymap to a fixed camera
+ * measurePerf — the headless GPU-timing harness: drive cosmomap to a fixed camera
  * pose in real Chromium, sample per-pass GPU timings for both encode
  * strategies, and print a per-scenario table with a per-pass floor estimate.
  *
@@ -14,8 +14,8 @@
  * camera sits — how much geometry projects, how much fill each pass touches. A
  * benchmark must therefore place the camera at an exact, reproducible vantage
  * and read the GPU's own timestamp queries, neither of which belongs in the
- * shipping app. The app's entire contribution is the `window.__skymapPerf` seam
- * (installed only under `?perf`; boot and `ready` go through `window.__skymap`)
+ * shipping app. The app's entire contribution is the `window.__cosmomapPerf` seam
+ * (installed only under `?perf`; boot and `ready` go through `window.__cosmomap`)
  * that this process drives through
  * `page.evaluate`: `setStrategy` flips the encode path, `setPose` hard-cuts the
  * camera, `collectTimings` resolves with the accumulated `PerfSample[]`, and
@@ -186,7 +186,7 @@ function parseArgs(argv: readonly string[]): PerfOptions {
 }
 
 /**
- * bootPerfPage — open a page, collect page errors, boot the `__skymapPerf`
+ * bootPerfPage — open a page, collect page errors, boot the `__cosmomapPerf`
  * hook with the scenario's setup (see bootPerfScenario), and read the `slotGroups` map. Shared by
  * `measureScenario` and `measureSweep` so their boot sequences can't drift.
  *
@@ -206,8 +206,8 @@ async function bootPerfPage(
   await warnIfWrongCheckout(page);
   const slotGroups = (await page.evaluate(
     () =>
-      (window as unknown as { __skymapPerf: { slotGroups: Record<string, string> } }).__skymapPerf
-        .slotGroups,
+      (window as unknown as { __cosmomapPerf: { slotGroups: Record<string, string> } })
+        .__cosmomapPerf.slotGroups,
   )) as Record<string, string>;
   return { page, slotGroups, pageErrors };
 }
@@ -231,13 +231,13 @@ async function applyTier(page: Page, tier: Tier | null): Promise<string> {
     await page.evaluate(
       (t) =>
         (
-          window as unknown as { __skymapPerf: { setTier: (tier: string) => Promise<void> } }
-        ).__skymapPerf.setTier(t),
+          window as unknown as { __cosmomapPerf: { setTier: (tier: string) => Promise<void> } }
+        ).__cosmomapPerf.setTier(t),
       tier,
     );
   }
   return (await page.evaluate(() =>
-    (window as unknown as { __skymapPerf: { getTier: () => string } }).__skymapPerf.getTier(),
+    (window as unknown as { __cosmomapPerf: { getTier: () => string } }).__cosmomapPerf.getTier(),
   )) as string;
 }
 
@@ -259,13 +259,13 @@ async function sampleStrategy(
     async (args) => {
       const hook = (
         window as unknown as {
-          __skymapPerf: {
+          __cosmomapPerf: {
             setStrategy: (s: string) => void;
             setPose: (p: typeof args.pose) => Promise<void>;
             collectTimings: (n: number) => Promise<{ slot: string; ms: number }[]>;
           };
         }
-      ).__skymapPerf;
+      ).__cosmomapPerf;
       hook.setStrategy(args.strategy);
       await hook.setPose(args.pose);
       return hook.collectTimings(args.frames);
@@ -281,7 +281,9 @@ async function sampleStrategy(
  */
 async function sampleMemory(page: Page): Promise<MemorySnapshot> {
   return (await page.evaluate(() =>
-    (window as unknown as { __skymapPerf: { memory: () => MemorySnapshot } }).__skymapPerf.memory(),
+    (
+      window as unknown as { __cosmomapPerf: { memory: () => MemorySnapshot } }
+    ).__cosmomapPerf.memory(),
   )) as MemorySnapshot;
 }
 

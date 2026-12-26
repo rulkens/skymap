@@ -1,11 +1,11 @@
 ---
 name: refactor
-description: Use when performing a mechanical code refactor in skymap. Rename a symbol repo-wide, extract a symbol into its own file, inline or delete a passthrough wrapper, find who uses a symbol, or move/reorganize files of any kind (TS, CSS, assets). Triggers like "/refactor", "rename this function everywhere", "extract X into its own file", "inline this wrapper", "delete this unused helper", "who uses this symbol", "move X to Y", "rename this file", "update all the imports", "reorganize the utils folder", "shift these renderers into a subfolder", "folder reorg", "rename this property everywhere", "remove this field from the type", "turn these arguments into an object".
+description: Use when performing a mechanical code refactor in CosmoMap. Rename a symbol repo-wide, extract a symbol into its own file, inline or delete a passthrough wrapper, find who uses a symbol, or move/reorganize files of any kind (TS, CSS, assets). Triggers like "/refactor", "rename this function everywhere", "extract X into its own file", "inline this wrapper", "delete this unused helper", "who uses this symbol", "move X to Y", "rename this file", "update all the imports", "reorganize the utils folder", "shift these renderers into a subfolder", "folder reorg", "rename this property everywhere", "remove this field from the type", "turn these arguments into an object".
 ---
 
 # `/refactor`: mechanical refactors, one command each
 
-Every import in skymap is deep and relative with no barrels, so a rename or a move touches every
+Every import in CosmoMap is deep and relative with no barrels, so a rename or a move touches every
 importer. Never hand-edit those: pick the command from the table.
 
 ## Pick the command

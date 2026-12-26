@@ -1,5 +1,5 @@
 ---
-title: 'Privacy: what Skymap collects and keeps'
+title: 'Privacy: what CosmoMap collects and keeps'
 description: This website sets no cookies and counts nothing. The app counts visits without cookies and keeps two settings in your browser.
 ---
 
@@ -45,15 +45,15 @@ import { checked, COLLECTED, factIds, IN_BROWSER, OTHERS } from './privacy.data'
 
 <Section id="others">
   <SectionHead title="What others see" narrow>
-    <p>Cloudflare, which hosts Skymap, and two astronomy archives that supply galaxy pictures. Each sees your IP address when your browser asks it for a file.</p>
+    <p>Cloudflare, which hosts CosmoMap, and two astronomy archives that supply galaxy pictures. Each sees your IP address when your browser asks it for a file.</p>
   </SectionHead>
   <Claims items={OTHERS} />
-  <Remark text="Your browser fetched every file on this page from Skymap’s own addresses." live="files-fetched" />
+  <Remark text="Your browser fetched every file on this page from CosmoMap’s own addresses." live="files-fetched" />
 </Section>
 
 <Section id="ask">
   <SectionHead title="Who to ask" narrow>
-    <p>{MAKER_NAME} makes Skymap and decides what it loads and keeps.</p>
+    <p>{MAKER_NAME} makes CosmoMap and decides what it loads and keeps.</p>
   </SectionHead>
   <div className={`${text.prose} ${links['tap-links']}`}>
     <p>To ask what we hold about you, or to have it removed, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. The counter’s rows carry no name, no IP address and no identifier, so we cannot find yours among them.</p>

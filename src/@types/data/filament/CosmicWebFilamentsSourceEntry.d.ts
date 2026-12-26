@@ -5,7 +5,7 @@ import type { SourceEntryBase } from '../SourceEntryBase';
  * built from the DisPerSE skeleton of a 2MRS + GLADE density field.
  *
  * Single global asset; no per-record identity or per-vertex source code,
- * unlike galaxy catalog rows. The entry exists so every data source skymap
+ * unlike galaxy catalog rows. The entry exists so every data source cosmomap
  * loads has one place to look — the .bin lives on disk under `binBaseName`.
  * Boot visibility and the default intensity multiplier live in
  * `state/cosmicWebFilaments/initialState.ts`, not on this row.

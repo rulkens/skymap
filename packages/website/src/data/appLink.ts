@@ -1,5 +1,7 @@
-/** The only place the app's base path is written; the `/app` move changes this line. */
-export const APP_BASE = '/';
+import { toolPages } from '../../../../tools/utils/io/toolPages';
+
+/** The only place the site spells the app's base path. */
+export const APP_BASE = `/${toolPages.app}/`;
 
 /** The launch control's words (components/shared/links/OpenApp/OpenApp.tsx), for copy that quotes them. */
 export const OPEN_APP_LABEL = 'Open app';

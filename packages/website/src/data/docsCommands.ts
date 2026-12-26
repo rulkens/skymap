@@ -364,7 +364,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       },
       {
         scripts: ['site:build', 'site:check'],
-        does: 'Build the site into dist/home/, and check its types.',
+        does: 'Build the site into dist/, and check its types.',
         manual: SITE_TOOLS,
       },
       {
@@ -398,8 +398,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: SITE_TOOLS,
       },
       {
-        scripts: ['site:modes'],
-        does: 'Builds the home page as a preview and as the live site, and fails when the robots tag, canonical address, sitemap or asset folder does not match the mode.',
+        scripts: ['site:built'],
+        does: 'Builds the site, and fails when a page’s title, description, canonical address, structured data, sitemap, robots.txt or cached asset folder is wrong.',
         manual: SITE_TOOLS,
       },
       {

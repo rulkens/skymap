@@ -163,7 +163,7 @@ export function buildPaletteLut(id: ScalarFieldPaletteId): Uint8Array {
       //
       // Colour anchors borrowed from matplotlib's `coolwarm` with the
       // neutral midpoint shifted slightly warm (245, 245, 240) so it
-      // doesn't clash with the skymap UI's near-white background when
+      // doesn't clash with the cosmomap UI's near-white background when
       // alpha leaks at the seams.
       return rampLut(
         [

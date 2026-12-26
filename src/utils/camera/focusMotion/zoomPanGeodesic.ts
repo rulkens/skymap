@@ -36,7 +36,7 @@ export function zoomPanGeodesic(
   const b1 = (dw2 - pan2) / (2 * w1 * rho2 * du);
 
   // asinh, never the paper's literal ln(−b + √(b²+1)): b reaches 1e37 at
-  // skymap's scale range and that subtraction cancels to −Infinity for a third
+  // cosmomap's scale range and that subtraction cancels to −Infinity for a third
   // of real endpoint pairs, poisoning `length` and every sample.
   const r0 = Math.asinh(-b0);
   const r1 = Math.asinh(-b1);

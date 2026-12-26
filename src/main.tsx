@@ -113,7 +113,7 @@ if (typeof navigator === 'undefined' || typeof navigator.gpu === 'undefined') {
   }
   // Store lives for the page lifetime; unsubscribe is intentionally not held.
   persistValues(store, PERSISTED_VALUES);
-  // Recorder seam (`window.__skymapRecorder`) — gated on `?cinema` INSIDE the
+  // Recorder seam (`window.__cosmomapRecorder`) — gated on `?cinema` INSIDE the
   // installer, so this call stays unconditional. No-op on a normal visit.
   installRecorderHook(store);
   const reactRoot = createRoot(root);

@@ -4,7 +4,7 @@
 
 ## Problem
 
-Several sources Skymap ships or fetches at runtime forbid commercial use or need the holder's written permission. A paid installation or a for-profit client's deployment would be exposed today, and nothing stops a build from shipping them. The goal is two parts:
+Several sources CosmoMap ships or fetches at runtime forbid commercial use or need the holder's written permission. A paid installation or a for-profit client's deployment would be exposed today, and nothing stops a build from shipping them. The goal is two parts:
 
 1. A **commercial build** (a build flag or composition) that leaves out every non-commercial source and the features that depend on it, with a sensible substitute or an absent feature.
 2. A **guard** that makes it impossible to ship non-commercial data in that build. For example, a build-time check fails if any asset or runtime host traces back to a restricted `ATTRIBUTIONS.md` entry.
@@ -21,7 +21,7 @@ Several sources Skymap ships or fetches at runtime forbid commercial use or need
 | Ask the holder                        | StarNet2 (star removal, tooling)                                            |
 | Non-commercial only; Share-alike      | EOxCloudless s2cloudless-2025 (Earth imagery)                               |
 | No derivatives; No licence stated     | `pcg4d` hash                                                                |
-| Per item; Non-commercial only         | Pictures and films made with skymap                                         |
+| Per item; Non-commercial only         | Pictures and films made with CosmoMap                                         |
 
 Each entry carries an `<!-- attribution: id=…; keys=…; hosts=… -->` marker. That marker is the natural hook for a guard: data keys map to `public/data/` files and asset folders, and hosts map to runtime fetches.
 

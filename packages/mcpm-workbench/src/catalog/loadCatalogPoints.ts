@@ -1,5 +1,5 @@
 /**
- * loadCatalogPoints — fetch skymap's galaxy catalogs and merge them into flat
+ * loadCatalogPoints — fetch cosmomap's galaxy catalogs and merge them into flat
  * position/weight arrays for the sim (log-mass converted to the port's linear
  * weight on the way in). Mirrors `galaxyCatalogFetcher`'s manifest → tier-filename
  * → dataUrl → fetchWithProgress → decode chain (the excluded-tier short-circuit

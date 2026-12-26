@@ -1,6 +1,6 @@
 /**
  * FRAME_TO_WORLD — the model rotation from each `ScalarFieldFrameKind`'s
- * native frame into skymap's world space (equatorial Cartesian).
+ * native frame into cosmomap's world space (equatorial Cartesian).
  */
 import { mat4 } from 'wgpu-matrix';
 import type { Mat4 as WgpuMat4 } from 'wgpu-matrix';

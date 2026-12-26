@@ -2,7 +2,7 @@ import type { Fact } from '../@types/Fact';
 import { REPO_BLOB } from './siteIdentity';
 
 const CHECKED = '2026-12-26';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 
 /**
  * What the two Science pages of the docs add to scienceFacts.ts, spread into

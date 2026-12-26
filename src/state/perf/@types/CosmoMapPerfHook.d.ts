@@ -1,5 +1,5 @@
 /**
- * SkymapPerfHook — the shape of `window.__skymapPerf`, the ONLY seam the
+ * CosmoMapPerfHook — the shape of `window.__cosmomapPerf`, the ONLY seam the
  * Playwright perf harness talks through.
  *
  * Like the recorder hook, the perf harness drives the app from outside the page
@@ -20,7 +20,7 @@ import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy
 import type { TimingSlotName } from '../../../@types/gpu/timing/TimingSlotName';
 import type { Tier } from '../../../../packages/shared/src/@types/data/Tier';
 
-export type SkymapPerfHook = {
+export type CosmoMapPerfHook = {
   readonly setPose: (pose: PerfPose) => Promise<void>;
   readonly setStrategy: (s: RenderStrategy) => void;
   readonly collectTimings: (frames: number) => Promise<PerfSample[]>;

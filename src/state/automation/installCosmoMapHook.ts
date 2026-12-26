@@ -1,17 +1,17 @@
 /**
- * installSkymapHook — publishes `window.__skymap`, the hook every Playwright
+ * installCosmoMapHook — publishes `window.__cosmomap`, the hook every Playwright
  * tool waits on. Always installed (no URL gate); `ready` is lazy so a normal
  * visit never subscribes to the store for it.
  */
 import { whenStablyReady } from '../lifecycle/whenStablyReady';
-import type { SkymapHook } from '../../@types/automation/SkymapHook';
-import type { SkymapWindow } from '../../@types/automation/SkymapWindow';
+import type { CosmoMapHook } from '../../@types/automation/CosmoMapHook';
+import type { CosmoMapWindow } from '../../@types/automation/CosmoMapWindow';
 import type { EngineHandle } from '../../@types/engine/EngineHandle';
 import type { AppStore } from '../../store/types';
 
-export function installSkymapHook(store: AppStore, engine: EngineHandle): void {
+export function installCosmoMapHook(store: AppStore, engine: EngineHandle): void {
   let ready: Promise<void> | undefined;
-  const hook: SkymapHook = {
+  const hook: CosmoMapHook = {
     get ready() {
       return (ready ??= whenStablyReady(store));
     },
@@ -20,7 +20,7 @@ export function installSkymapHook(store: AppStore, engine: EngineHandle): void {
     nextFrame: () => engine.nextFrame(),
     settled: () => engine.settled(),
     unsettled: () => engine.debug.unsettled(),
-    projectRoot: __SKYMAP_PROJECT_ROOT__,
+    projectRoot: __COSMOMAP_PROJECT_ROOT__,
   };
-  (window as SkymapWindow).__skymap = hook;
+  (window as CosmoMapWindow).__cosmomap = hook;
 }

@@ -22,7 +22,7 @@ const SEGMENTS: readonly {
   label: string;
   icon: ComponentType<Pick<IconProps, 'size'>>;
 }[] = [
-  { id: 'skymap', label: 'Skymap', icon: SparkleIcon },
+  { id: 'cosmomap', label: 'CosmoMap', icon: SparkleIcon },
   { id: 'openspace', label: 'OpenSpace', icon: PlanetIcon },
 ];
 

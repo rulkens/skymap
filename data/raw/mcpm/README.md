@@ -16,7 +16,7 @@ holds `_d1` (2.49 GB, not mirrored).
 ```bash
 mkdir -p data/raw/mcpm
 for f in mcpm_sdss_d8.npy mcpm_sdss_d4.npy mcpm_sdss_d2.npy; do
-  curl -L -o "data/raw/mcpm/$f" "https://skymap-data.rulkens.com/data/raw/mcpm/$f"
+  curl -L -o "data/raw/mcpm/$f" "https://data.cosmomap.org/data/raw/mcpm/$f"
 done
 npm run build-mcpm
 ```

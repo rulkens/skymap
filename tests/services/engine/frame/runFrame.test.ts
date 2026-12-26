@@ -647,7 +647,7 @@ describe('runFrame — sim clock (Task 8)', () => {
     };
     const deps: RunFrameDeps = {
       ...makeCamDeps(state, store),
-      controlSchemes: { skymap: { drivers: [stub] }, openspace: { drivers: [stub] } },
+      controlSchemes: { cosmomap: { drivers: [stub] }, openspace: { drivers: [stub] } },
     };
 
     runFrame(state, deps, NOW);
@@ -993,7 +993,7 @@ describe('runFrame — effective intent', () => {
       },
     };
     const drivers = [probe, ...CAMERA_DRIVERS];
-    const deps = { ...h.deps, controlSchemes: { skymap: { drivers }, openspace: { drivers } } };
+    const deps = { ...h.deps, controlSchemes: { cosmomap: { drivers }, openspace: { drivers } } };
 
     const before = h.store.getState();
     runFrame(h.state, deps, 16);

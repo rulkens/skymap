@@ -1,5 +1,5 @@
 /*
- * Citation — how to cite Skymap, built from data/citation.ts (which reads
+ * Citation — how to cite CosmoMap, built from data/citation.ts (which reads
  * CITATION.cff), so a release changes it in one place. The short form is the
  * reference as a line of text with a way to the docs' Cite page; `full`, for
  * that page, adds the BibTeX entry as a block of code (CodeBlock) and the
@@ -40,7 +40,7 @@ function Citation({ full = false }: CitationProps) {
         </>
       ) : (
         <p className={styles.note}>
-          {fact('sci-cite-skymap').text} The BibTeX entry, how to cite one view, and the papers to
+          {fact('sci-cite-cosmomap').text} The BibTeX entry, how to cite one view, and the papers to
           cite for each catalogue are on <a href={sitePath('/docs/cite/')}>the docs’ Cite page</a>.
         </p>
       )}

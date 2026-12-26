@@ -1,6 +1,6 @@
 ---
 name: site-critique
-description: Critique a section screenshot of the Skymap website along fixed dimensions (hierarchy, composition, type, colour and contrast, affordance, density, the owner's rulings) and name the single weakest thing with its fix. Use in the site-restyle round trip (step 4.3) on every pass, and whenever asked how a site page or section looks.
+description: Critique a section screenshot of the CosmoMap website along fixed dimensions (hierarchy, composition, type, colour and contrast, affordance, density, the owner's rulings) and name the single weakest thing with its fix. Use in the site-restyle round trip (step 4.3) on every pass, and whenever asked how a site page or section looks.
 ---
 
 # Site critique

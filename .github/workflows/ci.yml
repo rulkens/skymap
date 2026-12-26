@@ -166,9 +166,9 @@ jobs:
       - name: Check repeated fact rows
         run: npm run site:repeats
 
-      # Builds the site in preview and live mode; kept out of `npm test` (~20 s).
-      - name: Check site modes
-        run: npm run site:modes
+      # Builds the site and reads its head and crawl files; kept out of `npm test` (~10 s).
+      - name: Check the built site's head
+        run: npm run site:built
 
       # `npm run format:check` is intentionally not run in CI yet — there
       # are pre-existing files in the repo that don't match Prettier's

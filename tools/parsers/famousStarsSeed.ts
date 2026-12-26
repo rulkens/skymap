@@ -1,7 +1,7 @@
 /**
  * famousStarsSeed — parse + validate the hand-curated `famous_stars.seed.json`.
  *
- * The seed file is the single source of truth for every named star skymap
+ * The seed file is the single source of truth for every named star cosmomap
  * draws.  One build tool reads it (`buildFamousStars.ts`) to emit the committed
  * generated render/search table plus the InfoCard meta sidecar.
  * The Rust bake (`famous_dedup_ids` in `tools/stars-rs`) reads the same file with its own serde,

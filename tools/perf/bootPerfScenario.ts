@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { appUrl } from '../utils/browser/appUrl';
 import { bootHookedPage } from '../utils/browser/bootHookedPage';
 import { dispatchActions } from '../utils/browser/dispatchActions';
 import type { PerfScenario } from './perfScenarios';
@@ -13,9 +14,6 @@ export async function bootPerfScenario(
   url: string,
   scenario: PerfScenario,
 ): Promise<void> {
-  await bootHookedPage(
-    page,
-    `${url}/?perf${scenario.hash === undefined ? '' : `#${scenario.hash}`}`,
-  );
+  await bootHookedPage(page, appUrl(url, { search: 'perf', hash: scenario.hash ?? '' }));
   if (scenario.actions !== undefined) await dispatchActions(page, [...scenario.actions]);
 }

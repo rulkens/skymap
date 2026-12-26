@@ -24,7 +24,7 @@ Three audiences, three angles, stepped rhythm so a single dud doesn't cap exposu
 The original Thu/Fri-in-May Reddit schedule (r/MapPorn, r/Astronomy,
 r/WebGPU) all slipped and the **v0.2.0 launch hook is gone** — there's no
 "just shipped" news peg anymore. But the launch peg was never load-bearing:
-skymap now has a **steady 80–100 visitors/day**, so a good post is *upside
+CosmoMap now has a **steady 80–100 visitors/day**, so a good post is *upside
 on a proven funnel*, not a one-shot gamble. So: drop the calendar, keep the
 subreddits, and post **opportunistically** — when there's a fresh feature
 or a good capture video, pick the best-fit untapped sub.
@@ -52,7 +52,7 @@ or a good capture video, pick the best-fit untapped sub.
 - **r/askastronomy**, **r/amateurastronomy** — softer; share as "a tool to
   explore X", not a showcase.
 
-**Skip:** r/threejs / r/webgl (wrong stack — skymap is WebGPU, they'll
+**Skip:** r/threejs / r/webgl (wrong stack — CosmoMap is WebGPU, they'll
 nitpick), r/woahdude / r/interestingasfuck (viral, zero retention for a
 niche tool), r/proceduralgeneration (not procedural).
 

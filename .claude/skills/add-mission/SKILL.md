@@ -1,6 +1,6 @@
 ---
 name: add-mission
-description: Use when adding a spacecraft, lander, telescope, station or probe to skymap as a mesh body — a real object drawn from a GLB on an orbit or a landing site. Triggers like "/add-mission", "add New Horizons", "put the ISS in", "add the Apollo 11 site", "add a Mars orbiter", or re-sourcing an existing mission's mesh. Not for planets, moons or galaxies.
+description: Use when adding a spacecraft, lander, telescope, station or probe to CosmoMap as a mesh body — a real object drawn from a GLB on an orbit or a landing site. Triggers like "/add-mission", "add New Horizons", "put the ISS in", "add the Apollo 11 site", "add a Mars orbiter", or re-sourcing an existing mission's mesh. Not for planets, moons or galaxies.
 ---
 
 # `/add-mission` — add a spacecraft or landing site

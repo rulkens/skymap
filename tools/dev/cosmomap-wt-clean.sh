@@ -12,7 +12,7 @@
 # weekly hygiene pass.
 #
 # Usage:
-#   ./tools/dev/skymap-wt-clean.sh
+#   ./tools/dev/cosmomap-wt-clean.sh
 
 set -euo pipefail
 

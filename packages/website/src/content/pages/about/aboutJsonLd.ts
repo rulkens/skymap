@@ -24,7 +24,7 @@ export function aboutJsonLd(site: URL, pageUrl: string): Record<string, unknown>
       '@context': 'https://schema.org',
       '@type': 'AboutPage',
       url: pageUrl,
-      name: 'About Skymap',
+      name: 'About CosmoMap',
       description: whatIs,
       inLanguage: 'en-GB',
       about: { '@id': `${home}#app` },

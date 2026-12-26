@@ -1,6 +1,6 @@
-# Skymap for kiosks and domes
+# CosmoMap for kiosks and domes
 
-Skymap runs on one computer without internet. It downloads the sky's data once, then shows the
+CosmoMap runs on one computer without internet. It downloads the sky's data once, then shows the
 sky full screen. A phone or tablet on the same network drives it. Use it as a kiosk (a flat
 screen) or in a dome (the fisheye disc for a planetarium projector).
 
@@ -20,31 +20,31 @@ Help view (`HelpView.tsx`): change Connect a tablet and Troubleshooting in both.
 
 Both installers are unsigned, so the system warns before it lets you open them. That is expected.
 
-**Mac** (`Skymap-<version>-mac.dmg`)
+**Mac** (`CosmoMap-<version>-mac.dmg`)
 
-1. Open the dmg and drag Skymap onto Applications.
-2. Open Skymap from Applications. macOS says it cannot check the app for malware. Close that
-   message, open System Settings, Privacy & Security, scroll to the note about Skymap and choose
+1. Open the dmg and drag CosmoMap onto Applications.
+2. Open CosmoMap from Applications. macOS says it cannot check the app for malware. Close that
+   message, open System Settings, Privacy & Security, scroll to the note about CosmoMap and choose
    Open Anyway. The wording differs between macOS versions.
 
-**Windows** (`Skymap-<version>-win-setup.exe`)
+**Windows** (`CosmoMap-<version>-win-setup.exe`)
 
 1. Run the installer. Windows shows "Windows protected your PC": choose More info, then Run anyway.
 2. The installer asks for administrator rights, because it installs for everyone on the computer
-   and adds a firewall rule. Pick the folder, install, and leave "Launch Skymap" ticked.
-   Shortcuts named Skymap go on the Start menu and the desktop.
+   and adds a firewall rule. Pick the folder, install, and leave "Launch CosmoMap" ticked.
+   Shortcuts named CosmoMap go on the Start menu and the desktop.
 
 ## First run
 
 The first start opens the setup window and starts the download at once. The steps, in order:
 
-1. **Welcome.** What Skymap is and what happens now.
+1. **Welcome.** What CosmoMap is and what happens now.
 2. **Your setup.** Kiosk (a flat screen) or Dome (a fisheye disc).
 3. **Which screen.** Pick the screen for the sky. The sky moves there and shows a test grid. In a
    dome the grid shows FRONT at the bottom. With one screen this step is skipped.
 4. **Connect a tablet.** Pick the network the tablet is on if the computer has several, then scan
    the QR. You can skip this and pair later from the controls.
-5. **Every day.** Start Skymap with the computer, and when to fetch new data: at every launch,
+5. **Every day.** Start CosmoMap with the computer, and when to fetch new data: at every launch,
    daily at a time you pick, or only when you ask.
 
 The download runs underneath all of this. When it ends, the last step reads "The sky is ready" and
@@ -53,9 +53,9 @@ steps back.
 
 ## The firewall prompt
 
-The first time Skymap starts, macOS asks whether Skymap may accept incoming network connections.
+The first time CosmoMap starts, macOS asks whether CosmoMap may accept incoming network connections.
 Choose **Allow**, or phones and tablets cannot connect. Choosing Deny keeps the sky working but
-leaves no remote. To fix it later, allow Skymap in the system's firewall settings.
+leaves no remote. To fix it later, allow CosmoMap in the system's firewall settings.
 
 The Windows installer already adds a firewall rule for private and domain networks, so Windows
 usually does not ask. Networks Windows marks as public stay closed.
@@ -70,7 +70,7 @@ The tablet must be on the same network as the computer.
    a certificate:
    - **iPad or iPhone:** use Safari. Download the certificate and allow it. In Settings tap Profile
      Downloaded, then Install three times (top right, the Warning screen, the pop-up) and Done. Turn
-     on Skymap local CA under General, About, Certificate Trust Settings, and tap Continue.
+     on CosmoMap local CA under General, About, Certificate Trust Settings, and tap Continue.
    - **Android:** use Chrome or Brave; Firefox ignores certificates installed on Android. Download
      the certificate (Brave: Download, then Keep) and close the "install in Settings" notice. In
      Settings, search for CA certificate, tap it, tap CA certificate again, Install anyway, and pick
@@ -90,13 +90,13 @@ restart. A tablet's bookmark holds the address, so it breaks if the address chan
 ## Move the sky to another screen
 
 Open the controls, go to Setup, and pick the screen under Sky screen. The sky moves at once. Show
-the test grid to see which screen it is on. If the chosen screen is off when Skymap starts, the sky
+the test grid to see which screen it is on. If the chosen screen is off when CosmoMap starts, the sky
 uses another screen and moves back when the chosen one is connected. A projector switched on after
 the computer boots takes the sky.
 
 ## Open the control window
 
-Press **Ctrl+,** (Cmd+, on a Mac), or choose Skymap › Settings…. It brings back the control window,
+Press **Ctrl+,** (Cmd+, on a Mac), or choose CosmoMap › Settings…. It brings back the control window,
 also when the sky fills the only screen. Closing the window only hides it. Quit is in the controls.
 
 On a Mac, the menu bar appears only while the control window has focus, so a visitor at the sky's
@@ -111,12 +111,12 @@ data is kept.
 
 ## Uninstall
 
-- **Mac:** drag Skymap from Applications to the Bin. The data and settings stay in
-  `~/Library/Application Support/Skymap`; delete that folder to remove them.
-- **Windows:** uninstall Skymap from Settings, Apps. The uninstaller removes the app, its shortcuts
+- **Mac:** drag CosmoMap from Applications to the Bin. The data and settings stay in
+  `~/Library/Application Support/CosmoMap`; delete that folder to remove them.
+- **Windows:** uninstall CosmoMap from Settings, Apps. The uninstaller removes the app, its shortcuts
   and its firewall rule. It lists "Downloaded sky data" with its size, unticked: leave it to keep
   the data and skip the download on a reinstall, or tick it to delete the data. Settings and
-  certificates stay in `%APPDATA%\Skymap`.
+  certificates stay in `%APPDATA%\CosmoMap`.
 
 ## Troubleshooting
 
@@ -126,12 +126,12 @@ data is kept.
 - **The download needs internet.** The first start needs it once. Connect, then choose Retry.
 - **The disk is full.** The status names the space needed and the space free. Free the difference
   and choose Retry.
-- **A tablet cannot connect.** Check that Skymap is running, that the tablet is on the same
+- **A tablet cannot connect.** Check that CosmoMap is running, that the tablet is on the same
   network and trusts the certificate, and, if the computer has more than one network, that the
   controls name the one the tablet uses. Check the firewall prompt was answered with Allow.
 - **The tablet warns about the certificate.** It does not trust the computer yet; see Connect a
   tablet.
-- **Skymap will not start, or says the port is in use.** Another copy is running, or one was left
-  behind after a crash. Quit it (Task Manager or Activity Monitor) and start again. Skymap uses
+- **CosmoMap will not start, or says the port is in use.** Another copy is running, or one was left
+  behind after a crash. Quit it (Task Manager or Activity Monitor) and start again. CosmoMap uses
   ports 47823 and 47824.
 - **The sky is on the wrong screen.** See Move the sky to another screen.

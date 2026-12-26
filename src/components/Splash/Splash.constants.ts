@@ -19,5 +19,5 @@ export const ERROR_COPY: Record<SplashError['kind'], string> = {
     'WebGPU failed to initialize on this device. Try reloading, or use a recent version of Chrome or Edge.',
   'catalog-fetch-failed':
     'Failed to load the galaxy data. Check your connection and try reloading.',
-  'data-version-mismatch': 'Skymap was updated — reload the page to fetch matching data',
+  'data-version-mismatch': 'CosmoMap was updated — reload the page to fetch matching data',
 };

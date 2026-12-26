@@ -894,10 +894,10 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         name: 'Scheme',
         control: 'list',
         does: 'Chooses how the mouse moves the camera. In OpenSpace a drag sets the camera moving and it slows to a stop after you let go, as in the OpenSpace planetarium software. Shift+C switches between the two.',
-        values: 'Skymap, OpenSpace',
-        first: 'Skymap',
+        values: 'CosmoMap, OpenSpace',
+        first: 'CosmoMap',
         state: 'cameraControls.scheme',
-        firstValue: 'skymap',
+        firstValue: 'cosmomap',
       },
       {
         name: 'Focus moves',

@@ -1,4 +1,4 @@
-// mcpm/constants.wesl — workgroup shapes and the cross-kernel quirk registry for skymap's
+// mcpm/constants.wesl — workgroup shapes and the cross-kernel quirk registry for cosmomap's
 // MCPM port of Polyphorm's D3D11 kernels.
 //
 // Every quirk defaults to the FORK's behaviour, so the port reproduces the published SDSS

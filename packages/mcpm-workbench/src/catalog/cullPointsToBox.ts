@@ -6,7 +6,7 @@ import { worldToVoxel } from '../grid/box/worldToVoxel';
 /**
  * cullPointsToBox — drops catalog points whose voxel coordinate falls
  * outside [0, dims) on any axis, before seeding. Polyphorm's box
- * always covers all of its data; skymap's manual box can crop the catalog,
+ * always covers all of its data; cosmomap's manual box can crop the catalog,
  * and seedAgents' 'aroundData' mode anchors free agents on catalog points —
  * an anchor beyond a face wraps (modFloor in propagate.wesl) to the OPPOSITE
  * face, mirroring external structure as a thin shell. `weights.weights` is

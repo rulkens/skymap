@@ -1,5 +1,5 @@
 /**
- * The Skymap icon as a standalone SVG file: the Void mark on a navy-to-black tile. The favicon, the
+ * The CosmoMap icon as a standalone SVG file: the Void mark on a navy-to-black tile. The favicon, the
  * apple-touch-icon, the press kit and the desktop app's icons are all drawn from here.
  * Landmine: the drop shadow is its own shape under the tile. An SVG filter on the tile itself runs in
  * linearRGB in Chromium and librsvg and bands the dark navy into teal steps.
@@ -10,7 +10,7 @@ import { MARK_COLOURS, MARK_LINE_OPACITY } from '../data/markColours';
 import { squirclePath } from './squirclePath';
 import { voidMark } from './voidMark';
 
-export function skymapIcon(tile: IconTile, drawing: MarkDrawing): string {
+export function cosmoMapIcon(tile: IconTile, drawing: MarkDrawing): string {
   const { ground, panel, fg } = MARK_COLOURS;
   const fill = `<radialGradient id="tile" cx="0.5" cy="0" r="1.1"><stop offset="0" stop-color="${panel}"/><stop offset="1" stop-color="${ground}"/></radialGradient>`;
   const svg = (size: number, body: string) =>

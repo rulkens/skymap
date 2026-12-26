@@ -9,7 +9,7 @@ usable as shipped.
 | ------------------------------------------- | ----------------------------- |
 | `npm` + `tsx` + the tool's imports          | 0.60 s (0.45 s without `npm`) |
 | Chromium launch + new page                  | 0.45 s                        |
-| Page load until `window.__skymap` exists    | 0.6–0.85 s                    |
+| Page load until `window.__cosmomap` exists    | 0.6–0.85 s                    |
 | Subject arrived (page clock)                | ~0.8–1.0 s                    |
 | All loads finished (page clock)             | 2.5–2.9 s                     |
 | `READY_STABLE_MS` idle wait                 | 1.0 s                         |

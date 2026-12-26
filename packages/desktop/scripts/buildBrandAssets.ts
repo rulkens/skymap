@@ -24,7 +24,7 @@ const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
 const SMALL_DRAWING_MAX_PX = 32;
 const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'resources');
-const pageDir = await mkdtemp(join(tmpdir(), 'skymap-brand-'));
+const pageDir = await mkdtemp(join(tmpdir(), 'cosmomap-brand-'));
 
 async function shoot(
   browser: Browser,

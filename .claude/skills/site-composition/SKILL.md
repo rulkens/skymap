@@ -1,6 +1,6 @@
 ---
 name: site-composition
-description: The visual grammar for composing a section of the Skymap website, in the site's own tokens - choosing a direction, hierarchy and emphasis, the type roles, the twelve-column grid, spacing, order in a row, text over renders, the page's arc. Use in site-restyle's plan step beside frontend-design, and whenever you lay out or restyle a site section.
+description: The visual grammar for composing a section of the CosmoMap website, in the site's own tokens - choosing a direction, hierarchy and emphasis, the type roles, the twelve-column grid, spacing, order in a row, text over renders, the page's arc. Use in site-restyle's plan step beside frontend-design, and whenever you lay out or restyle a site section.
 ---
 
 # Site composition

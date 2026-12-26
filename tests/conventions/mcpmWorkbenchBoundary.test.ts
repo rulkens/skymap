@@ -74,7 +74,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'tools/utils/io/toolPages.ts',
   'tools/utils/math/f16BitsToFloat.ts',
   'tools/utils/vite/weslStaticPlugin.ts',
-  // Skymap's own icon, drawn in the Data panel.
+  // CosmoMap's own icon, drawn in the Data panel.
   'public/favicon.svg',
 ]);
 

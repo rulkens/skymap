@@ -40,11 +40,11 @@ describe('TopBarContainer', () => {
     const wrapper = makeWrapper(store);
     mobile = false;
     const desktop = render(createElement(TopBarContainer), { wrapper });
-    expect(desktop.container.querySelector('[aria-label="About skymap"]')).not.toBeNull();
+    expect(desktop.container.querySelector('[aria-label="About CosmoMap"]')).not.toBeNull();
     desktop.unmount();
     mobile = true;
     const phone = render(createElement(TopBarContainer), { wrapper });
-    expect(phone.container.querySelector('[aria-label="About skymap"]')).toBeNull();
+    expect(phone.container.querySelector('[aria-label="About CosmoMap"]')).toBeNull();
     mobile = false;
   });
 

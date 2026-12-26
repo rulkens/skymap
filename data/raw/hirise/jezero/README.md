@@ -99,9 +99,9 @@ Next, the University of Arizona about page (https://www.uahirise.org/dtm/about.p
 
 ---
 
-## Skymap notes (Jezero site band, Perseverance)
+## CosmoMap notes (Jezero site band, Perseverance)
 
-The text above is the USGS archive's own README. Skymap bakes two files from it,
+The text above is the USGS archive's own README. CosmoMap bakes two files from it,
 extracted loose from `MSR_TRN_HiRISE_soc_003_USGS_release_aug2024_mosaics.zip`
 (5,468,062,403 B; plan ruling R3, 2026-09-17; the zip stays beside them):
 

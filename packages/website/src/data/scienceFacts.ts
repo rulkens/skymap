@@ -4,10 +4,10 @@ import { REPO_BLOB } from './siteIdentity';
 import { formatDate } from '../utils/formatDate';
 
 const CHECKED = '2026-10-06';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 
 /**
- * The Science page's claims, spread into FACTS. A claim about what Skymap does
+ * The Science page's claims, spread into FACTS. A claim about what CosmoMap does
  * cites the file that does it; a claim about the sky cites the paper or the
  * catalogue's own page. Numbers worked out from two inputs (the horizon for a
  * given Hubble constant, a velocity as megaparsecs) are redone in
@@ -368,16 +368,16 @@ export const SCIENCE_FACTS: readonly Fact[] = [
     id: 'sci-built-counts',
     about: 'app',
     text: 'The counts of galaxies, quasars and Gaia stars are for the largest data size as published on 6 October 2026. Each galaxy file is a 16-byte header and 64 bytes per object, so a count is the size of the file once decompressed, minus 16, divided by 64.',
-    source: 'https://skymap-data.rulkens.com/data/manifest.json',
+    source: 'https://data.cosmomap.org/data/manifest.json',
     sourceLabel: 'the published data manifest',
     checked: CHECKED,
   },
   {
-    id: 'sci-cite-skymap',
+    id: 'sci-cite-cosmomap',
     about: 'app',
-    text: `Skymap is archived on Zenodo. The DOI ${CITATION.conceptDoi} always points to the newest version; version ${CITATION.version}, released on ${formatDate(CITATION.released)}, ${CITATION.versionDoi ? `has its own DOI, ${CITATION.versionDoi}` : 'gets a DOI of its own from Zenodo, which we print here once it is in the citation file'}.`,
+    text: `CosmoMap is archived on Zenodo. The DOI ${CITATION.conceptDoi} always points to the newest version; version ${CITATION.version}, released on ${formatDate(CITATION.released)}, ${CITATION.versionDoi ? `has its own DOI, ${CITATION.versionDoi}` : 'gets a DOI of its own from Zenodo, which we print here once it is in the citation file'}.`,
     source: `https://doi.org/${CITATION.conceptDoi}`,
-    sourceLabel: 'Skymap on Zenodo',
+    sourceLabel: 'CosmoMap on Zenodo',
     checked: CHECKED,
   },
   {

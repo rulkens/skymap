@@ -63,7 +63,7 @@ describe('watchLogCameraStateSaga', () => {
   });
 
   it('logs a share URL carrying the rendered pose and the rendered frame’s instant', async () => {
-    vi.stubGlobal('location', { origin: 'https://skymap.test', pathname: '/', search: '' });
+    vi.stubGlobal('location', { origin: 'https://cosmomap.test', pathname: '/', search: '' });
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const store = build(vi.fn(() => ({ framed: FRAMED, simDays: SIM_DAYS })));
 
@@ -72,7 +72,7 @@ describe('watchLogCameraStateSaga', () => {
 
     expect(logSpy).toHaveBeenCalledTimes(1);
     const [, url] = logSpy.mock.calls[0] as [string, string];
-    expect(url.startsWith('https://skymap.test/#')).toBe(true);
+    expect(url.startsWith('https://cosmomap.test/#')).toBe(true);
     const params = parseHashParams(url.slice(url.indexOf('#') + 1));
     expect(params.get('pose')).toBe(encodeFramedPose(FRAMED));
     expect(params.get('t')).toBe(new Date(julianDaysToUnixMs(SIM_DAYS)).toISOString());

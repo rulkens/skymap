@@ -12,11 +12,11 @@
       device pixels and stops the awkward double-tap-to-zoom behaviour.
     -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Skymap: the mapped universe at true scale, in your browser</title>
+    <title>CosmoMap: the mapped universe at true scale, in your browser</title>
 
     <!--
       Favicons.  SVG primary (browser tabs); 180×180 PNG for iOS home-screen
-      shortcuts.  Both written from the Skymap mark by
+      shortcuts.  Both written from the CosmoMap mark by
       `npx tsx tools/site/makeFavicon.ts`; never edit them by hand.
     -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -40,47 +40,47 @@
     -->
     <meta
       name="description"
-      content="Skymap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser."
+      content="CosmoMap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser."
     />
     <meta name="author" content="Alexander Rulkens" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#000000" />
-    <link rel="canonical" href="https://skymap.rulkens.com/" />
+    <link rel="canonical" href="https://cosmomap.org/app/" />
 
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
-      content="Skymap: the mapped universe at true scale, in your browser"
+      content="CosmoMap: the mapped universe at true scale, in your browser"
     />
     <meta
       property="og:description"
-      content="Skymap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser."
+      content="CosmoMap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser."
     />
-    <meta property="og:url" content="https://skymap.rulkens.com/" />
-    <meta property="og:image" content="https://skymap.rulkens.com/og-image.jpg" />
+    <meta property="og:url" content="https://cosmomap.org/app/" />
+    <meta property="og:image" content="https://cosmomap.org/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Earth against a dense field of stars, with the word skymap and the line: the mapped universe at true scale."
+      content="Earth against a dense field of stars, with the word cosmomap and the line: the mapped universe at true scale."
     />
-    <meta property="og:site_name" content="Skymap" />
+    <meta property="og:site_name" content="CosmoMap" />
     <meta property="og:locale" content="en_GB" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="Skymap: the mapped universe at true scale, in your browser"
+      content="CosmoMap: the mapped universe at true scale, in your browser"
     />
     <meta
       name="twitter:description"
-      content="Skymap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser."
+      content="CosmoMap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser."
     />
-    <meta name="twitter:image" content="https://skymap.rulkens.com/og-image.jpg" />
+    <meta name="twitter:image" content="https://cosmomap.org/og-image.jpg" />
     <meta
       name="twitter:image:alt"
-      content="Earth against a dense field of stars, with the word skymap and the line: the mapped universe at true scale."
+      content="Earth against a dense field of stars, with the word cosmomap and the line: the mapped universe at true scale."
     />
 
     <!--
@@ -91,18 +91,18 @@
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "Skymap",
-        "url": "https://skymap.rulkens.com/",
+        "name": "CosmoMap",
+        "url": "https://cosmomap.org/app/",
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires a browser with WebGPU.",
-        "description": "Skymap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser.",
+        "description": "CosmoMap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser.",
         "author": { "@type": "Person", "name": "Alexander Rulkens" },
         "license": "https://opensource.org/licenses/MIT",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "isAccessibleForFree": true,
         "identifier": "https://doi.org/10.5281/zenodo.20037028",
-        "image": "https://skymap.rulkens.com/og-image.jpg"
+        "image": "https://cosmomap.org/og-image.jpg"
       }
     </script>
 
@@ -286,19 +286,19 @@
   <body>
     <div id="boot">
       <div class="boot-column">
-        <div class="boot-label">SKYMAP</div>
+        <div class="boot-label">COSMOMAP</div>
         <h1>Welcome<br />to the universe</h1>
         <p class="boot-status" role="status">
           <span>Loading…</span>
           <span aria-hidden="true">Still loading. A slow connection needs a little longer.</span>
           <span aria-hidden="true"
-            >Still loading. Keep this tab open and Skymap starts by itself.</span
+            >Still loading. Keep this tab open and CosmoMap starts by itself.</span
           >
         </p>
         <p class="boot-failed">
-          Skymap could not be loaded. Check your connection and <a href="">reload the page</a>.
+          CosmoMap could not be loaded. Check your connection and <a href="">reload the page</a>.
         </p>
-        <noscript><p>Skymap needs JavaScript and WebGPU to run.</p></noscript>
+        <noscript><p>CosmoMap needs JavaScript and WebGPU to run.</p></noscript>
       </div>
       <div class="boot-line"></div>
     </div>

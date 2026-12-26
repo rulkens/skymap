@@ -1,7 +1,7 @@
 /**
  * Flow Workbench — entry point.
  *
- * Imports the shared skymap design tokens (`packages/shared/src/styles/global.css`) so the tool
+ * Imports the shared cosmomap design tokens (`packages/shared/src/styles/global.css`) so the tool
  * inherits the main app's palette/typography, then mounts the React <App> shell.
  * App owns the store, the Viewport boots the WebGPU flow harness (which drives
  * the canonical runtime flow renderer), and the overlays render on top. There is

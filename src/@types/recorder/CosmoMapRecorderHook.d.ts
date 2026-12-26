@@ -1,5 +1,5 @@
 /**
- * SkymapRecorderHook — the shape of `window.__skymapRecorder`, the ONLY seam
+ * CosmoMapRecorderHook — the shape of `window.__cosmomapRecorder`, the ONLY seam
  * the Playwright recorder harness talks through.
  *
  * The harness drives the app from outside the page (`page.evaluate` +
@@ -15,7 +15,7 @@ import type { TourId } from '../animation/tour/TourId';
 import type { BeatRange } from '../animation/tour/BeatRange';
 import type { ClipId } from '../animation/ClipId';
 
-export type SkymapRecorderHook = {
+export type CosmoMapRecorderHook = {
   /**
    * Starts a tour (optionally windowed to a beat range); resolves when the
    * tour ends. Single-flight: rejects if a tour is already active — await the

@@ -1,6 +1,6 @@
 /**
  * Faithful parse of the `polyphy-trace` v1 sidecar JSON — the cross-repo
- * contract between the PolyPhy fork's exporter and skymap's importer.
+ * contract between the PolyPhy fork's exporter and cosmomap's importer.
  * Validates rules 2-5 only (existence + npy cross-checks are the
  * builder's job). `voxelSizeMpc` comes back per-axis, uncollapsed — the
  * cubic-voxel collapse is builder-side (spec Decision 3).
