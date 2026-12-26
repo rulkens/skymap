@@ -12,7 +12,7 @@ describe('linkIcon', () => {
     // A deeper page with an icon of its own is found before the section it is in.
     ['/docs/cite/', 'cite'],
     ['/docs/credits/', 'credits'],
-    ['https://github.com/rulkens/skymap/issues', 'code'],
+    ['https://github.com/rulkens/cosmomap/issues', 'code'],
     ['https://www.cosmos.esa.int/web/gaia/dr3', 'outbound'],
   ])('%s carries %s', (href, icon) => {
     expect(linkIcon(href)).toBe(icon);

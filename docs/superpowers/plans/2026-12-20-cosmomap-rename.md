@@ -67,18 +67,18 @@ app to translate a `#focus=…` address, for old links and for those shared afte
 - [x] Owner tried staging (2026-12-26).
 - [x] Owner: `http://cosmomap.org/*` redirects to https, query kept (rule set and checked 2026-12-26).
 - [x] Owner: upload the press kit to `data.cosmomap.org` (2026-12-26).
-- [ ] Nearly finished PRs land first. Every other branch merges `main` afterwards and resolves the rename.
+- [x] Nearly finished PRs land first. Every other branch merges `main` afterwards and resolves the rename.
 
 ### The day (no other merge to `main` until step 5 is checked)
 
 Steps 3 to 5 belong to one day: the frozen old site reads the same bucket, so the next data format bump breaks it.
 
-1. Merge `main` into `cosmomap-staging`; CI green; staging checked once more.
+1. Merge `main` into `cosmomap-staging`; CI green; staging checked once more. Done 2026-12-26.
 2. Owner: disconnect the `skymap` Worker's Git build (the old site freezes as it is), then set the `cosmomap`
-   Worker's production branch to `main`. In this order, the merge itself starts the right build and only that one.
+   Worker's production branch to `main`. In this order, the merge itself starts the right build and only that one. Done 2026-12-26.
 3. Merge #1231 into `main` on the owner's word. Check that the build deployed `cosmomap.org`: the site, `/app/`,
-   a `#focus=` link, data from `data.cosmomap.org`.
-4. Owner: delete the `noindex` header rule on the `cosmomap.org` zone.
+   a `#focus=` link, data from `data.cosmomap.org`. Done 2026-12-26.
+4. Owner: delete the `noindex` header rule on the `cosmomap.org` zone. Done 2026-12-26.
 5. Owner: redirect rules on `skymap.rulkens.com`, first match wins, query kept, **302**:
 
    | From | To |
@@ -87,7 +87,7 @@ Steps 3 to 5 belong to one day: the frozen old site reads the same bucket, so th
    | `/galaxy/*`, `/mcpm/*`, `/flow/*` | the same path on `https://cosmomap.org` |
    | everything else | `https://cosmomap.org/app/` |
 
-   The old app answered on every other path, so the last rule sends them all to the app.
+   The old app answered on every other path, so the last rule sends them all to the app. Done 2026-12-26.
 
 **Way back:** delete the rules. The old site is still there, as it was at step 2.
 

@@ -12,12 +12,12 @@ A guided tour, "The Long Way Out", plays the whole journey with captions. Links 
 - [cosmomap.org/app/](https://cosmomap.org/app/): the running app; needs a browser with WebGPU (Chrome or Edge 113+, Firefox 141+, Safari 26+)
 
 ## Source code & citation
-- [GitHub repository](https://github.com/rulkens/skymap): full source, MIT-licensed
-- [README.md](https://github.com/rulkens/skymap/blob/main/README.md): feature list, data sources and build instructions
-- [CITATION.cff](https://github.com/rulkens/skymap/blob/main/CITATION.cff): how to cite (BibTeX + APA)
+- [GitHub repository](https://github.com/rulkens/cosmomap): full source, MIT-licensed
+- [README.md](https://github.com/rulkens/cosmomap/blob/main/README.md): feature list, data sources and build instructions
+- [CITATION.cff](https://github.com/rulkens/cosmomap/blob/main/CITATION.cff): how to cite (BibTeX + APA)
 - [DOI: 10.5281/zenodo.20037028](https://doi.org/10.5281/zenodo.20037028): versioned Zenodo archive
-- [ATTRIBUTIONS.md](https://github.com/rulkens/skymap/blob/main/ATTRIBUTIONS.md): catalogue citation requirements (each survey has its own paper to cite)
-- [docs/science.md](https://github.com/rulkens/skymap/blob/main/docs/science.md): how catalogue brightness, colour and selection effects become pixels
+- [ATTRIBUTIONS.md](https://github.com/rulkens/cosmomap/blob/main/ATTRIBUTIONS.md): catalogue citation requirements (each survey has its own paper to cite)
+- [docs/science.md](https://github.com/rulkens/cosmomap/blob/main/docs/science.md): how catalogue brightness, colour and selection effects become pixels
 
 ## Use cases
 - Teaching scale and large-scale structure: fly from Earth to the planets, the Milky Way and the cosmic web, with exhibits and a guided tour, without installing anything.
@@ -26,5 +26,5 @@ A guided tour, "The Long Way Out", plays the whole journey with captions. Links 
 - Browsing the catalogues: search by name, focus any galaxy or structure, and share the exact view as a link.
 
 ## Optional
-- [CLAUDE.md](https://github.com/rulkens/skymap/blob/main/CLAUDE.md): onboarding for AI coding assistants (conventions, gotchas, deploy workflow)
-- [docs/BACKLOG.md](https://github.com/rulkens/skymap/blob/main/docs/BACKLOG.md): what is planned next
+- [CLAUDE.md](https://github.com/rulkens/cosmomap/blob/main/CLAUDE.md): onboarding for AI coding assistants (conventions, gotchas, deploy workflow)
+- [docs/BACKLOG.md](https://github.com/rulkens/cosmomap/blob/main/docs/BACKLOG.md): what is planned next
