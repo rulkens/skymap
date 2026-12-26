@@ -2,7 +2,7 @@
 
 use super::lines::ConstellationLine;
 use super::resolve::{
-    resolve_vertex, ResolveError, ResolvedVertex, DEFAULT_TOL_ARCMIN, MATCH_MAX_APP_MAG,
+    resolve_vertex, ResolveError, ResolvedVertex, SkyVertex, DEFAULT_TOL_ARCMIN, MATCH_MAX_APP_MAG,
 };
 use super::seeds::{FamousSeed, OverrideUsage, Overrides};
 use crate::input::population::{ClampCounts, DropCounts, Population, Star, StarIds};
@@ -162,10 +162,12 @@ pub fn build_artifact(
                 // miss — see the doc comment for why the whole artifact still
                 // gets scanned before reporting.
                 match resolve_vertex(
-                    name,
-                    vertex_index,
-                    ra,
-                    dec,
+                    SkyVertex {
+                        constellation: name,
+                        vertex_index,
+                        ra_deg: ra,
+                        dec_deg: dec,
+                    },
                     famous,
                     pop,
                     overrides,

@@ -86,21 +86,31 @@ pub(super) fn to_f32(p: [f64; 3]) -> [f32; 3] {
     [p[0] as f32, p[1] as f32, p[2] as f32]
 }
 
+/// A polyline vertex to place: which figure, which vertex of the run, and its sky coordinate.
+pub struct SkyVertex<'a> {
+    pub constellation: &'a str,
+    pub vertex_index: usize,
+    pub ra_deg: f64,
+    pub dec_deg: f64,
+}
+
 /// Resolve one polyline vertex to a 3D star, or fail hard. See the module header
 /// for the four-step order. `pop` is expected to be pre-filtered to bright stars
 /// (see `bright_population`) so the per-vertex scan stays cheap; the magnitude
 /// window is re-checked here so the function is correct for any population.
-#[allow(clippy::too_many_arguments)]
 pub fn resolve_vertex(
-    constellation: &str,
-    vertex_index: usize,
-    ra_deg: f64,
-    dec_deg: f64,
+    vertex: SkyVertex,
     famous: &FamousSeed,
     pop: &Population,
     overrides: &Overrides,
     tol_arcmin: f64,
 ) -> Result<Resolution, ResolveError> {
+    let SkyVertex {
+        constellation,
+        vertex_index,
+        ra_deg,
+        dec_deg,
+    } = vertex;
     let target = unit_dir(ra_deg, dec_deg);
     let mut nearest_miss = f64::INFINITY;
 

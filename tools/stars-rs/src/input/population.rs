@@ -1,9 +1,11 @@
 //! Population assembly: the deduped star list and its id sidecar (`assemble`), the dedup sets
-//! (`dedup`), then the grid and the LUT snap (`grid`).
+//! (`dedup`), the quantisation grid (`grid`), then the clamp counts and LUT snap that feed the octree
+//! bake (`snap`).
 
 pub mod assemble;
 mod dedup;
 pub mod grid;
+pub mod snap;
 
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DropCounts {
@@ -72,9 +74,9 @@ pub(crate) fn ra_dec_dist_to_cartesian(ra_deg: f64, dec_deg: f64, dist: f64) -> 
 pub struct Population {
     pub stars: Vec<Star>,
     // ids[i] identifies stars[i]. The constellation endpoint-resolver
-    // (`constellations.rs`) uses it to look up a vertex's star by HIP id
+    // (`constellations/resolve.rs`) uses it to look up a vertex's star by HIP id
     // (`resolve_hip`) and to filter the bright subset it scans
-    // (`bright_population`).
+    // (`bright_population`, in `artifact.rs`).
     pub ids: Vec<StarIds>,
     pub drops: DropCounts,
     pub clamps: ClampCounts,

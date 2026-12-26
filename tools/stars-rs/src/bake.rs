@@ -12,7 +12,8 @@ use crate::constellations::seeds::{
     famous_dedup_ids, load_famous_seed, load_overrides, FamousSeed,
 };
 use crate::input::population::assemble::{build_population, PopulationInputs};
-use crate::input::population::grid::{derive_grid, snap_population, DEFAULT_MORTON_BITS};
+use crate::input::population::grid::{derive_grid, DEFAULT_MORTON_BITS};
+use crate::input::population::snap::snap_population;
 use crate::input::population::Population;
 use crate::input::{dust, parse};
 use crate::octree::build::{build, PRODUCTION};

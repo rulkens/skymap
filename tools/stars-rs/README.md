@@ -82,7 +82,7 @@ chunk that is not on disk.
 ## Source layout
 
 `main.rs` wires `cli.rs` (flags) to `bake.rs` (the pipeline). One folder per stage, each with its
-`<stage>.rs` beside it (no `mod.rs`): `input/` (parse, dust, taper, `population/`), `octree/` (stratify,
+`<stage>.rs` beside it (no `mod.rs`): `input/` (parse, dust, taper, seeded_input, `population/`), `octree/` (stratify,
 aggregate, chunk, build, write_catalog, fixtures; `wire/` holds the byte layout and encoding),
 `constellations/`, and `js/` (V8-exact math and JSON number formatting). `format.rs` is the LUT and grid
 constants. File-shape rules: `.claude/rules/rust-file-shape.md`.

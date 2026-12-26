@@ -3,7 +3,9 @@
 use super::artifact::{build_artifact, constellation_label_anchor};
 use super::lines::{ConstellationLine, GeoJson};
 use super::names::latin_name_in_table;
-use super::resolve::{resolve_vertex, to_f32, ResolveError, ResolvedVertex, DEFAULT_TOL_ARCMIN};
+use super::resolve::{
+    resolve_vertex, to_f32, ResolveError, ResolvedVertex, SkyVertex, DEFAULT_TOL_ARCMIN,
+};
 use super::seeds::{famous_dedup_ids, FamousSeed, FamousSeedEntry, OverrideEntry, Overrides};
 use crate::input::population::{
     ra_dec_dist_to_cartesian, ClampCounts, DropCounts, Population, Star, StarIds,
@@ -81,10 +83,12 @@ fn orion_resolves_bright_endpoints_via_seed_and_population() {
     let overrides = Overrides::default();
 
     let vb = resolve_vertex(
-        "Orion",
-        0,
-        88.7929,
-        7.4071,
+        SkyVertex {
+            constellation: "Orion",
+            vertex_index: 0,
+            ra_deg: 88.7929,
+            dec_deg: 7.4071,
+        },
         &fam,
         &pop,
         &overrides,
@@ -98,10 +102,12 @@ fn orion_resolves_bright_endpoints_via_seed_and_population() {
     assert!(vb.pos_pc[2] > 0.0, "north-declination star has +z");
 
     let vr = resolve_vertex(
-        "Orion",
-        1,
-        78.6345,
-        -8.2016,
+        SkyVertex {
+            constellation: "Orion",
+            vertex_index: 1,
+            ra_deg: 78.6345,
+            dec_deg: -8.2016,
+        },
         &fam,
         &pop,
         &overrides,
@@ -136,10 +142,12 @@ fn famous_subtracted_endpoint_resolves_from_seed_not_population() {
     )]);
 
     let v = resolve_vertex(
-        "Ursa Major",
-        0,
-        165.9319,
-        61.7510,
+        SkyVertex {
+            constellation: "Ursa Major",
+            vertex_index: 0,
+            ra_deg: 165.9319,
+            dec_deg: 61.7510,
+        },
         &fam,
         &pop,
         &Overrides::default(),
@@ -187,10 +195,12 @@ fn override_hip_resolves_via_population_ids() {
     )]);
 
     let v = resolve_vertex(
-        "Orion",
-        5,
-        100.0,
-        20.0,
+        SkyVertex {
+            constellation: "Orion",
+            vertex_index: 5,
+            ra_deg: 100.0,
+            dec_deg: 20.0,
+        },
         &famous(vec![]),
         &pop,
         &overrides,
@@ -224,10 +234,12 @@ fn off_star_vertex_trips_the_override_path() {
         }],
     };
     let v = resolve_vertex(
-        "Orion",
-        3,
-        90.0,
-        10.0,
+        SkyVertex {
+            constellation: "Orion",
+            vertex_index: 3,
+            ra_deg: 90.0,
+            dec_deg: 10.0,
+        },
         &famous(vec![]),
         &pop_from(vec![]),
         &overrides,
@@ -279,10 +291,12 @@ fn median_anchor_resists_one_distant_outlier() {
 fn unresolvable_vertex_is_a_hard_error_naming_the_nearest_miss() {
     let fam = famous(vec![famous_entry(90.0, 10.0 + 100.0 / 60.0, 100.0, 3.0)]);
     let err = resolve_vertex(
-        "Lyra",
-        7,
-        90.0,
-        10.0,
+        SkyVertex {
+            constellation: "Lyra",
+            vertex_index: 7,
+            ra_deg: 90.0,
+            dec_deg: 10.0,
+        },
         &fam,
         &pop_from(vec![]),
         &Overrides::default(),
@@ -431,7 +445,7 @@ fn build_artifact_identifies_the_unused_override() {
 // safety net for a future upstream addition; a typo in the 88-entry table
 // would otherwise silently degrade a real label to its 3-letter code. Reads
 // the vendored file relative to the crate (CARGO_MANIFEST_DIR), independent of
-// the test runner's CWD — the same anchoring main.rs uses at runtime.
+// the test runner's CWD.
 #[test]
 fn every_vendored_feature_id_has_a_latin_name() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

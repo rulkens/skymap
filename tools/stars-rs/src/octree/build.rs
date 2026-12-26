@@ -1,8 +1,8 @@
-//! The pure bake core: stratify → chunk → quantise + encode. Only `main` touches the filesystem;
+//! The pure bake core: stratify → chunk → quantise + encode. Only `bake.rs` touches the filesystem;
 //! it writes the returned files in order, chunks first and the index last.
 
 use crate::format::Grid;
-use crate::input::population::grid::OctreeInput;
+use crate::input::population::snap::OctreeInput;
 use crate::octree::chunk::chunk;
 use crate::octree::stratify::{stratify, Stratify, GAIA_STRATIFY};
 use crate::octree::write_catalog::{write_catalog, CatalogMeta};

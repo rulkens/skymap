@@ -6,7 +6,7 @@
 //! boundary (`GcnsRow::dist_pc`).
 
 use super::dedup::{famous_gaia_subtraction, positional_gap_subtraction};
-use super::grid::count_clamps;
+use super::snap::count_clamps;
 use super::{absolute_magnitude, ra_dec_dist_to_cartesian, DropCounts, Population, Star, StarIds};
 use crate::input::dust::{
     EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV,
@@ -56,7 +56,6 @@ pub const SUSPECT_XMATCH_MAG_GAP: f64 = 1.5;
 pub const GAP_MATCH_MAX_GAIA_MAG: f64 = 6.0;
 
 /// The parsed catalogs and dedup keys `build_population` merges; `tau_v` stays a separate argument.
-#[derive(Clone, Copy)]
 pub struct PopulationInputs<'a> {
     pub gaia: &'a [GaiaMainRow],
     pub gcns: &'a [GcnsRow],
