@@ -48,4 +48,30 @@ describe('buildThumbTile', () => {
     expect(meta.format).toBe('webp');
     expect(meta.width!).toBeGreaterThan(meta.height!);
   });
+
+  it('paints erase ellipses out of the tile', async () => {
+    const dir = tmpDir();
+    const sourcePath = join(dir, 'source.png');
+    await writeSourcePng(sourcePath, 600, 600);
+    const blob = { create: { width: 40, height: 40, channels: 4 as const, background: '#fff' } };
+    const source = await sharp(sourcePath)
+      .composite([{ input: blob, left: 380, top: 280 }])
+      .png()
+      .toBuffer();
+    writeFileSync(sourcePath, source);
+
+    const out = await buildThumbTile({
+      sourcePath,
+      // Offset and downscaled, so the ellipse has to follow the crop into the tile.
+      extractionCrop: { x: 100, y: 100, width: 400, height: 400, rotationDeg: 0 },
+      starnet: { stride: 16, upsample: false },
+      alpha: { blackPoint: 0, whitePoint: 1, gamma: 1 },
+      starnetConfig: { mock: true },
+      workDir: dir,
+      erase: [{ centerPx: [400, 300], radiusPx: 40, axisRatio: 1, paDeg: 0 }],
+    });
+
+    const { channels } = await sharp(out).stats();
+    expect(channels[0]!.max).toBeLessThan(100);
+  });
 });

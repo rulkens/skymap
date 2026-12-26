@@ -38,7 +38,7 @@ Flags: `--scenario <name>` (repeatable filter), `--frames N`, `--dpr 1|2`, `--ur
 `--tier small|medium|large`, `--compare-tiers`, `--sweep`, `--json`. `--compare-tiers` conflicts
 with `--tier` and `--sweep`.
 
-**`--json` needs `npm run -s`** — without `-s`, npm's `> skymap@… perf` banner pollutes stdout.
+**`--json` needs `npm run -s`** — without `-s`, npm's `> cosmomap@… perf` banner pollutes stdout.
 Progress goes to stderr in both modes, so stdout is pure JSON.
 
 ## Reading the report
@@ -114,7 +114,7 @@ Headless Chromium on a dev box runs the same JS several times faster than a phon
 
 - **504 "Outdated Optimize Dep" → boot timeout.** A long-running Vite server whose dependency
   graph changed underneath it (branch switch, new imports) serves 504s to the headless page; the
-  base hook never installs and the harness times out waiting for `__skymap`. Fix: restart the
+  base hook never installs and the harness times out waiting for `__cosmomap`. Fix: restart the
   dev server. Diagnose with `.superpowers/sdd/probeBoot.ts`-style console dumping if in doubt.
 - **The harness measures whatever the server serves.** After editing renderer/shader code, make
   sure the dev server picked it up (HMR or restart) before trusting a comparison run.
@@ -122,8 +122,8 @@ Headless Chromium on a dev box runs the same JS several times faster than a phon
 
 ## Architecture (for extending)
 
-The browser side is `window.__skymapPerf` (`src/state/perf/installPerfHook.ts`, gated behind
-`?perf`; boot waits on the always-on `window.__skymap`), a deliberately tiny seam: `setPose`, `setStrategy`, `collectTimings`, `collectCpu`,
+The browser side is `window.__cosmomapPerf` (`src/state/perf/installPerfHook.ts`, gated behind
+`?perf`; boot waits on the always-on `window.__cosmomap`), a deliberately tiny seam: `setPose`, `setStrategy`, `collectTimings`, `collectCpu`,
 `setTier`, `getTier`, `slotGroups`, `memory`. The Node side (`tools/perf/measurePerf.ts`) may import
 Playwright, `tools/utils/*`, and **type-only** `src/@types/*` — never renderer/shader/
 frameProgram modules. Formatters are pure `(report, palette)` functions in `tools/utils/perf/`

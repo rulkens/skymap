@@ -1,4 +1,4 @@
-/** `npm run dev`: the built app in a window, under the name Skymap on macOS (see brandedElectronApp). */
+/** `npm run dev`: the built app in a window, under the name CosmoMap on macOS (see brandedElectronApp). */
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -12,7 +12,7 @@ const binary =
     ? brandedElectronApp(
         stock,
         require('electron/package.json').version,
-        join(root, '../../node_modules/.cache/skymap-desktop-dev'),
+        join(root, '../../node_modules/.cache/cosmomap-desktop-dev'),
         join(root, 'resources/icon.icns'),
       )
     : stock;

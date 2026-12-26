@@ -1,3 +1,5 @@
+import { appUrl } from '../browser/appUrl';
+
 /**
  * buildCaptureUrl — composes the harness's boot URL: the cinema gate plus the
  * pinned sim instant (`#t=<ISO>`, the exact shape `hashParamSources.ts`'s `t`
@@ -11,7 +13,7 @@
  * `--url` parsing strips a single trailing slash, so a doubled one
  * (`http://localhost:5173//`) reaches here intact and would otherwise compose
  * a `//?cinema` path that loads but never installs the recorder hook,
- * surfacing right after boot as "`__skymapRecorder` missing" instead of a
+ * surfacing right after boot as "`__cosmomapRecorder` missing" instead of a
  * clear error here.
  *
  * `dome` adds `&dome` — the same URL gate `hasUrlGate('dome')` reads in
@@ -31,5 +33,8 @@ export function buildCaptureUrl(opts: {
       `--url must not carry its own query or hash (got '${rawBase}'); the harness appends '?cinema#t=<ISO>' itself.`,
     );
   }
-  return `${base}/?cinema${dome ? '&dome' : ''}#t=${simTime.toISOString()}${film ? '&film=1' : ''}`;
+  return appUrl(base, {
+    search: `cinema${dome ? '&dome' : ''}`,
+    hash: `t=${simTime.toISOString()}${film ? '&film=1' : ''}`,
+  });
 }

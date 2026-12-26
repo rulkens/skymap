@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * horizonShellPass — against stub state + ctx and a fake device: `draw` must hand the shader the
  * view's own frustum (its rays must match its `vp`) and the core-resolved fade as its alpha.
@@ -25,8 +26,8 @@ import type { CosmicHorizonRuntime } from '../../../../../src/layers/cosmicHoriz
 // ── Stub builders ───────────────────────────────────────────────────────────
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -34,8 +35,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 /**
@@ -54,7 +55,7 @@ function makeCtx(): FrameView {
   const renderTargets = { viewOf: vi.fn(() => ({}) as GPUTextureView) } as any;
   const drawCamPos = [0, 0, 5] as Readonly<[number, number, number]>;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -85,11 +86,11 @@ function makeCtx(): FrameView {
     // Nothing in this file reads bodyPose — a stub that never resolves a
     // body is a safe default.
     bodyPose: () => null,
-  } as unknown as FrameView;
+  });
 }
 
 // The pass reads nothing off state; an empty stub satisfies the signature.
-const STATE_STUB = {} as unknown as EngineState;
+const STATE_STUB = fake<EngineState>({});
 
 describe('horizonShellPass.draw', () => {
   it('uploads the handed fade and the view frustum, and records one quad draw', async () => {
@@ -100,14 +101,16 @@ describe('horizonShellPass.draw', () => {
     const ctx = makeCtx();
     const { pass, commands } = fakeRenderPass(device);
 
-    horizonShellPass({ renderer } as unknown as CosmicHorizonRuntime).draw(
+    horizonShellPass(fake<CosmicHorizonRuntime>({ renderer })).draw({
       pass,
-      slabViewOf(ctx, COSMO),
+      view: slabViewOf(ctx, COSMO),
       ctx,
-      STATE_STUB,
-      { shell },
-      0.37,
-    );
+      state: STATE_STUB,
+      renderers: { shell },
+      fade: 0.37,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const upload = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
     const f32 = upload.data as Float32Array;

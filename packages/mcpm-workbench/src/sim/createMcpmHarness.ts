@@ -82,7 +82,7 @@ export async function createMcpmHarness(opts: {
   }
 
   // A manual box can crop the catalog (the fork's box always covers all its
-  // data, skymap's doesn't) — cull ONCE, here, before anything downstream sizes a
+  // data, cosmomap's doesn't) — cull ONCE, here, before anything downstream sizes a
   // buffer or reads a count, so nDataPoints/agentBufferLength/the histogram
   // normalization all agree with what seedAgents actually seeds.
   // Survivors keep their pre-cull weights: the port never culls, and rescaling would let a

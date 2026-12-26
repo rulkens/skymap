@@ -11,11 +11,11 @@ export const domeResamplePass = passDef({
 
   drawRenderers: (state) => ({ dome: state.gpu.domeResampleRenderer }),
 
-  enabled(state) {
+  enabled({ state }) {
     return state.gpu.domeResampleRenderer !== null;
   },
 
-  draw(pass, _view, ctx, _state, { dome }) {
+  draw({ pass, ctx, renderers: { dome } }) {
     drawDomeResample(pass, dome, ctx.snapshot.renderTargets.viewOf('dome-cube'));
   },
 });

@@ -32,7 +32,7 @@ import { redactSecret } from '../utils/io/redactSecret';
 import type { Vec3 } from '../../packages/shared/src/@types/math/Vec3';
 
 const SEARCH_ENDPOINT = 'https://api.dataforsyningen.dk/rest/skraafoto_api/v1.0/search';
-const KEYCHAIN_SERVICE = 'skymap-dataforsyningen-apikey';
+const KEYCHAIN_SERVICE = 'cosmomap-dataforsyningen-apikey';
 const SEARCH_LIMIT = 1000;
 
 type ItemOutcome =

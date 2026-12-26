@@ -655,7 +655,7 @@ export function flyPath(
     // No spline authored → the tuned cinematographic default (causal Hermite
     // with the turn-delay / look-ahead from pathDefaults).
     spline: opts.spline ?? DEFAULT_SPLINE_CONFIG,
-    // No passBy authored → the tuned default (swoop 4 radii off the bend). Safe
+    // No passBy authored → the tuned default (swoop 1 radius off the bend). Safe
     // to stamp on every flyPath: only galaxy waypoints (non-zero radius) are
     // displaced; structures resolve to radius 0 and fly through-centre.
     passBy: opts.passBy ?? DEFAULT_PASS_BY_CONFIG,

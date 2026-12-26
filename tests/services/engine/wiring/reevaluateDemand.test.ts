@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * reevaluateDemand — the guarded demand-evaluation loop, via `evaluateRows(state, rows)` with stub
  * rows and slots. A demanded row with an idle slot triggers `slot.load(row.req(ctx))`; an undemanded
@@ -21,6 +22,7 @@ import type { EngineState } from '../../../../src/@types/engine/state/EngineStat
 import type { AssetWiringRow } from '../../../../src/@types/loading/AssetWiringRow';
 import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AssetDemand } from '../../../../src/@types/loading/AssetDemand';
+import type { DeclaredDemand } from '../../../../src/@types/loading/DeclaredDemand';
 import type { AssetDemandVerdict } from '../../../../src/@types/loading/AssetDemandVerdict';
 import type { LoadState } from '../../../../packages/shared/src/@types/loading/LoadState';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
@@ -29,19 +31,23 @@ import { datumOnlyTerrainHeight } from '../../../../src/utils/camera/terrain/dat
 
 type DemandFn = () => boolean;
 
-/** The loop is under test, not the declarations: a stub row carries its verdict as functions, which
- *  this stand-in for the evaluator reads. Real declarations meet the real evaluator elsewhere. */
-type StubDemand = { stub: { demand: DemandFn; release?: DemandFn } };
+/** The loop is under test, not the declarations: a stub row's verdict is looked up by its demand
+ *  object, which this stand-in for the evaluator reads. Real declarations meet the real evaluator
+ *  elsewhere. */
+const VERDICTS = new WeakMap<object, { demand: DemandFn; release?: DemandFn }>();
 
 vi.mock('../../../../src/services/engine/wiring/evaluateAssetDemand', () => ({
-  evaluateAssetDemand: (row: { demand: StubDemand }): AssetDemandVerdict => ({
-    demand: row.demand.stub.demand(),
-    release: row.demand.stub.release?.() ?? false,
-  }),
+  evaluateAssetDemand: (row: { demand: object }): AssetDemandVerdict => {
+    const verdict = VERDICTS.get(row.demand)!;
+    return { demand: verdict.demand(), release: verdict.release?.() ?? false };
+  },
 }));
 
-const stubDemand = (demand: DemandFn, release?: DemandFn): AssetDemand =>
-  ({ stub: { demand, release } }) as unknown as AssetDemand;
+const stubDemand = (demand: DemandFn, release?: DemandFn): AssetDemand => {
+  const stub = fake<DeclaredDemand>({});
+  VERDICTS.set(stub, { demand, release });
+  return stub;
+};
 
 type StubSlot = AssetSlot<unknown, unknown> & {
   load: ReturnType<typeof vi.fn>;
@@ -85,12 +91,13 @@ function stubSlot(
  *  `expect(slot.load)` into a silent failure. */
 function makeState(
   points: Map<SourceId, AssetSlot<unknown, unknown>>,
-  assetQueue: unknown = new PriorityQueue<void>(ASSET_QUEUE_CONCURRENCY),
+  assetQueue: PriorityQueue<void> | ReturnType<typeof stubQueue> = new PriorityQueue<void>(
+    ASSET_QUEUE_CONCURRENCY,
+  ),
 ): EngineState {
-  return {
+  return fake<EngineState>({
     tier: 'medium',
     settings: {},
-    requests: new Set(),
     subsystems: { assetQueue },
     terrainHeightAt: datumOnlyTerrainHeight,
     cameraRuntime: {
@@ -105,7 +112,7 @@ function makeState(
     slotsByKey: points,
     visibilityEntries: [],
     selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-  } as unknown as EngineState;
+  });
 }
 
 function row(
@@ -472,10 +479,9 @@ describe('evaluateRows — body textures at a stale tier', () => {
   });
 
   function makeBodyState(key: string, slot: AssetSlot<unknown, unknown>, tier: Tier): EngineState {
-    return {
+    return fake<EngineState>({
       tier,
       settings: {},
-      requests: new Set(),
       subsystems: { assetQueue: new PriorityQueue<void>(ASSET_QUEUE_CONCURRENCY) },
       terrainHeightAt: datumOnlyTerrainHeight,
       cameraRuntime: {
@@ -490,7 +496,7 @@ describe('evaluateRows — body textures at a stale tier', () => {
       slotsByKey: new Map([[key, slot]]),
       visibilityEntries: [],
       selection: { hover: null, select: null, focus: null, pending: { select: null, focus: null } },
-    } as unknown as EngineState;
+    });
   }
 
   it('reloads a ready slot in place when its tier no longer matches the current one', () => {

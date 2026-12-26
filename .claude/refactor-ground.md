@@ -1,4 +1,4 @@
-# refactor-ground: skymap notes
+# refactor-ground: CosmoMap notes
 
 Read by the shared `refactor-ground` skill (it lives in the bluecode repo and is linked into each account's
 skills folder) before its pass.

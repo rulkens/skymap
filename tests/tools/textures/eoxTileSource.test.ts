@@ -29,7 +29,7 @@ function eoxTileBounds(row: number, col: number): LonLatBounds {
   };
 }
 
-/** The 2x2-tile box a skymap z13 bake tile spans, given its NW child's index. */
+/** The 2x2-tile box a cosmomap z13 bake tile spans, given its NW child's index. */
 function boxForBlock(rowNW: number, colNW: number): LonLatBounds {
   const nw = eoxTileBounds(rowNW, colNW);
   const se = eoxTileBounds(rowNW + 1, colNW + 1);

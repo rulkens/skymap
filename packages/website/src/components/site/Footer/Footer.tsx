@@ -1,6 +1,6 @@
 /*
  * Footer — the end of every page, set as a place rather than a strip: the
- * name, what Skymap is and the way in; every page under three headings; then
+ * name, what CosmoMap is and the way in; every page under three headings; then
  * the small print. Its ground is the app's widest view, the sphere at the edge
  * of the observable universe, of which only the top rises into the page, so
  * each page ends at the edge of the map. The picture is a ground, so it has no
@@ -68,7 +68,7 @@ function Footer({ path, light }: FooterProps) {
         <div className={styles.end}>
           {light}
           <p className={styles.fine}>
-            {`Skymap is made by ${MAKER_NAME}. The code is open source under the `}
+            {`CosmoMap is made by ${MAKER_NAME}. The code is open source under the `}
             <a href={`${REPO_BLOB}/LICENSE`}>{`${pkg.license} licence`}</a>
             {`. Version ${pkg.version}.`}
           </p>

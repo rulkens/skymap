@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starCatalogAssetRows — the Layer's request cases.
  */
@@ -12,7 +13,7 @@ import { reqCtxAt } from '../../../../helpers/loading/reqCtxAt';
 
 // The rows as the demand loop sees them — `createLayers` folds companions over
 // core's authored table plus every Layer's, and the fold is per-key local.
-const RUNTIME = { catalogs: new Map(), famousStarsMeta: {} } as unknown as StarCatalogRuntime;
+const RUNTIME = fake<StarCatalogRuntime>({ catalogs: new Map(), famousStarsMeta: {} });
 const EXPANDED_ROWS = expandCompanionRows(starCatalogAssetRows(RUNTIME));
 
 function rowFor(key: AssetKey) {

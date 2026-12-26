@@ -14,7 +14,7 @@ own `src/test/VirtualModules.test.ts` (constants in expressions, in
 `constants::MISSING` is a hard link error with a caret-marked source excerpt —
 failures here are loud, not silent.
 
-None of this reaches the app today: Skymap's own `?static` plugin
+None of this reaches the app today: CosmoMap's own `?static` plugin
 (`tools/utils/vite/weslStaticPlugin.ts`) calls
 `link({ weslSrc, rootModuleName, debugWeslRoot })` — no `constants`, no
 `virtualLibs`. The repo's ~12 comments asserting "`?static` WESL linking has

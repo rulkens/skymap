@@ -16,6 +16,7 @@ import { launchChromium } from '../utils/browser/launchChromium';
 import { warnIfWrongCheckout } from '../utils/browser/warnIfWrongCheckout';
 import { SHOT_JPEG_QUALITY } from '../utils/shot/SHOT_JPEG_QUALITY';
 import { parseMockArgs } from './parseMockArgs';
+import { appUrl } from '../utils/browser/appUrl';
 
 const MOCKS_DIR = 'src/dev/mocks';
 const HMR_WAIT_MS = 3_000;
@@ -24,7 +25,7 @@ const MOUNT_WAIT_MS = 15_000;
 const DEBOUNCE_MS = 50;
 
 const REVISION = '(window.__mockRevision ?? 0)';
-const SETTLED = 'window.__skymap.settled()';
+const SETTLED = 'window.__cosmomap.settled()';
 const TWO_FRAMES = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))';
 
 async function main(): Promise<void> {
@@ -64,15 +65,18 @@ async function main(): Promise<void> {
   };
   // After a boot or a full reload (Vite's answer to an edit Fast Refresh cannot take).
   const awaitMounted = async (): Promise<void> => {
-    await page.waitForFunction(`window.__skymap !== undefined && ${REVISION} >= 1`, undefined, {
+    await page.waitForFunction(`window.__cosmomap !== undefined && ${REVISION} >= 1`, undefined, {
       timeout: MOUNT_WAIT_MS,
     });
-    await page.evaluate('window.__skymap.ready');
+    await page.evaluate('window.__cosmomap.ready');
     await page.evaluate(SETTLED);
   };
 
   const started = Date.now();
-  await bootHookedPage(page, `${options.url}/?mock=${options.name}#${options.hash}`);
+  await bootHookedPage(
+    page,
+    appUrl(options.url, { search: `mock=${options.name}`, hash: options.hash }),
+  );
   await warnIfWrongCheckout(page);
   await awaitMounted();
   await shoot(started);

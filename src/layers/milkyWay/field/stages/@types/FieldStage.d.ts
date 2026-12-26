@@ -15,5 +15,13 @@ export type FieldStage = {
   readonly wanted?: (ctx: FieldStageContext) => boolean;
   /** The row's own inputs, element-wise `Object.is`. */
   readonly key: (ctx: FieldStageContext) => readonly unknown[];
-  readonly run: (ctx: FieldStageContext, encoder: GPUCommandEncoder) => FieldRebuilt | void;
+  /**
+   * `key` is the effective key this run was woken for. Returning 'pending' means the work spans
+   * frames: nothing is recorded, so the row runs again next frame and its downstream waits.
+   */
+  readonly run: (
+    ctx: FieldStageContext,
+    encoder: GPUCommandEncoder,
+    key: readonly unknown[],
+  ) => FieldRebuilt | 'pending' | void;
 };

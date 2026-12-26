@@ -12,7 +12,7 @@
 
 **Tech Stack:** TypeScript, WebGPU, WESL (`weslStaticPlugin`), Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-06-interstellar-dust-layer-design.md`, section "Ground preparation".
+**Spec:** `docs/superpowers/specs/completed/2026-12-06-interstellar-dust-layer-design.md`, section "Ground preparation".
 
 ## Global Constraints
 

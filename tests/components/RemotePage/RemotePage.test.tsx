@@ -16,7 +16,7 @@ const status: DomeStatus = {
   focus: null,
   takeover: { kind: 'tour', id: 'grandTour', beatIndex: 2, beatCount: 9, paused: true },
   time: { simDays: 2_451_545, rateIndex: 3, direction: 1, paused: false, mode: 'manual' },
-  controls: { scheme: 'skymap' },
+  controls: { scheme: 'cosmomap' },
   toggles: [{ id: 'constellations', label: 'Constellations', enabled: false }],
   layers: [
     { id: 'survey', label: 'Galaxies', enabled: true },
@@ -80,7 +80,7 @@ const menu = {
 const v = REMOTE_PROTOCOL_VERSION;
 const sendMenu = (): void => act(() => deliver(JSON.stringify({ v, kind: 'menu', menu })));
 const sendStatus = (
-  scheme: 'skymap' | 'openspace' = 'skymap',
+  scheme: 'cosmomap' | 'openspace' = 'cosmomap',
   sentV = v,
   focus: DomeStatus['focus'] = null,
 ): void =>
@@ -174,7 +174,7 @@ describe('RemotePage', () => {
 
   it('the header names the focus the dome reports', () => {
     render(<RemotePage />);
-    sendStatus('skymap', v, { name: 'Andromeda' });
+    sendStatus('cosmomap', v, { name: 'Andromeda' });
     expect(screen.getByText('Andromeda')).toBeTruthy();
     sendStatus();
     expect(screen.getByText('Nothing focused')).toBeTruthy();
@@ -337,13 +337,13 @@ describe('RemotePage', () => {
 
   it('a dome of another version names the page to reload, not dome not there', () => {
     render(<RemotePage />);
-    sendStatus('skymap', v - 1);
+    sendStatus('cosmomap', v - 1);
     expect(screen.getByText('Dome needs a reload')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toMatch(/older Skymap than this remote/);
+    expect(screen.getByRole('alert').textContent).toMatch(/older CosmoMap than this remote/);
     expect(screen.queryByRole('button', { name: 'Change code' })).toBeNull();
     // A dome that keeps answering at another version is there, so silence never takes over.
     act(() => void vi.advanceTimersByTime(2000));
-    sendStatus('skymap', v + 1);
+    sendStatus('cosmomap', v + 1);
     act(() => void vi.advanceTimersByTime(2000));
     expect(screen.getByText('Remote needs a reload')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeTruthy();
@@ -357,11 +357,11 @@ describe('RemotePage', () => {
     sendStatus();
     const tile = screen.getByRole('button', { name: 'Exhibits' });
     expect(tile.closest('[inert]')).toBeNull();
-    sendStatus('skymap', v - 1);
+    sendStatus('cosmomap', v - 1);
     expect(tile.closest('[inert]')).not.toBeNull();
     sendStatus();
     expect(tile.closest('[inert]')).toBeNull();
-    sendStatus('skymap', v + 1);
+    sendStatus('cosmomap', v + 1);
     expect(tile.closest('[inert]')).not.toBeNull();
   });
 

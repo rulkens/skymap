@@ -1,30 +1,23 @@
-# stars-rs — speed-first Rust reimplementation of the Gaia star-bin build
-# (tools/stars/buildStars.ts is the executable spec).
-#
-# Backend choice for gzip: flate2 with the zlib-ng backend. The TS encoder is
-# Node's WHATWG CompressionStream('gzip'), i.e. zlib at its default level 6 —
-# the equivalence gate only requires that the DECOMPRESSED payload match and
-# that the compressed size drive the same "largest k under budget" search, so
-# a zlib-compatible deflate at level 6 is what matters, not byte-identical
-# gzip output. zlib-ng is ~2x faster than madler zlib at the same level, and
-# the probe loop is gzip-dominated, so the backend choice is on the critical
-# path of the 10x speed target.
+# stars-rs — the Gaia star bake: the only star builder; writes the v2 octree (see README.md).
+
 [package]
 name = "stars-rs"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.88"
 
 [dependencies]
 rayon = "1"
+# flate2 inflates the dust brick archives (dust.rs); nothing deflates.
 flate2 = { version = "1", default-features = false, features = ["zlib-ng"] }
 rustc-hash = "2"
-# serde + serde_json power the constellation build stage only: it reads the
-# vendored GeoJSON line data + the famous-star / override seeds at build time
-# and serialises public/data/constellations.json. The star-bin path stays
-# JSON-free by design (the famous dedup ids are committed codegen, see
-# famous_ids.generated.rs) — this dependency is scoped to constellations.rs.
+# serde + serde_json power the constellation build stage (the vendored GeoJSON
+# line data, the famous-star / override seeds, constellations.json) and dust.rs
+# (the dust sidecar and the data manifest).
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# sha2: the chunk file names carry the first 8 hex of each object's SHA-256 (content_hash.rs).
+sha2 = "0.11"
 
 [profile.release]
 lto = "thin"

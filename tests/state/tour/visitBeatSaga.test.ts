@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * visitBeatSaga tests — integration tests over a real store + saga middleware,
  * following the reconcile saga harness pattern.
@@ -209,11 +210,11 @@ describe('visitBeatSaga', () => {
 
     const lazyStructures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
     // Read LIVE: the beat's readiness gate must clear only once the cloud lands.
-    const lazyGalaxies = {
+    const lazyGalaxies = fake<GalaxyRowFixture>({
       get catalogs() {
         return cloudLoaded ? new Map([['famousGalaxy', CLOUD]]) : new Map();
       },
-    } as unknown as GalaxyRowFixture;
+    });
 
     const famousBeat: BeatData = {
       enterClip: flyAndFocusOnClip(focusId(FAMOUS_ID)),

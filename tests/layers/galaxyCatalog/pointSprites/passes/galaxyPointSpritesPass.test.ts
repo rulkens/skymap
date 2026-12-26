@@ -1,3 +1,5 @@
+import type { DeepPartial } from '../../../../helpers/@types/DeepPartial';
+import { fake } from '../../../../helpers/fake';
 /**
  * galaxyPointSpritesPass — the selection packing, the handed per-catalog value
  * and the SlabView threading, all
@@ -39,8 +41,8 @@ import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { SelectionRefBase } from '../../../../../src/@types/engine/selection/SelectionRefBase';
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -48,8 +50,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 /**
@@ -62,7 +64,7 @@ function makeCtx(overrides: { drawCamPos?: Readonly<[number, number, number]> } 
   const cam = makeCam();
   const vp = new Float32Array(16) as unknown as Mat4;
   const cosmoSlab: Slab = makeCosmoSlab({ vp: Float64Array.from(vp as unknown as Float32Array) });
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -88,12 +90,10 @@ function makeCtx(overrides: { drawCamPos?: Readonly<[number, number, number]> } 
     // Nothing here reads bodyPose.
     bodyPose: () => null,
     ...overrides,
-  } as unknown as FrameView;
+  });
 }
 
 const FULL = makeGalaxyCatalogFade();
-
-const STATE_STUB = { gpu: {} } as unknown as EngineState;
 
 const PASS_STUB = {
   setPipeline: vi.fn(),
@@ -102,7 +102,7 @@ const PASS_STUB = {
   draw: vi.fn(),
 } as unknown as GPURenderPassEncoder;
 
-const SETTINGS_STUB = {
+const SETTINGS_STUB: DeepPartial<EngineState['settings']> = {
   galaxyCatalogs: {
     items: makeGalaxyCatalogItems(),
     sizePx: 2.5,
@@ -114,7 +114,7 @@ const SETTINGS_STUB = {
     mode: BiasMode.None,
     absMagLimit: -19,
   },
-} as unknown as EngineState['settings'];
+};
 
 // The selection row's reads: one SDSS catalog.
 const ROW_RUNTIME = galaxyRowRuntime(
@@ -125,7 +125,7 @@ const ROW_RUNTIME = galaxyRowRuntime(
 // The pass closes over its Layer's runtime, so the draw spy rides a runtime
 // stub while the settings/selection reads stay on the `state` argument.
 function makeStateWithRenderer(
-  overrides: Partial<EngineState> = {},
+  overrides: DeepPartial<EngineState> = {},
   loaded: readonly string[] = [],
 ): {
   state: EngineState;
@@ -137,14 +137,13 @@ function makeStateWithRenderer(
   const drawPointsSpy = vi.mocked(drawGalaxyPick);
   drawSpy.mockClear();
   drawPointsSpy.mockClear();
-  const state = {
-    ...STATE_STUB,
+  const state = fake<EngineState>({
+    gpu: {},
     selection: { select: null, hover: null, focus: null },
     settings: SETTINGS_STUB,
     ...overrides,
-    gpu: { ...STATE_STUB.gpu, ...overrides.gpu },
-  } as unknown as EngineState;
-  const runtime = {
+  });
+  const runtime = fake<GalaxyCatalogRuntime>({
     ...ROW_RUNTIME,
     focusBindGroup: {} as GPUBindGroup,
     pointRenderer: {
@@ -159,7 +158,7 @@ function makeStateWithRenderer(
         },
       },
     },
-  } as unknown as GalaxyCatalogRuntime;
+  });
   return { state, runtime, drawSpy, drawPointsSpy };
 }
 
@@ -173,16 +172,18 @@ describe('galaxyPointSpritesPass.draw', () => {
         select: { type: 'galaxyCatalog', source: 'sdss', index: 42 } as SelectionRefBase,
         hover: null,
         focus: null,
-      } as unknown as EngineState['selection'],
+      },
     });
-    galaxyPointSpritesPass(runtime).draw(
-      PASS_STUB,
+    galaxyPointSpritesPass(runtime).draw({
+      pass: PASS_STUB,
       view,
       ctx,
       state,
-      { pointRenderer: {} } as never,
-      FULL,
-    );
+      renderers: { pointRenderer: {} } as never,
+      fade: FULL,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawSpy).toHaveBeenCalledTimes(1);
     // Selection lives on arg[3].selectedPacked (the GalaxyPointDrawSettings
     // record).
@@ -196,14 +197,16 @@ describe('galaxyPointSpritesPass.draw', () => {
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
     const { state, runtime, drawSpy } = makeStateWithRenderer();
-    galaxyPointSpritesPass(runtime).draw(
-      PASS_STUB,
+    galaxyPointSpritesPass(runtime).draw({
+      pass: PASS_STUB,
       view,
       ctx,
       state,
-      { pointRenderer: {} } as never,
-      FULL,
-    );
+      renderers: { pointRenderer: {} } as never,
+      fade: FULL,
+      sampled: {},
+      sampledDepth: null,
+    });
     const drawSettings = drawSpy.mock.calls[0]![4] as Record<string, unknown>;
     expect(drawSettings.selectedPacked).toBe(0xffffffff >>> 0);
   });
@@ -211,14 +214,16 @@ describe('galaxyPointSpritesPass.draw', () => {
   it('hands the per-catalog value to fadeOpacityOf unchanged', () => {
     const { state, runtime, drawSpy } = makeStateWithRenderer();
     const ctx = makeCtx();
-    galaxyPointSpritesPass(runtime).draw(
-      PASS_STUB,
-      slabViewOf(ctx, COSMO),
+    galaxyPointSpritesPass(runtime).draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
       ctx,
       state,
-      { pointRenderer: {} } as never,
-      makeGalaxyCatalogFade({ sdss: 0.5, famousGalaxy: 0.25 }),
-    );
+      renderers: { pointRenderer: {} } as never,
+      fade: makeGalaxyCatalogFade({ sdss: 0.5, famousGalaxy: 0.25 }),
+      sampled: {},
+      sampledDepth: null,
+    });
     const settings = drawSpy.mock.calls[0]![4] as Record<string, unknown>;
     const fadeOf = settings.fadeOpacityOf as (source: string) => number;
     expect(fadeOf('sdss')).toBe(0.5);
@@ -230,14 +235,16 @@ describe('galaxyPointSpritesPass.draw', () => {
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
     const { state, runtime, drawSpy } = makeStateWithRenderer();
-    galaxyPointSpritesPass(runtime).draw(
-      PASS_STUB,
+    galaxyPointSpritesPass(runtime).draw({
+      pass: PASS_STUB,
       view,
       ctx,
       state,
-      { pointRenderer: {} } as never,
-      FULL,
-    );
+      renderers: { pointRenderer: {} } as never,
+      fade: FULL,
+      sampled: {},
+      sampledDepth: null,
+    });
     const call = drawSpy.mock.calls[0]!;
     expect(call[0]).toBe(PASS_STUB);
     expect(call[2]).toBe(view.vp);
@@ -255,14 +262,14 @@ describe('galaxyPointSpritesPass.drawPick', () => {
     const ctx = makeCtx();
     const view = slabViewOf(ctx, COSMO);
 
-    galaxyPointSpritesPass(runtime).drawPick!(
-      PASS_STUB,
+    galaxyPointSpritesPass(runtime).drawPick!({
+      pass: PASS_STUB,
       view,
       ctx,
       state,
-      { pickRenderer: {} } as never,
-      makeGalaxyCatalogFade({ sdss: 0.5, glade: 0 }),
-    );
+      renderers: { pickRenderer: {} } as never,
+      fade: makeGalaxyCatalogFade({ sdss: 0.5, glade: 0 }),
+    });
     const passedSources = drawPointsSpy.mock.calls[0]![2] as ReadonlyArray<{ source: number }>;
     expect(passedSources.map((s) => s.source)).toEqual(['sdss']);
   });

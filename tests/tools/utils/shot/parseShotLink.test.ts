@@ -4,7 +4,7 @@ import { parseShotLink } from '../../../../tools/utils/shot/parseShotLink';
 
 describe('parseShotLink', () => {
   it('full URL keeps query and hash, drops origin and path', () => {
-    expect(parseShotLink('https://skymap.example/app/?dome#focus=body-saturn&t=1')).toEqual({
+    expect(parseShotLink('https://cosmomap.example/app/?dome#focus=body-saturn&t=1')).toEqual({
       search: 'dome',
       hash: 'focus=body-saturn&t=1',
     });

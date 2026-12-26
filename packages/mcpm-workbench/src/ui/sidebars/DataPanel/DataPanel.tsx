@@ -8,7 +8,7 @@
  * collapsed, and beside the aside, outside the collapsed sidebar's `inert`.
  */
 import { useState, type ReactNode } from 'react';
-import skymapIconUrl from '../../../../../../public/favicon.svg';
+import cosmoMapIconUrl from '../../../../../../public/favicon.svg';
 import type { Tier } from '../../../../../shared/src/@types/data/Tier';
 import type { Vec3 } from '../../../../../shared/src/@types/math/Vec3';
 import { APP_SOURCE_REGISTRY } from '../../../../../../src/compositions/appSources';
@@ -69,7 +69,7 @@ function DataPanel({
       <aside id={id} className={styles.root} aria-label="Data" inert={collapsed}>
         <header className={styles.header}>
           <h1 className={styles.title}>
-            <img className={styles.icon} src={skymapIconUrl} alt="" />
+            <img className={styles.icon} src={cosmoMapIconUrl} alt="" />
             MCPM Workbench
           </h1>
         </header>

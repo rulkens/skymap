@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * A cue's `over` must reach the fade through the live store: the settings write wakes
  * `watchFadesSaga` synchronously inside `dispatch`, so whichever sync runs first sets the
@@ -29,14 +30,14 @@ function makeLive(boot: readonly Action[] = []) {
   });
   for (const action of boot) store.dispatch(action);
   const fades = createFadeRegistry({ requestRender: () => {} });
-  const state = {
+  const state = fake<EngineState>({
     get settings() {
       return store.getState().settings;
     },
     subsystems: { fades, scheduler: { requestRender: vi.fn<() => void>() } },
     visibilityEntries: [...APP_VISIBILITY_REGISTRY],
     visibilityGates: new Map(),
-  } as unknown as EngineState;
+  });
   seedVisibilityFades(state);
   sagaMiddleware.setContext({
     reconcile: makeReconcileEffects(state, {} as HTMLCanvasElement, { extractRow: () => null }),

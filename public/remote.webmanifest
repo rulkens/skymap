@@ -1,6 +1,6 @@
 {
-  "name": "Skymap remote",
-  "short_name": "Skymap remote",
+  "name": "CosmoMap remote",
+  "short_name": "CosmoMap remote",
   "display": "standalone",
   "scope": "/remote",
   "background_color": "#000000",

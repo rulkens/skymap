@@ -30,11 +30,6 @@ export type FrameStep =
        */
       depth?: 'clear' | 'load' | DepthSampleSource;
       /**
-       * Rows this step's passes read as textures (`SlabView.sampledColour`). A row reads
-       * as `null` unless an earlier step of the SAME view wrote it this frame.
-       */
-      samples?: readonly string[];
-      /**
        * Authored GPU-timing slot suffix (`RenderStepSpec.slot`); a merged step
        * keeps the FIRST line's. Absent ⇒ bills the bare `groupKeyOf(step)`.
        */

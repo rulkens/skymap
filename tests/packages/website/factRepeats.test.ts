@@ -6,31 +6,25 @@
  * reads the built pages: `npm run site:repeats` after `npm run site:build`,
  * as CI does. Without a build there is nothing to read and it is skipped.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { FACTS } from '../../../packages/website/src/data/facts';
 import { pageWords } from '../../../tools/site/utils/pageWords';
 import { distDir } from '../../../tools/utils/io/distDir';
-import { toolPages } from '../../../tools/utils/io/toolPages';
+import { siteHtmlFiles } from '../../../tools/site/utils/siteHtmlFiles';
 
 // The worst row on the day this was written. It only ever goes down: lower it when the worst row improves.
 const MOST_PAGES = 8;
 
-const siteDir = resolve(distDir, toolPages.website);
+const siteDir = distDir;
 
-const htmlFiles = (dir: string): string[] =>
-  readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? htmlFiles(path) : path.endsWith('.html') ? [path] : [];
-  });
-
-describe.skipIf(!existsSync(siteDir))('fact rows on the built pages', () => {
+describe.skipIf(!existsSync(join(siteDir, 'index.html')))('fact rows on the built pages', () => {
   it(`prints no row in full on more than ${MOST_PAGES} pages`, () => {
-    const pages = htmlFiles(siteDir).map((file) => ({
-      path: `/${relative(siteDir, file).replace(/index\.html$/, '')}`,
-      words: pageWords(readFileSync(file, 'utf8')),
+    const pages = siteHtmlFiles(siteDir).map((file) => ({
+      path: `/${file.replace(/index\.html$/, '')}`,
+      words: pageWords(readFileSync(join(siteDir, file), 'utf8')),
     }));
     const over = FACTS.map((row) => {
       const text = row.text.replace(/\s+/g, ' ').trim();

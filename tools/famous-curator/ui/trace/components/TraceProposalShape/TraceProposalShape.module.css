@@ -1,0 +1,16 @@
+.root {
+  pointer-events: none;
+}
+
+.root path {
+  fill: none;
+  stroke: var(--tool-proposed);
+  stroke-width: 2px;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.root text {
+  fill: var(--tool-proposed);
+  text-anchor: middle;
+}

@@ -1,14 +1,15 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 import { assertSelectionRowsDisjoint } from '../../../src/utils/selection/assertSelectionRowsDisjoint';
 import type { SelectionKindRow } from '../../../src/@types/engine/layer/SelectionKindRow';
 
 function row(type: string, pickSources: readonly number[]): SelectionKindRow {
-  return {
+  return fake<SelectionKindRow>({
     type,
     pickSources,
     resolvePick: () => null,
     extractRow: () => null,
-  } as unknown as SelectionKindRow;
+  });
 }
 
 describe('assertSelectionRowsDisjoint', () => {

@@ -13,8 +13,8 @@ export type VersionNoticeProps = {
 
 const TEXT = {
   domeOlder:
-    "The dome runs an older Skymap than this remote. Reload the dome's page, then scan its new code.",
-  domeNewer: 'This remote runs an older Skymap than the dome. Reload this page.',
+    "The dome runs an older CosmoMap than this remote. Reload the dome's page, then scan its new code.",
+  domeNewer: 'This remote runs an older CosmoMap than the dome. Reload this page.',
 } as const;
 
 function VersionNotice({ state }: VersionNoticeProps): ReactNode {

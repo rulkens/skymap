@@ -1,3 +1,4 @@
+import { fake } from '../fake';
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import { deriveBodyStates } from '../../../src/services/engine/frame/deriveBodyStates';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -64,22 +65,19 @@ export function frameViewsAt(input: {
     far: 1e4,
   };
   const cam = assembleOrbitCamera(pose, projection, basis, basis);
-  const state = {
+  const state = fake<EngineState>({
     booted: true,
     gpu: {
-      galaxyPointRenderer: {},
       renderTargets: {},
-      galaxyPickRenderer: {},
       ...STUB_COMPOSITORS,
     },
     terrainHeightAt: datumOnlyTerrainHeight,
-    subsystems: { texturedDisks: {} },
     selectionRows: { hover: null, select: null, focus: null },
     slabRows: BODY_SLAB_ROWS,
     visibilityEntries: [],
     settings: { bodies: { items: {} } },
     picking: { pickInFlight: false },
-  } as unknown as EngineState;
+  });
   const snapshot = deriveFrameContext(state, {
     cam,
     arm: absoluteArm(pose),

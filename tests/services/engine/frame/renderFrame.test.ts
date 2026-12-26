@@ -244,7 +244,7 @@ describe('renderFrame', () => {
     });
   });
 
-  it('records the full frame in canonical order: createEncoder → hdr COSMO pass (points) → mw-aggregate pass (cloud stars) → hdr NEAR0 pass (cloud dust) → composite pass → compositor.draw → finish → submit', () => {
+  it('records the full frame in canonical order: createEncoder → hdr COSMO pass (points) → mw-aggregate pass (cloud stars) → hdr NEAR0 pass (cloud upsample, then dust) → composite pass → compositor.draw → finish → submit', () => {
     // No-timing 'merged' path: the four passes of the first test (the cloud's dust draws in the
     // cloud's own slab since the fixed COSMO near plane clipped its disc mid-descent), then finish + submit.
     renderFrame(fx.input);
@@ -257,6 +257,7 @@ describe('renderFrame', () => {
       'milkyWayCloudRenderer.drawStars',
       'pass.end',
       'encoder.beginRenderPass',
+      'milkyWayUpsample.draw',
       'milkyWayCloudRenderer.drawDust',
       'pass.end',
       'encoder.beginRenderPass',
@@ -308,7 +309,9 @@ describe('renderFrame', () => {
     // cannot disagree. Only the hdr + composite passes open.
     renderFrame(fx.input);
     expect(fx.beginRenderPass.mock.calls).toHaveLength(4);
-    expect(drawUpsample).not.toHaveBeenCalled();
+    // The Milky Way's plain upsample still draws; the density's does not.
+    const drawn = vi.mocked(drawUpsample).mock.calls.map(([, upsample]) => upsample.label);
+    expect(drawn.every((label) => label === 'milkyWayUpsample')).toBe(true);
   });
 
   it('skips a pass whose name appears in settings.debug.disabledPasses', () => {
@@ -448,7 +451,7 @@ describe('renderFrame', () => {
       name: 'stub-overlay',
       drawRenderers: () => ({}),
       enabled: () => true,
-      draw: vi.fn((_pass: unknown, _view: unknown, ctx: FrameView) => {
+      draw: vi.fn(({ ctx }: { ctx: FrameView }) => {
         seenContentFact.push(ctx.snapshot.renderedTargets.has('hdr'));
       }),
     };

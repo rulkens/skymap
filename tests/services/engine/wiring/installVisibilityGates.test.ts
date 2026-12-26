@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * The gating edge: a slot's notifications move only its own identity (and its `of` labels),
  * reading `committed()`. Driven over the real entries, settings reducer and fade registry,
@@ -55,12 +56,12 @@ function makeState(
   const slots = Object.fromEntries(Object.keys(gated).map((key) => [key, makeSlot()]));
   const fades = createFadeRegistry({ requestRender: () => {} });
   const fadeTo = vi.spyOn(fades, 'fadeTo');
-  const state = {
+  const state = fake<EngineState>({
     settings: writes.reduce((s, p) => settingsReducer(s, setVisibility(p)), INITIAL_SETTINGS),
     subsystems: { fades },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
     assetRows: Object.entries(gated).map(([key, gates]) => ({ key, gates, slot: slots[key] })),
-  } as unknown as EngineState;
+  });
   state.visibilityGates = collectVisibilityGates(state);
   seedVisibilityFades(state);
   installVisibilityGates(state);

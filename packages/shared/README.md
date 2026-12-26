@@ -15,7 +15,7 @@ fails on a relative import, `composes` or `@import` that leaves `packages/shared
 
 ## Importing it
 
-By relative path (`../../packages/shared/src/utils/math/cross3`), never as `@skymap/shared`: in a
+By relative path (`../../packages/shared/src/utils/math/cross3`), never as `@cosmomap/shared`: in a
 worktree without its own install a package name resolves to the main checkout's copy, so a branch
 would build against main's code. Files keep the sub-path they had under `src/`.
 

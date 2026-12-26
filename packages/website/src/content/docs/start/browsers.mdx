@@ -1,15 +1,15 @@
 ---
 title: Browser support and troubleshooting
-description: Skymap runs in any browser that has WebGPU. Which browsers those are, what you see in one that does not, and what to try when the app will not start.
+description: CosmoMap runs in any browser that has WebGPU. Which browsers those are, what you see in one that does not, and what to try when the app will not start.
 job: "Why does the app not start or run well on my device, and what do I try?"
 facts: [webgpu-what, webgpu-required, webgpu-browsers, app-browser-advice, ref-keys-under-welcome, phone-data-size]
 ---
 
 import { ISSUES_URL } from '../../../data/contact';
 
-## What Skymap needs
+## What CosmoMap needs
 
-Skymap draws with [WebGPU](/docs/reference/glossary/#webgpu), a web standard that lets a page use the computer’s graphics processor. Nothing has to be installed.
+CosmoMap draws with [WebGPU](/docs/reference/glossary/#webgpu), a web standard that lets a page use the computer’s graphics processor. Nothing has to be installed.
 
 ## Browsers that have WebGPU
 
@@ -27,7 +27,7 @@ The table follows the [implementation status page](https://github.com/gpuweb/gpu
 
 ## What you see without WebGPU
 
-In a browser without WebGPU the app does not start. In place of the map there is a short page headed “Skymap needs WebGPU”. It gives the advice above and links to a [table of browser support](https://caniuse.com/webgpu). None of the map’s data is downloaded.
+In a browser without WebGPU the app does not start. In place of the map there is a short page headed “CosmoMap needs WebGPU”. It gives the advice above and links to a [table of browser support](https://caniuse.com/webgpu). None of the map’s data is downloaded.
 
 ## When the app does not start
 
@@ -39,7 +39,7 @@ What to do about each:
 
 - **WebGPU failed to initialise.** Reload the page once. If the message returns, open the same link in a recent version of Chrome or Edge.
 - **The galaxy data failed to load.** Check the connection, then reload.
-- **Skymap was updated.** Reload the page. The reload fetches data that matches the new version.
+- **CosmoMap was updated.** Reload the page. The reload fetches data that matches the new version.
 
 <Fact id="app-continue-anyway" inline /> The link closes the welcome screen while the data is still arriving.
 

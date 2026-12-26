@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * asteroidsAssetRows — the catalog loads only while shown and near the Sun, or while the palette
  * or an asteroid selection lifts it.
@@ -33,9 +34,9 @@ function verdict(
   { enabled = true, paletteOpen = false, selected = false } = {},
 ) {
   const ctx: DemandCtx = {
-    settings: {
+    settings: fake<Readonly<EngineSettingsState>>({
       asteroids: { ...initialState, enabled },
-    } as unknown as Readonly<EngineSettingsState>,
+    }),
     ui: { paletteOpen } as Readonly<UiState>,
     slotState: () => 'idle',
     cameraPosMpc,

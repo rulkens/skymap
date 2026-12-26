@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * createScalarVolumePass tests — the shared factory behind a scalar-volume
  * raymarch ContentPass. `name` is forwarded verbatim from the row (trivial,
@@ -29,7 +30,7 @@ type FieldId = 'mcpm';
 
 /** Minimal FrameView whose 'test-target' sizeOf resolves to the fixture size. */
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -39,21 +40,21 @@ function makeCtx(): FrameView {
     },
     canvasSize: { width: 300, height: 150 },
     drawPxPerRad: 600,
-  } as unknown as FrameView;
+  });
 }
 
-const VIEW_STUB = {
+const VIEW_STUB = fake<SlabView>({
   vp: new Float32Array(16) as unknown as Mat4,
   camPos: [0, 0, 5],
-} as unknown as SlabView;
+});
 
 const STATE_STUB = {} as EngineState;
 const PASS_STUB = {} as GPURenderPassEncoder;
 
-const RENDERER = { label: 'field' } as unknown as VolumeFieldRenderer;
+const RENDERER = fake<VolumeFieldRenderer>({ label: 'field' });
 // The executor's ready record, as far as the mocked draw is concerned.
 const DRAWN = { field: RENDERER } as never;
-const LEVELS = { label: 'levels' } as unknown as VolumeLevelsRenderer;
+const LEVELS = fake<VolumeLevelsRenderer>({ label: 'levels' });
 
 function makeRow(
   overrides: Partial<ScalarVolumePassRow<FieldId>> = {},
@@ -92,7 +93,15 @@ describe('createScalarVolumePass', () => {
   it('draws with sizeOf(row.targetId) as the viewport and pxPerRad scaled by the target height', () => {
     const pass = createScalarVolumePass(makeRow({ liveness: () => LIVENESS_STUB }));
 
-    pass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB, DRAWN);
+    pass.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(),
+      state: STATE_STUB,
+      renderers: DRAWN,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawVolumeFields).toHaveBeenCalledTimes(1);
     const args = vi.mocked(drawVolumeFields).mock.calls[0]![3];
@@ -104,21 +113,33 @@ describe('createScalarVolumePass', () => {
     const off = createScalarVolumePass(makeRow({ levelsWanted: () => false }));
     const on = createScalarVolumePass(makeRow({ levelsWanted: () => true }));
     const none = createScalarVolumePass(makeRow({ levels: undefined, levelsWanted: undefined }));
-    expect(off.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual(DRAWN);
-    expect(on.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual({ field: RENDERER, levels: LEVELS });
-    expect(none.drawRenderers?.(STATE_STUB, VIEW_STUB)).toEqual(DRAWN);
+    expect(off.drawRenderers?.(STATE_STUB)).toEqual(DRAWN);
+    expect(on.drawRenderers?.(STATE_STUB)).toEqual({ field: RENDERER, levels: LEVELS });
+    expect(none.drawRenderers?.(STATE_STUB)).toEqual(DRAWN);
   });
 
   it('is disabled when liveness returns null, and draws nothing', () => {
     vi.mocked(drawVolumeFields).mockClear();
     const pass = createScalarVolumePass(makeRow({ liveness: () => null }));
-    expect(pass.enabled(STATE_STUB, makeCtx(), VIEW_STUB)).toBe(false);
-    pass.draw(PASS_STUB, VIEW_STUB, makeCtx(), STATE_STUB, DRAWN);
+    expect(
+      pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(false);
+    pass.draw({
+      pass: PASS_STUB,
+      view: VIEW_STUB,
+      ctx: makeCtx(),
+      state: STATE_STUB,
+      renderers: DRAWN,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawVolumeFields).not.toHaveBeenCalled();
   });
 
   it('is enabled when liveness is non-null', () => {
     const pass = createScalarVolumePass(makeRow({ liveness: () => LIVENESS_STUB }));
-    expect(pass.enabled(STATE_STUB, makeCtx(), VIEW_STUB)).toBe(true);
+    expect(
+      pass.enabled({ state: STATE_STUB, ctx: makeCtx(), view: VIEW_STUB, sampledDepth: null }),
+    ).toBe(true);
   });
 });

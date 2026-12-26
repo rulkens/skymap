@@ -7,8 +7,10 @@ import { selectionHaloOf } from '../../helpers/selectionHaloOf';
 import { liveBodyPosition } from '../../camera/bodyFrame/liveBodyPosition';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneOccluderBodies } from '../sceneOccluderBodies';
-import { near0RingRadiusPx } from '../../helpers/near0RingRadiusPx';
+import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { NEAR0_RING_APPARENT_SCALE } from '../../../../data/selection/selectionRingScales.constants';
 import { overflowFade } from '../../../../utils/scene/overflowFade';
+import { LABEL_STYLES } from '../../../../data/labels/labelStyles';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { near0OverlayClipScale } from '../near0OverlayClipScale';
 import { near0OverlayVpF32 } from '../near0OverlayVpF32';
@@ -34,7 +36,7 @@ import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsid
  *
  * Each layer therefore gates on its OWN slab: this one draws only halos tagged
  * `slab === NEAR0`, the COSMO sibling only `slab === COSMO`. Each kind's
- * `focus.ring.slab` stamps that affiliation (star → NEAR0; galaxy/Milky-Way →
+ * `focus.ring` stamps that affiliation (star → NEAR0; galaxy/Milky-Way →
  * COSMO). That partition is load-bearing, not cosmetic. Both layers share one
  * renderer whose `draw` calls `queue.writeBuffer` on a shared camera + selection
  * uniform buffer, and the whole frame records into ONE command encoder with ONE
@@ -65,9 +67,8 @@ import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsid
  *
  * ## CPU-side ringRadiusPx
  *
- * A NEAR0 target carries a REAL physical radius, so `near0RingRadiusPx` sizes
- * the halo from it — see that helper's header for the far floor and why the
- * apparent-size term is not the galaxy ring's. The `camDist` it takes is the
+ * A NEAR0 target carries a REAL physical radius, so `selectionRingRadiusPx` sizes
+ * the halo from it. The `camDist` it takes is the
  * camera-relative centre's length: the target's distance from the eye in the
  * origin-relative NEAR0 frame.
  *
@@ -91,7 +92,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
 
   drawRenderers: (state) => ({ selectionRingRenderer: state.gpu.selectionRingRenderer }),
 
-  enabled(state, _ctx, _view) {
+  enabled({ state }) {
     if (state.gpu.selectionRingRenderer === null) return false;
     const row = state.selectionRows.select;
     // A row drives THIS ring iff its kind's ring is in the NEAR0 slab. The slab
@@ -102,7 +103,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
     return halo !== null && halo.slab === NEAR0;
   },
 
-  draw(pass, view, ctx, state, { selectionRingRenderer }) {
+  draw({ pass, view, sampledDepth, ctx, state, renderers: { selectionRingRenderer } }) {
     const row = state.selectionRows.select;
     const halo = selectionHaloOf(row);
     if (halo === null) return;
@@ -125,7 +126,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
       centreWorld[2] - view.camPos[2],
     ];
     const camDist = Math.hypot(centre[0], centre[1], centre[2]);
-    const { ringRadiusPx, apparentRadiusPx } = near0RingRadiusPx(
+    const { ringRadiusPx, apparentRadiusPx } = selectionRingRadiusPx(
       radiusMpc,
       // The TRUE camera distance — NOT the far-plane-clamped length below. The
       // ring's apparent size (the 1.5×-apparent term) must stay physical, so it
@@ -137,12 +138,16 @@ export const near0SelectionRingPass: ContentPass = passDef({
       // unchanged. It sizes both the far floor and the 1.5×-apparent term.
       ctx.drawPxPerRad,
       state.settings.galaxyCatalogs.sizePx,
+      NEAR0_RING_APPARENT_SCALE,
     );
 
-    // A ring wider than the screen is a stray arc beside the body, not a "this
-    // one" affordance, so it dissolves as the subject outgrows the viewport —
-    // the same rule the lifted caption rides. At zero, skip the draw entirely.
-    const alpha = overflowFade(2 * apparentRadiusPx, Math.min(...view.viewportPx));
+    // The ring dissolves on its caption's band (`overflowFade`), so ring, name and
+    // leader line go together. At zero, skip the draw entirely.
+    const alpha = overflowFade(
+      2 * apparentRadiusPx,
+      Math.min(...view.viewportPx),
+      LABEL_STYLES.caption.lift.radii,
+    );
     if (alpha <= 0) return;
 
     // Fold the eye offset into the vp so it pairs with the camera-relative
@@ -173,7 +178,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
     // undefined until the body pass has written this frame's `foreground:0`
     // (else the colour is stale and would blank the whole ring), and being the
     // first conjunct it keeps the body partition off those frames entirely.
-    const scene = sampledDepthOcclusion(ctx, view);
+    const scene = sampledDepthOcclusion(ctx, sampledDepth);
     const occluded =
       scene !== undefined &&
       subjectOccludedByBodies({

@@ -22,17 +22,17 @@
     "license": "CC BY 4.0",
     "author": "ESO"
   },
-  "processedAt": "2026-06-03T23:20:49.089Z",
+  "processedAt": "2026-12-25T13:16:30.687Z",
   "source": {
     "width": 3840,
     "height": 3840
   },
   "disk": {
     "centerPx": [
-      1906.40625,
-      1936.904296875
+      1935.4,
+      1928.8
     ],
-    "radiusPx": 1364.5419573191782,
+    "radiusPx": 1235.4,
     "paDeg": 156.41584348051117,
     "axisRatio": 0.6729766562843178,
     "deproject": true

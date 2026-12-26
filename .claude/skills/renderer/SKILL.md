@@ -1,6 +1,6 @@
 ---
 name: renderer
-description: Use when creating or changing a GPU renderer in skymap — a new renderer or pass row, a shader uniform field, a vertex or instance attribute, a bind-group binding, a buffer that grows, a pipeline variant, a pick twin, a compute dispatch, or any draw/pick/encode row. Triggers like "add a renderer", "draw X on the GPU", "add a field to the Earth uniforms", "new instance attribute", "grow this buffer", "pick the dots".
+description: Use when creating or changing a GPU renderer in CosmoMap — a new renderer or pass row, a shader uniform field, a vertex or instance attribute, a bind-group binding, a buffer that grows, a pipeline variant, a pick twin, a compute dispatch, or any draw/pick/encode row. Triggers like "add a renderer", "draw X on the GPU", "add a field to the Earth uniforms", "new instance attribute", "grow this buffer", "pick the dots".
 ---
 
 # `/renderer` — create or change a renderer

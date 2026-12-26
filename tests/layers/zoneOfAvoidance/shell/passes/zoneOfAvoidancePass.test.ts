@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * zoneOfAvoidancePass — the reduced-res producer half of the band (the upsample
  * layer is the consumer). The executor owns the pass and the additive-identity
@@ -32,7 +33,7 @@ async function build() {
   const renderer = createZoneOfAvoidanceRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(renderer.pipelines));
   const band = ready(device, renderer)!;
-  const pass = zoneOfAvoidancePass({ renderer, pickCode: 37 } as unknown as ZoneOfAvoidanceRuntime);
+  const pass = zoneOfAvoidancePass(fake<ZoneOfAvoidanceRuntime>({ renderer, pickCode: 37 }));
   const lastWords = () => Float32Array.from(device.calls.writeBuffer.at(-1)!.data as Float32Array);
   return { pass, band, lastWords };
 }
@@ -41,30 +42,48 @@ const INSIDE_CAM_DIST = MILKY_WAY_RADIUS_MPC * 10;
 
 // `focusBlend` > 0 is a receding focus fading in or held (a structure or a stream).
 function makeCtx(focusBlend = 0): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { focusBlend, focusPickId: null },
     cam: { position: [0, 0, INSIDE_CAM_DIST] } as never,
     frustum: symmetricFrustum(1, 1280 / 720),
     canvasSize: { width: 1280, height: 720 },
-  } as unknown as FrameView;
+  });
 }
 
 function liveState(): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { zoneOfAvoidance: { color: [1, 1, 1], intensity: 1, edgeSharpness: 1 } },
-  } as unknown as EngineState;
+  });
 }
 
 describe('zoneOfAvoidancePass.draw', () => {
   it('writes the handed fade as the band alpha', async () => {
     const { pass, band, lastWords } = await build();
-    pass.draw(PASS_STUB, {} as never, makeCtx(), liveState(), { band }, 0.5);
+    pass.draw({
+      pass: PASS_STUB,
+      view: {} as never,
+      ctx: makeCtx(),
+      state: liveState(),
+      renderers: { band },
+      fade: 0.5,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(lastWords()[24]).toBeCloseTo(0.5, 6);
   });
 
   it('recedes under a focus like the other guides', async () => {
     const { pass, band, lastWords } = await build();
-    pass.draw(PASS_STUB, {} as never, makeCtx(1), liveState(), { band }, 0.5);
+    pass.draw({
+      pass: PASS_STUB,
+      view: {} as never,
+      ctx: makeCtx(1),
+      state: liveState(),
+      renderers: { band },
+      fade: 0.5,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(lastWords()[24]).toBeCloseTo(0.5 * STRONG_RECESSION, 6);
   });
 });
@@ -72,8 +91,24 @@ describe('zoneOfAvoidancePass.draw', () => {
 describe('zoneOfAvoidancePass.pickEnabled', () => {
   it('takes no pick while a focus fades in or is held, and takes it at rest', async () => {
     const { pass } = await build();
-    expect(pass.pickEnabled!(liveState(), makeCtx(0), {} as never, 1)).toBe(true);
-    expect(pass.pickEnabled!(liveState(), makeCtx(0.05), {} as never, 1)).toBe(false);
+    expect(
+      pass.pickEnabled!({
+        state: liveState(),
+        ctx: makeCtx(0),
+        view: {} as never,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
+    expect(
+      pass.pickEnabled!({
+        state: liveState(),
+        ctx: makeCtx(0.05),
+        view: {} as never,
+        fade: 1,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -81,7 +116,14 @@ describe('zoneOfAvoidancePass.drawPick', () => {
   it('stamps the view window as canvas NDC, with the handed fade unrecessed', async () => {
     const { pass, band, lastWords } = await build();
     const window = { originPx: [0, 0], sizePx: [1, 1] };
-    pass.drawPick!(PASS_STUB, { window } as never, makeCtx(), liveState(), { band }, 0.5);
+    pass.drawPick!({
+      pass: PASS_STUB,
+      view: { window } as never,
+      ctx: makeCtx(),
+      state: liveState(),
+      renderers: { band },
+      fade: 0.5,
+    });
     const words = lastWords();
     expect(words[24]).toBeCloseTo(0.5, 6);
     expect(words[30]).toBeCloseTo(1 / 1280, 6); // half the one-pixel window, in NDC

@@ -28,14 +28,28 @@ export function createStarCatalogRenderer(
     rendererDef({
       label: 'starCatalog',
       pipelines: {
-        kneed: starCatalogPipeline({
-          label: 'star-catalog-kneed-pipeline',
+        kneedExtincted: starCatalogPipeline({
+          label: 'star-catalog-kneed-extincted-pipeline',
           entryPoint: 'fs',
+          variant: 'extincted',
           targetFormat,
         }),
-        linear: starCatalogPipeline({
-          label: 'star-catalog-linear-pipeline',
+        linearExtincted: starCatalogPipeline({
+          label: 'star-catalog-linear-extincted-pipeline',
           entryPoint: 'fsLinear',
+          variant: 'extincted',
+          targetFormat,
+        }),
+        kneedPlain: starCatalogPipeline({
+          label: 'star-catalog-kneed-plain-pipeline',
+          entryPoint: 'fs',
+          variant: 'plain',
+          targetFormat,
+        }),
+        linearPlain: starCatalogPipeline({
+          label: 'star-catalog-linear-plain-pipeline',
+          entryPoint: 'fsLinear',
+          variant: 'plain',
           targetFormat,
         }),
         histogram: starCutPipeline({ entryPoint: 'histogram' }),
@@ -43,6 +57,7 @@ export function createStarCatalogRenderer(
         emit: starCutPipeline({ entryPoint: 'emit' }),
       },
       resources: {
+        extinctionKRgb: uniformBuffer(16), // vec3f is 12 bytes; a uniform binding rounds up to 16
         leafCamera: uniformBuffer(VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES),
         aggregateCamera: uniformBuffer(VIEW_SLOT_COUNT * STAR_CAMERA_STRIDE_BYTES),
         leafStream: uniformBuffer(CUT_STREAM_BYTES),

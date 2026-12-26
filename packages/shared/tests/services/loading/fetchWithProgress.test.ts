@@ -8,8 +8,8 @@ import { useFetchMock } from '../../../../../tests/setup/fetchMock';
 describe('dataUrl', () => {
   afterEach(() => vi.unstubAllEnvs());
   it('uses VITE_DATA_BASE_URL when set', () => {
-    vi.stubEnv('VITE_DATA_BASE_URL', 'https://skymap-data.rulkens.com');
-    expect(dataUrl('sdss.bin')).toBe('https://skymap-data.rulkens.com/data/sdss.bin');
+    vi.stubEnv('VITE_DATA_BASE_URL', 'https://data.cosmomap.org');
+    expect(dataUrl('sdss.bin')).toBe('https://data.cosmomap.org/data/sdss.bin');
   });
   it('falls back to relative /data/ when env empty', () => {
     vi.stubEnv('VITE_DATA_BASE_URL', '');

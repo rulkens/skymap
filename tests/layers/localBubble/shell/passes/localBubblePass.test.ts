@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { fakeRenderPass } from '../../../../helpers/gpu/fakePass';
@@ -16,20 +17,20 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 
 // Inside the shell's distance window (full from 1 to 4 kpc), so only the value moves.
-const VIEW = {
+const VIEW = fake<SlabView>({
   vp: new Float32Array(16),
   camPos: [2 * SCALE_UNITS.KPC_TO_MPC, 0, 0],
-} as unknown as SlabView;
-const STATE = { settings: { localBubble: { intensity: 1 } } } as unknown as EngineState;
+});
+const STATE = fake<EngineState>({ settings: { localBubble: { intensity: 1 } } });
 
-const MESH = {
+const MESH = fake<ShellMesh>({
   dtype: 'f32',
   frame: 'galactic',
   centrePc: [0, 0, 0],
   positions: new Float32Array(4),
   normals: new Float32Array(4),
   indices: new Uint32Array([0, 0, 0]),
-} as unknown as ShellMesh;
+});
 
 /** The shell's opacity word as the pass uploads it. */
 async function opacityAt(focusBlend: number): Promise<number> {
@@ -37,10 +38,19 @@ async function opacityAt(focusBlend: number): Promise<number> {
   const renderer = createLocalBubbleRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(renderer.pipelines));
   await uploadLocalBubbleMesh(renderer, MESH);
-  const runtime = { renderer, slot: { current: () => MESH } } as unknown as LocalBubbleRuntime;
-  const ctx = { snapshot: { focusBlend, focusPickId: null } } as unknown as FrameView;
+  const runtime = fake<LocalBubbleRuntime>({ renderer, slot: { current: () => MESH } });
+  const ctx = fake<FrameView>({ snapshot: { focusBlend, focusPickId: null } });
   const { pass } = fakeRenderPass(device);
-  localBubblePass(runtime).draw(pass, VIEW, ctx, STATE, { bubble: ready(device, renderer)! }, 1);
+  localBubblePass(runtime).draw({
+    pass,
+    view: VIEW,
+    ctx,
+    state: STATE,
+    renderers: { bubble: ready(device, renderer)! },
+    fade: 1,
+    sampled: {},
+    sampledDepth: null,
+  });
   const uniforms = device.calls.writeBuffer.find((w) => w.buffer === renderer.resources.uniforms)!;
   return (uniforms.data as Float32Array)[39]!;
 }

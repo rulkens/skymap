@@ -14,7 +14,7 @@ session's work. The order and the guards are the skill.
   squash the branch's commits are not ancestors of main, so PR state is the
   truth, not `git branch --merged`.
 - You are in the session `EnterWorktree` created. A manually created worktree
-  needs `tools/dev/skymap-wt-clean.sh` from main instead.
+  needs `tools/dev/cosmomap-wt-clean.sh` from main instead.
 
 ## Steps
 
@@ -76,4 +76,4 @@ session's work. The order and the guards are the skill.
 
 - `/wt` creates the worktree this skill retires.
 - `/feature-done` runs before this: DoD gate, ledger archive, completion moves.
-- `tools/dev/skymap-wt-clean.sh` — interactive purge across all efforts.
+- `tools/dev/cosmomap-wt-clean.sh` — interactive purge across all efforts.

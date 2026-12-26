@@ -3,7 +3,7 @@ import type { DataRequest } from './@types/DataRequest';
 import type { NetEventParams } from './@types/NetEventParams';
 import type { PhoneArgs } from './@types/PhoneArgs';
 import { attachPhoneTab } from './attachPhoneTab';
-import { linkUrl } from './linkUrl';
+import { appUrl } from '../utils/browser/appUrl';
 import { loadUrl } from './loadUrl';
 import { readLastTarget } from './readLastTarget';
 import { serverOrigin } from './serverOrigin';
@@ -58,7 +58,7 @@ export async function netCommand(args: PhoneArgs): Promise<void> {
     await client.call('Log.enable', {}, tab.sessionId);
     consoleLines.length = 0; // both enables replay the old page's lines
     if (args.link !== undefined)
-      await loadUrl(client, tab.sessionId, linkUrl(serverOrigin(args), args.link));
+      await loadUrl(client, tab.sessionId, appUrl(serverOrigin(args), args.link));
     else await client.call('Page.reload', { ignoreCache: true }, tab.sessionId);
     await delay(args.forMs ?? DEFAULT_FOR_MS);
 

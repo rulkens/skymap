@@ -6,7 +6,7 @@
 | Product       | LSS clustering catalogs, `LSScats/v1.5` |
 | Licence       | CC BY 4.0 |
 | Upstream URL  | https://data.desi.lbl.gov/public/dr1/survey/catalogs/dr1/LSS/iron/LSScats/v1.5/ |
-| Row layout    | Varies per tracer (see "Columns skymap consumes" below) |
+| Row layout    | Varies per tracer (see "Columns CosmoMap consumes" below) |
 | Cap           | NGC only (north galactic cap — the CrB cone sits inside it; SGC is not fetched) |
 
 ## Files
@@ -38,7 +38,7 @@ requests, ≤ 6 concurrent with exponential backoff (the DESI server stalls
 long sequential reads and 503s under high concurrency), and writes the
 combined `desi_dr1_lss.sha256` sidecar on completion.
 
-## Columns skymap consumes
+## Columns CosmoMap consumes
 
 Column sets vary per tracer (verified live 2026-07-07 against the NGC
 extension headers):
@@ -50,7 +50,7 @@ extension headers):
 | ELG_LOPnotqso   |      15 |       113 | none |
 | QSO             |      14 |       105 | none |
 
-Skymap's parser (`parseDesiClustering` in `tools/parsers/desiFits.ts`,
+CosmoMap's parser (`parseDesiClustering` in `tools/parsers/desiFits.ts`,
 column lookup case-insensitive) reads from **all** tracers:
 
 | Column           | Type | Role |
@@ -79,14 +79,14 @@ colour. Display tuning knobs, not per-object photometry — every row of a
 tracer at a given z gets the same magnitude.
 
 The remaining columns are clustering weights + random-catalog
-bookkeeping that skymap ignores. No shape/orientation columns — DESI rows
+bookkeeping that CosmoMap ignores. No shape/orientation columns — DESI rows
 take GLADE's no-PA fallback path (axis ratio 1, fallback flag set).
 
 ## NGC-only + CrB-cone scoping
 
 The full LSS product is all-sky (NGC + SGC, ~9.75M rows across all four
-tracers) — far more than skymap needs for a single deep-field demonstration
-region. Skymap fetches NGC only and, at build time, filters further to a
+tracers) — far more than CosmoMap needs for a single deep-field demonstration
+region. CosmoMap fetches NGC only and, at build time, filters further to a
 narrow cone around Corona Borealis (RA 231.85°, Dec +30.65°, radius 2.5°,
 dot-product test against the cone axis before any allocation-heavy work).
 That center is a measured compromise, chosen after the real files were

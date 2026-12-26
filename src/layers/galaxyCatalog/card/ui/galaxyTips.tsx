@@ -25,10 +25,11 @@ export const GALAXY_TIPS = {
       <>
         How fast the gap between us and this galaxy is widening as space itself expands. Almost
         every galaxy is rushing away, and the farther one sits, the faster it goes, the fingerprint
-        of an expanding universe that Lemaître and Hubble uncovered in the 1920s. The rule is just{' '}
-        <code>v = H₀ × d</code>, with H₀ ≈ 70 km/s per megaparsec. Far enough out, this speed{' '}
-        <em>exceeds light</em>. That's allowed, because space is stretching; nothing is racing{' '}
-        <em>through</em> it.
+        of an expanding universe that Lemaître and Hubble uncovered in the 1920s. The rule is{' '}
+        <code>v ≈ H₀ × d</code>, with H₀ ≈ 70 km/s per megaparsec. Galaxies also move through space
+        on their own, so a nearby one can be far from that rule, and a few come towards us. Far
+        enough out, this speed <em>exceeds light</em>. That's allowed, because space is stretching;
+        nothing is racing <em>through</em> it.
       </>
     ),
   },
@@ -90,7 +91,8 @@ export const GALAXY_TIPS = {
         </code>{' '}
         just compares the wavelength we receive with the one the galaxy emitted; a z of 1 means the
         waves arrived twice as long as they left. Bigger z means farther away and further back in
-        time, cosmology's tape measure.
+        time, cosmology's tape measure. A negative z is light shifted toward the blue: a nearby
+        galaxy moving towards us.
       </>
     ),
   },

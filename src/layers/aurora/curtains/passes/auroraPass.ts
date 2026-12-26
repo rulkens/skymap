@@ -21,17 +21,13 @@ export function auroraPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
 
     drawRenderers: () => ({ aurora: runtime.renderer }),
 
-    enabled: (state, ctx) => deriveAuroraLiveness(runtime, state, ctx),
+    enabled: ({ state, ctx }) => deriveAuroraLiveness(runtime, state, ctx),
 
-    draw(pass, view, ctx, state, { aurora }, fade) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { aurora }, fade }) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id);
       const band = runtime.band.current;
       if (earth === undefined || band === null) return;
-      const depth = sampledDepthBinding(
-        view.sampledDepth,
-        ctx.bodyPose,
-        ctx.snapshot.renderTargets,
-      );
+      const depth = sampledDepthBinding(sampledDepth, ctx.bodyPose, ctx.snapshot.renderTargets);
       const frame = auroraFrameOf({
         vp: view.slab.vp,
         eyeMpc: view.camPos,

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { delay } from '../utils/async/delay';
 import type { PhoneArgs } from './@types/PhoneArgs';
 import { attachPhoneTab } from './attachPhoneTab';
-import { linkUrl } from './linkUrl';
+import { appUrl } from '../utils/browser/appUrl';
 import { loadUrl } from './loadUrl';
 import { PHONE_PATHS } from './PHONE_PATHS';
 import { readLastTarget } from './readLastTarget';
@@ -33,7 +33,7 @@ export async function traceCommand(args: PhoneArgs): Promise<void> {
     const tab = await attachPhoneTab(client, readLastTarget());
     if (tab.fresh && args.link === undefined) throw new Error('no tab to trace: give a link');
     if (args.link !== undefined) {
-      await loadUrl(client, tab.sessionId, linkUrl(serverOrigin(args), args.link));
+      await loadUrl(client, tab.sessionId, appUrl(serverOrigin(args), args.link));
       await delay(args.waitMs ?? SETTLE_AFTER_LOAD_MS);
     }
     const stop = await startTrace(client, tab.sessionId, CATEGORIES);

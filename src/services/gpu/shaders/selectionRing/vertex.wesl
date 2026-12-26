@@ -27,7 +27,7 @@ fn vs(@builtin(vertex_index) vertexIndex: u32) -> VsOut {
   let corner = quadCorner(vertexIndex);
 
   // Expand the centre by 'ringRadiusPx' pixels.  The CPU already baked
-  // the 8× halo factor into 'ringRadiusPx', so the helper returns the
+  // the halo factor into 'ringRadiusPx', so the helper returns the
   // final clip-space delta with no per-instance sizeScale.
   let offset = expandBillboardScreen(cam, center, sel.ringRadiusPx, corner);
 

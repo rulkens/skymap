@@ -28,8 +28,7 @@ struct SelectionRingUniforms {
   // World-space position of the selected galaxy in Mpc.  Projected to
   // clip space via the shared CameraUniforms viewProj.
   worldPos: vec3<f32>,
-  // Final on-screen ring radius in CSS pixels.  CPU-computed as
-  // 'max(pointSizePx, apparentPxRadius) * 8'.
+  // Final on-screen ring radius in pixels, CPU-computed by 'selectionRingRadiusPx'.
   ringRadiusPx: f32,
   // Stroke opacity, 1 = opaque.  The layer dims the ring as its subject grows
   // past the viewport ('overflowFade'); the annulus itself has no opinion.

@@ -10,7 +10,7 @@ per-galaxy point billboard on close approach.
 
 This is a sibling dev tool, like `tools/flow-workbench/` and
 `tools/famous-curator/` — its own self-contained Vite + React + TS app, not
-part of the skymap runtime bundle.
+part of the CosmoMap runtime bundle.
 
 ## Launch
 

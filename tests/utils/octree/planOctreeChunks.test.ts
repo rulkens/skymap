@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * The CPU chunk planner over a hand-built index: a level-5 root (32 pc) whose
  * five level-4 children are chunk roots, seen from 14 pc below it. Proxies at
@@ -22,7 +23,7 @@ const C = 2;
 const E = 3;
 const D = 4;
 
-const OCTREE = {
+const OCTREE = fake<Octree<StarColumns>>({
   family: 'star',
   grid: { bits: 10, origin: [0, 0, 0], cellEdge: 1 },
   nodes: {
@@ -37,7 +38,7 @@ const OCTREE = {
   },
   chunks: MORTONS.map(() => ({})),
   chunkCount: 7,
-} as unknown as Octree<StarColumns>;
+});
 
 /** Rows as [level, morton, childMask, chunkRef], sorted by (level, morton). */
 function table(rows: readonly (readonly number[])[]): OctreeNodeTable {
@@ -56,7 +57,7 @@ function table(rows: readonly (readonly number[])[]): OctreeNodeTable {
 
 /** `children`: the chunk ids its header lists; only a chunk that lists some is walked into. */
 const chunkOf = (nodes: OctreeNodeTable, children: readonly number[] = []) =>
-  ({ nodes, chunks: children.map((id) => ({ id })) }) as unknown as OctreeChunk<StarColumns>;
+  fake<OctreeChunk<StarColumns>>({ nodes, chunks: children.map((id) => ({ id })) });
 const EMPTY_CHUNK = chunkOf(table([]));
 
 const pc = (v: number) => v * SCALE_UNITS.PC_TO_MPC;

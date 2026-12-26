@@ -61,12 +61,12 @@ export const clipPathDebugPass: ContentPass = passDef({
 
   drawRenderers: (state) => ({ debugLineRenderer: state.gpu.debugLineRenderer }),
 
-  enabled(state, _ctx, _view) {
+  enabled({ state }) {
     if (state.gpu.debugLineRenderer === null) return false;
     return state.subsystems.clipPathInspector.current() !== null;
   },
 
-  draw(pass, view, ctx, state, { debugLineRenderer }) {
+  draw({ pass, view, ctx, state, renderers: { debugLineRenderer } }) {
     // `enabled()` proved both are non-null; the framework only calls draw then.
     const snapshot = state.subsystems.clipPathInspector.current()!;
     const aspect = view.viewportPx[0] / view.viewportPx[1];

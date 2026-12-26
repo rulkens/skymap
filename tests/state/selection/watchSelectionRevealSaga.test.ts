@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 import createSagaMiddleware from 'redux-saga';
 import { configureStore, type Action, type Middleware } from '@reduxjs/toolkit';
@@ -28,10 +29,10 @@ import type { RootState } from '../../../src/store/types';
 const ISS = { type: 'satellite', noradId: 25544 } as const;
 const SATELLITES_ON = setVisibility({ cluster: 'satellites', field: 'enabled', on: true });
 // No catalog loaded: the id is claimed by prefix but cannot resolve to a ref yet.
-const UNLOADED_SATELLITES = {
+const UNLOADED_SATELLITES = fake<SatellitesRuntime>({
   pickCode: satellitesPickCode(),
   propagator: { catalog: () => null },
-} as unknown as SatellitesRuntime;
+});
 const selection = composeSelectionRows(
   () => [satellitesSelectionRow(UNLOADED_SATELLITES)],
   () => NO_KINDS_OFF,

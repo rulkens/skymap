@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:"
     />
-    <title>Skymap</title>
+    <title>CosmoMap</title>
     <!--
       Black over the sky while it (re)loads; loadSkyPage passes both fade times and sets opacity 0 to
       leave. It speaks the app Splash's language (src/components/Splash, packages/shared/src/styles/tokens.css): the
@@ -221,7 +221,7 @@
     <canvas aria-hidden="true"></canvas>
     <div class="glow" aria-hidden="true"></div>
     <main>
-      <div class="label">SKYMAP</div>
+      <div class="label">COSMOMAP</div>
       <h1>Loading the universe</h1>
       <p role="status"></p>
       <div class="line" aria-hidden="true"></div>
@@ -249,7 +249,7 @@
       const line = document.querySelector('p');
       // A random first line, never the one the last load opened with: plain chance repeats one about
       // every 14 loads. Storage can be refused; then it is only random.
-      const LAST = 'skymap-curtain-first-line';
+      const LAST = 'cosmomap-curtain-first-line';
       let last = -1;
       try {
         last = Number(localStorage.getItem(LAST) ?? -1);

@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * encodeAtmosphereAerialPerspective — unit tests for the per-frame froxel-
  * volume bake. `composeBodySlabMvp` and `bodySlabCamLocal` are mocked to fixed
@@ -80,7 +81,7 @@ function spyRenderer(): Ready<AtmosphereDef> {
   writeUniformsSpy.mockClear();
   bakeSpy.mockClear();
   bakedSpy.mockClear();
-  return { resources: {} } as unknown as Ready<AtmosphereDef>;
+  return fake<Ready<AtmosphereDef>>({ resources: {} });
 }
 
 const STUB_POSE = { eyeRelBodyM: [1, 2, 3] as Vec3, basisM: IDENTITY_MAT3 };
@@ -95,20 +96,20 @@ function makeCtx(withEarthSlab: boolean, drawPxPerRad = FIXTURE_PX_PER_RAD): Fra
   const slabs = withEarthSlab
     ? [makeSlab({ index: 0, frame: { kind: 'body-m', hostId: asSceneBodyId('earth') } })]
     : [];
-  return {
+  return fake<FrameView>({
     bodyPose: makeBodyPose(),
     drawCamPos: [0, 0, 0],
     drawPxPerRad,
     slabs,
     snapshot: { slabBodyCandidates: BODY_SLAB_ROWS },
-  } as unknown as FrameView;
+  });
 }
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     slabRows: [],
     settings: { earth: { atmosphereExposure: ATMOSPHERE_PARAMS.earth!.exposure } },
-  } as unknown as EngineState;
+  });
 }
 
 describe('encodeAtmosphereAerialPerspective', () => {

@@ -10,6 +10,6 @@ export function auroraUpsamplePass(runtime: AuroraRuntime): ContentPass<'aurora'
     sourceTargetId: 'aurora',
     fade: 'aurora',
     handleOf: () => runtime.upsample,
-    enabled: (state, ctx) => deriveAuroraLiveness(runtime, state, ctx),
+    enabled: ({ state, ctx }) => deriveAuroraLiveness(runtime, state, ctx),
   });
 }

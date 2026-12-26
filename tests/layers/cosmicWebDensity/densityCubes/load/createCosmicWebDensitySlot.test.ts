@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /** createCosmicWebDensitySlot — the slot frees the cube it holds: on release, and when a reload replaces it. */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../../../../src/layers/cosmic
 import type { GpuVolume } from '../../../../../src/@types/rendering/GpuVolume';
 
 function fakeVolume(): GpuVolume {
-  return {
+  return fake<GpuVolume>({
     texture: { destroy: vi.fn() },
     placement: {
       dims: [4, 4, 4],
@@ -18,7 +19,7 @@ function fakeVolume(): GpuVolume {
     },
     gain: 1,
     nativeBox: { offset: [0, 0, 0], scale: [1, 1, 1] },
-  } as unknown as GpuVolume;
+  });
 }
 
 const entry = COSMIC_WEB_DENSITY_SOURCE_ROWS[1];

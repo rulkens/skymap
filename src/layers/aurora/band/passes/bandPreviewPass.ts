@@ -18,11 +18,11 @@ export function bandPreviewPass(runtime: AuroraRuntime): ContentPass<'aurora'> {
 
     drawRenderers: () => ({ preview: runtime.preview }),
 
-    enabled(state) {
+    enabled({ state }) {
       return state.settings.aurora.debugView === 'fluid' && runtime.band.current !== null;
     },
 
-    draw(pass, view, ctx, state, { preview }) {
+    draw({ pass, view, ctx, state, renderers: { preview } }) {
       const band = runtime.band.current;
       if (band === null) return;
       const { previewStage, previewZoom, previewPan } = state.settings.aurora;

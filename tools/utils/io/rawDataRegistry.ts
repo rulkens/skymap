@@ -184,6 +184,13 @@ export const RAW_DATA = {
     description:
       'Hand-authored seed list of well-known galaxies (M31, M33, NGC 253, …). Drives the famous-galaxy build + image fetcher.',
   },
+  'galaxy-structures.dir': {
+    path: 'data/seeds/galaxy_structures',
+    kind: 'directory',
+    source: 'committed',
+    description:
+      "Judged and corrected galaxy structure, one <id>.json per galaxy, edited in the curator's trace view.",
+  },
   'famous-stars.seed': {
     path: 'data/seeds/famous_stars.seed.json',
     kind: 'file',
@@ -559,7 +566,7 @@ export const RAW_DATA = {
     kind: 'file',
     source: 'committed',
     description:
-      'Provenance for the DESI DR1 LSS clustering catalogs — upstream URL, licence, row counts, byte layout, columns skymap consumes.',
+      'Provenance for the DESI DR1 LSS clustering catalogs — upstream URL, licence, row counts, byte layout, columns cosmomap consumes.',
   },
   'desi.sha256': {
     path: 'data/raw/desi/desi_dr1_lss.sha256',
@@ -1351,7 +1358,7 @@ export const RAW_DATA = {
     kind: 'directory',
     source: 'gitignored',
     description:
-      "GeoDanmark orthophoto WMS harvest, z19 only, `19/<x>/<y>.jpg` on skymap's own equirect grid, bbox snapped to the z14 tile grid — pyramided down to z14 at bake time like EOX (see README).",
+      "GeoDanmark orthophoto WMS harvest, z19 only, `19/<x>/<y>.jpg` on cosmomap's own equirect grid, bbox snapped to the z14 tile grid — pyramided down to z14 at bake time like EOX (see README).",
     readme: 'geodanmark.readme',
   },
   'geodanmark.readme': {
@@ -1572,7 +1579,7 @@ export const RAW_DATA = {
     path: 'data/raw/hirise/jezero/README.md',
     kind: 'file',
     source: 'committed',
-    description: 'USGS archive README for the Jezero mosaics, plus the files skymap bakes.',
+    description: 'USGS archive README for the Jezero mosaics, plus the files cosmomap bakes.',
   },
 
   'skadi.dir': {
@@ -2278,6 +2285,22 @@ export const RAW_DATA = {
     source: 'gitignored',
     description:
       'StarNet++ trained weights, used by the famous-galaxy curator for star-removal preview. Downloaded manually.',
+  },
+  // ─── Galaxy dust database (tools/galaxy-dust) ─────────────────────────
+
+  'galaxy-dust.seed': {
+    path: 'data/seeds/galaxy_dust.seed.json',
+    kind: 'file',
+    source: 'committed',
+    description:
+      'Galaxy dust database: per-galaxy geometry, held-out flag, extraction method and source files with licence and credit.',
+  },
+  'galaxy-dust.dir': {
+    path: 'data/raw/galaxy-dust',
+    kind: 'directory',
+    source: 'gitignored',
+    description:
+      'Galaxy images (JWST F770W, Legacy Surveys grz, Gaia DR3 stars) per galaxy id, with the extracted column maps under <id>/derived/ and full-disc maps under <id>/full/.',
   },
 } as const satisfies Record<string, RawDataEntry>;
 

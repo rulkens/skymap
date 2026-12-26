@@ -1,7 +1,7 @@
 # MCPM Workbench
 
 A WebGPU dev tool that visualises the **MCPM cosmic-web simulation** — the
-constrained-realisation dark-matter density field skymap's volume renderers
+constrained-realisation dark-matter density field CosmoMap's volume renderers
 already consume, driven live rather than baked offline. It runs the port of
 Polyphorm's agent-based sim (propagate/decay/histogram compute kernels) over
 a real catalog box, drawn by one chosen renderer (raymarch, agent splat or
@@ -11,17 +11,17 @@ validating against a real PolyPhy-fork export.
 
 This is a sibling dev tool, like `tools/flow-workbench/` and
 `tools/galaxy-renderer/` — its own self-contained Vite + React + TS app, not
-part of the skymap runtime bundle.
+part of the CosmoMap runtime bundle.
 
 ## Package layout
 
 It is a workspace package of its own. `tests/` mirrors the package root and runs
 in the root suite (`npm test`). It imports `packages/shared` freely, by relative
-path, never as `@skymap/shared` ([ADR 0017](../../docs/adrs/0017-shared-leaf-package.md)).
+path, never as `@cosmomap/shared` ([ADR 0017](../../docs/adrs/0017-shared-leaf-package.md)).
 Any other repo file (the app's `src/`, `tools/`, `public/`) it may import only
 from the list in `tests/conventions/mcpmWorkbenchBoundary.test.ts`, which only
 shrinks: the MCPM shaders (one WESL root), four galaxy-catalog files,
-workbench-only helpers not moved yet, tool modules and Skymap's favicon.
+workbench-only helpers not moved yet, tool modules and CosmoMap's favicon.
 
 ## Launch
 
@@ -45,7 +45,7 @@ after that they toggle freely and can run together.
   separators loads there and is refused here.
 - **CSV, `RA, Dec, redshift, weight`**: RA and Dec in degrees. Redshifts become
   line-of-sight comoving distances under flat ΛCDM with your H0 and Ωm, the same
-  conversion Skymap's catalogs use; the dialog starts at the app's values, H0 =
+  conversion CosmoMap's catalogs use; the dialog starts at the app's values, H0 =
   70 km/s/Mpc and Ωm = 0.315. Workbench only: the native build does not read it.
 - **Packed `.bin` + `_metadata.txt`**: the Polyphorm fork's own catalog pair,
   loaded as is. A `.txt` chosen with a `.bin` is read as its metadata.
@@ -84,7 +84,7 @@ restored from either.
 
 ## Architecture
 
-State lives in an RTK store (`src/store/`) mirroring skymap's own `src/store/`
+State lives in an RTK store (`src/store/`) mirroring CosmoMap's own `src/store/`
 scaffold: five slices (`catalog`, `grid`, `sim`, `view`, `histogram`, each in
 `src/state/<slice>/`) plus `src/state/commands.ts` for one-shot
 actions (reset, clear-trace, export). Redux-saga

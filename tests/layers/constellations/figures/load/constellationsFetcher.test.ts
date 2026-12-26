@@ -36,7 +36,7 @@ describe('parseConstellations', () => {
 
   it('rejects a wrong version, naming the regenerate command', () => {
     const stale = JSON.stringify({ ...VALID, version: 2 });
-    expect(() => parseConstellations(stale)).toThrow(/npm run build-stars-rs/);
+    expect(() => parseConstellations(stale)).toThrow(/npm run build-stars/);
   });
 
   it('rejects a malformed shape (non-array constellations)', () => {

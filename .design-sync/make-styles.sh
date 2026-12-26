@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."   # repo root
 OUT=.design-sync/dist/styles-combined.css
 {
   echo '@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&display=swap");'
-  cat packages/shared/src/styles/global.css .design-sync/dist/skymap.css
+  cat packages/shared/src/styles/global.css .design-sync/dist/cosmomap.css
   cat <<'CSS'
 
 /* ── design-sync preview-only overrides ────────────────────────────────────
@@ -29,7 +29,7 @@ OUT=.design-sync/dist/styles-combined.css
   right: auto !important;
 }
 
-/* skymap's HUD is designed for a dark scene. The preview harness sets a white
+/* cosmomap's HUD is designed for a dark scene. The preview harness sets a white
  * page + light cell chrome; darken both so the translucent glass panels read. */
 body:has(.ds-grid),
 body:has(.ds-single),

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { deriveBodyStates } from '../../../../src/services/engine/frame/deriveBodyStates';
@@ -39,17 +40,14 @@ import { STUB_COMPOSITORS } from '../../../helpers/frame/stubCompositors';
 const T0 = 2444000.5;
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
-const STATE = {
+const STATE = fake<EngineState>({
   booted: true,
   gpu: {
-    galaxyPointRenderer: {},
-    galaxyPickRenderer: {},
     renderTargets: {},
     ...STUB_COMPOSITORS,
   },
   terrainHeightAt: datumOnlyTerrainHeight,
   subsystems: {
-    texturedDisks: {},
     fades: { opacityOf: () => 1 },
     clipPlayer: { clipOpacityOf: () => 1 },
   },
@@ -61,7 +59,7 @@ const STATE = {
     timeline: { lane: null },
   },
   picking: { pickInFlight: false },
-} as unknown as EngineState;
+});
 
 const POSE: CameraPose = { target: [0, 0, 0], yaw: 0, pitch: 0, distance: 1e-9 };
 
@@ -173,22 +171,22 @@ function partition(
   resident: (id: string) => boolean,
   extra: readonly PositionedSceneBody[] = [],
 ) {
-  const state = {
+  const state = fake<PassState>({
     gpu: { meshBodyRenderer: fakeMeshBodyRenderer(resident) },
-  } as unknown as PassState;
+  });
   const runtime = residentMapsRuntime(
     Object.keys(BODY_TEXTURE_REGISTRY)
       .filter(resident)
       .map((id) => `${id}:surface`),
   );
-  const ctx = {
+  const ctx = fake<FrameView>({
     snapshot: {
       meshBodies: own.filter((p) => 'meshKey' in p.body).map((p) => p.body),
       sceneBodies: [...own, ...extra],
     },
     drawCamPos: CAM,
     drawPxPerRad: PX_PER_RAD,
-  } as unknown as FrameView;
+  });
   return bodySceneBodyPartition(state, ctx, runtime as unknown as BodyRuntime);
 }
 const bodiesOf = (bodies: readonly PositionedSceneBody[]) => bodies.map((p) => p.body);
@@ -244,14 +242,14 @@ describe('sceneBodyPartition routing', () => {
 
   // earthScenes' roster holds the MeshBody; core's holds none, so these run on that roster.
   const earthSceneRouting = (scene: PositionedSceneBody, resident: boolean) => {
-    const state = {
+    const state = fake<PassState>({
       gpu: { meshBodyRenderer: fakeMeshBodyRenderer(() => resident) },
-    } as unknown as PassState;
-    const ctx = {
+    });
+    const ctx = fake<FrameView>({
       snapshot: { meshBodies: [scene.body], sceneBodies: [scene] },
       drawCamPos: CAM,
       drawPxPerRad: PX_PER_RAD,
-    } as unknown as FrameView;
+    });
     return sceneBodyPartition(state, ctx, EARTH_SCENE_BODY_IDS, () => false);
   };
 

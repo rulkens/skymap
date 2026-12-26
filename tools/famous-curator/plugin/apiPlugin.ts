@@ -52,7 +52,7 @@ import {
 import { parseNoirLabPage } from './noirlabResolver.ts';
 import { sessionPath, createSession } from './tmpSession.ts';
 import { curatedGalaxyDir } from './paths.ts';
-import { resolveStarnetConfig, type StarnetConfig } from './starnet.ts';
+import { resolveStarnetConfig } from './starnet.ts';
 import { fetchWithCache } from '../../famous/sourceImageCache.ts';
 import { rawDataPath } from '../../utils/io/rawDataRegistry.ts';
 
@@ -72,6 +72,9 @@ const PREVIEW_RE = /^\/api\/preview\/([a-f0-9]+)\/([\w.-]+)$/;
 // re-opens a curated galaxy.  The curator's Vite has publicDir:false,
 // so we can't rely on Vite's static handler — this route fills that gap.
 const CURATED_RE = /^\/api\/curated\/([\w-]+)\/([\w.-]+)$/;
+
+const USER_AGENT =
+  'cosmomap-curator/0.3 (https://github.com/rulkens/cosmomap; cosmomap-curator@example.com)';
 
 // MIME type map for preview-served files.  Only image types we produce;
 // anything else gets the generic octet-stream fallback.
@@ -96,15 +99,13 @@ const MESSAGE_STATUS_RULES: readonly ErrorStatusRule[] = [
 ];
 
 export function apiPlugin(): Plugin {
-  // Resolve StarNet config at server boot — surfaces the install hint
-  // before the first /api/process call.  Falls back to mock if the env
-  // can't satisfy real mode (so e.g. `npm test` doesn't need StarNet).
-  let starnetConfig: StarnetConfig;
+  // Print the StarNet install hint at boot but keep serving: tracing and
+  // viewing need no StarNet.  The routes that do resolve the config again
+  // and fail the request.
   try {
-    starnetConfig = resolveStarnetConfig(process.env);
+    resolveStarnetConfig(process.env);
   } catch (err) {
     process.stderr.write(`curator: ${(err as Error).message}\n`);
-    starnetConfig = { mock: true };
   }
   const repoRoot = resolveRepoRoot();
 
@@ -243,8 +244,7 @@ export function apiPlugin(): Plugin {
                     // and is good citizenship for any other origin we hit.
                     const r = await fetch(url, {
                       headers: {
-                        'User-Agent':
-                          'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
+                        'User-Agent': USER_AGENT,
                       },
                     });
                     if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
@@ -281,8 +281,7 @@ export function apiPlugin(): Plugin {
               htmlFetcher: async (u) => {
                 const r = await fetch(u, {
                   headers: {
-                    'User-Agent':
-                      'skymap-curator/0.3 (https://github.com/rulkens/skymap; rulkens@gmail.com)',
+                    'User-Agent': USER_AGENT,
                   },
                 });
                 if (!r.ok) throw new Error(`HTTP ${r.status} for ${u}`);
@@ -295,6 +294,7 @@ export function apiPlugin(): Plugin {
 
           if (method === 'POST' && path === '/api/process') {
             const body = (await readJsonBody(req)) as Parameters<typeof handleProcess>[0]['body'];
+            const starnetConfig = resolveStarnetConfig(process.env);
             const out = await handleProcess({ body, starnetConfig });
             sendJson(res, 200, out);
             return;
@@ -311,6 +311,7 @@ export function apiPlugin(): Plugin {
 
           if (method === 'POST' && path === '/api/export') {
             const body = (await readJsonBody(req)) as Parameters<typeof handleExport>[0]['body'];
+            const starnetConfig = resolveStarnetConfig(process.env);
             const out = await handleExport({ body, repoRoot, starnetConfig });
             sendJson(res, 200, out);
             return;

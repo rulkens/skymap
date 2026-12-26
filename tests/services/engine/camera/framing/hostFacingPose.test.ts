@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * hostFacingPose — a moon's cold-link framing looks along host → moon, so the eye
  * sits on the host's side: the Moon's near side, whatever the phase.
@@ -18,14 +19,14 @@ installAppSelectionKinds();
 const FOV = (Math.PI / 180) * 45;
 const eyeOffset = (body: string, simDays: number) => {
   const pose = hostFacingPose(asSceneBodyId(body), simDays, FOV, ORIENTATION_FRAMES.ecliptic)!;
-  const cam = {
+  const cam = fake<OrbitCamera>({
     yaw: pose.yaw,
     pitch: pose.pitch,
     distance: 1,
     target: [0, 0, 0],
     poseBasis: ORIENTATION_FRAMES.ecliptic,
     position: [0, 0, 0],
-  } as unknown as OrbitCamera;
+  });
   updatePosition(cam);
   return cam.position;
 };

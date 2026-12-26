@@ -1,5 +1,6 @@
 import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { passDef } from '../../../../services/engine/frame/passDef';
+import { extinctionInputOf } from '../../../../utils/rendering/extinctionInputOf';
 import { drawStarPoints } from '../render/draw/drawStarPoints';
 import type { BodyRegionId } from '../../../../@types/data/BodyRegionId';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
@@ -12,7 +13,7 @@ import { sceneBodyStates } from '../../../../services/engine/frame/sceneBodyStat
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { seededStarsHandedZero } from '../present/seededStarsHandedZero';
-import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
+import { starExposureRamp } from '../../../../utils/photometry/starExposureRamp';
 import { GALACTIC_CENTRE_ANCHOR } from '../../../../data/places/galacticCentre';
 import { packPickWord } from '../../../../data/selectionEncoding';
 import { FAMOUS_STAR_PICK_RADIUS_PX } from '../data/famousStarPickRadiusPx';
@@ -21,6 +22,7 @@ import { projectToScreenPx } from '../../../../utils/camera/projection/projectTo
 import { focusAlphaMultiplier } from '../../../../utils/structure/focusAlphaMultiplier';
 import { isPickableUnderFocus } from '../../../../utils/structure/isPickableUnderFocus';
 import { drawBodyPickPoints } from '../../../../services/gpu/renderers/bodies/render/draw/drawBodyPickPoints';
+import { EXTINCTION_TARGET_ID } from '../../../../data/rendering/extinctionTarget.constants';
 
 /** The regime whose satellites the Galactic Centre's click target covers. */
 const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
@@ -99,6 +101,7 @@ const GALACTIC_CENTRE_REGION_ID: BodyRegionId = 'galactic-centre';
 export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
   return passDef({
     name: 'star-points',
+    samples: [EXTINCTION_TARGET_ID],
     fade: 'starCatalog',
     // Deliberately OFF the sky-cubemap capture roster: the S-stars need
     // finite-distance lensing rather than an at-infinity cubemap — see
@@ -109,14 +112,22 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
 
     // Fade before the sort, so the sort is not run at all when the camera is far.
-    enabled(_state, ctx, _view, fade) {
+    enabled({ ctx, fade }) {
       if (seededStarsHandedZero(fade)) return false;
       return sceneBodyPresentation(ctx).unresolved.some(({ body }) =>
         SEEDED_STAR_REFS.has(body.id),
       );
     },
 
-    draw(pass, view, ctx, state, { points: pointRenderer }, catalogFade) {
+    draw({
+      pass,
+      view,
+      ctx,
+      state,
+      renderers: { points: pointRenderer },
+      fade: catalogFade,
+      sampled,
+    }) {
       const stars = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       // Rebase into the camera-relative frame in f64 so the f32 upload carries no
@@ -189,6 +200,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
         // already is the target's — no offscreen-height rescale needed here.
         pxPerRad: ctx.drawPxPerRad,
         viewSlot: ctx.viewSlot,
+        extinction: extinctionInputOf(sampled[EXTINCTION_TARGET_ID], state.settings.extinction),
       });
     },
 
@@ -212,7 +224,7 @@ export function starPointsPass(runtime: StarCatalogRuntime): ContentPass<'starCa
     // `draw` uses — the fade colour scale is a visual-only concern the pick
     // omits (pick has no opacity; the `enabled` gate already drops the whole
     // layer once every seeded set hands 0).
-    drawPick(pass, view, ctx, state, { picks: pickRenderer }) {
+    drawPick({ pass, view, ctx, state, renderers: { picks: pickRenderer } }) {
       const points = positionedSeededStars(sceneBodyPresentation(ctx).unresolved);
 
       const camPos = view.camPos;

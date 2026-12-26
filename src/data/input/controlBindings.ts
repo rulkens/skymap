@@ -1,9 +1,9 @@
 import type { ControlSchemeId } from '../../@types/engine/camera/ControlSchemeId';
 import type { BindingTable } from '../../@types/input/BindingTable';
 
-/** One ordered table per scheme. Skymap: middle / right mouse pan, everything else orbits (touch and pen never report buttons 1 / 2). */
+/** One ordered table per scheme. CosmoMap: middle / right mouse pan, everything else orbits (touch and pen never report buttons 1 / 2). */
 export const CONTROL_BINDINGS: Readonly<Record<ControlSchemeId, BindingTable>> = {
-  skymap: [
+  cosmomap: [
     [{ pointerType: 'mouse', button: 1 }, 'pan'],
     [{ pointerType: 'mouse', button: 2 }, 'pan'],
     [{}, 'orbit'],

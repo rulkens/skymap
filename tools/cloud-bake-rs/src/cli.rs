@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn parse_args_accepts_a_full_command_line() {
         let a = parse_args(&v(&format!("{ALL} --offline"))).unwrap();
-        assert!(a.offline && a.date.to_string() == "2026-11-09" && a.cache == PathBuf::from("c"));
+        assert!(a.offline && a.date.to_string() == "2026-11-09" && a.cache.as_os_str() == "c");
         assert!(!parse_args(&v(ALL)).unwrap().offline);
     }
 

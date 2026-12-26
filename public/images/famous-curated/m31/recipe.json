@@ -2,11 +2,11 @@
   "version": 1,
   "id": "m31",
   "crop": {
-    "x": 152.39643945246826,
-    "y": 577.6510899867593,
-    "width": 3474.5625898450635,
-    "height": 1361.1316710743856,
-    "rotationDeg": 174.48791839717484
+    "x": -457.9,
+    "y": 324,
+    "width": 4753.3,
+    "height": 1862.1,
+    "rotationDeg": 359.01
   },
   "starnet": {
     "stride": 256,
@@ -22,19 +22,39 @@
     "license": "CC0",
     "author": "Brody Wesner"
   },
-  "processedAt": "2026-06-03T16:50:06.173Z",
+  "processedAt": "2026-12-25T13:32:56.778Z",
   "source": {
     "width": 3840,
     "height": 2506
   },
   "disk": {
     "centerPx": [
-      1889.677734375,
-      1258.216925523952
+      1918.7,
+      1255.1
     ],
-    "radiusPx": 1389.8250359380254,
-    "paDeg": 174.48791839717484,
+    "radiusPx": 1901.3,
+    "paDeg": 359.01,
     "axisRatio": 0.39174187710778313,
-    "deproject": true
+    "deproject": true,
+    "erase": [
+      {
+        "centerPx": [
+          1483,
+          974
+        ],
+        "radiusPx": 160,
+        "axisRatio": 0.8,
+        "paDeg": 224
+      },
+      {
+        "centerPx": [
+          2046,
+          2026
+        ],
+        "radiusPx": 380,
+        "axisRatio": 0.55,
+        "paDeg": 224
+      }
+    ]
   }
 }

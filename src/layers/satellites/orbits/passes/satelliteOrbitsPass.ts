@@ -37,13 +37,13 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
       ...orbitImpostorRenderers(state, runtime.orbitImpostor),
     }),
 
-    enabled(state, ctx) {
+    enabled({ ctx, state }) {
       const catalog = runtime.propagator.catalog();
       if (selectedSatelliteIndices(state.selection, catalog).length === 0) return false;
       return satelliteLayerOpacity(catalog, ctx.snapshot.simDays) > 0;
     },
 
-    draw(pass, view, ctx, state, { orbits, impostor }, fade) {
+    draw({ pass, view, sampledDepth, ctx, state, renderers: { orbits, impostor }, fade }) {
       const earth = sceneBodyStates(state, ctx).get(SCENE_EARTH.id)!;
       const { simDays } = ctx.snapshot;
       const catalog = runtime.propagator.catalog()!;
@@ -70,7 +70,13 @@ export function satelliteOrbitsPass(runtime: SatellitesRuntime): ContentPass<'sa
           fade: classFade * opacity,
         });
       }
-      drawOrbitConics(pass, orbits, trails, orbitTrailView(view, ctx, state), impostor);
+      drawOrbitConics(
+        pass,
+        orbits,
+        trails,
+        orbitTrailView(view, sampledDepth, ctx, state),
+        impostor,
+      );
     },
   });
 }

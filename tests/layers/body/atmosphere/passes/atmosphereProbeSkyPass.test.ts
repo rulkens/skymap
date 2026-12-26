@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * atmosphereProbeSkyPass — the sky a mesh probe is captured under. `enabled` is the
  * contract: a probe captured from OUTSIDE the shell (a craft in orbit) must keep the bare
@@ -48,12 +49,12 @@ function makeCtx(eyeRelBodyM: Vec3): FrameView {
     eyeRelBodyM,
     basisM: [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as BodyRelativePose['basisM'],
   };
-  return {
+  return fake<FrameView>({
     slabs: bodySlabsOf(),
     drawCamPos: [0, 0, 0],
     bodyPose: (() => pose) as FrameView['bodyPose'],
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function makeBodyView(bodyId: SceneBodyId): SlabView {
@@ -66,17 +67,23 @@ function makeBodyView(bodyId: SceneBodyId): SlabView {
   };
 }
 
-const STATE = {} as unknown as EngineState;
+const STATE = fake<EngineState>({});
 
 describe('atmosphereProbeSkyPass.enabled', () => {
   it('draws the sky only into a probe captured inside the shell', () => {
-    const pass = atmosphereProbeSkyPass({
-      atmosphereRenderer: {},
-    } as unknown as BodyRuntime);
+    const pass = atmosphereProbeSkyPass(
+      fake<BodyRuntime>({
+        atmosphereRenderer: {},
+      }),
+    );
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    expect(pass.enabled(STATE, makeCtx(EYE_INSIDE_M), view)).toBe(true);
-    expect(pass.enabled(STATE, makeCtx(EYE_OUTSIDE_M), view)).toBe(false);
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_INSIDE_M), view, sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_OUTSIDE_M), view, sampledDepth: null }),
+    ).toBe(false);
   });
 });
 
@@ -84,12 +91,18 @@ describe('atmosphereProbeSkyPass.enabled', () => {
 // in-scatter, neither leaves an orbiting probe's planet bare and dark.
 describe('atmosphereProbeShellPass.enabled', () => {
   it('draws the shell only into a probe captured outside it', () => {
-    const pass = atmosphereProbeShellPass({
-      atmosphereRenderer: {},
-    } as unknown as BodyRuntime);
+    const pass = atmosphereProbeShellPass(
+      fake<BodyRuntime>({
+        atmosphereRenderer: {},
+      }),
+    );
     const view = makeBodyView(asSceneBodyId('earth'));
 
-    expect(pass.enabled(STATE, makeCtx(EYE_INSIDE_M), view)).toBe(false);
-    expect(pass.enabled(STATE, makeCtx(EYE_OUTSIDE_M), view)).toBe(true);
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_INSIDE_M), view, sampledDepth: null }),
+    ).toBe(false);
+    expect(
+      pass.enabled({ state: STATE, ctx: makeCtx(EYE_OUTSIDE_M), view, sampledDepth: null }),
+    ).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 # Milliquas raw data — quasar / AGN catalogue
 
 This directory holds the **Milliquas v8** catalogue (Flesch 2023), the
-upstream input to Skymap's quasar layer.  Nothing in this directory is
+upstream input to CosmoMap's quasar layer.  Nothing in this directory is
 committed to git apart from this README; the catalogue is pulled fresh
 on demand from <https://quasars.org/> via the fetcher script.
 

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * `starCutInputs` — what the frame reduces to for the GPU cut: frustum planes
  * per view, the angular cull margin sized for the widest view, and each
@@ -8,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { starCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/render/starCutInputs';
 import { FLOATS_PER_VIEW } from '../../../../../src/services/gpu/octree/octreeCutLayout';
-import { STAR_PICK_MIN_RADIUS_PX } from '../../../../../src/layers/starCatalog/photometry/data/starCullSlack';
+import { STAR_PICK_MIN_RADIUS_PX } from '../../../../../src/data/rendering/starCullSlack.constants';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
@@ -38,18 +39,21 @@ vi.mock('../../../../../src/layers/starCatalog/sources/gaia-stars', async (impor
 
 function runtime(committedTier: Tier, requestedTier: Tier = committedTier): StarCatalogRuntime {
   const slot = {
-    committed: () => ({ kind: 'ready', req: { source: 'gaiaStars', tier: committedTier } }),
-    lastRequest: () => ({ source: 'gaiaStars', tier: requestedTier }),
+    committed: () => ({
+      kind: 'ready' as const,
+      req: { source: 'gaiaStars' as const, tier: committedTier },
+    }),
+    lastRequest: () => ({ source: 'gaiaStars' as const, tier: requestedTier }),
   };
-  return {
+  return fake<StarCatalogRuntime>({
     surveys: new Map([['gaiaStars', { octree: {} as Octree<StarColumns> }]]),
     catalogs: new Map([['gaiaStars', slot]]),
-  } as unknown as StarCatalogRuntime;
+  });
 }
 
 const RUNTIME = runtime('medium');
 
-const SETTINGS = {
+const SETTINGS = fake<StarCatalogSettings>({
   sizePx: 2.5,
   brightness: 1,
   refineThreshold: 0.05,
@@ -58,7 +62,7 @@ const SETTINGS = {
   exposureNearX: 1,
   exposureMidX: 1,
   exposureFarX: 1,
-} as unknown as StarCatalogSettings;
+});
 
 const fadeOf = (gaiaStars: number) => ({ famousStar: 1, gaiaStars, sStar: 1, sun: 1 });
 const ALL_ON = fadeOf(1);
@@ -66,12 +70,12 @@ const ALL_ON = fadeOf(1);
 const EYE = [1000 * SCALE_UNITS.PC_TO_MPC, 0, 0] as const;
 
 function view(pxPerRad: number): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { nowMs: 0 },
     drawCamPos: EYE,
     drawPxPerRad: pxPerRad,
     slabs: [makeSlab()],
-  } as unknown as FrameView;
+  });
 }
 
 describe('starCutInputs', () => {

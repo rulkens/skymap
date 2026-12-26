@@ -1,15 +1,15 @@
 # Citation File Format — see https://citation-file-format.github.io
 cff-version: 1.2.0
-message: 'If you use Skymap in a publication, talk, or derived work, please cite it using the metadata below.'
-title: 'skymap: Interactive WebGPU explorer for galaxy catalogs'
+message: 'If you use CosmoMap in a publication, talk, or derived work, please cite it using the metadata below.'
+title: 'CosmoMap: Interactive WebGPU explorer for galaxy catalogs'
 type: software
 authors:
   - family-names: Rulkens
     given-names: Alexander
     alias: rulkens
 license: MIT
-url: 'https://github.com/rulkens/skymap'
-repository-code: 'https://github.com/rulkens/skymap'
+url: 'https://github.com/rulkens/cosmomap'
+repository-code: 'https://github.com/rulkens/cosmomap'
 doi: 10.5281/zenodo.20037028
 # Zenodo mints this after a release is published, so it trails `version` for a
 # while: the website prints it only while the version in its description is

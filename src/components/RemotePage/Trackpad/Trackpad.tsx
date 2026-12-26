@@ -15,7 +15,7 @@ import type { RemoteNavAxis } from '../../../@types/remote/RemoteNavAxis';
 import type { DeviceEvent } from '../../../@types/input/DeviceEvent';
 import styles from './Trackpad.module.css';
 
-/** `axis` is null under the skymap scheme, where events go out untouched. */
+/** `axis` is null under the cosmomap scheme, where events go out untouched. */
 export type TrackpadProps = {
   onEvent: (event: DeviceEvent) => void;
   axis: RemoteNavAxis | null;

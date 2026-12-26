@@ -8,7 +8,7 @@ import {
 } from '../../../src/data/worker/contactConfig';
 import { handleContact } from '../../../src/services/worker/handleContact';
 
-const ORIGIN = 'https://skymap.example';
+const ORIGIN = 'https://cosmomap.example';
 const body = {
   name: 'Ada',
   organisation: 'Wisdome',

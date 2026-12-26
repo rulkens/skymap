@@ -7,7 +7,7 @@
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Page reset.  Migrated from index.html's inline <style> block.  The reset
- * is intentionally tiny: skymap takes over the full viewport with a single
+ * is intentionally tiny: cosmomap takes over the full viewport with a single
  * canvas + React overlay tree, so most "reset every margin in HTML5" rules
  * would be mass to maintain for elements we never render.
  * ─────────────────────────────────────────────────────────────────────── */

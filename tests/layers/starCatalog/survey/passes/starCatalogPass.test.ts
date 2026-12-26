@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starCatalogPass — the survey (Gaia bin) star LEAF content row. The cut is
  * taken on the GPU; here we pin the layer's own behaviour:
@@ -26,6 +27,7 @@ import type { StarCatalogCutDrawArgs } from '../../../../../src/layers/starCatal
 import type { StarCatalogPickDrawArgs } from '../../../../../src/layers/starCatalog/survey/@types/StarCatalogPickDrawArgs';
 import type { StarCutInputs } from '../../../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 // The star entry's handed value with every catalog fully faded in.
@@ -53,7 +55,7 @@ function camAtPc(distPc: number): Vec3 {
 }
 
 function makeCtx(camPos: Readonly<Vec3>): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       focus: ZERO_FOCUS,
@@ -66,7 +68,7 @@ function makeCtx(camPos: Readonly<Vec3>): FrameView {
     viewSlot: 3,
     canvasSize: { width: 1280, height: 720 },
     drawPxPerRad: 623.5,
-  } as unknown as FrameView;
+  });
 }
 
 function makeFrame(originMpc: Vec3): StarCutInputs {
@@ -94,18 +96,18 @@ function makeRuntime(frame: StarCutInputs | null) {
   const { drawCut, pickDraw } = spies;
   drawCut.mockClear();
   pickDraw.mockClear();
-  const catalog = { starCount: 1 } as unknown as Octree<StarColumns>;
+  const catalog = fake<Octree<StarColumns>>({});
   const surveys = new Map([['gaiaStars', { octree: catalog, slotChunks: [], pickSlotChunks: [] }]]);
-  const runtime = {
+  const runtime = fake<StarCatalogRuntime>({
     renderer: {},
     surveys,
     frameCut: { inputs: frame },
     pickCodes: { pickCodeOf: () => 5 },
-  } as unknown as StarCatalogRuntime;
+  });
   return { runtime, drawCut, pickDraw };
 }
 
-const STATE = {} as PassState;
+const STATE = fake<PassState>({ settings: { extinction: { rv: 3.1, redness: 1 } } });
 
 // Distinct f64 slab vp and f32 vp, so identity reveals which one is rebased.
 function makeNear0View(camPos: Vec3): SlabView {
@@ -124,8 +126,18 @@ describe('starCatalogPass.enabled', () => {
   it("follows its catalog's handed value", () => {
     const pass = starCatalogPass(makeRuntime(null).runtime);
     const ctx = makeCtx(camAtPc(1_000));
-    expect(pass.enabled(STATE, ctx, VIEW_STUB, ALL_ON)).toBe(true);
-    expect(pass.enabled(STATE, ctx, VIEW_STUB, { ...ALL_ON, gaiaStars: 0 })).toBe(false);
+    expect(
+      pass.enabled({ state: STATE, ctx, view: VIEW_STUB, fade: ALL_ON, sampledDepth: null }),
+    ).toBe(true);
+    expect(
+      pass.enabled({
+        state: STATE,
+        ctx,
+        view: VIEW_STUB,
+        fade: { ...ALL_ON, gaiaStars: 0 },
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -136,7 +148,16 @@ describe('starCatalogPass.draw', () => {
     const { runtime, drawCut } = makeRuntime(frame);
     const view = makeNear0View(camPos);
 
-    starCatalogPass(runtime).draw!(PASS_STUB, view, makeCtx(camPos), STATE, RENDERERS, ALL_ON);
+    starCatalogPass(runtime).draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(camPos),
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(drawCut).toHaveBeenCalledTimes(2);
     const [a, b] = drawCut.mock.calls.map((c) => c[3] as StarCatalogCutDrawArgs);
@@ -148,18 +169,34 @@ describe('starCatalogPass.draw', () => {
   it('the visual and pick draws both get the context focus, camera-relative to the cut origin', () => {
     const camPos = camAtPc(1_000);
     const { runtime, drawCut, pickDraw } = makeRuntime(makeFrame([1, 2, 3]));
-    const focused = {
+    const focused = fake<FrameView>({
       ...makeCtx(camPos),
       snapshot: {
         nowMs: 0,
         focus: { center: [4, 6, 8], apparentRadiusMpc: 2, physicalRadiusMpc: 1, blend: 1 },
       },
-    } as unknown as FrameView;
+    });
     const view = makeNear0View(camPos);
     const pass = starCatalogPass(runtime);
 
-    pass.draw!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
-    pass.drawPick!(PASS_STUB, view, focused, STATE, RENDERERS, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: focused,
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
+    pass.drawPick!({
+      pass: PASS_STUB,
+      view,
+      ctx: focused,
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+    });
 
     for (const sphere of [
       (drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs).focus,
@@ -170,17 +207,37 @@ describe('starCatalogPass.draw', () => {
     }
   });
 
+  it('the leaf stream carries the dust row the step sampled', () => {
+    const camPos = camAtPc(1_000);
+    const { runtime, drawCut } = makeRuntime(makeFrame(camPos));
+    const row = {} as GPUTextureView;
+    starCatalogPass(runtime).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
+      state: STATE,
+      renderers: RENDERERS,
+      fade: ALL_ON,
+      sampled: { [EXTINCTION_TARGET_ID]: row },
+      sampledDepth: null,
+    });
+    const { extinction } = drawCut.mock.calls[0]![3] as StarCatalogCutDrawArgs;
+    expect(extinction).toMatchObject({ row });
+  });
+
   it('draws nothing when the frame has no cut', () => {
     const camPos = camAtPc(1_000);
     const { runtime, drawCut } = makeRuntime(null);
-    starCatalogPass(runtime).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos),
-      STATE,
-      {},
-      ALL_ON,
-    );
+    starCatalogPass(runtime).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
+      state: STATE,
+      renderers: {},
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
     expect(drawCut).not.toHaveBeenCalled();
   });
 });

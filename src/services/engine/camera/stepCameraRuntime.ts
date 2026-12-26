@@ -209,7 +209,7 @@ export function stepCameraRuntime(
           },
         };
   // A table without navigator rows drops navigator input, so a stray `navDrag` cannot
-  // nudge a skymap drag. `canvasPx` is CSS pixels, so the rate is the drag's own.
+  // nudge a cosmomap drag. `canvasPx` is CSS pixels, so the rate is the drag's own.
   const navigates = drivers.some((d) => isNavigatorDriverId(d.id));
   // The hold follows the gesture, not its motion: a still press eases a coast to rest.
   const gestureHeld = selectGestureHeld(rootState);

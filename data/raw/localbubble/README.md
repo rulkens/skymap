@@ -16,7 +16,7 @@ the **fiducial `A0.5` threshold** table; the fetcher pins it by Dataverse file i
 because the filenames differ only by suffix.
 
 Upstream derives the surface from the Edenhofer et al. (2024) 3D dust map, which
-skymap already carries as a separate raw source (`edenhofer.*` in the registry).
+CosmoMap already carries as a separate raw source (`edenhofer.*` in the registry).
 
 ## Byte layout
 
@@ -45,7 +45,7 @@ mesh.
 | `gamma`, `sig_gamma`         | deg  | inclination of the surface to the plane of sky                   |
 | `nx`, `ny`, `nz` (+ `sig_*`) | —    | surface normal                                                   |
 
-**Frame:** galactic, as above — _not_ skymap's equatorial world frame. The bake
+**Frame:** galactic, as above — _not_ CosmoMap's equatorial world frame. The bake
 (`tools/localBubble/buildLocalBubbleShell.ts`) deliberately preserves the source
 frame; the rotation belongs to the renderer, where a frame error shows up as a
 visible rotation rather than as wrong bytes on disk.

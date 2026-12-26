@@ -1,5 +1,5 @@
 /**
- * Write the web app's and the site's icons from the Skymap mark (packages/website utils/skymapIcon):
+ * Write the web app's and the site's icons from the CosmoMap mark (packages/website utils/cosmoMapIcon):
  * `public/favicon.svg`, the small drawing on a rounded tile, which must read at 16 px in a light or a
  * dark tab, and the PNGs, the large drawing on a square tile: 180 px for iOS home-screen shortcuts
  * (iOS renders no SVG icon and rounds the corners itself), 192 and 512 px for the remote's web app
@@ -9,7 +9,7 @@
 import sharp from 'sharp';
 import { writeFileSync } from 'node:fs';
 
-import { skymapIcon } from '../../packages/website/src/utils/skymapIcon';
+import { cosmoMapIcon } from '../../packages/website/src/utils/cosmoMapIcon';
 
 const PNGS = [
   [180, 'public/apple-touch-icon.png'],
@@ -17,10 +17,10 @@ const PNGS = [
   [512, 'public/icon-512.png'],
 ] as const;
 
-writeFileSync('public/favicon.svg', skymapIcon('rounded', 'small'));
+writeFileSync('public/favicon.svg', cosmoMapIcon('rounded', 'small'));
 for (const [size, path] of PNGS) {
   // Drawn at four times the size and brought down, so the thin filaments stay smooth.
-  const png = await sharp(Buffer.from(skymapIcon('square', 'large')), {
+  const png = await sharp(Buffer.from(cosmoMapIcon('square', 'large')), {
     density: (72 * 4 * size) / 100,
   })
     .resize(size, size)

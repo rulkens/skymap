@@ -25,5 +25,8 @@ export function subjectSizeFade(
     const { fromPx, bandPx } = style.appear;
     alpha *= smoothstep(fromPx * pxScale, (fromPx + bandPx) * pxScale, diameterPx);
   }
-  return alpha * overflowFade(diameterPx, Math.min(shortSidePx, focalPx * FILL_SPAN_RAD));
+  return (
+    alpha *
+    overflowFade(diameterPx, Math.min(shortSidePx, focalPx * FILL_SPAN_RAD), style.lift?.radii)
+  );
 }

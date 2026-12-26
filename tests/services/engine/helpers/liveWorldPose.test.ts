@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * liveWorldPose — the single off-frame world-arm resolution site.
  *
@@ -41,7 +42,7 @@ const EARTH_ARM: FramedCameraPose = {
 };
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { orientation: 'ecliptic' },
     terrainHeightAt: datumOnlyTerrainHeight,
     cameraRuntime: {
@@ -52,7 +53,7 @@ function makeState(): EngineState {
         upBasis: ORIENTATION_FRAMES.ecliptic,
       },
     },
-  } as unknown as EngineState;
+  });
 }
 
 function distanceMpc(a: Readonly<Vec3>, b: Readonly<Vec3>): number {

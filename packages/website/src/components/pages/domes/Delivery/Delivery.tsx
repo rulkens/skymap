@@ -1,5 +1,5 @@
 /*
- * Delivery — the ways a dome gets Skymap, side by side as a specification: each child is a DeliveryColumn,
+ * Delivery — the ways a dome gets CosmoMap, side by side as a specification: each child is a DeliveryColumn,
  * and wide, the columns share their rows, so a picture's foot, a heading and every line of the
  * specification sit level across the page. Narrow, the columns follow one another.
  */

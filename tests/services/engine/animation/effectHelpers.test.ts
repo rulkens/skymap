@@ -101,6 +101,6 @@ describe('flyPath', () => {
     // opt out by resolving to radius 0 (arrivalFraming), so this is safe to stamp
     // on every flyPath — a group cloud flies through-centre regardless.
     const e = flyPath(wps, { over: 20 });
-    expect(e.passBy).toEqual({ offset: 4, dir: 'outsideBend' });
+    expect(e.passBy).toEqual({ offset: 1, dir: 'outsideBend' });
   });
 });

@@ -33,7 +33,7 @@ const REQUIRED_LABELS = [
   'Use',
   'Attribution',
   'Upstream',
-  'Enters skymap',
+  'Enters CosmoMap',
   'Modified',
   'Checked',
 ];
@@ -67,7 +67,7 @@ function sourceFiles(dir: string): string[] {
 const SOURCE = [
   ...sourceFiles(join(ROOT, 'src')),
   ...sourceFiles(join(ROOT, 'packages/shared/src')),
-  join(ROOT, 'index.html'),
+  join(ROOT, 'app/index.html'),
   join(ROOT, '.env.production'),
 ].map((path) => readFileSync(path, 'utf8'));
 /** Comments are scanned too: a comment is where ported code names where it came from. */

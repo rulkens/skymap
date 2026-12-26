@@ -32,7 +32,7 @@
  * ### Subscriber lifetime
  *
  * `subscribe` returns an unsubscribe function in the now-standard
- * skymap pattern (matches `AssetSlot.subscribe`, `engineHandle.*.subscribe`).
+ * cosmomap pattern (matches `AssetSlot.subscribe`, `engineHandle.*.subscribe`).
  * The service holds listeners in a `Set`; unsubscribing inside a
  * dispatch is safe because the dispatch loop materialises the listener
  * array up-front each call.

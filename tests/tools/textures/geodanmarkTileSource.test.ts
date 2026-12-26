@@ -17,7 +17,7 @@ function tmpCoverageDir(): string {
 }
 
 /** Bounds of the single z19 tile at `(x, y)` — the exact inverse of the
- *  production `tileAt`, written independently against skymap's own
+ *  production `tileAt`, written independently against cosmomap's own
  *  `x0 = -180, y0 = +90` grid formula rather than by calling into the
  *  module under test. */
 function tileBounds(x: number, y: number): LonLatBounds {

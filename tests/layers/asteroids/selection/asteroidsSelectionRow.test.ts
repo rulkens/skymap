@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { asteroidsSelectionRow } from '../../../../src/layers/asteroids/selection/asteroidsSelectionRow';
 import { asteroidTransientId } from '../../../../src/layers/asteroids/selection/present/asteroidTransientId';
@@ -15,7 +16,7 @@ import { relErr } from '../../../support/relErr';
 // Not a catalog value: the row must pack the code its runtime holds.
 const PICK_CODE = 41;
 const runtimeOver = (loaded: LoadedAsteroids | null) =>
-  ({ slot: { current: () => loaded }, pickCode: PICK_CODE }) as unknown as AsteroidsRuntime;
+  fake<AsteroidsRuntime>({ slot: { current: () => loaded }, pickCode: PICK_CODE });
 const LOADED = loadedAsteroids();
 const row = asteroidsSelectionRow(runtimeOver(LOADED));
 const ASTRAEA = { type: 'asteroid', number: 5 } as const;

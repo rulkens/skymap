@@ -6,7 +6,7 @@ import { REPO_URL } from '../../../data/siteIdentity';
  */
 export const DOME_TILT_DEG = 60;
 
-/** The two ways a dome gets Skymap, row by row: what each delivers today, and the work we would do for you. */
+/** The two ways a dome gets CosmoMap, row by row: what each delivers today, and the work we would do for you. */
 export const DELIVERY_ROWS = [
   {
     label: 'Picture',
@@ -55,7 +55,7 @@ export const LICENCE_ROWS = [
     licence: 'No licence stated',
     paid: 'Checked source by source',
   },
-  { source: 'Skymap’s code', href: REPO_URL, licence: 'MIT', paid: 'Free, with its licence notice' },
+  { source: 'CosmoMap’s code', href: REPO_URL, licence: 'MIT', paid: 'Free, with its licence notice' },
 ] as const;
 
 export const STEPS = [

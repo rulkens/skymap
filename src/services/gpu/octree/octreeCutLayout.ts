@@ -42,8 +42,7 @@ export const NODE_FOLDED_BIT = 1 << (LEVEL_BITS + 2);
 /**
  * A childful row whose subtree holds at most this many records is folded: it
  * refines exactly when its nearest unfolded ancestor does, so the subtree draws
- * as points, never as a box-filling blob. v1's fat-leaf capacity, so sparse
- * outskirts cost what they cost under SKST.
+ * as points, never as a box-filling blob.
  */
 export const CUT_FOLD_RECORDS = 64;
 export const OWN_COUNT_SHIFT = 8;

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { closeMeshAssetBitmaps } from '../../../src/utils/meshBodies/closeMeshAssetBitmaps';
 import { MESH_TEXTURE_SLOTS } from '../../../src/data/mesh/meshTextureSlots';
@@ -10,7 +11,7 @@ describe('closeMeshAssetBitmaps', () => {
     const bitmap = () => ({ close: vi.fn() });
     const textures = Object.fromEntries(MESH_TEXTURE_SLOTS.map(({ field }) => [field, bitmap()]));
     const contactShadow = bitmap();
-    const asset = { ...textures, contactShadow } as unknown as MeshAsset;
+    const asset = fake<MeshAsset>({ ...textures, contactShadow });
 
     closeMeshAssetBitmaps(asset);
 

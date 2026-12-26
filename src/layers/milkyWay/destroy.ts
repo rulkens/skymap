@@ -10,7 +10,8 @@ import type { MilkyWayRuntime } from './@types/MilkyWayRuntime';
 export function destroy(runtime: MilkyWayRuntime): void {
   runtime.fieldModelSlot.cancel();
   destroyField(runtime.field, runtime.fieldState);
-  destroyRenderer(runtime.additiveUpsample);
+  destroyRenderer(runtime.extinctedUpsampleRenderer);
+  destroyRenderer(runtime.upsampleRenderer);
   destroyRenderer(runtime.cloudRenderer);
   releaseMilkyWayCloud(runtime.cloud);
   destroyRenderer(runtime.pickRenderer);

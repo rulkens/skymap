@@ -5,7 +5,7 @@
  * In a traditional 3D renderer, world coordinates live in a global
  * space shared by all drawable objects — a camera orbits around a single
  * origin and interprets all positions relative to it. For a multi-scale
- * system like skymap (Sun at the center, Megaparsec-scale structures at
+ * system like cosmomap (Sun at the center, Megaparsec-scale structures at
  * distance), a moving origin lets the camera stay near the scene's
  * focal point while object positions remain well-conditioned (no large
  * numbers that lose floating-point precision).

@@ -7,10 +7,12 @@ import { mkdirSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { Browser } from '@playwright/test';
 import { LOAD_MARKS_SCRIPT } from '../utils/browser/loadMarksScript';
+import { appUrl } from '../utils/browser/appUrl';
 import { launchChromium } from '../utils/browser/launchChromium';
 import { ensureDataSymlink } from '../utils/serve/ensureDataSymlink';
 import { ensureServeBuild } from '../utils/serve/ensureServeBuild';
 import { readCertPair } from '../utils/serve/readCertPair';
+import { parseShotLink } from '../utils/shot/parseShotLink';
 import { serveGzipped } from '../utils/serve/serveGzipped';
 import type { LoadMilestones } from './@types/LoadMilestones';
 import type { MarkedWindow } from './@types/MarkedWindow';
@@ -153,7 +155,13 @@ async function main(): Promise<void> {
       }
       const dir = values.filmstrip === undefined ? undefined : `${values.filmstrip}/${name}`;
       if (dir !== undefined) mkdirSync(dir, { recursive: true });
-      const marks = await measure(browser, `${server.url}/${values.link}`, profile, timeoutMs, dir);
+      const marks = await measure(
+        browser,
+        appUrl(server.url, parseShotLink(values.link)),
+        profile,
+        timeoutMs,
+        dir,
+      );
       const cells = MILESTONES.map((m) => seconds(marks[m], timeoutMs));
       log(`| ${name} | ${cells.join(' | ')} | ${marks.surfaceRequests} |`);
     }

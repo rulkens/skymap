@@ -119,7 +119,7 @@ function Splash({
       <div className={styles.vignette} aria-hidden="true" />
 
       <section className={styles.column}>
-        <div className={styles.label}>SKYMAP</div>
+        <div className={styles.label}>COSMOMAP</div>
         <h1 id={TITLE_ID} className={styles.title}>
           Welcome
           <br />
@@ -127,8 +127,8 @@ function Splash({
         </h1>
         <p id={BODY_ID} className={styles.body}>
           Hey traveler 👋 <br />
-          Have you ever wondered what the universe looks like in 3D? Skymap gives you the chance to
-          explore Earth, the Solar System, the Milky Way, other galaxies and much more!
+          Have you ever wondered what the universe looks like in 3D? CosmoMap gives you the chance
+          to explore Earth, the Solar System, the Milky Way, other galaxies and much more!
         </p>
         <p id={BODY_DATA_ID} className={styles.body}>
           Everything you see here is based on real astronomical data, and the code is fully open
@@ -175,7 +175,7 @@ function Splash({
 
         <div className={styles.footer}>
           <p className={styles.credits}>
-            Skymap aims to accurately represent data from{' '}
+            CosmoMap aims to accurately represent data from{' '}
             {CREDIT_GROUPS.map(({ label, sources }, gi) => (
               <Fragment key={label}>
                 {gi > 0 ? ', ' : ''}
@@ -200,8 +200,8 @@ function Splash({
             </a>
             <br />
             Code at{' '}
-            <a href="https://github.com/rulkens/skymap" target="_blank" rel="noopener noreferrer">
-              github.com/rulkens/skymap
+            <a href="https://github.com/rulkens/cosmomap" target="_blank" rel="noopener noreferrer">
+              github.com/rulkens/cosmomap
             </a>
           </p>
         </div>

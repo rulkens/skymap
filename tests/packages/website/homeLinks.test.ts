@@ -15,7 +15,7 @@ describe('Home deep links', () => {
     const { view } = linkIntentFrom(HOME_LINKS.tour);
     expect(view.kind).toBe('tour');
     expect(Object.keys(APP_TOUR_REGISTRY)).toContain(view.kind === 'tour' ? view.id : '');
-    expect(appLink(HOME_LINKS.tour)).toBe('/#tour=grandTour');
+    expect(appLink(HOME_LINKS.tour)).toBe('/app/#tour=grandTour');
   });
 
   it('the classroom example names a palette object and a UTC instant', () => {

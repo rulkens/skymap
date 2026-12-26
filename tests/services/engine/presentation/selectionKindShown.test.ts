@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { selectionKindShown } from '../../../../src/services/engine/presentation/selectionKindShown';
@@ -8,18 +9,18 @@ import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
 function stateWith(fade: number) {
-  return {
+  return fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: { fades: { opacityOf: () => fade }, clipPlayer: { clipOpacityOf: () => 1 } },
     visibilityEntries: stellarStreamsVisibility,
-  } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+  });
 }
 
 // A fresh view per call: `resolveViewFadeValue` memoises on view identity.
 const viewAt = (distanceMpc: number) =>
-  ({
+  fake<FrameView>({
     drawCamPos: [distanceMpc, 0, 0],
     snapshot: { nowMs: 0, bodyStates: new Map() },
-  }) as unknown as FrameView;
+  });
 
 const IN_BAND_MPC = 20 * SCALE_UNITS.KPC_TO_MPC;
 const OUT_OF_BAND_MPC = 2 * FOREGROUND_MAX_DISTANCE_MPC;

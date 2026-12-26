@@ -1,6 +1,6 @@
 /*
  * CiteCaption — the Cite page's worked example: what to print with one
- * picture made with Skymap. `picture` is a row of data/pressPictures.ts (its
+ * picture made with CosmoMap. `picture` is a row of data/pressPictures.ts (its
  * credit line), `cite` the entries of the licence record whose
  * papers the picture rests on. The caption, the reference list and the
  * acknowledgements are put together from those rows, the shot's address and
@@ -41,7 +41,7 @@ function CiteCaption({ picture, cite }: CiteCaptionProps) {
   const asking = entries.filter((entry) =>
     asksAcknowledgement(entry.record.fields.Attribution ?? ''),
   );
-  const caption = `${siteShot(picture).title}. ${press.credit}. Made with Skymap ${CITATION.version} (${cited}), from the view at ${address}.`;
+  const caption = `${siteShot(picture).title}. ${press.credit}. Made with CosmoMap ${CITATION.version} (${cited}), from the view at ${address}.`;
 
   return (
     <div className={styles.root} data-embed>

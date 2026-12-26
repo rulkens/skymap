@@ -12,7 +12,7 @@ const status: DomeMessage = {
     focus: { name: 'Earth' },
     takeover: { kind: 'tour', id: 'grandTour', beatIndex: 2, beatCount: 9, paused: false },
     time: { simDays: 9400.5, rateIndex: 3, direction: -1, paused: true, mode: 'manual' },
-    controls: { scheme: 'skymap' },
+    controls: { scheme: 'cosmomap' },
     toggles: [{ id: 'labels', label: 'Labels', enabled: true }],
     layers: [{ id: 'flow', label: 'Flow', enabled: false }],
   },

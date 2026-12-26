@@ -6,7 +6,7 @@
     "y": 412.3952777039365,
     "width": 4813.228255162125,
     "height": 2795.3517040063525,
-    "rotationDeg": 15.657536161683424
+    "rotationDeg": 195.65753616168342
   },
   "starnet": {
     "stride": 256,
@@ -18,9 +18,9 @@
     "gamma": 0.7
   },
   "metadata": {
-    "sourceUrl": "https://en.wikipedia.org/wiki/NGC_4594#/media/File:Sombrero_Galaxy_(heic2506a).jpg",
+    "sourceUrl": "https://esawebb.org/images/sombrerogalaxy1/",
     "license": "CC BY 4.0",
-    "author": "ESA/Hubble &amp; NASA, K. Noll"
+    "author": "NASA, ESA, CSA, STScI"
   },
   "processedAt": "2026-06-03T23:09:30.727Z",
   "source": {
@@ -29,11 +29,11 @@
   },
   "disk": {
     "centerPx": [
-      1924.072265625,
-      1810.0711297071127
+      1923.5,
+      1801
     ],
-    "radiusPx": 1925.29130206485,
-    "paDeg": 15.657536161683424,
+    "radiusPx": 2617.5,
+    "paDeg": 195.65753616168342,
     "axisRatio": 0.580764417521312,
     "deproject": true
   }

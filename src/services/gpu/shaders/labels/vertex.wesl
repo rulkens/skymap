@@ -144,7 +144,12 @@ fn expandRecordGlyph(input: VsIn, recordIndex: u32, style: LabelStyle, placed: P
   let record = records[recordIndex];
   let anchor = placed.anchor;
   let atlasToPx = placed.textPx / ATLAS_EM_PX;
-  let fringeAtlasPx = style.outlineEmFrac * ATLAS_EM_PX;
+  // A fixed width on screen, so more atlas px the smaller the text. The field ends
+  // DISTANCE_RANGE_PX / 2 outside a letter, which cuts in only under 10.5 CSS px of text.
+  let fringeAtlasPx = min(
+    style.outlineWidthCssPx * recordUniforms.out.pxScale / atlasToPx,
+    DISTANCE_RANGE_PX * 0.5,
+  );
   let outward = input.corner * 2.0 - vec2<f32>(1.0, 1.0);
   let cornerAtlasPx = input.localOffset + input.corner * input.localSize + outward * fringeAtlasPx;
   // Atlas +y runs down the glyph, the opposite of the label's up.
@@ -155,13 +160,15 @@ fn expandRecordGlyph(input: VsIn, recordIndex: u32, style: LabelStyle, placed: P
   let uvBase = mix(input.uvRect.xy, input.uvRect.zw, input.corner);
   let uvFringe = outward * fringeAtlasPx * uvSpan / max(input.localSize, vec2<f32>(0.0001));
 
+  let edgePass = input.vertexIndex < 4u;
+
   return VsOut(
     select(HIDDEN_POS, ndcOf(cornerPx), placed.drawn),
     uvBase + uvFringe,
-    premultiplied(placed.color, record.alpha),
+    select(premultiplied(placed.color, record.alpha), vec4<f32>(0.0), edgePass),
     input.fontIndex,
-    premultiplied(style.outlineColor, record.alpha),
-    style.outlineEmFrac * ATLAS_EM_PX / DISTANCE_RANGE_PX,
+    select(vec4<f32>(0.0), premultiplied(style.outlineColor, record.alpha), edgePass),
+    fringeAtlasPx / DISTANCE_RANGE_PX,
     occludeWeight,
   );
 }

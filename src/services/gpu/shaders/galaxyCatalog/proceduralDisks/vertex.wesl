@@ -63,8 +63,7 @@ import package::lib::focusUniforms::focusAlphaMultiplier;
 // parks it at @group(3)). Single shared binding: one structure focused at a time.
 @group(1) @binding(0) var<uniform> focus: FocusUniforms;
 
-@vertex
-fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
+fn discVertex(vid: u32, instance: InstanceIn, forPick: bool) -> VsOut {
   // Unit-square corner offset in [-1, +1]² for this triangle-list
   // vertex. Pulled from 'lib/billboard::quadCorner' so the (BL, BR,
   // TR, BL, TR, TL) ordering is shared across all four billboard
@@ -79,7 +78,7 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // ── Disk-plane basis construction ────────────────────────────────────
   //
   // The galaxy's *major axis* direction on the sky is given by PA (east
-  // of north).  In skymap world coords (+Z = celestial north), the
+  // of north).  In cosmomap world coords (+Z = celestial north), the
   // local sky-tangent at the galaxy's position has +Y as celestial north
   // and -X as east (after we factor out the line-of-sight).  We build
   // the major-axis world direction by rotating the local sky-north
@@ -96,14 +95,8 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // file for the full step-by-step derivation including the sign
   // conventions for sky-east vs world-X.
   let pos = instance.posSize.xyz;
-  // Half the full-extent value in posSize.w to match texturedDisks/vertex.wesl line 104.
-  // 'posSize.w' is the FULL quad extent in Mpc (set at the emission site
-  // in thumbnailSubsystem.ts to '(diameterKpc/1000) * 4', the same
-  // multiplier the points pass uses for GALAXY_RADIUS_MPC).  Each
-  // corner sits at ±halfWorld * basis, so the rendered quad spans
-  // 2*halfWorld = posSize.w world units total — agreeing with both the
-  // textured-thumbnail disk (which uses identical posSize.w) and the
-  // points-pass billboard (which uses the same multiplier directly).
+  // 'posSize.w' is the FULL quad extent in Mpc (true size for a famous galaxy,
+  // padded for a survey one), so the corners sit at ±halfWorld * basis.
   let halfWorld = instance.posSize.w * 0.5;
   // Floor at 0.05 to avoid degenerate-edge-on disks collapsing the quad to a
   // 1D line in the vertex stage; matches the texturedDisks/vertex.wesl convention.
@@ -133,15 +126,20 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   let worldPos = pos + worldOffset;
 
   var out: VsOut;
-  out.clipPos = worldToClip(uniforms.cam, worldPos);
+  // The pick surface sits one disc radius BEHIND the galaxy, so a companion that
+  // close (M32, M110 behind M31's disc) keeps its own click while anything farther
+  // loses to the disc. Moving along the view rays leaves the screen shape alone.
+  var depthPos = worldPos;
+  if (forPick) {
+    let eye = uniforms.camPosWorld;
+    depthPos = eye + normalize(worldPos - eye) * (distance(pos, eye) + halfWorld);
+  }
+  out.clipPos = worldToClip(uniforms.cam, depthPos);
   out.uv = corner;
   out.colourIndex = instance.extras.x;
   out.crossfadeAlpha = instance.extras.y;
-  // Famous-WebP crossfade-OUT against the textured-disk pass. Default
-  // 1.0 for ~every galaxy; the proceduralDiskSubsystem only writes a
-  // ramped value (toward 0.0) for Famous-source galaxies whose curated
-  // WebP is loaded into the atlas. See the override site in
-  // 'proceduralDiskSubsystem.ts'.
+  // Crossfade-OUT against the textured-disk pass: below 1.0 only for a galaxy
+  // whose picture is in the atlas (see 'proceduralDiskSubsystem.ts').
   out.procFadeOut = instance.extras.z;
   // Cluster-focus dim, evaluated once per instance at the galaxy centre
   // (constant across the quad's corners). At rest (blend=0) this is 1.0.
@@ -154,4 +152,14 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // its brightness profile by it.
   out.sbAmp = instance.extras.w;
   return out;
+}
+
+@vertex
+fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
+  return discVertex(vid, instance, false);
+}
+
+@vertex
+fn vsPick(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
+  return discVertex(vid, instance, true);
 }

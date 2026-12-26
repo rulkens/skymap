@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * bodyRowSlabs — which slab rows a `BodyRowSource` line expands over: a row's
  * `hosts` entry, open while this view's eye is inside its band.
@@ -52,7 +53,7 @@ function camAtAuFromGalacticCentre(au: number): Vec3 {
 /** The lens rows folded the way `deriveFrameContext` folds them; no body pose,
  *  which a row hosting a line with no band never reads. */
 function makeCtx(camPos: Vec3, slabs: readonly Slab[]): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(SIM_DAYS),
       simDays: SIM_DAYS,
@@ -62,7 +63,7 @@ function makeCtx(camPos: Vec3, slabs: readonly Slab[]): FrameView {
     },
     slabs,
     bodyPose: () => null,
-  } as unknown as FrameView;
+  });
 }
 
 const EARTH_SLAB_INDEX = 2;
@@ -71,13 +72,13 @@ const EARTH_SLAB = makeSlab({
   frame: { kind: 'body-m', hostId: SCENE_EARTH.id },
 });
 const EARTH_INSIDE_EDGE_MPC = atmosphereInsideBand(SCENE_EARTH.id)!.goneAt;
-const EARTH_STATE = {} as unknown as PassState;
+const EARTH_STATE = fake<PassState>({});
 
 /** This view's eye `rMpc` from Earth's centre, Earth's own row in the slab table;
  *  `drawCamPos` and `cam.distance` keep Earth past the sub-pixel cull. */
 function earthCtxAt(rMpc: number): FrameView {
   const [x, y, z] = deriveBodyStates(SIM_DAYS).get(SCENE_EARTH.id)!.positionMpc;
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(SIM_DAYS),
       simDays: SIM_DAYS,
@@ -91,7 +92,7 @@ function earthCtxAt(rMpc: number): FrameView {
     drawCamPos: [x + rMpc, y, z],
     cam: { distance: 0 },
     drawPxPerRad: 1000,
-  } as unknown as FrameView;
+  });
 }
 
 const LENS_SLAB = makeSlab({

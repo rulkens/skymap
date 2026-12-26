@@ -1,8 +1,8 @@
 import type { PressPicture } from '../@types/PressPicture';
 import { MAKER_NAME } from './siteIdentity';
 
-/** The credit every picture made with Skymap opens with (ATTRIBUTIONS.md, "Pictures made with skymap"). */
-export const PRESS_CREDIT = `Skymap / ${MAKER_NAME}`;
+/** The credit every picture made with CosmoMap opens with (ATTRIBUTIONS.md, "Pictures made with CosmoMap"). */
+export const PRESS_CREDIT = `CosmoMap / ${MAKER_NAME}`;
 
 const STARS = 'Stars: ESA/Gaia/DPAC, Hipparcos';
 const STAR_TERMS =
@@ -39,7 +39,7 @@ export const PRESS_PICTURES: readonly PressPicture[] = [
     title: 'The Milky Way from outside',
     credit: PRESS_CREDIT,
     terms:
-      'A model drawn by Skymap. The stars and the catalogued galaxies are switched off, so no one else’s data or imagery is in the frame.',
+      'A model drawn by CosmoMap. The stars and the catalogued galaxies are switched off, so no one else’s data or imagery is in the frame.',
   },
   {
     shot: 'tour-cosmic-web',

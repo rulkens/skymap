@@ -52,7 +52,7 @@ function CameraControlsSection({
           value={controls.scheme}
           onChange={(e) => onSchemeChange(e.target.value as ControlSchemeId)}
         >
-          <option value="skymap">Skymap</option>
+          <option value="cosmomap">CosmoMap</option>
           <option value="openspace">OpenSpace</option>
         </select>
       </div>

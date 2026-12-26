@@ -645,7 +645,7 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
       label(
         'Small bodies',
         'bodies.items.small-body.labelEnabled',
-        'the asteroids Vesta, Bennu and 2026 QQ8 and the dwarf planet Ceres',
+        'the asteroids Vesta and Bennu and the dwarf planet Ceres',
       ),
       label(
         'Spacecraft',
@@ -764,7 +764,7 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
       {
         name: 'Orbit trails',
         control: 'switch',
-        does: 'Shows the orbit of each planet, moon and small body as a line, and the path of the asteroid 2026 QQ8.',
+        does: 'Shows the orbit of each planet, moon and small body as a line.',
         values: SWITCH,
         first: ON,
         state: 'orbitTrails.enabled',
@@ -903,10 +903,10 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         name: 'Scheme',
         control: 'list',
         does: 'Chooses how the mouse moves the camera. In OpenSpace a drag sets the camera moving and it slows to a stop after you let go, as in the OpenSpace planetarium software. Shift+C switches between the two.',
-        values: 'Skymap, OpenSpace',
-        first: 'Skymap',
+        values: 'CosmoMap, OpenSpace',
+        first: 'CosmoMap',
         state: 'cameraControls.scheme',
-        firstValue: 'skymap',
+        firstValue: 'cosmomap',
       },
       {
         name: 'Focus moves',

@@ -10,7 +10,7 @@ Sources: the website review overlay's marks in `.superpowers/site/review/*.json`
 ## Kept (and why)
 
 1. **About page, opening paragraph** (`about.json`)
-   > Skymap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. Catalogued
+   > CosmoMap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. Catalogued
    > stars, galaxies and quasars sit where published surveys put them. You fly the camera from a park in Copenhagen to
    > the edge of the observable universe in one continuous scene. It runs in a current browser, with no account and
    > nothing to install. The sources are named, and the site says which parts are measured, which are derived and which
@@ -20,7 +20,7 @@ Sources: the website review overlay's marks in `.superpowers/site/review/*.json`
    where it comes from. No adjective does the selling.
 
 2. **Classroom page, intro** (`classroom.json`), kept with a note
-   > Distances in space are hard to feel from a page. In Skymap your pupils fly across them, from the Moon to the
+   > Distances in space are hard to feel from a page. In CosmoMap your pupils fly across them, from the Moon to the
    > galaxies, at true scale.
 
    Why: "should be a one line". The idea is right; two sentences are one too many.
@@ -44,7 +44,7 @@ Cut by the owner himself:
 6. "Each link opens what its line says." (`docs-guide-sharing.json`). Why (inferred): talks about the text itself.
 7. The whole "Worked examples" block on the sharing page (`docs-guide-sharing.json`): eight sample links with a line
    each. Why (inferred): a list of examples where the reader wanted the rule; the reference page already has the links.
-8. "Skymap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. These pages
+8. "CosmoMap is a free, open-source web app that draws the mapped universe in three dimensions at true scale. These pages
    document what it does, the data it is built from and how it draws that data." (`docs.json`). Why (inferred): the
    first sentence repeats the about page; the second announces the pages instead of being them.
 9. "Tour controls / next, previous, pause and leave, by button or by key" (`features.json`, a term and its line).
@@ -55,7 +55,7 @@ Cut by the owner himself:
 Proposed by a review agent on `/docs/start/scene/` and left marked "cut" by the owner (`docs-start-scene.json`; the
 reason is the agent's, so weigh these below his own marks):
 
-11. "Everything skymap draws, from a park in Copenhagen to the edge of the observable universe, nearest first, and
+11. "Everything CosmoMap draws, from a park in Copenhagen to the edge of the observable universe, nearest first, and
     whether it is measured, derived or drawn." Why: announces the page; the title and the table already say it.
 12. "The last column gives the main class. Most things combine the three, and each section says which part is which."
     Why: explains how to read the page; the page shows it.
@@ -103,7 +103,7 @@ A "none, because…" answer goes in the same shape with `Picked: none` and his r
   - Why: none given
 - 2026-12-03 · site source note · polyphorm shows
   - Picked: kept the current text, "“Cosmic Web (2MRS)” switch under Cosmic web density. Off at first."
-  - Passed over: "“Cosmic Web (SDSS)” and “Cosmic Web (2MRS)” switches under Cosmic web density." (recommended), "“Cosmic Web (2MRS)” switch under Cosmic web density, a field Skymap computes with the same method. Off at first."
+  - Passed over: "“Cosmic Web (SDSS)” and “Cosmic Web (2MRS)” switches under Cosmic web density." (recommended), "“Cosmic Web (2MRS)” switch under Cosmic web density, a field CosmoMap computes with the same method. Off at first."
   - Why: none given
 - 2026-12-03 · exhibit · cosmicWeb Software source link
   - Picked: kept "Software · Polyphorm · GitHub" (recommended)
@@ -138,11 +138,11 @@ A "none, because…" answer goes in the same shape with `Picked: none` and his r
   - Passed over: "The small rock that travelled with Earth for 225 days in 2026."
   - Why: none given
 - 2026-11-13 · app meta · title (index.html title, og, twitter)
-  - Picked: "Skymap: the mapped universe at true scale, in your browser" (register: plain, the site's own title)
-  - Passed over: "Skymap: fly from Earth to the cosmic web at true scale", "Skymap: the mapped universe at true scale"
+  - Picked: "CosmoMap: the mapped universe at true scale, in your browser" (register: plain, the site's own title)
+  - Passed over: "CosmoMap: fly from Earth to the cosmic web at true scale", "CosmoMap: the mapped universe at true scale"
   - Why: none given
 - 2026-11-13 · app meta · description (meta, og, twitter, JSON-LD)
-  - Picked: "Skymap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser." (register: plain; the judge ranked it third)
+  - Picked: "CosmoMap draws the mapped universe in 3D at true scale, from Earth and the planets to stars, galaxies and the cosmic web. Free, no account, in a current browser." (register: plain; the judge ranked it third)
   - Passed over: "Fly from a Copenhagen park to the cosmic web in one continuous scene built from star and galaxy catalogues. Free, no account, in a current browser." (the site's own, the judge's top), "Catalogued stars and galaxies sit where published surveys put them. Fly from Earth to the cosmic web at true scale. Free, no account, in a current browser."
   - Why: none given
 - 2026-11-10 · exhibit · cosmicFlows lede

@@ -1,5 +1,5 @@
 import type { PressKitPlan } from './@types/PressKitPlan';
-import { FADE } from '../../packages/website/src/components/shared/text/Wordmark/Wordmark.constants';
+import { FADE } from '../../packages/website/src/data/wordmarkDrawing';
 import { PRESS_CREDIT } from '../../packages/website/src/data/pressPictures';
 
 /**
@@ -11,23 +11,24 @@ import { PRESS_CREDIT } from '../../packages/website/src/data/pressPictures';
  * data/seeds/structure_anchors.seed.json, whose Milky Way rows (star clusters, nebulae) are off screen in this cut.
  */
 export const PRESS_KIT: PressKitPlan = {
-  file: 'skymap-press-kit.zip',
+  file: 'cosmomap-press-kit.zip',
   logoWidth: 2000,
   iconSizes: [512, 1024],
   jpegQuality: 92,
   inks: {
-    light: { word: '#e8eeff', fade: FADE },
+    light: { word: '#e8eeff', fade: FADE, halo: 'rgb(0 0 0 / 0.7)' },
     dark: {
       word: '#0b0e17',
-      fade: ['rgb(11 14 23 / 0.9)', 'rgb(40 60 100 / 0.45)', 'rgb(60 90 140 / 0)'],
+      fade: ['rgb(11 14 23 / 0.9)', 'rgb(40 60 100 / 0.45)'],
+      halo: 'rgb(255 255 255 / 0.7)',
     },
   },
   portrait: 'packages/website/src/assets/maker/alexander-rulkens-1000.avif',
   portraitFile: 'portrait/alexander-rulkens.jpg',
   portraitCredit: 'Photo: Alexander Rulkens',
-  filmFile: 'film/skymap-flight-milky-way-to-cosmic-web.mp4',
+  filmFile: 'film/cosmomap-flight-milky-way-to-cosmic-web.mp4',
   film: { inSec: 38, outSec: 54, width: 1920, fps: 24, crf: 34 },
-  filmCredit: `${PRESS_CREDIT}. Stars: ESA/Gaia/DPAC, Hipparcos. Galaxies: SDSS, 2MRS, GLADE, DESI, Milliquas, Cosmicflows-4, HyperLEDA. Density map: Wilde et al. 2023, from SDSS. Galaxy clusters: MCXC, Piffaretti et al. 2011. Superclusters: MSCC, Chow-Martínez et al. 2014. Named clusters, groups, superclusters and voids: placed by Skymap`,
+  filmCredit: `${PRESS_CREDIT}. Stars: ESA/Gaia/DPAC, Hipparcos. Galaxies: SDSS, 2MRS, GLADE, DESI, Milliquas, Cosmicflows-4, HyperLEDA. Density map: Wilde et al. 2023, from SDSS. Galaxy clusters: MCXC, Piffaretti et al. 2011. Superclusters: MSCC, Chow-Martínez et al. 2014. Named clusters, groups, superclusters and voids: placed by CosmoMap`,
   short: [{ fact: 'about-what-is', sentences: [0, 1, 3] }, { fact: 'about-maker' }],
   long: [
     { fact: 'about-what-is' },

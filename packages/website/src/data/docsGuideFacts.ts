@@ -3,7 +3,7 @@ import { REPO_BLOB } from './siteIdentity';
 
 const CHECKED = '2026-10-07';
 const REMOTE_CHECKED = '2026-11-03';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 
 /**
  * What the Guide pages of the docs say the app does, spread into FACTS. Each
@@ -134,7 +134,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'search-cards',
     about: 'app',
-    text: 'The seven tabs hold 79 cards between them. A card flies to an object, opens an exhibit or starts a tour; the two tours are on the Tours tab.',
+    text: 'The seven tabs hold 77 cards between them. A card flies to an object, opens an exhibit or starts a tour; the two tours are on the Tours tab.',
     source: `${REPO_BLOB}/src/data/palette/featuredTabs.ts`,
     sourceLabel: `the search’s cards, ${IN_REPO}`,
     checked: CHECKED,
@@ -421,7 +421,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'conjunction-in-app',
     about: 'app',
-    text: 'For 21 December 2020 at 18:00 UTC Skymap puts Jupiter and Saturn 0.10 degrees apart as seen from the centre of Earth, and more than 2 degrees apart three weeks before and after.',
+    text: 'For 21 December 2020 at 18:00 UTC CosmoMap puts Jupiter and Saturn 0.10 degrees apart as seen from the centre of Earth, and more than 2 degrees apart three weeks before and after.',
     source: `${REPO_BLOB}/src/services/engine/frame/deriveBodyStates.ts`,
     sourceLabel: `where each body is at an instant, ${IN_REPO}`,
     checked: CHECKED,
@@ -526,7 +526,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'exhibit-views',
     about: 'app',
-    text: 'Solar System looks down on the planets’ orbits from 42 astronomical units. Cosmic Flows hides the galaxies and shows the flow ribbons round the Milky Way. Cosmic Web hides the galaxies and shows the glow of the cosmic web, with a second glow made from the 2MRS catalogue switched on. Zone of Avoidance looks along the plane of the Milky Way from 1.2 megaparsecs with the band switched on. Observable Universe pulls back until the whole sphere fits the window. The Voyager missions follows both Voyagers from launch to today on a timeline. The flyby of 2026 QQ8 follows the asteroid round Earth on a timeline from February 2026 to March 2027.',
+    text: 'Solar System looks down on the planets’ orbits from 42 astronomical units. Cosmic Flows hides the galaxies and shows the flow ribbons round the Milky Way. Cosmic Web hides the galaxies and shows the glow of the cosmic web, with a second glow made from the 2MRS catalogue switched on. Zone of Avoidance looks along the plane of the Milky Way from 1.2 megaparsecs with the band switched on. Observable Universe pulls back until the whole sphere fits the window. The Voyager missions follows both Voyagers from launch to today on a timeline.',
     source: `${REPO_BLOB}/src/compositions/appExhibits.ts`,
     sourceLabel: `the list of exhibits, ${IN_REPO}`,
     checked: CHECKED,
@@ -776,7 +776,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-rows',
     about: 'app',
-    text: 'A galaxy’s card opens with its name and a tag for the catalogue it comes from. Beside the picture are four lines: how long ago the light we see left it, what was happening on Earth then, its distance with the speed at which the gap to it widens, and its type. Below come links to outside catalogues, the redshift and the diameter, and under “More details” the sky coordinates, the apparent and absolute magnitude, colours, the orientation and the catalogue’s number for it.',
+    text: 'A galaxy’s card opens with its name and a tag for the catalogue it comes from. Beside the picture are four lines: how long ago the light we see left it, what was happening on Earth then, its distance with the speed at which the gap to it widens, and its type. Below come links to outside catalogues, the redshift and the diameter, and under “More details” the sky coordinates, the apparent and absolute magnitude, colours, the orientation and a survey catalogue’s number for it.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/card/ui/GalaxyDetailCard/GalaxyDetailCard.tsx`,
     sourceLabel: `the card of a galaxy, ${IN_REPO}`,
     checked: CHECKED,
@@ -784,7 +784,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-derived',
     about: 'app',
-    text: 'The redshift, the apparent magnitude and the colours are the catalogue’s. The light-travel time, the speed and the absolute magnitude are computed from them; the speed is the distance times a Hubble constant of 70 km/s per megaparsec. The type of a catalogue galaxy is a guess from its colour alone and is worded as one, such as “Blue, star-forming galaxy (likely spiral or irregular)”. A named galaxy shows its classification, such as “Spiral (Sb)”.',
+    text: 'The redshift, the apparent magnitude and the colours are the catalogue’s. The light-travel time, the speed and the absolute magnitude are computed from them; the speed is the distance times a Hubble constant of 70 km/s per megaparsec. The type of a catalogue galaxy is a guess from its colour alone and is worded as one, such as “Blue, star-forming galaxy (likely spiral or irregular)”. A named galaxy shows its classification, such as “Spiral (Sb)”, and its magnitudes are in the B, V and K bands. Its speed is the measured one, which includes its own motion and can read “towards us”; its light-travel time comes from its distance.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/records/present/buildGalaxyInfo.ts`,
     sourceLabel: `how the app fills a galaxy’s card, ${IN_REPO}`,
     checked: CHECKED,
@@ -800,17 +800,9 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-provenance',
     about: 'app',
-    text: 'A small line under the diameter and under the orientation says where the figure comes from. “SDSS petroR50_r”, “2MRS Riso”, “GLADE Tully”, “SDSS exp+deV blend”, “2MASS XSC sup_phi” and “HyperLEDA PGC” name a survey’s own column. “fallback (30 kpc)” and “deterministic fallback” mean that the app filled the figure in where the surveys have none for that galaxy.',
+    text: 'A small line under the diameter and under the orientation says where the figure comes from. “SDSS petroR50_r”, “2MRS Riso”, “GLADE Tully”, “SDSS exp+deV blend”, “2MASS XSC sup_phi” and “HyperLEDA PGC” name a survey’s own column. “fallback (30 kpc)” and “deterministic fallback” mean that the app filled the figure in where the surveys have none for that galaxy. A famous galaxy’s card shows the line only then.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/records/present/buildGalaxyInfo.ts`,
     sourceLabel: `how the app fills a galaxy’s card, ${IN_REPO}`,
-    checked: CHECKED,
-  },
-  {
-    id: 'card-galaxy-no-redshift',
-    about: 'app',
-    text: 'A redshift of 0.0000 beside “0 km/s away” means that the app holds no redshift for that galaxy. The 81 named galaxies are placed by a distance from the app’s own list.',
-    source: `${REPO_BLOB}/data/seeds/famous_galaxies.seed.json`,
-    sourceLabel: `the list of named galaxies, ${IN_REPO}`,
     checked: CHECKED,
   },
   {
@@ -824,7 +816,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-galaxy-picture',
     about: 'app',
-    text: 'For a named galaxy the picture on the card is a photograph kept with Skymap. For any other galaxy it is a cutout of that patch of sky from a survey: the Sloan survey’s own for a galaxy from its catalogue, the Digitized Sky Survey for the rest. If nothing comes back, the card says “no image”. A click on the picture opens the same patch of sky in SkyServer’s Navigate tool or in Aladin Lite, in a new tab.',
+    text: 'For a named galaxy the picture on the card is a photograph kept with CosmoMap. For any other galaxy it is a cutout of that patch of sky from a survey: the Sloan survey’s own for a galaxy from its catalogue, the Digitized Sky Survey for the rest. If nothing comes back, the card says “no image”. A click on the picture opens the same patch of sky in SkyServer’s Navigate tool or in Aladin Lite, in a new tab.',
     source: `${REPO_BLOB}/src/layers/galaxyCatalog/records/present/buildGalaxyInfo.ts`,
     sourceLabel: `how the app fills a galaxy’s card, ${IN_REPO}`,
     checked: CHECKED,
@@ -832,7 +824,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'card-own-pictures',
     about: 'app',
-    text: 'The pictures on the cards of planets, moons, spacecraft, named stars and the Milky Way are small pictures of the app’s own scene, the same ones the search shows, and come from Skymap’s own address.',
+    text: 'The pictures on the cards of planets, moons, spacecraft, named stars and the Milky Way are small pictures of the app’s own scene, the same ones the search shows, and come from CosmoMap’s own address.',
     source: `${REPO_BLOB}/src/utils/palette/cardShotUrl.ts`,
     sourceLabel: `where a card’s picture is kept, ${IN_REPO}`,
     checked: CHECKED,
@@ -1144,7 +1136,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
   {
     id: 'remote-relay',
     about: 'app',
-    text: 'The phone and the dome exchange messages through a relay in the server that npm run dev starts from the Skymap repository. The published site has no relay, so for a phone remote the dome’s computer runs that server itself.',
+    text: 'The phone and the dome exchange messages through a relay in the server that npm run dev starts from the CosmoMap repository. The published site has no relay, so for a phone remote the dome’s computer runs that server itself.',
     source: `${REPO_BLOB}/tools/utils/vite/remoteRelayPlugin.ts`,
     sourceLabel: `the relay in the development server, ${IN_REPO}`,
     checked: REMOTE_CHECKED,
@@ -1177,7 +1169,7 @@ export const DOCS_GUIDE_FACTS: readonly Fact[] = [
     id: 'settings-size-cost',
     about: 'app',
     text: 'Measured on 7 October 2026 as our server sent them, compressed, the catalogues and the density grid that the app fetches as it opens above Earth came to about 25 megabytes at the small size, 70 at the medium and 220 at the large. The pictures the app opens with, most of them Earth’s and the Moon’s, load with them: about 6 megabytes at the small size and 18 at the medium, and a switch from medium to large fetched 37 more. Other planets and moons load as you visit them.',
-    source: 'https://skymap-data.rulkens.com/data/manifest.json',
+    source: 'https://data.cosmomap.org/data/manifest.json',
     sourceLabel:
       'the published data manifest, which names the files; their sizes are the lengths our server gave for each on 7 October 2026',
     checked: CHECKED,

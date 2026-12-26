@@ -1,6 +1,6 @@
 # `DeadHostSet` needs a browser check — a 404 must not retire SDSS
 
-`manual` · surfaced 2026-09-21 while shipping [#778](https://github.com/rulkens/skymap/pull/778)
+`manual` · surfaced 2026-09-21 while shipping [#778](https://github.com/rulkens/cosmomap/pull/778)
 
 ## The problem
 

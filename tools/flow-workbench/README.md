@@ -7,7 +7,7 @@ the CF4++ velocity grid as a 128³ 3D texture and advects particles through it
 to reveal where the cosmic flow converges.
 
 This is a sibling dev tool, like `tools/famous-curator/` — its own self-
-contained Vite + React + TS app, not part of the skymap runtime bundle.
+contained Vite + React + TS app, not part of the CosmoMap runtime bundle.
 
 ## Launch
 

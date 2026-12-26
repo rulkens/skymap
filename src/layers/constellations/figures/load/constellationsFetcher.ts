@@ -9,7 +9,7 @@
  *
  * ### Why validate version + shape here
  *
- * The artifact is a BUILD OUTPUT of `npm run build-stars-rs`, pinned to a v1
+ * The artifact is a BUILD OUTPUT of `npm run build-stars`, pinned to a v1
  * contract. A stale artifact (an old schema left on disk / in the CDN) would
  * otherwise decode to a mismatched shape and surface as a silent empty or
  * garbled overlay downstream. `parseConstellations` fails loud instead — the
@@ -34,18 +34,18 @@ export function parseConstellations(rawJson: string): ConstellationsArtifact {
   const parsed = JSON.parse(rawJson);
   if (parsed === null || typeof parsed !== 'object') {
     throw new Error(
-      'constellations.json: root must be an object. Regenerate via "npm run build-stars-rs"',
+      'constellations.json: root must be an object. Regenerate via "npm run build-stars"',
     );
   }
   if (parsed.version !== 1) {
     throw new Error(
       `constellations.json: unsupported version ${String(parsed.version)} (expected 1). ` +
-        'Regenerate via "npm run build-stars-rs"',
+        'Regenerate via "npm run build-stars"',
     );
   }
   if (!Array.isArray(parsed.constellations)) {
     throw new Error(
-      'constellations.json: "constellations" must be an array. Regenerate via "npm run build-stars-rs"',
+      'constellations.json: "constellations" must be an array. Regenerate via "npm run build-stars"',
     );
   }
   return parsed as ConstellationsArtifact;

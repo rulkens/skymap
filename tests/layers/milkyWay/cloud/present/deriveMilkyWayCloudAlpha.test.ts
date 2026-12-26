@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * deriveMilkyWayCloudAlpha — the apparent-size fade and focus emphasis. The distance
  * bands are core's (`tests/layers/milkyWay/visibility.test.ts`).
@@ -35,12 +36,12 @@ function makeCtx(
     focusPickId: null,
   },
 ): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { nowMs: 0, simDays: CONST_J2000, focus: ZERO_FOCUS, ...focus },
     drawCamPos: camPosMpc,
     drawPxPerRad: PX_PER_RAD,
     vp: new Float32Array(16) as unknown as Mat4,
-  } as unknown as FrameView;
+  });
 }
 
 describe('deriveMilkyWayCloudAlpha — focus emphasis', () => {

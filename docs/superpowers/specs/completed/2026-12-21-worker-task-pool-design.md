@@ -221,7 +221,7 @@ Per `docs/superpowers/conventions/testing.md`: only what can fail on a real bug 
 Phone A-B per feature PR, like for like against a main build, never prod:
 
 - `npm run phone -- serve --build --port <n>` for the branch and for main.
-- `npm run phone -- boot` on each; compare longest frame gap and `__skymap.ready`, 3 runs each, ms + fps.
+- `npm run phone -- boot` on each; compare longest frame gap and `__cosmomap.ready`, 3 runs each, ms + fps.
 - Deep links: `#focus=milkyWay` (field), `#focus=body-earth` (Earth), a black-hole link for the LUT, a sampled-trail group (Voyager) for trails.
 - Close phone tabs after each run (`phone -- close`).
 - PR 2 (Earth) also measures time-to-Earth at boot: first Earth frame, main vs branch, 3 runs. Earth draws at boot and now waits on a worker round trip, so a clear regression is a finding that halts the PR.

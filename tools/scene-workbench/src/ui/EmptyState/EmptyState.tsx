@@ -29,7 +29,7 @@ function EmptyState(): ReactNode {
       <p>No baked scenes yet.</p>
       <p>
         Requires a Datafordeler API key in the keychain as{' '}
-        <code className={styles.code}>skymap-datafordeler-apikey</code>.
+        <code className={styles.code}>cosmomap-datafordeler-apikey</code>.
       </p>
       <p>
         Then run <code className={styles.code}>npm run fetch-dhm</code> followed by{' '}

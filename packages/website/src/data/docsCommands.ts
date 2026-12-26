@@ -84,8 +84,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: DATA,
       },
       {
-        scripts: ['build-stars-rs', 'build-stars'],
-        does: 'Write the star files at each data size: the first in Rust, which the published files come from, the second the reference build in TypeScript.',
+        scripts: ['build-stars'],
+        does: 'Write the star files, with the Rust builder.',
         manual: 'tools/stars-rs/README.md',
       },
       {
@@ -126,7 +126,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       },
       {
         scripts: ['build-sampled-tracks', 'build-mission-events'],
-        does: 'Write one track file per Voyager and one for 2026 QQ8 from the state vectors and the encounter windows that fetch-horizons and fetch-voyager-windows downloaded, and compile the Voyagers’ launch, flyby and milestone events. Body ids after -- write only those tracks.',
+        does: 'Write one track file per Voyager from the state vectors and the encounter windows that fetch-horizons and fetch-voyager-windows downloaded, and compile the Voyagers’ launch, flyby and milestone events. Body ids after -- write only those tracks.',
         manual: DATA,
       },
       {
@@ -369,7 +369,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
       },
       {
         scripts: ['site:build', 'site:check'],
-        does: 'Build the site into dist/home/, and check its types.',
+        does: 'Build the site into dist/, and check its types.',
         manual: SITE_TOOLS,
       },
       {
@@ -403,8 +403,8 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         manual: SITE_TOOLS,
       },
       {
-        scripts: ['site:modes'],
-        does: 'Builds the home page as a preview and as the live site, and fails when the robots tag, canonical address, sitemap or asset folder does not match the mode.',
+        scripts: ['site:built'],
+        does: 'Builds the site, and fails when a page’s title, description, canonical address, structured data, sitemap, robots.txt or cached asset folder is wrong.',
         manual: SITE_TOOLS,
       },
       {

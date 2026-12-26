@@ -12,7 +12,7 @@ const enabledWith = (mask: string, band: object | null): boolean[] => {
     band: { current: band },
   };
   return [auroraPass, auroraUpsamplePass].map((pass) =>
-    pass(runtime as never).enabled({} as never, ctx as never, {} as never, 1 as never),
+    pass(runtime as never).enabled({ state: {}, ctx, view: {}, fade: 1 } as never),
   );
 };
 

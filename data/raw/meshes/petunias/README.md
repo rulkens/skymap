@@ -66,6 +66,6 @@ original:
 > This work is based on "Flowers Petunia White" (https://sketchfab.com/3d-models/74c653b4413f40ba8ec753004b2deea0) by Marianne Goudriaan (https://sketchfab.com/mariannegoudriaan) licensed under CC-BY-4.0
 
 CC BY 4.0 permits use, adaptation and redistribution, commercial included, so
-long as that credit is given. Skymap ships a derivative twice over: the pre-bake
+long as that credit is given. CosmoMap ships a derivative twice over: the pre-bake
 decimates the mesh and bakes the author's textures into the runtime atlases, and
 `npm run build-meshes` bakes those to the runtime `.mesh` + PNG set.

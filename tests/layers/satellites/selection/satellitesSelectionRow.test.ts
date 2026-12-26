@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { satellitesSelectionRow } from '../../../../src/layers/satellites/selection/satellitesSelectionRow';
 import { satelliteTransientId } from '../../../../src/layers/satellites/selection/present/satelliteTransientId';
@@ -20,10 +21,10 @@ const { catalog } = buildSatelliteCatalog(
 );
 // Not a catalog value: the row must pack the code its runtime holds.
 const PICK_CODE = 37;
-const runtime = {
+const runtime = fake<SatellitesRuntime>({
   propagator: { catalog: () => catalog },
   pickCode: PICK_CODE,
-} as unknown as SatellitesRuntime;
+});
 const row = satellitesSelectionRow(runtime);
 const AT_MS = Date.parse('2026-10-28T12:00:00Z');
 const AT = unixMsToJulianDays(AT_MS);
@@ -39,10 +40,12 @@ describe('satellitesSelectionRow', () => {
   });
 
   it('a focus id is pending until a catalog has landed', () => {
-    const cold = satellitesSelectionRow({
-      ...runtime,
-      propagator: { catalog: () => null },
-    } as unknown as SatellitesRuntime);
+    const cold = satellitesSelectionRow(
+      fake<SatellitesRuntime>({
+        ...runtime,
+        propagator: { catalog: () => null },
+      }),
+    );
     expect(cold.focusId!.decode('satellite-25544')).toEqual({ kind: 'pending' });
   });
 
@@ -83,10 +86,12 @@ describe('satellitesSelectionRow', () => {
   });
 
   it('has no row before the catalog has loaded', () => {
-    const none = satellitesSelectionRow({
-      propagator: { catalog: () => null },
-      pickCode: PICK_CODE,
-    } as unknown as SatellitesRuntime);
+    const none = satellitesSelectionRow(
+      fake<SatellitesRuntime>({
+        propagator: { catalog: () => null },
+        pickCode: PICK_CODE,
+      }),
+    );
     expect(none.extractRow(ISS_REF, AT)).toBeNull();
   });
 

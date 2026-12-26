@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * earthPass — Earth's two `'body'`-slab content rows: the base globe (`earthPass`) and the
  * detail patches over it (`surfaceTilesPass`). One suite because the rows share every fixture.
@@ -8,7 +9,7 @@
  * so `ctx.cam` fixtures need non-degenerate `position`/`target`.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { earthPass } from '../../../../../src/layers/body/earth/passes/earthPass';
 import { surfaceTilesPass } from '../../../../../src/layers/body/surfaceTiles/patch/passes/surfaceTilesPass';
@@ -46,24 +47,40 @@ import type { BodyState } from '../../../../../src/@types/scene/BodyState';
 import type { BodyPoseProvider } from '../../../../../src/@types/engine/camera/BodyPoseProvider';
 import type { EarthSurfaceUniformValues as Values } from '../../../../../src/layers/body/earth/@types/EarthSurfaceUniformValues';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
+import type { MapLayerKind } from '../../../../../src/@types/rendering/resources/MapLayerKind';
 import type { SurfaceTileDrawArgs } from '../../../../../src/layers/body/surfaceTiles/patch/@types/SurfaceTileDrawArgs';
 
 // Mocked so tests can assert which vp/pose they consumed by argument identity and hand the
 // layer recognisable return values.
 const MOCK_MVP = new Float64Array(16);
 const MOCK_CAM_LOCAL: Vec3 = [0.1, 0.2, 0.3];
-// drawEarth is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
-// drawSurfaceTiles is its own function (tested with the renderer); here the stub's `draw` spy stands in for it.
+// The draw functions are their own files (tested with the renderers); here spies stand in.
+const { earthSpy, tileSpy, pickSphereSpy } = vi.hoisted(() => ({
+  earthSpy: vi.fn<(pass: GPURenderPassEncoder, uniforms: Values) => void>(),
+  tileSpy: vi.fn<(pass: GPURenderPassEncoder, args: SurfaceTileDrawArgs) => void>(),
+  pickSphereSpy:
+    vi.fn<
+      (
+        pass: GPURenderPassEncoder,
+        args: { mvp: Float32Array; camPosLocal: Vec3; packedId: number },
+      ) => void
+    >(),
+}));
+beforeEach(() => {
+  earthSpy.mockClear();
+  tileSpy.mockClear();
+  pickSphereSpy.mockClear();
+});
 vi.mock('../../../../../src/layers/body/surfaceTiles/patch/render/draw/drawSurfaceTiles', () => ({
-  drawSurfaceTiles: (pass: unknown, tiles: { draw: (...a: unknown[]) => void }, args: unknown) =>
-    tiles.draw(pass, args),
+  drawSurfaceTiles: (pass: GPURenderPassEncoder, _tiles: unknown, args: SurfaceTileDrawArgs) =>
+    tileSpy(pass, args),
+}));
+vi.mock('../../../../../src/layers/body/earth/render/draw/drawEarth', () => ({
+  drawEarth: (pass: GPURenderPassEncoder, _earth: unknown, uniforms: Values) =>
+    earthSpy(pass, uniforms),
 }));
 // What surfaceTilesPass reads off the renderer: the horizon stand-in, when no horizon lane exists.
-const TILE_RESOURCES = { horizonStandIn: { createView: () => ({}) } };
-vi.mock('../../../../../src/layers/body/earth/render/draw/drawEarth', () => ({
-  drawEarth: (pass: unknown, earth: { draw: (...a: unknown[]) => void }, ...rest: unknown[]) =>
-    earth.draw(pass, ...rest),
-}));
+const TILE_RESOURCES = { horizonStandIn: { createView: () => fake<GPUTextureView>({}) } };
 vi.mock('../../../../../src/utils/camera/bodyCompose/composeBodySlabMvp', () => ({
   composeBodySlabMvp: vi.fn<() => Float64Array>(() => MOCK_MVP),
 }));
@@ -80,11 +97,8 @@ import type { SurfaceTileProduct } from '../../../../../src/layers/body/surfaceT
 import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickSphere', () => ({
-  drawBodyPickSphere: (
-    pass: unknown,
-    r: { drawSphere(p: unknown, a: unknown): void },
-    args: unknown,
-  ) => r.drawSphere(pass, args),
+  drawBodyPickSphere: (pass: GPURenderPassEncoder, _pick: unknown, args: never) =>
+    pickSphereSpy(pass, args),
 }));
 
 // Codes from 40 up: a stamp that packs a catalog value fails every id match below.
@@ -159,14 +173,14 @@ function makeCtx(): FrameView {
     SEEDED_EARTH.positionMpc[1],
     SEEDED_EARTH.positionMpc[2],
   ];
-  return {
+  return fake<FrameView>({
     snapshot: { meshBodies: [], sceneBodies: [] },
     cam: { position: drawCamPos, target: SEEDED_EARTH.positionMpc },
     drawCamPos,
     bodyPose: makeBodyPose(drawCamPos, SEEDED_EARTH.positionMpc),
     canvasSize: { width: 1280, height: 720 },
     drawPxPerRad: 720 / (2 * Math.tan((60 * Math.PI) / 180 / 2)),
-  } as unknown as FrameView;
+  });
 }
 
 // Tests asserting `toHaveBeenCalledTimes(1)` call `makeCtx` fresh instead of sharing this:
@@ -193,35 +207,36 @@ function makeEarthBodyView(bodyId: 'earth' | 'mars' = 'earth'): SlabView {
   };
 }
 
-/** Every map kind resolves to a placeholder whose view is a stub: all surfaceTilesPass reads. */
-const STUB_PLACEHOLDERS = {
-  get: () => ({ createView: () => ({}) as GPUTextureView }),
-};
+const STUB_TEXTURE = fake<GPUTexture>({ createView: () => fake<GPUTextureView>({}) });
+/** The kinds surfaceTilesPass samples through `bodyMapView`; each resolves to a stub view. */
+const STUB_PLACEHOLDERS = new Map<MapLayerKind, GPUTexture>(
+  (['material', 'night', 'clouds'] as const).map((kind) => [kind, STUB_TEXTURE]),
+);
 
 function makeRuntime(
-  parts: {
-    earthRenderer?: object;
-    surfaceTileRenderer?: unknown;
-    surfaceTiles?: unknown;
-    horizonResident?: boolean;
-  } = {},
+  parts: { surfaceTiles?: BodyRuntime['surfaceTiles']; horizonResident?: boolean } = {},
 ): BodyRuntime {
-  return {
+  return fake<BodyRuntime>({
     pickCodes: PICK_CODES,
     ...residentMapsRuntime(parts.horizonResident ? ['earth:horizon'] : []),
     // Default: no horizon map committed, so the pass packs the zero rect.
     earthRenderer: {
-      draw: vi.fn(),
-      resources: { maps: { committed: new Map(), placeholders: STUB_PLACEHOLDERS } },
-      ...parts.earthRenderer,
+      resources: {
+        maps: {
+          committed: new Map<MapLayerKind, GPUTexture>(
+            parts.horizonResident ? [['horizon', STUB_TEXTURE]] : [],
+          ),
+          placeholders: STUB_PLACEHOLDERS,
+        },
+      },
     },
-    surfaceTileRenderer: parts.surfaceTileRenderer ?? { draw: vi.fn(), resources: TILE_RESOURCES },
+    surfaceTileRenderer: { resources: TILE_RESOURCES },
     surfaceTiles: parts.surfaceTiles ?? makeTiles({ cut: [], atlasView: null }),
-  } as unknown as BodyRuntime;
+  });
 }
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { meshBodyRenderer: null },
     // Seeded from EARTH_SURFACE_PARAMS so the packed tail slots equal the authored defaults.
     settings: {
@@ -231,20 +246,28 @@ function makeState(): EngineState {
       },
       surfaceTileDebug: { overlays: { 'surface-lod-overlay': false } },
     },
-  } as unknown as EngineState;
+  });
 }
 
-const HEIGHT_ATLAS_VIEW = {} as GPUTextureView;
+type TileCut = BodyRuntime['surfaceTiles']['plan']['cut'];
+const STUB_CUT = fake<TileCut>([
+  {
+    id: { z: 8, x: 1, y: 1 },
+    anchor: { lon0Rad: 0, lat0Rad: 0, dLonRad: 0.1, dLatRad: 0.1 },
+  },
+]);
+const ATLAS_VIEW = fake<GPUTextureView>({});
+const HEIGHT_ATLAS_VIEW = fake<GPUTextureView>({});
 
 /** A runtime `surfaceTiles` stub with caller-controlled cut and atlas views: the
  * instanced-draw gate's three inputs (`getAtlasView('albedo' | 'height')`, `plan.cut`). */
 function makeTiles(input: {
-  readonly cut: readonly unknown[];
+  readonly cut: TileCut;
   readonly atlasView: GPUTextureView | null;
   /** Defaults to engaged: only the gate case below cares that it can be null. */
   readonly heightAtlasView?: GPUTextureView | null;
 }): BodyRuntime['surfaceTiles'] {
-  return {
+  return fake<BodyRuntime['surfaceTiles']>({
     plan: { cut: input.cut },
     stream: {
       getAtlasView: (product: SurfaceTileProduct) => {
@@ -252,7 +275,7 @@ function makeTiles(input: {
         return input.heightAtlasView === undefined ? HEIGHT_ATLAS_VIEW : input.heightAtlasView;
       },
     },
-  } as unknown as BodyRuntime['surfaceTiles'];
+  });
 }
 
 const VIEW_STUB = makeEarthBodyView('earth');
@@ -262,29 +285,42 @@ describe('earthPass.enabled', () => {
     const state = makeState();
     const worldMpcView = makeSlab({ frame: { kind: 'world-mpc', originRelative: true } });
     expect(
-      earthPass(makeRuntime()).enabled(state, NEAR_CTX, {
-        slab: worldMpcView,
-        vp: new Float32Array(16),
-        camPos: [0, 0, 0],
-        viewportPx: [1, 1],
-        window: { originPx: [0, 0], sizePx: [1, 1] },
+      earthPass(makeRuntime()).enabled({
+        state,
+        ctx: NEAR_CTX,
+        view: {
+          slab: worldMpcView,
+          vp: new Float32Array(16),
+          camPos: [0, 0, 0],
+          viewportPx: [1, 1],
+          window: { originPx: [0, 0], sizePx: [1, 1] },
+        },
+        sampledDepth: null,
       }),
     ).toBe(false);
-    expect(earthPass(makeRuntime()).enabled(state, NEAR_CTX, makeEarthBodyView('mars'))).toBe(
-      false,
-    );
-    expect(earthPass(makeRuntime()).enabled(state, NEAR_CTX, makeEarthBodyView('earth'))).toBe(
-      true,
-    );
+    expect(
+      earthPass(makeRuntime()).enabled({
+        state,
+        ctx: NEAR_CTX,
+        view: makeEarthBodyView('mars'),
+        sampledDepth: null,
+      }),
+    ).toBe(false);
+    expect(
+      earthPass(makeRuntime()).enabled({
+        state,
+        ctx: NEAR_CTX,
+        view: makeEarthBodyView('earth'),
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 });
 
 describe('prepareBodySurfaceFrame', () => {
   it('memoizes per (ctx, body): same object for a repeat call, a DIFFERENT object and pose for a second bodyId on the same ctx', () => {
     mvpMock.mockClear();
-    const state: EngineState = {
-      ...makeState(),
-    } as unknown as EngineState;
+    const state = makeState();
     const ctx = makeCtx();
     const earthView = makeEarthBodyView('earth');
     const marsView = makeEarthBodyView('mars');
@@ -307,16 +343,23 @@ describe('earthPass.draw', () => {
   it('draws the seeded earth via composeBodySlabMvp with the slab f64 vp', () => {
     mvpMock.mockClear();
     camLocalMock.mockClear();
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
-    const runtime = makeRuntime({ earthRenderer: { draw: drawSpy } });
+    const runtime = makeRuntime();
     const globe = earthPass(runtime);
 
     // Fresh ctx, not the shared NEAR_CTX: `toHaveBeenCalledTimes(1)` needs its own memo entry.
     // Well above the cloud-shadow descent-fade band.
     const ctx = makeCtx();
-    globe.draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(mvpMock).toHaveBeenCalledTimes(1);
     const call = mvpMock.mock.calls[0]!;
@@ -331,8 +374,8 @@ describe('earthPass.draw', () => {
     expect(camLocalMock.mock.calls[0]![1]).toBe(innerBoundRadiusM(SEEDED_EARTH.surface));
 
     // The renderer receives the pass + the named EarthSurfaceUniforms values, not the bare MVP.
-    expect(drawSpy).toHaveBeenCalledTimes(1);
-    const [passArg, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
+    expect(earthSpy).toHaveBeenCalledTimes(1);
+    const [passArg, uniforms] = earthSpy.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     expect(uniforms.mvp).toHaveLength(16);
   });
@@ -340,16 +383,23 @@ describe('earthPass.draw', () => {
   it("passes sunDirLocal in Earth's local frame", () => {
     // earthPass must rotate the sun direction into Earth's local frame; pinned by recomputing
     // sunDirLocal independently, NOT through the layer.
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
-    const runtime = makeRuntime({ earthRenderer: { draw: drawSpy } });
+    const runtime = makeRuntime();
     const globe = earthPass(runtime);
 
     const ctx = makeCtx();
-    globe.draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
+    const [, uniforms] = earthSpy.mock.calls[0]!;
     const expected = sunDirLocal(
       SEEDED_EARTH.positionMpc,
       RENDER_ORIGIN_MPC,
@@ -362,16 +412,23 @@ describe('earthPass.draw', () => {
 
   it('passes the mocked camLocal and the PBR surface params by field name', () => {
     // Pinning each scalar against its named source catches a swapped field.
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
-    const runtime = makeRuntime({ earthRenderer: { draw: drawSpy } });
+    const runtime = makeRuntime();
     const globe = earthPass(runtime);
 
     const ctx = makeCtx();
-    globe.draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
+    const [, uniforms] = earthSpy.mock.calls[0]!;
 
     // MOCK_CAM_LOCAL is the mocked bodySlabCamLocal's fixed return value, forwarded unchanged.
     expect(uniforms.camPosLocal).toBe(MOCK_CAM_LOCAL);
@@ -391,10 +448,9 @@ describe('earthPass.draw', () => {
     // The three tests above sit far above the fade band, where the multiplier is 1, so a dropped
     // fade multiply would go unnoticed. This plants the camera INSIDE the band (edges from
     // CLOUD_SHELL_PARAMS): cloudShadowStrength must land strictly between 0 and the authored dial.
-    const drawSpy = vi.fn<(...args: unknown[]) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
-    const runtime = makeRuntime({ earthRenderer: { draw: drawSpy } });
+    const runtime = makeRuntime();
     const globe = earthPass(runtime);
     const radiusMpc = SEEDED_EARTH.surface.datumRadiusM * SCALE_UNITS.M_TO_MPC;
     const midAltitudeRadii =
@@ -404,7 +460,7 @@ describe('earthPass.draw', () => {
       SEEDED_EARTH.positionMpc[1],
       SEEDED_EARTH.positionMpc[2],
     ];
-    const closeCtx = {
+    const closeCtx = fake<FrameView>({
       snapshot: { meshBodies: [], sceneBodies: [] },
       cam: {
         position: drawCamPos,
@@ -413,32 +469,25 @@ describe('earthPass.draw', () => {
       drawCamPos,
       bodyPose: makeBodyPose(drawCamPos, SEEDED_EARTH.positionMpc),
       canvasSize: { width: 1280, height: 720 },
-    } as unknown as FrameView;
+    });
 
-    globe.draw(PASS_STUB, view, closeCtx, state, { earth: runtime.earthRenderer } as never);
+    globe.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: closeCtx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const [, uniforms] = drawSpy.mock.calls[0]! as [GPURenderPassEncoder, Values];
+    const [, uniforms] = earthSpy.mock.calls[0]!;
     expect(uniforms.cloudShadowStrength).toBeGreaterThan(0);
     expect(uniforms.cloudShadowStrength).toBeLessThan(EARTH_SURFACE_PARAMS.cloudShadowStrength);
   });
 });
 
 describe('surfaceTilesPass', () => {
-  const STUB_CUT = [
-    {
-      id: { z: 8, x: 1, y: 1 },
-      anchor: { lon0Rad: 0, lat0Rad: 0, dLonRad: 0.1, dLatRad: 0.1 },
-      resident: {
-        slot: 0,
-        atlasUvOrigin: [0, 0],
-        atlasUvScale: [0.1, 0.1],
-        readyAtMs: 0,
-        fallback: null,
-      },
-    },
-  ];
-  const ATLAS_VIEW = {} as GPUTextureView;
-
   it('is ordered immediately before the base globe in every roster that draws it', () => {
     // The globe lies under every patch; drawn second, the depth test skips its covered pixels.
     const rosters = FRAME_ORDER.flatMap((step) =>
@@ -456,23 +505,37 @@ describe('surfaceTilesPass', () => {
 
   it('forwards the eye-relative pose and the un-rebased view.vp to the tile renderer', () => {
     mvpMock.mockClear();
-    const tileDraw = vi.fn<(pass: GPURenderPassEncoder, args: SurfaceTileDrawArgs) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
-    earthPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      earth: runtime.earthRenderer,
-    } as never);
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    earthPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        earth: runtime.earthRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    expect(tileDraw).toHaveBeenCalledTimes(1);
-    const [pass, args] = tileDraw.mock.calls[0]!;
+    expect(tileSpy).toHaveBeenCalledTimes(1);
+    const [pass, args] = tileSpy.mock.calls[0]!;
     expect(pass).toBe(PASS_STUB);
     expect(args.tiles).toBe(STUB_CUT);
     expect(args.atlasViews.albedo).toBe(ATLAS_VIEW);
@@ -485,42 +548,47 @@ describe('surfaceTilesPass', () => {
 
   it("packs the live surfaceTileDebug.overlays['surface-lod-overlay'] toggle into the tile draw args", () => {
     // The debug toggle must reach the tile renderer every draw, not just on change.
-    const tileDraw = vi.fn<(pass: GPURenderPassEncoder, args: SurfaceTileDrawArgs) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
-      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
-    expect(tileDraw.mock.calls[0]![1].debugLodOverlay).toBe(false);
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(tileSpy.mock.calls[0]![1].debugLodOverlay).toBe(false);
 
     (
       state.settings as unknown as { surfaceTileDebug: { overlays: Record<string, boolean> } }
     ).surfaceTileDebug.overlays['surface-lod-overlay'] = true;
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
-    expect(tileDraw.mock.calls[1]![1].debugLodOverlay).toBe(true);
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx: NEAR_CTX,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(tileSpy.mock.calls[1]![1].debugLodOverlay).toBe(true);
   });
 
   it("'terrain-no-shadows' zeroes the globe's horizon rect and reaches the tile draw", () => {
-    const globeDraw = vi.fn<(pass: GPURenderPassEncoder, uniforms: Values) => void>();
-    const tileDraw = vi.fn<(pass: GPURenderPassEncoder, args: SurfaceTileDrawArgs) => void>();
     const view = makeEarthBodyView('earth');
     const state = makeState();
     const runtime = makeRuntime({
       horizonResident: true,
-      earthRenderer: {
-        draw: globeDraw,
-        resources: {
-          maps: { committed: new Map([['horizon', {}]]), placeholders: STUB_PLACEHOLDERS },
-        },
-      },
-      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
     const { overlays } = (
@@ -529,18 +597,34 @@ describe('surfaceTilesPass', () => {
 
     for (const noShadows of [false, true]) {
       overlays['terrain-no-shadows'] = noShadows;
-      earthPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-        earth: runtime.earthRenderer,
-      } as never);
-      surfaceTilesPass(runtime).draw(PASS_STUB, view, NEAR_CTX, state, {
-        surfaceTiles: runtime.surfaceTileRenderer,
-      } as never);
+      earthPass(runtime).draw({
+        pass: PASS_STUB,
+        view,
+        ctx: NEAR_CTX,
+        state,
+        renderers: {
+          earth: runtime.earthRenderer,
+        } as never,
+        sampled: {},
+        sampledDepth: null,
+      });
+      surfaceTilesPass(runtime).draw({
+        pass: PASS_STUB,
+        view,
+        ctx: NEAR_CTX,
+        state,
+        renderers: {
+          surfaceTiles: runtime.surfaceTileRenderer,
+        } as never,
+        sampled: {},
+        sampledDepth: null,
+      });
     }
 
-    const rectOf = (call: number) => Array.from(globeDraw.mock.calls[call]![1].horizonRect);
+    const rectOf = (call: number) => Array.from(earthSpy.mock.calls[call]![1].horizonRect);
     expect(rectOf(0)).toEqual([...WHOLE_GLOBE_HORIZON_RECT]);
     expect(rectOf(1)).toEqual([...NO_HORIZON_RECT]);
-    expect(tileDraw.mock.calls.map(([, args]) => args.noShadows)).toEqual([false, true]);
+    expect(tileSpy.mock.calls.map(([, args]) => args.noShadows)).toEqual([false, true]);
   });
 
   it('is disabled until the cut AND both atlases are live', () => {
@@ -548,11 +632,12 @@ describe('surfaceTilesPass', () => {
     // every vertex position reads it, so a cut drawn without it is undefined geometry.
     const view = makeEarthBodyView('earth');
     const enabledWith = (input: Parameters<typeof makeTiles>[0]) =>
-      surfaceTilesPass(makeRuntime({ surfaceTiles: makeTiles(input) })).enabled(
-        makeState(),
-        NEAR_CTX,
+      surfaceTilesPass(makeRuntime({ surfaceTiles: makeTiles(input) })).enabled({
+        state: makeState(),
+        ctx: NEAR_CTX,
         view,
-      );
+        sampledDepth: null,
+      });
 
     const live = { cut: STUB_CUT, atlasView: ATLAS_VIEW };
     expect(enabledWith(live)).toBe(true);
@@ -564,40 +649,31 @@ describe('surfaceTilesPass', () => {
   it("a capture face draws surface tiles from the runtime's plan", () => {
     // Bug caught: a pass reading `snapshot.plans` throws on every probe face, whose
     // capture context carries a fresh, empty plans store.
-    const tileDraw = vi.fn<(pass: GPURenderPassEncoder, args: SurfaceTileDrawArgs) => void>();
     const view = makeEarthBodyView('earth');
     const faceCtx = makeCtx();
     faceCtx.snapshot.plans = createFramePlannerResultStore();
     const runtime = makeRuntime({
-      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
     const pass = surfaceTilesPass(runtime);
 
-    expect(pass.enabled(makeState(), faceCtx, view)).toBe(true);
-    pass.draw(PASS_STUB, view, faceCtx, makeState(), {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
-    expect(tileDraw.mock.calls[0]![1].tiles).toBe(STUB_CUT);
+    expect(pass.enabled({ state: makeState(), ctx: faceCtx, view, sampledDepth: null })).toBe(true);
+    pass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx: faceCtx,
+      state: makeState(),
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(tileSpy.mock.calls[0]![1].tiles).toBe(STUB_CUT);
   });
 });
 
 describe('earthPass.draw — the base globe is always drawn', () => {
-  const STUB_CUT = [
-    {
-      id: { z: 8, x: 1, y: 1 },
-      anchor: { lon0Rad: 0, lat0Rad: 0, dLonRad: 0.1, dLatRad: 0.1 },
-      resident: {
-        slot: 0,
-        atlasUvOrigin: [0, 0],
-        atlasUvScale: [0.1, 0.1],
-        readyAtMs: 0,
-        fallback: null,
-      },
-    },
-  ];
-  const ATLAS_VIEW = {} as GPUTextureView;
-
   /** ctx whose `drawCamPos` sits `altitudeKm` above Earth's surface along +x. */
   function makeAltitudeCtx(altitudeKm: number): FrameView {
     const radiusMpc = SEEDED_EARTH.surface.datumRadiusM * SCALE_UNITS.M_TO_MPC;
@@ -607,7 +683,7 @@ describe('earthPass.draw — the base globe is always drawn', () => {
       SEEDED_EARTH.positionMpc[1],
       SEEDED_EARTH.positionMpc[2],
     ];
-    return {
+    return fake<FrameView>({
       snapshot: { meshBodies: [], sceneBodies: [] },
       cam: {
         position: drawCamPos,
@@ -616,29 +692,41 @@ describe('earthPass.draw — the base globe is always drawn', () => {
       drawCamPos,
       bodyPose: makeBodyPose(drawCamPos, SEEDED_EARTH.positionMpc),
       canvasSize: { width: 1280, height: 720 },
-    } as unknown as FrameView;
+    });
   }
 
   it('draws the base globe at low altitude under a full cut', () => {
     // The globe stays at the datum's inner bound (§7.4) and covers whatever the cut does not.
     const view = makeEarthBodyView('earth');
-    const tileDraw = vi.fn();
     const state = makeState();
-    const baseDraw = vi.fn();
     const runtime = makeRuntime({
-      earthRenderer: { draw: baseDraw },
-      surfaceTileRenderer: { draw: tileDraw, resources: TILE_RESOURCES },
       surfaceTiles: makeTiles({ cut: STUB_CUT, atlasView: ATLAS_VIEW }),
     });
 
     const ctx = makeAltitudeCtx(1);
-    earthPass(runtime).draw(PASS_STUB, view, ctx, state, { earth: runtime.earthRenderer } as never);
-    surfaceTilesPass(runtime).draw(PASS_STUB, view, ctx, state, {
-      surfaceTiles: runtime.surfaceTileRenderer,
-    } as never);
+    earthPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: { earth: runtime.earthRenderer } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
+    surfaceTilesPass(runtime).draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: {
+        surfaceTiles: runtime.surfaceTileRenderer,
+      } as never,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    expect(baseDraw).toHaveBeenCalledTimes(1);
-    expect(tileDraw).toHaveBeenCalledTimes(1);
+    expect(earthSpy).toHaveBeenCalledTimes(1);
+    expect(tileSpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -646,26 +734,25 @@ describe('earthPass.drawPick', () => {
   it('floors the pick radius and composes mvp/camLocal from the SAME floored radius', () => {
     mvpMock.mockClear();
     camLocalMock.mockClear();
-    const drawSphere = vi.fn();
     const view = makeEarthBodyView('earth');
     // Far enough out that the BODY_PICK_MIN_RADIUS_PX floor exceeds Earth's
     // true radius — the far-edge-of-the-foreground-band case the floor exists
     // for (see minPickRadiusMpc's header).
     const ctx = makeCtx();
-    const state = {
-      ...makeState(),
-      gpu: { bodyPickRenderer: { drawSphere } },
-    } as unknown as EngineState;
+    const state = fake<EngineState>({ gpu: { bodyPickRenderer: {} } });
 
-    earthPass(makeRuntime()).drawPick!(PASS_STUB, view, ctx, state, {
-      picks: state.gpu.bodyPickRenderer,
-    } as never);
+    earthPass(makeRuntime()).drawPick!({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: {
+        picks: state.gpu.bodyPickRenderer,
+      } as never,
+    });
 
-    expect(drawSphere).toHaveBeenCalledTimes(1);
-    const [pass, args] = drawSphere.mock.calls[0]! as [
-      GPURenderPassEncoder,
-      { mvp: Float32Array; camPosLocal: Vec3; packedId: number },
-    ];
+    expect(pickSphereSpy).toHaveBeenCalledTimes(1);
+    const [pass, args] = pickSphereSpy.mock.calls[0]!;
     expect(pass).toBe(PASS_STUB);
     expect(args.packedId).toBe(packPickWord(PICK_CODES.pickCodeOf('earth'), 0));
 

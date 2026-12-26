@@ -4,24 +4,24 @@ A Research Note of the AAS (RNAAS) is a 1000-word, lightly-reviewed, citable not
 
 **Files:**
 
-- Create: `/Users/rulkens/Development/js/skymap/paper/rnaas.md` (a derivative of `paper.md` with a different framing).
+- Create: `<repo>/paper/rnaas.md` (a derivative of `paper.md` with a different framing).
 
 ### Step 6.1: Write `rnaas.md`
 
-- [ ] **Create** `/Users/rulkens/Development/js/skymap/paper/rnaas.md`:
+- [ ] **Create** `<repo>/paper/rnaas.md`:
 
 ```markdown
 ---
-title: 'Skymap: An Interactive WebGPU 3D Explorer for the SDSS, 2MRS, and GLADE Galaxy Catalogs'
+title: 'CosmoMap: An Interactive WebGPU 3D Explorer for the SDSS, 2MRS, and GLADE Galaxy Catalogs'
 authors:
-  - Alexander Rulkens (rulkens@gmail.com)
+  - Alexander Rulkens
 date: 2026-05-05
 ---
 
 # Abstract
 
-We present skymap, a free, open-source, browser-based interactive 3D
-visualisation tool for galaxy catalogs. Skymap loads selected slices
+We present cosmomap, a free, open-source, browser-based interactive 3D
+visualisation tool for galaxy catalogs. CosmoMap loads selected slices
 of SDSS DR18 (~500k galaxies), the 2MASS Redshift Survey (~45k), and
 the GLADE catalog (~3M), cross-matches them by sky position, and
 renders the combined catalog as instanced billboards using the WebGPU
@@ -33,7 +33,7 @@ environment, or local data download is needed.
 
 # Description
 
-Skymap is intended for three distinct audiences: (1) gravitational-wave
+CosmoMap is intended for three distinct audiences: (1) gravitational-wave
 electromagnetic-counterpart follow-up groups, who can use the GLADE
 volume to scan host-candidate populations in 3D rather than projected
 on the celestial sphere; (2) educators and students teaching
@@ -54,8 +54,8 @@ oriented impostors.
 
 The codebase is documented didactically — explanatory prose lives
 alongside implementation — and is released under the MIT license. Live
-demonstration: https://skymap.rulkens.com. Source code, citation
-metadata, and attribution: https://github.com/rulkens/skymap.
+demonstration: https://cosmomap.org. Source code, citation
+metadata, and attribution: https://github.com/rulkens/cosmomap.
 
 # Acknowledgements
 
@@ -66,14 +66,14 @@ Group.
 
 # Software citation
 
-Rulkens, A. (2026). skymap: An interactive WebGPU explorer for galaxy
+Rulkens, A. (2026). cosmomap: An interactive WebGPU explorer for galaxy
 catalogs (v0.1.0). Zenodo. https://doi.org/10.5281/zenodo.NNNNNNNN
 ```
 
 - [ ] **Verify:**
 
 ```bash
-wc -w /Users/rulkens/Development/js/skymap/paper/rnaas.md
+wc -w <repo>/paper/rnaas.md
 ```
 
 Expected: ~400-700 words (RNAAS targets ~1000 max; shorter is fine).
@@ -85,7 +85,7 @@ Expected: ~400-700 words (RNAAS targets ~1000 max; shorter is fine).
 - [ ] **Submit** with `paper/rnaas.md` content (RNAAS accepts a single PDF; convert via `pandoc rnaas.md -o rnaas.pdf` first):
 
 ```bash
-cd /Users/rulkens/Development/js/skymap/paper
+cd <repo>/paper
 pandoc rnaas.md -o rnaas.pdf
 ls -lh rnaas.pdf
 ```
@@ -97,12 +97,12 @@ ls -lh rnaas.pdf
 - [ ] **Commit:**
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 git add paper/rnaas.md
 git commit -m "$(cat <<'EOF'
 docs: add RNAAS draft (parallel to JOSS submission)
 
-Add paper/rnaas.md, a Research Note of the AAS draft framing skymap
+Add paper/rnaas.md, a Research Note of the AAS draft framing cosmomap
 as a tool announcement for astronomers (vs. paper.md which frames it
 as software for the JOSS audience).  ~600 words, ADS-indexable on
 acceptance.

@@ -9,6 +9,8 @@ export const TITAN: LayerBody = {
     label: 'Titan',
     datumRadiusM: 2575000,
     albedo: [0.8, 0.6, 0.35],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.22,
   }),
   position: {
     kind: 'orbit',

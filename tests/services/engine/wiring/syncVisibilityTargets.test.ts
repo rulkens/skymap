@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * The settings-write recompute, over the real entries and settings reducer with a spied
  * registry stub: which identities it moves, how it moves them, and the one-wake rule.
@@ -26,12 +27,12 @@ function makeState(...writes: SetVisibilityPayload[]) {
   // null never matches a real 0/1 target, so every identity is issued unless a test holds one.
   const targetOf = vi.fn<(id: FadeIdentity) => number | null>(() => null);
   const requestRender = vi.fn<() => void>();
-  const state = {
+  const state = fake<EngineState>({
     settings: writes.reduce((s, p) => settingsReducer(s, setVisibility(p)), INITIAL_SETTINGS),
     subsystems: { fades: { fadeTo, setImmediate, targetOf }, scheduler: { requestRender } },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
     visibilityGates: new Map(),
-  } as unknown as EngineState;
+  });
   return { state, fadeTo, setImmediate, targetOf, requestRender };
 }
 

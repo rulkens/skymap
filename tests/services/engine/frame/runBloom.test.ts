@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * runBloom — the regression guard for the strict-order bloom sub-pipeline.
  *
@@ -96,7 +97,7 @@ function makePyramid() {
   vi.mocked(drawBloomBand).mockClear();
   vi.mocked(drawBloomBright).mockClear();
   vi.mocked(drawBloomDownsample).mockClear();
-  const pyramid = { bloom: {}, film: {} } as unknown as ReadyBloom;
+  const pyramid = fake<ReadyBloom>({ bloom: {}, film: {} });
   return { pyramid, calls: recorded.calls };
 }
 
@@ -153,7 +154,7 @@ function makeCtx(): FrameView {
   // A view whose `id` echoes the target — the pyramid recorder reads it back to
   // prove which level each draw sampled.
   const viewOf = (id: string) => ({ id }) as unknown as GPUTextureView;
-  return {
+  return fake<FrameView>({
     snapshot: {
       renderTargets: {
         viewOf,
@@ -177,7 +178,7 @@ function makeCtx(): FrameView {
       },
     },
     canvasSize: { width: 1920, height: 1080 },
-  } as unknown as FrameView;
+  });
 }
 
 const FILM_ON: FilmSettings = {
@@ -200,24 +201,24 @@ function brightAndDownsampleArgs() {
 }
 
 function makeState(film: FilmSettings = DEFAULT_FILM): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { bloom: { enabled: true, threshold: 0.8, strength: 1.5 }, film },
-  } as unknown as EngineState;
+  });
 }
 
-const BLOOM_TIMING = {
+const BLOOM_TIMING = fake<GpuTimingService>({
   enabled: true,
   descriptorFor: vi.fn(() => ({
     querySet: { _stub: 'bloom' } as unknown as GPUQuerySet,
     beginningOfPassWriteIndex: 10,
     endOfPassWriteIndex: 11,
   })),
-} as unknown as GpuTimingService;
+});
 
-const NO_TIMING = {
+const NO_TIMING = fake<GpuTimingService>({
   enabled: false,
   descriptorFor: () => undefined,
-} as unknown as GpuTimingService;
+});
 
 /** Read one pass descriptor's single colour attachment. */
 function attachmentOf(desc: GPURenderPassDescriptor): {
@@ -367,7 +368,7 @@ describe('runBloom', () => {
       beginningOfPassWriteIndex: 10,
       endOfPassWriteIndex: 11,
     }));
-    const timing = { enabled: true, descriptorFor } as unknown as GpuTimingService;
+    const timing = fake<GpuTimingService>({ enabled: true, descriptorFor });
     const { pyramid } = makePyramid();
     const { encoder, passDescs } = makeEncoder();
     runBloom(encoder, makeCtx(), makeState(), timing, pyramid);

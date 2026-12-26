@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * texturedDiskSubsystem — unit tests for the LOD-2 per-frame planner.
  *
@@ -82,8 +83,8 @@ function makeFamousMeta(count: number): FamousGalaxyMetaEntry[] {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -91,8 +92,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function makeInput(
@@ -156,7 +157,8 @@ describe('createTexturedDiskSubsystem', () => {
       // Frame 1 (nowMs=0): enqueues the fetch.
       runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 0, sourceOpacity));
       await new Promise((r) => setTimeout(r, 0));
-      // Frame 2, well past LOAD_FADE_MS (400 ms) so loadFade saturates to 1 —
+      runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 0, sourceOpacity));
+      // Frame 3, well past LOAD_FADE_MS (400 ms) so loadFade saturates to 1 —
       // isolates the assertion to the sourceOpacity term.
       const out = runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 1000, sourceOpacity));
       return out.disks[0]!.fadeAlpha;
@@ -192,6 +194,32 @@ describe('createTexturedDiskSubsystem', () => {
     expect(atlas.slots.slotOf(firstRowKey)).toBeDefined();
   });
 
+  // Bug: an arrival into a sleeping app was stamped with the last drawn frame's clock and
+  // looked at by one frame in 8, so the app slept again with the photo still undrawn.
+  it('draws a photo that lands while the loop sleeps, then lets the loop sleep again', async () => {
+    const pending: Array<(b: ImageBitmap) => void> = [];
+    const fetcher = () => new Promise<ImageBitmap | null>((res) => pending.push(res));
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({});
+    const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
+    const clouds = new Map([['sdss' as const, makeDenseCloud(8)]]);
+    const draw = (nowMs: number) =>
+      runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], nowMs));
+
+    // Nine frames: row 0 is requested, and the walk's next window is row 1.
+    for (let f = 0; f < 9; f++) draw(f * 16);
+    pending[0]!(makeFakeBitmap());
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Ten idle seconds later the arrival wakes one frame; more follow only while voted for.
+    let nowMs = 10_000;
+    let out = draw(nowMs);
+    for (let f = 0; f < 100 && sys.hasFadingContent(); f++) out = draw((nowMs += 16));
+
+    expect(out.disks.map((d) => d.fadeAlpha)).toEqual([1]);
+    expect(sys.hasFadingContent()).toBe(false);
+  });
+
   // The planner's only work vote, so what it EXCLUDES is the point: an
   // outstanding fetch is not content. A fetch to an unreachable host hangs for
   // its whole 30 s deadline, and reporting that would both spin the render
@@ -219,7 +247,7 @@ describe('createTexturedDiskSubsystem', () => {
     });
     const clouds = new Map([['sdss' as const, makeDenseCloud(1)]]);
 
-    // Frame 1 (nowMs=0) enqueues; the bitmap lands and stamps its arrival.
+    // Frame 1 (nowMs=0) enqueues; the next frame after the bitmap lands starts its fade.
     runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 0));
     await new Promise((r) => setTimeout(r, 0));
 
@@ -227,8 +255,10 @@ describe('createTexturedDiskSubsystem', () => {
     runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 100));
     expect(sys.hasFadingContent()).toBe(true);
 
-    // Past it: settled, nothing left to track.
-    runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 1000));
+    // Past it, after one walk cycle: settled, nothing left to track.
+    for (let f = 0; f < 8; f++) {
+      runTexturedSolo(walk, sys, makeInput(clouds, undefined, [], 1000));
+    }
     expect(sys.hasFadingContent()).toBe(false);
   });
 
@@ -284,6 +314,33 @@ describe('createTexturedDiskSubsystem', () => {
     expect(byIdx.get(0)?.hiResCrossfadeAlpha).toBeCloseTo(0.7);
     expect(byIdx.get(1)?.hiResLayerIdx).toBe(-1);
     expect(byIdx.get(1)?.hiResCrossfadeAlpha).toBe(0);
+  });
+
+  // Bug: the large picture's arrival wakes one frame, and rows took the hi-res state only
+  // when the walk visited them, so 7 in 8 kept the small picture until the camera moved.
+  it('shows every large picture on the one frame its arrival wakes', async () => {
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({});
+    const byFamousIdx = new Map<number, HiResFamousPerGalaxyState>();
+    const sys = createTexturedDiskSubsystem({
+      device,
+      atlas,
+      fetcher: async () => makeFakeBitmap(),
+      hiResFamous: makeStubHiResFamous(byFamousIdx),
+    });
+    const clouds = new Map([['famousGalaxy' as const, makeDenseCloud(8)]]);
+    const meta = makeFamousMeta(8);
+    const draw = () => runTexturedSolo(walk, sys, makeInput(clouds, undefined, meta));
+    for (let f = 0; f < 8; f++) draw();
+    await new Promise((r) => setTimeout(r, 0));
+    for (let f = 0; f < 8; f++) draw();
+
+    for (let i = 0; i < 8; i++) {
+      byFamousIdx.set(i, { hiResLayerIdx: i, hiResCrossfadeAlpha: 1 });
+    }
+    const layers = draw().disks.map((d) => d.hiResLayerIdx);
+
+    expect(layers.sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('setHiResFamous swaps the planner reference used by the next frame', async () => {
@@ -350,6 +407,39 @@ describe('createTexturedDiskSubsystem', () => {
     expect(fetcher.mock.calls.length).toBe(callsBefore);
   });
 
+  // The glow is 2 x the diameter, so the photo's galaxy must be magnified to it: the
+  // field is half what the 4 x diameter quad covers from Earth (the world origin).
+  it('asks for half the sky field its quad covers, so the galaxy fills the glow', async () => {
+    const fetcher = vi.fn(async () => makeFakeBitmap());
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({ decimationFactor: 1 });
+    const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
+
+    // 50 kpc at 10 Mpc: a 100 kpc glow = 0.01 rad = 34.377 arcmin.
+    runTexturedSolo(walk, sys, makeInput(new Map([['sdss' as const, makeDenseCloud(1)]])));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(fetcher).toHaveBeenCalledWith(
+      expect.objectContaining({ fovArcmin: expect.closeTo(34.377, 2) }),
+    );
+  });
+
+  it('marks only survey photos as north-up sky pictures', async () => {
+    const fetcher = vi.fn(async () => makeFakeBitmap());
+    const atlas = createGalaxyAtlasSubsystem({ device, requestRender: () => {} });
+    const walk = createDiskPlannerWalk({ decimationFactor: 1 });
+    const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
+    const northUp = async (source: 'sdss' | 'famousGalaxy') => {
+      const input = makeInput(new Map([[source, makeDenseCloud(1)]]), undefined, makeFamousMeta(1));
+      runTexturedSolo(walk, sys, input);
+      await new Promise((r) => setTimeout(r, 0));
+      return runTexturedSolo(walk, sys, input).disks[0]!.photoNorthUp;
+    };
+
+    expect(await northUp('sdss')).toBe(true);
+    expect(await northUp('famousGalaxy')).toBe(false);
+  });
+
   // ── famousGalaxiesMeta readiness race ──────────────────────────────
   // The meta sidecar (`famous_galaxies_meta.json`) loads async and
   // defaults to `[]` until it resolves. A Famous row visited before the
@@ -400,7 +490,8 @@ describe('createTexturedDiskSubsystem', () => {
     const sys = createTexturedDiskSubsystem({ device, atlas, fetcher });
 
     const cam = makeCam(); // position (9.95,0,0), target (10,0,0) → forward is +x
-    const behindX = cam.position[0]! - 2.0; // opposite side from the look target
+    // f32-rounded: the catalog stores positions in a Float32Array and the disk reads them back.
+    const behindX = Math.fround(cam.position[0]! - 2.0); // opposite side from the look target
     const catalog = makeGalaxyCatalog(1, {
       positions: new Float32Array([behindX, 0, 0]),
       axisRatio: new Float32Array([0.7]),

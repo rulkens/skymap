@@ -81,12 +81,12 @@ export function cloudShellPass(runtime: BodyRuntime): ContentPass {
 
     drawRenderers: () => ({ cloudShell: runtime.cloudShellRenderer }),
 
-    enabled(state, ctx, view) {
+    enabled({ view, ctx, state }) {
       if (view.slab.frame.kind !== 'body-m') return false;
       return cloudShellDraw(state, ctx, view.slab.frame.hostId, runtime) !== null;
     },
 
-    draw(pass, view, ctx, state, { cloudShell }) {
+    draw({ pass, view, ctx, state, renderers: { cloudShell } }) {
       if (view.slab.frame.kind !== 'body-m') return;
       const drawInputs = cloudShellDraw(state, ctx, view.slab.frame.hostId, runtime);
       if (drawInputs === null) return;

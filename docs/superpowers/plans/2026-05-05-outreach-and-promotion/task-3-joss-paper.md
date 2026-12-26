@@ -1,25 +1,25 @@
 # Task 3: JOSS paper draft
 
-The Journal of Open Source Software accepts ~1000-word software papers with a light, public review process. A merged JOSS submission gets a DOI, a Crossref entry, and lands in ADS — meaning when astronomers grep ADS for "WebGPU galaxy", skymap shows up. This is the single most durable academic artifact we can produce. JOSS expects a specific structure: summary, statement of need, key features, acknowledgements, references. Write the draft now; submit at joss.theoj.org once Task 1's Zenodo DOI is in place.
+The Journal of Open Source Software accepts ~1000-word software papers with a light, public review process. A merged JOSS submission gets a DOI, a Crossref entry, and lands in ADS — meaning when astronomers grep ADS for "WebGPU galaxy", CosmoMap shows up. This is the single most durable academic artifact we can produce. JOSS expects a specific structure: summary, statement of need, key features, acknowledgements, references. Write the draft now; submit at joss.theoj.org once Task 1's Zenodo DOI is in place.
 
 **Files:**
 
-- Create: `/Users/rulkens/Development/js/skymap/paper/paper.md`
-- Create: `/Users/rulkens/Development/js/skymap/paper/paper.bib`
+- Create: `<repo>/paper/paper.md`
+- Create: `<repo>/paper/paper.bib`
 
 ### Step 3.1: Create the `paper/` directory and write `paper.md`
 
 - [ ] **Create the directory:**
 
 ```bash
-mkdir -p /Users/rulkens/Development/js/skymap/paper
+mkdir -p <repo>/paper
 ```
 
-- [ ] **Write `/Users/rulkens/Development/js/skymap/paper/paper.md`** with this exact content (substitute the Zenodo DOI digits and ORCID iD if available; if no ORCID, remove that line):
+- [ ] **Write `<repo>/paper/paper.md`** with this exact content (substitute the Zenodo DOI digits and ORCID iD if available; if no ORCID, remove that line):
 
 ```markdown
 ---
-title: 'skymap: An interactive WebGPU explorer for galaxy catalogs'
+title: 'cosmomap: An interactive WebGPU explorer for galaxy catalogs'
 tags:
   - astronomy
   - galaxy catalogs
@@ -40,7 +40,7 @@ bibliography: paper.bib
 
 # Summary
 
-`skymap` is a browser-based interactive 3D explorer for combined galaxy
+`cosmomap` is a browser-based interactive 3D explorer for combined galaxy
 catalogs. It loads selected slices of the Sloan Digital Sky Survey
 (SDSS DR18; @Almeida2023), the 2MASS Redshift Survey (2MRS;
 @Huchra2012), and the GLADE catalog (@Dalya2018) — together totalling
@@ -70,7 +70,7 @@ browser tools either focus on 2D sky overlays (Aladin Lite,
 exploration (AAS WorldWide Telescope, @Rosenfield2018), or are limited
 to a single survey.
 
-`skymap` fills the niche of a free-exploration, multi-survey, 3D,
+`cosmomap` fills the niche of a free-exploration, multi-survey, 3D,
 zero-install browser tool. Its three target user groups are:
 
 1. _Gravitational-wave electromagnetic follow-up._ Given a sky
@@ -114,7 +114,7 @@ software. The author thanks the SDSS, 2MRS (Huchra et al.), GLADE, and
 HyperLEDA teams for releasing their catalogs in machine-readable form,
 the CDS Strasbourg group for the VizieR service and the hips2fits proxy,
 and the WebGPU working group at the W3C for an API that makes
-multi-million-point browser rendering tractable. Skymap was developed
+multi-million-point browser rendering tractable. CosmoMap was developed
 as a personal didactic project; community feedback and bug reports are
 welcome via the GitHub issue tracker.
 
@@ -124,15 +124,15 @@ welcome via the GitHub issue tracker.
 - [ ] **Verify** the file is well-formed YAML front-matter + Markdown:
 
 ```bash
-head -20 /Users/rulkens/Development/js/skymap/paper/paper.md
-wc -w /Users/rulkens/Development/js/skymap/paper/paper.md
+head -20 <repo>/paper/paper.md
+wc -w <repo>/paper/paper.md
 ```
 
 Expected: front-matter delimited by `---` lines, body word count between 700 and 1100 (JOSS target ~1000 words excluding front-matter and references).
 
 ### Step 3.2: Write `paper.bib`
 
-- [ ] **Write `/Users/rulkens/Development/js/skymap/paper/paper.bib`** with the bibtex entries cited above:
+- [ ] **Write `<repo>/paper/paper.bib`** with the bibtex entries cited above:
 
 ```bibtex
 @article{Almeida2023,
@@ -254,8 +254,8 @@ Expected: front-matter delimited by `---` lines, body word count between 700 and
 - [ ] **Verify the bib parses**, e.g. with `pandoc` if available, otherwise just `grep` the citation keys against `paper.md`:
 
 ```bash
-grep -oE '@[A-Z][A-Za-z]+[0-9]{4}' /Users/rulkens/Development/js/skymap/paper/paper.md | sort -u > /tmp/paper_citekeys.txt
-grep -oE '^@[a-z]+\{[A-Z][A-Za-z]+[0-9]{4}' /Users/rulkens/Development/js/skymap/paper/paper.bib | sed 's/.*{//' | sort -u > /tmp/bib_citekeys.txt
+grep -oE '@[A-Z][A-Za-z]+[0-9]{4}' <repo>/paper/paper.md | sort -u > /tmp/paper_citekeys.txt
+grep -oE '^@[a-z]+\{[A-Z][A-Za-z]+[0-9]{4}' <repo>/paper/paper.bib | sed 's/.*{//' | sort -u > /tmp/bib_citekeys.txt
 diff /tmp/paper_citekeys.txt <(sed 's/^/@/' /tmp/bib_citekeys.txt)
 ```
 
@@ -266,7 +266,7 @@ Expected: empty diff — every `@Foo2020` in `paper.md` has a matching entry in 
 - [ ] **Commit:**
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 git add paper/paper.md paper/paper.bib
 git commit -m "$(cat <<'EOF'
 docs: add JOSS paper draft
@@ -288,12 +288,12 @@ git push origin main
 
 - [ ] **Open** https://joss.theoj.org/papers/new
 
-- [ ] **Fill** the submission form: repository URL `https://github.com/rulkens/skymap`, branch `main`, version `v0.1.0`, software paper path `paper/paper.md`. Author name and email match `paper.md`. Submit.
+- [ ] **Fill** the submission form: repository URL `https://github.com/rulkens/cosmomap`, branch `main`, version `v0.1.0`, software paper path `paper/paper.md`. Author name and email match `paper.md`. Submit.
 
-- [ ] **Verify by checking** that JOSS bot posts a "Pre-Review" issue on `rulkens/skymap` within ~24 hours:
+- [ ] **Verify by checking** that JOSS bot posts a "Pre-Review" issue on `rulkens/cosmomap` within ~24 hours:
 
 ```bash
-gh issue list --repo rulkens/skymap --search "JOSS in:title" --json number,title,state
+gh issue list --repo rulkens/cosmomap --search "JOSS in:title" --json number,title,state
 ```
 
 Expected: a pre-review issue exists, opened by `whedon` or `editorialbot`. Reply on that issue when the editor pings — the JOSS review cadence is async over weeks.

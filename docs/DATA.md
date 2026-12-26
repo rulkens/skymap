@@ -1,4 +1,4 @@
-# Skymap: data pipeline & catalogs
+# CosmoMap: data pipeline & catalogs
 
 Read this before touching `tools/` parsers, catalog builders, fetchers, or anything under `data/`.
 
@@ -20,12 +20,11 @@ Most sources also have a per-directory README under `data/raw/<source>/` with th
 
 ## Binary formats
 
-Eleven formats, each a magic + version header (the volume pyramid has no magic: a JSON sidecar plus headerless level files, versioned by its folder) followed by fixed- or variable-size records. A version bump makes the decoder reject old files loudly with a "regenerate" error rather than misread stale bytes; the fix is always to re-run the matching build command.
+Ten formats, each a magic + version header (the volume pyramid has no magic: a JSON sidecar plus headerless level files, versioned by its folder) followed by fixed- or variable-size records. A version bump makes the decoder reject old files loudly with a "regenerate" error rather than misread stale bytes; the fix is always to re-run the matching build command.
 
 | Format | Magic        | Version | Contents                                                                                                                                                          | Authority                                                                      |
 | ------ | ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | SKMP   | `0x504D4B53` | 10      | Galaxy point cloud: position, photometry, shape, stellar mass, baked angular bias weight (u8 at byte 55). 16-byte header + 64 bytes/galaxy.                       | [`galaxyCatalogFormat.ts`](../src/layers/galaxyCatalog/records/data/galaxyCatalogFormat.ts)   |
-| SKST   | `0x54534B53` | 1       | Stars in a spatial octree, cell-quantized to 6-byte records; interior nodes carry flux-weighted aggregates as a built-in LOD mip. 64-byte header + 16 bytes/node. | [`starCatalogFormat.ts`](../src/data/starCatalog/starCatalogFormat.ts)         |
 | SKOI / SKOC | ASCII   | 1       | Chunked octree container: 10-byte framing + JSON header + 24 B node rows + columnar records; one index per catalog, one object per chunk; chunks nest, and each object lists only the chunks rooted in its rows. A family is one row of data prefix, render schema, count stat and grid unit (`octreeFamilies.ts`). | [`octreeFormat.ts`](../src/data/octree/octreeFormat.ts) |
 | CCAT   | `0x54414343` | 1       | Featured structures (clusters, superclusters). 16-byte header + 28 bytes/record.                                                                                  | [`structureCatalogFormat.ts`](../src/layers/structure/catalog/data/structureCatalogFormat.ts) |
 | SCFD   | `0x44464353` | 4       | Self-describing scalar or vector field cube (density volumes, the CF4++ flow field). 96-byte header + f16 voxel array; origin and voxel size in the header's unit byte. | [`scalarFieldFormat.ts`](../packages/shared/src/data/volume/scalarFieldFormat.ts)              |
@@ -41,7 +40,6 @@ Eleven formats, each a magic + version header (the volume pyramid has no magic: 
 Each format has its own `<family>/v<N>/` folder, where `N` is that format's current version. Hashed data files are `immutable` ([DEPLOY.md](DEPLOY.md), "Cache-Control + CORS"), so no CDN pairs stale bytes with new code; the folder carries the version so a bump writes new logical names, and the old files stay on R2 for tabs still on the old manifest:
 
 - `galaxy-catalog/v10/`: `sdss-*`, `2mrs`, `glade-*`, `milliquas-*`, `desi-{deep,wedge,sgw}`, `famous` `.bin`
-- `star-catalog/v1/`: `stars-{small,medium,large}.bin` (SKST, the `format: 'skst'` side of the A/B)
 - `star-catalog/v2/`: `stars.bin` (the index) + `stars/<level>-<morton>.<hash>.bin` (one per chunk, named by its first root; a chunk packs several chunk roots' subtrees). Chunk names carry the bake's own content hash, so `build-data-manifest` neither hashes nor lists them. Chunks nest: the index names the chunks rooted in its own rows, each chunk names the next depth's, and the runtime resolves a chunk path straight through once its parent has decoded.
 - `structure-catalog/v1/`: `structures.ccat` + `structures_meta.json`
 - `scalar-field/v4/`: `flowfield`, `mcpm-workbench` `.scfd`
@@ -120,7 +118,7 @@ The pre-computed HyperLEDA cache shipped from R2 is deliberately partial (~52k o
 
 ```bash
 mkdir -p data/raw/hyperleda
-curl -L -o data/raw/hyperleda/hyperleda_pa.csv.gz https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz
+curl -L -o data/raw/hyperleda/hyperleda_pa.csv.gz https://data.cosmomap.org/data/hyperleda_pa.csv.gz
 gunzip data/raw/hyperleda/hyperleda_pa.csv.gz
 ```
 
@@ -148,7 +146,7 @@ npm run fetch-famous-images    # downloads + processes thumbnails; idempotent, -
 npm run build-famous           # public/data/galaxy-catalog/v10/famous.bin + famous_galaxies_meta.json + famousGalaxyNames.generated.ts
 ```
 
-To add a galaxy, edit `data/seeds/famous_galaxies.seed.json` (`id`, `names`, `ra`/`dec`, `distanceMpc`, `diameterKpc`, `type`, `description`) and re-run the last two steps, then commit the regenerated `src/layers/galaxyCatalog/famousGalaxies/data/famousGalaxyNames.generated.ts`. That table compiles each galaxy's id and names into the bundle in `famous.bin` record order, so cards, labels and `famous-<id>` links name a galaxy before the sidecar loads; the sidecar keeps the description, type and calibration. Skip this section entirely for survey-only data; the renderer works without `famous.bin`.
+To add a galaxy, edit `data/seeds/famous_galaxies.seed.json` (`id`, `names`, `ra`/`dec`, `distanceMpc`, `diameterKpc`, `type`, `description`, and `velocityKmS`, the measured heliocentric velocity behind the card's redshift) and re-run the last two steps, then commit the regenerated `src/layers/galaxyCatalog/famousGalaxies/data/famousGalaxyNames.generated.ts`. That table compiles each galaxy's id and names into the bundle in `famous.bin` record order, so cards, labels and `famous-<id>` links name a galaxy before the sidecar loads; the sidecar keeps the description, type and calibration. Skip this section entirely for survey-only data; the renderer works without `famous.bin`.
 
 A parallel curated list of well-known stars follows the same seed → build shape: `data/seeds/famous_stars.seed.json` and `data/seeds/sun.seed.json` (one schema, one catalog each) drive `npm run build-famous-stars`, which emits a generated render table per seed (`famousStars.generated.ts`, `sun.generated.ts`, in `src/layers/starCatalog/bodies/`) plus, over both seeds together, the Gaia/Hipparcos dedup ids and the shared `famous_stars_meta.json` sidecar.
 
@@ -188,9 +186,9 @@ Flags: `--cut N` (persistence sigma, default 5), `--smooth N` (default 2), `--so
 npm run build-stars
 ```
 
-Consumes `data/raw/gaia/`: paged Gaia DR3 CSVs, the GCNS 100 pc supplement, the Hipparcos-2 bright-star patch. It emits the v2 octree under `star-catalog/v2/`: the index `stars.bin` and one object per chunk, from one bake that serves every tier (a tier picks the pool size at runtime, not a file). Chunks are written before the objects that name them and the index last, so an interrupted bake leaves the previous index pointing at its own chunks. The bake re-chunks the rows left above the chunk roots until the index fits a chunk's own two bounds (32,768 records, 2,048 rows), so the object fetched before first paint stays small however large the catalog grows (2026-10-11 bake: index 145 rows / 9,067 records / 80 KB, 993 chunks two deep). Magnitudes and colours enter the bake snapped to the frozen LUT bin centres, so each blob's flux sums exactly what its records draw. The full build holds the Gaia superset in memory at once, so the npm script raises Node's heap to 16 GB (`NODE_OPTIONS=--max-old-space-size=16384`); the first full v2 bake peaked at 10.85 GB RSS and took 111 s.
+Consumes `data/raw/gaia/`: paged Gaia DR3 CSVs, the GCNS 100 pc supplement, the Hipparcos-2 bright-star patch. `tools/stars/bakeStars.ts` fills every path from the raw-data registry and runs the Rust bake, `tools/stars-rs` (requires a Rust toolchain), the only star builder. It emits the v2 octree under `star-catalog/v2/`: the index `stars.bin` and one object per chunk, from one bake that serves every tier (a tier picks the pool size at runtime, not a file). Chunks are written before the objects that name them and the index last, so an interrupted bake leaves the previous index pointing at its own chunks. The bake re-chunks the rows left above the chunk roots until the index fits a chunk's own two bounds (32,768 records, 2,048 rows), so the object fetched before first paint stays small however large the catalog grows (current bake: index 233 rows / 30,046 records, 882 chunks). Every row is dereddened first: the Edenhofer dust column from the Sun to the star, read from the `edenhofer-dust` L0 bricks in the output directory, comes off Gaia G and BP−RP by the Babusiaux et al. 2018 coefficients and off Hipparcos Hp and B−V by a derived k_Hp and 1/R_V (both in `dust.rs`), so the runtime's extinction is the only dimming a star gets. So `build-stars` runs after `build-dust-bricks`. Magnitudes and colours enter the bake snapped to the frozen LUT bin centres, so each blob's flux sums exactly what its records draw.
 
-The Rust port, `npm run build-stars-rs` (requires a Rust toolchain), still emits the v1 SKST tiers under `star-catalog/v1/`; a v2 port is its own later plan. It shares the TypeScript builder's encode/quantize/tier pipeline but is not byte-identical: it adds two dedup rules the TypeScript reference doesn't have, so its output subtracts a few more stars from the same inputs. The TypeScript build stays the reference implementation the Vitest suite exercises. See [`tools/stars-rs/README.md`](../tools/stars-rs/README.md) for the parity contract and the constellation-resolution stage it also runs.
+The bake also drops two kinds of duplicate stars (a famous star subtracted by Gaia id and by HIP, and a positional crossmatch-gap fallback), and writes `constellations.json`. `tests/fixtures/star-octree/` holds sets it baked: the app's decoder tests read them, and `cargo test` fails if the bake stops reproducing them. See [`tools/stars-rs/README.md`](../tools/stars-rs/README.md) for the contract and the constellation-resolution stage.
 
 ## Cosmic-web volumes
 
@@ -216,7 +214,7 @@ Earth's whole-globe base texture and its surface tile pyramid are two publicatio
 
 ### Live clouds
 
-`tools/cloud-bake-rs` (Rust) bakes a global cloud-opacity map for any UTC day from NASA GIBS VIIRS swaths and mosaics and from geostationary infrared (GIBS, EUMETView), gap-filled and matched to the static `cloud_combined_8192.tif`. `npm run fetch-cloud-inputs -- --confirm` pulls the baseline TIFF and the twelve Blue Marble 2004 months (~400 MB, `data/raw/textures/`; the ice mask uses the month of the bake date) from Skymap's R2 mirror of them, never NASA, and refuses any file `textures.sha256` does not pin (the mirror: `Cloud bake inputs` in [DEPLOY.md](DEPLOY.md)), then `npm run bake-clouds -- --out <file.webp>` writes an 8192×4096 grey lossy WebP and prints one JSON summary line; the exit code says whether to retry (3) or page a human (2, 4). Downloads cache per day in `data/raw/clouds/cache/`. `npm run build-live-clouds` bakes yesterday, writes the three tiers under a dated `live/v1/` folder and moves the pointer; the nightly Live datasets workflow runs it, and the app tries that map before the built-in one. CLI, exit codes and cache layout: [`tools/cloud-bake-rs/README.md`](../tools/cloud-bake-rs/README.md); upstreams and licences: [`data/raw/clouds/README.md`](../data/raw/clouds/README.md).
+`tools/cloud-bake-rs` (Rust) bakes a global cloud-opacity map for any UTC day from NASA GIBS VIIRS swaths and mosaics and from geostationary infrared (GIBS, EUMETView), gap-filled and matched to the static `cloud_combined_8192.tif`. `npm run fetch-cloud-inputs -- --confirm` pulls the baseline TIFF and the twelve Blue Marble 2004 months (~400 MB, `data/raw/textures/`; the ice mask uses the month of the bake date) from CosmoMap's R2 mirror of them, never NASA, and refuses any file `textures.sha256` does not pin (the mirror: `Cloud bake inputs` in [DEPLOY.md](DEPLOY.md)), then `npm run bake-clouds -- --out <file.webp>` writes an 8192×4096 grey lossy WebP and prints one JSON summary line; the exit code says whether to retry (3) or page a human (2, 4). Downloads cache per day in `data/raw/clouds/cache/`. `npm run build-live-clouds` bakes yesterday, writes the three tiers under a dated `live/v1/` folder and moves the pointer; the nightly Live datasets workflow runs it, and the app tries that map before the built-in one. CLI, exit codes and cache layout: [`tools/cloud-bake-rs/README.md`](../tools/cloud-bake-rs/README.md); upstreams and licences: [`data/raw/clouds/README.md`](../data/raw/clouds/README.md).
 
 ### Planet and moon positions (JPL Horizons)
 
@@ -302,10 +300,9 @@ Every refresh shares one shape: fetch, build, then `npm run sync-r2-secure` from
 | Planet textures        | `fetch-textures` (`--dev` for a subset)         | `build-textures`                                                 |
 | Planet + moon positions | `fetch-horizons`                                | `build-ephemeris-corrections` (commits a generated `.ts`, no R2 sync) |
 | Voyager 1/2 tracks     | `fetch-horizons -- voyager1 voyager2` + `fetch-voyager-windows` | `build-sampled-tracks -- voyager1 voyager2` (`sampledTrack.<id>.bin`) + `build-mission-events` (generated `missionEvents.generated.ts`) |
-| 2026 QQ8 track         | `fetch-horizons -- 2026-qq8`                    | `build-sampled-tracks -- 2026-qq8` (`sampledTrack.2026-qq8.bin`) |
 | Earth surface tiles    | `fetch-textures` + `fetch-eox` + `fetch-height` | `build-surface-tiles` (`--dev` for a quick z5 pass, albedo only) |
 | Live clouds            | `fetch-cloud-inputs` (once; `build-live-clouds` runs it) | `build-live-clouds` (`live/v1/` pointer + yesterday's three dated `earth-clouds-grey-*.webp` tiers; the Action uploads them, no `sync-r2`) |
-| Stars                  | `fetch-gaia`                                    | `build-stars` (`star-catalog/v2/` index + chunks)                 |
+| Stars                  | `fetch-gaia`                                    | `build-stars` (`star-catalog/v2/` index + chunks; after `build-dust-bricks`) |
 | Satellites             | `fetch-celestrak` (daily, by the Action)        | `build-satellites` (`live/v1/` pointer + dated `satellites.satg`; the Action uploads them, no `sync-r2`) |
 | Stellar streams        | `fetch-vasiliev2021` + `fetch-galstreams`       | `build-stellar-streams` (`stellar-streams/v1/`)                  |
 | MCPM density volume    | `data/raw/mcpm/` `.npy` tiers (README there)    | `build-mcpm` (`volume-pyramid/v2/mcpm.*`), then `build-mcpm-bricks` (`mcpm.*.L0.*`; owner's machine, needs `mcpm_sdss_d1.npy`) |

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { commandsNamed, fakeRenderPass } from '../../../../helpers/gpu/fakePass';
@@ -16,17 +17,17 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 
 const PICK_CODE = 9;
-const STATE = { settings: { stellarStreams: initialState } } as unknown as PassState;
-const VIEW = {
+const STATE = fake<PassState>({ settings: { stellarStreams: initialState } });
+const VIEW = fake<SlabView>({
   slab: { vp: new Float64Array(16) },
   camPos: [0, 0, 0],
   viewportPx: [8, 8],
-} as unknown as SlabView;
+});
 const ctxOf = (focusPickId: number | null) =>
-  ({
+  fake<FrameView>({
     drawPxPerRad: 1000,
     snapshot: { focusPickId, focusBlend: focusPickId === null ? 0 : 1 },
-  }) as unknown as FrameView;
+  });
 
 /** The focused-stream run the pick drew: [vertexCount, instanceCount, firstVertex, firstInstance]. */
 async function pickedDraw(focusPickId: number | null): Promise<readonly number[] | undefined> {
@@ -35,22 +36,22 @@ async function pickedDraw(focusPickId: number | null): Promise<readonly number[]
   await compiled(device, ...Object.values(ribbonPick.pipelines));
   const meta = [SAGITTARIUS, GD_1];
   await uploadStellarStreamRibbons(ribbonPick, meta);
-  const runtime = {
+  const runtime = fake<StellarStreamsRuntime>({
     ribbonPick,
     pickCode: PICK_CODE,
     meta: () => meta,
-  } as unknown as StellarStreamsRuntime;
+  });
   const { pass, commands } = fakeRenderPass(device);
-  stellarStreamsPass(runtime).drawPick!(
+  stellarStreamsPass(runtime).drawPick!({
     pass,
-    VIEW,
-    ctxOf(focusPickId),
-    STATE,
-    {
+    view: VIEW,
+    ctx: ctxOf(focusPickId),
+    state: STATE,
+    renderers: {
       ribbons: ready(device, ribbonPick)!,
     },
-    1,
-  );
+    fade: 1,
+  });
   return commandsNamed(commands, 'draw')[0]?.args as number[] | undefined;
 }
 

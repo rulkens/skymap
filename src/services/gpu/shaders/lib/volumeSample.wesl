@@ -7,7 +7,7 @@ import package::lib::volumeRaymarch::intersectAabb;
 
 // The detail region (DetailRegionDraw): boxes in the stored box's local [0,1]³, the texture
 // repeat-sampled at local · texScale. vec3 alignment alone places every member (no pad members).
-// TS twin: gpu/lib/regionUniforms.ts.
+// Written through its generated layout by drawVolumeFields and drawDustExtinction.
 struct RegionUniforms {
   settledLo: vec3<f32>, voxelMpc: f32,
   settledHi: vec3<f32>, fadeW: f32,

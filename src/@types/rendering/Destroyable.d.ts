@@ -3,7 +3,7 @@
  *
  * ### Why this type exists
  *
- * skymap's engine constructs ~13 subsystems at boot. Pre-this-PR their
+ * cosmomap's engine constructs ~13 subsystems at boot. Pre-this-PR their
  * teardown was a mosaic: some had a `destroy()` method, some had
  * `detach()`, some had `cancelRender()`, and seven had no teardown
  * method at all — so `engine.destroy()` had to know each subsystem's
@@ -16,7 +16,7 @@
  *
  * ### Why a `type` not an `interface`
  *
- * Per skymap convention; `type` aliases compose more cleanly with
+ * Per cosmomap convention; `type` aliases compose more cleanly with
  * intersection types like `SomeSubsystem & Destroyable`.
  */
 export type Destroyable = {

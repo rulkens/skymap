@@ -24,7 +24,7 @@ function nearestTsconfigHash(dir: string): string {
   return hash;
 }
 const tsconfigCacheKey: Plugin = {
-  name: 'skymap:tsconfig-cache-key',
+  name: 'cosmomap:tsconfig-cache-key',
   configureVitest: ({ experimental_defineCacheKeyGenerator }) =>
     experimental_defineCacheKeyGenerator(({ id }) =>
       nearestTsconfigHash(path.dirname(id.split('?')[0]!)),
@@ -54,8 +54,8 @@ export default defineConfig({
       'packages/shared/tests/**/*.test.{ts,tsx}',
       'packages/mcpm-workbench/tests/**/*.test.{ts,tsx}',
     ],
-    // Two astro builds (~20 s); run by `npm run site:modes` (vitest.site.config.ts).
-    exclude: [...configDefaults.exclude, 'tests/packages/website/siteMode.test.ts'],
+    // An astro build (~10 s); run by `npm run site:built` (vitest.site.config.ts).
+    exclude: [...configDefaults.exclude, 'tests/packages/website/siteBuild.test.ts'],
     setupFiles: ['tests/setup/webgpuGlobals.ts', 'tests/setup/reactTestEnv.ts'],
   },
 });

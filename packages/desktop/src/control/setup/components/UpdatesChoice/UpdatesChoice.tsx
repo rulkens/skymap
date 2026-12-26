@@ -45,7 +45,7 @@ function UpdatesChoice({ setup, onSave }: UpdatesChoiceProps): ReactNode {
           checked={setup.autostart}
           onChange={(e) => onSave({ ...setup, autostart: e.target.checked })}
         />
-        Start Skymap when the computer starts
+        Start CosmoMap when the computer starts
       </label>
       <fieldset className={styles.fieldset}>
         <legend className={chrome.legend}>Data updates</legend>

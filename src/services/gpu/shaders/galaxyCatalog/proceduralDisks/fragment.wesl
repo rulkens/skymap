@@ -41,7 +41,7 @@ fn fs(in: VsOut) -> @location(0) vec4<f32> {
   // a roughly linear fade. Alpha carries it: blending is premultiplied additive.
   let edgeFade = circularMask(radius, 0.6, 1.0);
   let edgeFadeLinear = edgeFade * edgeFade;
-  // procFadeOut is 1.0 except for Famous galaxies with a loaded WebP.
+  // procFadeOut is 1.0 except for galaxies with a loaded picture.
   let alpha = intensity * in.crossfadeAlpha * edgeFadeLinear * in.procFadeOut * in.focusDim;
   return vec4<f32>(tinted * alpha, alpha);
 }

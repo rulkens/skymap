@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { drawStellarStreams } from '../../../../../src/layers/stellarStreams/streaks/render/draw/drawStellarStreams';
@@ -25,10 +26,13 @@ async function setup() {
   const renderer = createStellarStreamsRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(renderer.pipelines));
   const streams = ready(device, renderer)!;
-  await uploadStellarStreams(renderer, {
-    records: new Float32Array(10),
-    particleCount: 1,
-  } as unknown as StellarStreamsPayload);
+  await uploadStellarStreams(
+    renderer,
+    fake<StellarStreamsPayload>({
+      records: new Float32Array(10),
+      particleCount: 1,
+    }),
+  );
   device.calls.writeBuffer.length = 0;
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   const draws = () => device.calls.passes[0]!.commands.filter((c) => c.method === 'draw');

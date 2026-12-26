@@ -22,7 +22,7 @@
   gap: var(--space-4);
 }
 
-/* Skymap's own icon (the favicon), one cap high on the baseline: the tile spans
+/* CosmoMap's own icon (the favicon), one cap high on the baseline: the tile spans
    the capitals, so icon and name read as one lockup and the line box keeps its height. */
 .icon {
   flex: none;

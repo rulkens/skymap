@@ -32,7 +32,7 @@ export function weslStaticPlugin(options: { weslToml?: string } = {}): Plugin {
   const tomlFile = path.resolve(options.weslToml ?? 'wesl.toml');
   let project: Promise<WeslProject> | null = null;
   return {
-    name: 'skymap:wesl-static',
+    name: 'cosmomap:wesl-static',
     enforce: 'pre',
     async load(id) {
       const file = STATIC_ID.exec(id)?.groups?.file;

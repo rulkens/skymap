@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { selectByIds } from '../../../../tools/utils/cli/selectByIds';
 
-const ROWS = [{ id: 'voyager1' }, { id: 'voyager2' }, { id: '2026-qq8' }];
+const ROWS = [{ id: 'voyager1' }, { id: 'voyager2' }, { id: '2030-ab' }];
 
 describe('selectByIds', () => {
   it('keeps every row when no id is given', () => {
@@ -10,15 +10,15 @@ describe('selectByIds', () => {
   });
 
   it('keeps only the named rows, in table order', () => {
-    expect(selectByIds(ROWS, ['2026-qq8', 'voyager1'])).toEqual([
+    expect(selectByIds(ROWS, ['2030-ab', 'voyager1'])).toEqual([
       { id: 'voyager1' },
-      { id: '2026-qq8' },
+      { id: '2030-ab' },
     ]);
   });
 
   it('rejects an unknown id and lists the valid ones', () => {
-    expect(() => selectByIds(ROWS, ['2026-qq8', 'voyager3'])).toThrow(
-      'unknown id "voyager3"; valid ids: voyager1, voyager2, 2026-qq8',
+    expect(() => selectByIds(ROWS, ['2030-ab', 'voyager3'])).toThrow(
+      'unknown id "voyager3"; valid ids: voyager1, voyager2, 2030-ab',
     );
   });
 });

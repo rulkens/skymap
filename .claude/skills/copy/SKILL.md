@@ -1,6 +1,6 @@
 ---
 name: copy
-description: Write or rewrite short user-facing copy in Skymap (exhibit ledes and sections, palette blurbs, website sections, tour captions) as options the owner picks from. Use when asked to write, rewrite, improve or "fix the copy" of a lede, blurb, label, caption or site paragraph.
+description: Write or rewrite short user-facing copy in CosmoMap (exhibit ledes and sections, palette blurbs, website sections, tour captions) as options the owner picks from. Use when asked to write, rewrite, improve or "fix the copy" of a lede, blurb, label, caption or site paragraph.
 ---
 
 # Copy
@@ -17,7 +17,7 @@ judged options per line and records what he picks. Background: the research behi
   comes from people, places and "we", never from adjectives or metaphors.
 - **Everything else** (site, palette, UI): literal and short, per `ui-ux.md` § Copy.
 - **Science and data claims stay strictly true** everywhere. App-feature lines go in as the owner typed them.
-- The product is `Skymap` in running text.
+- The product is `CosmoMap` in running text.
 
 ## Inputs to load first
 

@@ -1,18 +1,17 @@
-# Cloudflare Workers deploy config for Skymap.
+# Cloudflare Workers deploy config for CosmoMap.
 #
 # The Worker (src/worker.ts) is a thin pass-through to the static assets
 # in `dist/`, plus the website's contact endpoint (closed until configured).
 # Its purpose is to register the project as "Worker + Assets"
 # rather than "Assets-only" — see the docblock in src/worker.ts for the
-# rationale.  Once the project type is upgraded, the dashboard's Variables
-# and Secrets panel becomes available and infrastructure config (e.g.
-# VITE_DATA_BASE_URL) can move out of `.env.production` and into the
-# Cloudflare project's settings.
+# rationale.  Runtime secrets then live in the dashboard; the build's
+# VITE_DATA_BASE_URL stays in the tracked `.env.production`, because neither
+# dashboard variables nor `[vars]` here reach `npm run build` (.gitignore).
 #
 # `compatibility_date` pins the Workers runtime API surface to a specific
 # day's behaviour.  Bump it deliberately (after testing) to opt into newer
 # runtime features; never silently track latest.
-name = "skymap"
+name = "cosmomap"
 main = "src/worker.ts"
 compatibility_date = "2026-05-05"
 
@@ -20,32 +19,18 @@ compatibility_date = "2026-05-05"
 # `npm run build` (which writes `dist/`), then `wrangler deploy` reads
 # this block to bundle those assets alongside the Worker.  Requests that
 # match a file in `dist/` get served directly from Cloudflare's edge
-# without invoking the Worker; only unmatched paths reach the Worker's
-# fetch handler — which itself falls back to ASSETS via the SPA rule
-# below.  In practice this means single-page-app routes (e.g. /info/12345)
-# get index.html, and a real 404 only happens if the SPA fallback can't
-# resolve either.
+# without invoking the Worker.  The website owns the root, so a path that
+# matches nothing gets its 404 page; the app keeps its state in the query
+# and hash, so it has no paths of its own to fall back for.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
-# The contact form's endpoint (docs/DEPLOY.md, "Opening the contact form").
-# Named here so the Worker sees it before the SPA fallback does; the Worker
-# hands every other method on this path to ASSETS, so nothing else changes.
-run_worker_first = ["/api/contact"]
+not_found_handling = "404-page"
+# Paths the Worker answers before the assets do: the contact form's endpoint
+# (docs/DEPLOY.md, "Opening the contact form"; every other method on it goes
+# on to ASSETS) and `/app`, redirected to `/app/` (src/worker.ts).
+run_worker_first = ["/api/contact", "/app"]
 
-# Worker-runtime + build-time variables.  Cloudflare's deploy pipeline
-# exposes `[vars]` to the build command's environment (so Vite picks
-# them up via `process.env` and inlines `import.meta.env.VITE_*` into
-# the bundle), and also passes them to the Worker at runtime via the
-# `env` parameter.  Both surfaces matter here:
-#   - At build, `VITE_DATA_BASE_URL` controls the URL prefix Vite
-#     inlines into the cloudLoader fetch sites.
-#   - At runtime, the Worker doesn't read it (it's a thin pass-through
-#     to the ASSETS binding), but having it available means a future
-#     edge-side rewriter could centralise the catalog host.
-#
-# This is the "non-secret config in code" pattern.  Real secrets go
-# via `npx wrangler secret put`, never in this file.
-[vars]
-VITE_DATA_BASE_URL = "https://pub-1bb6105b369a485ebe7acaa36779d91e.r2.dev"
+# Cloudflare builds every other branch with `wrangler preview`, which refuses to run without this
+# block. Empty is enough: a preview needs no settings of its own.
+[previews]

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { writeSatelliteProfiles } from '../../../../../src/layers/satellites/points/utils/writeSatelliteProfiles';
 import { SATELLITE_PROFILES } from '../../../../../src/layers/satellites/points/data/satelliteProfiles';
@@ -13,10 +14,10 @@ describe('writeSatelliteProfiles', () => {
     ) as Record<SatelliteProfileId, Vec3>;
     colors['starlink-v2-mini'] = [0.25, 0.5, 0.75];
     const writeBuffer = vi.fn();
-    const points = {
+    const points = fake<SatellitePointRenderer>({
       device: { queue: { writeBuffer } },
       resources: { profiles: {} },
-    } as unknown as SatellitePointRenderer;
+    });
 
     writeSatelliteProfiles(points, colors);
     const profileScratch = writeBuffer.mock.calls[0]![2] as Float32Array;

@@ -53,7 +53,7 @@ function DebugPanel({
 }: DebugPanelProps) {
   return (
     <div className={styles.root}>
-      <div className={styles.title}>Skymap Debug</div>
+      <div className={styles.title}>CosmoMap Debug</div>
       <AssetLoadingSection slots={slots} assetPriorities={assetPriorities} />
       <FrameStatsRow frameStats={frameStats} />
       <GpuTimingsSection service={timingService} />

@@ -1,31 +1,24 @@
+import { MIN_DISTANCE_MPC } from '../../../utils/camera/orbitCamera/clampDistance';
+
+// Far-field floor, in point sizes: the ring stays a legible dot around a sub-pixel subject.
+const RING_FLOOR_POINT_SIZES = 6;
+
 /**
- * selectionRingRadiusPx — on-screen radius (pixels) of the selection halo for
- * a target of physical radius `radiusMpc` viewed from `camDistMpc`. Halo only:
- * the Milky-Way pick target sizes itself in `milkyWay/pick/vertex.wesl`.
- *
- * Mirrors points/vertexBody.wesl's apparent-size billboard:
- *
- *   apparentPxRadius = (radiusMpc / max(camDistMpc, 0.001)) * pxPerRad
- *   sizePx           = max(pointSizePx, apparentPxRadius * 0.5)
- *   ringRadiusPx     = sizePx * RING_SIZE_SCALE
- *
- * The `* 0.5` cancels half of the 4x padding baked into the points
- * billboard footprint; without it the halo balloons on zoomed-in galaxies.
- *
- * `radiusMpc` convention: a galaxy passes `diameterKpc * 2 / 1000` (the padded
- * footprint); the Milky Way passes `MILKY_WAY_DISC_RADIUS_KPC / 1000`.
+ * Screen radius (px) of the selection halo around a subject of drawn radius `radiusMpc`:
+ * `apparentScale` × its apparent radius, never under `pointSizePx · 6`. The apparent radius comes back too, for the
+ * caller's `overflowFade`.
  */
-
-const RING_SIZE_SCALE = 6;
-
 export function selectionRingRadiusPx(
   radiusMpc: number,
   camDistMpc: number,
   pxPerRad: number,
   pointSizePx: number,
-): number {
-  const safeDist = Math.max(camDistMpc, 0.001);
-  const apparentPxRadius = (radiusMpc / safeDist) * pxPerRad;
-  const sizePx = Math.max(pointSizePx, apparentPxRadius * 0.5);
-  return sizePx * RING_SIZE_SCALE;
+  apparentScale: number,
+): { ringRadiusPx: number; apparentRadiusPx: number } {
+  // Divide guard only: real distances to a planet are far below any Mpc-scale floor.
+  const apparentRadiusPx = (radiusMpc / Math.max(camDistMpc, MIN_DISTANCE_MPC)) * pxPerRad;
+  return {
+    ringRadiusPx: Math.max(pointSizePx * RING_FLOOR_POINT_SIZES, apparentScale * apparentRadiusPx),
+    apparentRadiusPx,
+  };
 }

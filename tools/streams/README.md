@@ -65,7 +65,7 @@ across reruns over the same inputs. On 2026-11-07 it wrote 128,419 particles in 
   (`streamFocusBoost`): a target surface brightness over the stream's summed sprite flux (luminosity ×
   size²) per track area, the length grown by one streak flow loop, clamped to [1, 5]. On 2026-11-07: 5
   streams at 1 (Sagittarius among them), 21 at the cap, median 3.6.
-- **Frame**: heliocentric J2000 equatorial, Mpc, as everywhere in skymap.
+- **Frame**: heliocentric J2000 equatorial, Mpc, as everywhere in CosmoMap.
 
 Tunables (particle budget, sizes, luminosities, seeds) live in
 [`data/streamsBuild.constants.ts`](data/streamsBuild.constants.ts).

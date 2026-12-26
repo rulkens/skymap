@@ -627,7 +627,7 @@ describe('stepCameraRuntime — the openspace scheme', () => {
 
     const edge = stepWith(h, []);
 
-    expect(edge.next.scheme).toBe('skymap');
+    expect(edge.next.scheme).toBe('cosmomap');
     expect(edge.next.register.winner).toBe('resting');
     expect(commitsIn(edge)).toBe(1);
     expect(atRest(edge.next.navigator.velocity)).toBe(true);
@@ -640,7 +640,7 @@ describe('stepCameraRuntime — the openspace scheme', () => {
     expect(stepWith(h, []).requestRender).toBe(false);
   });
 
-  it('skymap scheme: a navDrag step is inert', () => {
+  it('cosmomap scheme: a navDrag step is inert', () => {
     const h = makeCameraSimHarness({ focusBody: null });
     h.frame(2);
     h.store.dispatch(inputGestureStarted({ source: 'canvas', intent: 'orbit' }));
@@ -719,7 +719,7 @@ describe('stepCameraRuntime — the openspace scheme', () => {
     return pose.pose;
   };
 
-  it('a skymap drag toggled to openspace mid-drag keeps turning, and its release keeps the pose', () => {
+  it('a cosmomap drag toggled to openspace mid-drag keeps turning, and its release keeps the pose', () => {
     const h = makeCameraSimHarness({ focusBody: null });
     h.frame(2);
     const start = yawOf(h);

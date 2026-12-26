@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * flowCompute — the row's own gate (handed value above 0 AND the cube committed) and what
  * it hands the renderer: the frame's single encoder, never an out-of-band submit.
@@ -15,7 +16,7 @@ vi.mock('../../../../../src/layers/flow/streamlines/render/encode/encodeFlow', (
   encodeFlow: vi.fn(),
 }));
 
-const RENDERER = { label: 'flow' } as unknown as FlowFieldRenderer;
+const RENDERER = fake<FlowFieldRenderer>({ label: 'flow' });
 
 function flowStub(over: Partial<FlowSettings> = {}): FlowSettings {
   return {
@@ -32,31 +33,27 @@ function flowStub(over: Partial<FlowSettings> = {}): FlowSettings {
   };
 }
 
-/** A ready asset slot — `slotReady` reads `committed() !== null`. */
-function readySlot() {
-  return { committed: () => ({ kind: 'ready', req: undefined, value: undefined, loadedAtMs: 0 }) };
-}
-
-/** The runtime `flowCompute(runtime)` closes over: the renderer and the load status. */
-function makeRuntime(init: { slot?: unknown } = {}): FlowRuntime {
-  return {
+/** The runtime `flowCompute(runtime)` closes over: the renderer and the load status (`slotReady` reads `committed() !== null`). */
+function makeRuntime(loaded = true): FlowRuntime {
+  return fake<FlowRuntime>({
     renderer: RENDERER,
     sim: {},
-    // `'slot' in init` (not `??`) so a caller can pass `slot: null` to model
-    // the pre-wireSlots window — `null ?? readySlot()` would swallow it.
-    slot: 'slot' in init ? init.slot : readySlot(),
-  } as unknown as FlowRuntime;
+    slot: {
+      committed: () =>
+        loaded ? { kind: 'ready', req: undefined, value: undefined, loadedAtMs: 0 } : null,
+    },
+  });
 }
 
 /** The minimal `PassState` `encode` reads: `settings.flow`, forwarded to the renderer. */
 function stateStub(flow?: Partial<FlowSettings>): PassState {
-  return { settings: { flow: flowStub(flow) } } as unknown as PassState;
+  return fake<PassState>({ settings: { flow: flowStub(flow) } });
 }
 
 const encoder = {} as unknown as GPUCommandEncoder;
 
 const NOW_MS = 12345;
-const ctxStub = { snapshot: { nowMs: NOW_MS } } as unknown as FrameView;
+const ctxStub = fake<FrameView>({ snapshot: { nowMs: NOW_MS } });
 
 /** Runs the row the way the executor does: the renderers it declares, then `encode` with them. */
 function run(runtime: FlowRuntime, state: PassState, fade: number, claim = () => ({})) {
@@ -82,7 +79,7 @@ describe('flowCompute', () => {
   });
 
   it('declares no renderer, and skips, when the cube is not loaded', () => {
-    const renderers = run(makeRuntime({ slot: null }), stateStub(), 1);
+    const renderers = run(makeRuntime(false), stateStub(), 1);
     expect(renderers).toEqual({ flow: null });
     expect(encodeFlow).not.toHaveBeenCalled();
   });
@@ -99,7 +96,7 @@ describe('flowCompute', () => {
       encoder,
       RENDERER,
       runtime.sim,
-      (state as unknown as { settings: { flow: FlowSettings } }).settings.flow,
+      state.settings.flow,
       NOW_MS,
       claim,
     );

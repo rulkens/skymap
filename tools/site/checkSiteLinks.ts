@@ -1,23 +1,23 @@
 /**
  * Internal link check over the built website: every `href`/`src` in
- * `dist/<base>/**.html` must resolve (see resolveSiteLink for the rules), and
+ * the site's `dist/**.html` must resolve (see resolveSiteLink for the rules), and
  * every link into the app must be a view the app's own parser and tables know.
  * Run after `npm run site:build`; CI does. Exits 1 on any broken link, or on
  * a docs page that is built while its row in the docs tree still says planned.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, posix, relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { distDir } from '../utils/io/distDir';
-import { toolPages } from '../utils/io/toolPages';
 import { DOCS_TREE } from '../../packages/website/src/data/docsTree';
 import { appViewProblem } from './utils/appViewProblem';
 import { extractIds } from './utils/extractIds';
 import { extractLinks } from './utils/extractLinks';
 import { resolveSiteLink } from './utils/resolveSiteLink';
+import { siteHtmlFiles } from './utils/siteHtmlFiles';
+import { APP_BASE } from '../../packages/website/src/data/appLink';
 
-const base = `/${toolPages.website}/`;
-const siteDir = resolve(distDir, toolPages.website);
+const siteDir = distDir;
 const publicDir = resolve(import.meta.dirname, '../../public');
 
 if (!existsSync(siteDir)) {
@@ -25,16 +25,10 @@ if (!existsSync(siteDir)) {
   process.exit(1);
 }
 
-const htmlFiles = (dir: string): string[] =>
-  readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? htmlFiles(path) : path.endsWith('.html') ? [path] : [];
-  });
-
 const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
 const idCache = new Map<string, ReadonlySet<string>>();
 const ctx = {
-  base,
+  app: APP_BASE,
   hasBuilt: (rel: string) => isFile(join(siteDir, rel)),
   hasPublic: (rel: string) => isFile(join(publicDir, rel)),
   idsOf: (rel: string) => {
@@ -52,10 +46,9 @@ const failures: string[] = [];
 const pending = new Map<string, Set<string>>();
 let checked = 0;
 
-for (const file of htmlFiles(siteDir)) {
-  const rel = relative(siteDir, file).split(sep).join(posix.sep);
-  const pagePath = base + rel.replace(/index\.html$/, '');
-  for (const href of extractLinks(readFileSync(file, 'utf8'))) {
+for (const rel of siteHtmlFiles(siteDir)) {
+  const pagePath = '/' + rel.replace(/index\.html$/, '');
+  for (const href of extractLinks(readFileSync(join(siteDir, rel), 'utf8'))) {
     const verdict = resolveSiteLink(pagePath, href, ctx);
     if (verdict.kind === 'skip') continue;
     checked++;

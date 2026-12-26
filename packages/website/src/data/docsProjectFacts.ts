@@ -3,7 +3,7 @@ import pkg from '../../../../package.json';
 import { REPO_BLOB } from './siteIdentity';
 
 const CHECKED = '2026-10-07';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 const BACKLOG = `${REPO_BLOB}/docs/BACKLOG.md`;
 const BACKLOG_LABEL = `the list of work not yet started, ${IN_REPO}`;
 const DEPLOY = `${REPO_BLOB}/docs/DEPLOY.md`;
@@ -63,7 +63,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'bench-not-app',
     about: 'app',
-    text: 'A workbench is a small app of its own, built apart from what a visitor to Skymap downloads.',
+    text: 'A workbench is a small app of its own, built apart from what a visitor to CosmoMap downloads.',
     source: `${REPO_BLOB}/tools/galaxy-renderer/README.md`,
     sourceLabel: `the galaxy renderer’s manual, ${IN_REPO}`,
     checked: CHECKED,
@@ -113,7 +113,7 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'debug-open',
     about: 'app',
-    text: 'The D key opens a panel headed “Skymap Debug” at the right of the window, and closes it. It is in the published app, with no flag and no button, so it needs a keyboard. It stays hidden while the welcome screen, a tour or an exhibit is up or the interface is hidden, and with cinema in the address.',
+    text: 'The D key opens a panel headed “CosmoMap Debug” at the right of the window, and closes it. It is in the published app, with no flag and no button, so it needs a keyboard. It stays hidden while the welcome screen, a tour or an exhibit is up or the interface is hidden, and with cinema in the address.',
     source: `${REPO_BLOB}/src/state/input/keyboardShortcuts.ts`,
     sourceLabel: `the keyboard shortcuts, ${IN_REPO}`,
     checked: CHECKED,
@@ -137,15 +137,15 @@ export const DOCS_PROJECT_FACTS: readonly Fact[] = [
   {
     id: 'debug-hook',
     about: 'app',
-    text: 'On every page load the app sets window.__skymap, an object our own tools drive it through: the store’s dispatch and getState, and three promises, for the app being ready, for the next frame, and for a frame with nothing still fading in.',
-    source: `${REPO_BLOB}/src/state/automation/installSkymapHook.ts`,
+    text: 'On every page load the app sets window.__cosmomap, an object our own tools drive it through: the store’s dispatch and getState, and three promises, for the app being ready, for the next frame, and for a frame with nothing still fading in.',
+    source: `${REPO_BLOB}/src/state/automation/installCosmoMapHook.ts`,
     sourceLabel: `the hook for tools, ${IN_REPO}`,
     checked: CHECKED,
   },
   {
     id: 'debug-hook-modes',
     about: 'app',
-    text: 'With perf in the address the app also sets window.__skymapPerf, for the perf tool, and with cinema window.__skymapRecorder, for the film recorder.',
+    text: 'With perf in the address the app also sets window.__cosmomapPerf, for the perf tool, and with cinema window.__cosmomapRecorder, for the film recorder.',
     source: `${REPO_BLOB}/src/state/perf/installPerfHook.ts`,
     sourceLabel: `the hook of the perf tool, ${IN_REPO}`,
     checked: CHECKED,

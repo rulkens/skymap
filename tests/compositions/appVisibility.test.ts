@@ -104,14 +104,14 @@ const flowPass: ContentPass<'flow'> = {
   name: 'typeOnly',
   fade: 'flow',
   drawRenderers: () => ({}),
-  enabled: (_state, _ctx, _view, fade) => fade > 0,
+  enabled: ({ fade }) => fade > 0,
   draw: () => {},
 };
 const surveyPass: ContentPass<'survey'> = {
   name: 'typeOnly',
   fade: 'survey',
   drawRenderers: () => ({}),
-  enabled: (_state, _ctx, _view, fade) => fade.milliquas > 0,
+  enabled: ({ fade }) => fade.milliquas > 0,
   draw: () => {},
 };
 const _passes: readonly ContentPass[] = [flowPass, surveyPass];

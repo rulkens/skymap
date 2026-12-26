@@ -15,7 +15,7 @@ const FUSED_MINUS = /--(?![;)])/;
  */
 export function minifyStaticWgslPlugin(): Plugin {
   return {
-    name: 'skymap:minify-static-wgsl',
+    name: 'cosmomap:minify-static-wgsl',
     apply: 'build',
     enforce: 'post',
     async buildStart() {

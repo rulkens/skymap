@@ -1,17 +1,17 @@
 {
-  "name": "skymap",
+  "name": "cosmomap",
   "version": "0.6.0",
   "private": true,
   "description": "Interactive WebGPU 3D explorer for the SDSS, GLADE, and 2MRS galaxy catalogs.",
   "license": "MIT",
-  "author": "Alexander Rulkens <rulkens@gmail.com>",
-  "homepage": "https://skymap.rulkens.com",
+  "author": "Alexander Rulkens",
+  "homepage": "https://cosmomap.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rulkens/skymap.git"
+    "url": "https://github.com/rulkens/cosmomap.git"
   },
   "bugs": {
-    "url": "https://github.com/rulkens/skymap/issues"
+    "url": "https://github.com/rulkens/cosmomap/issues"
   },
   "keywords": [
     "webgpu",
@@ -62,8 +62,7 @@
     "build-meshes": "tsx tools/meshes/buildMeshes.ts && npm run build-data-manifest",
     "promote-mcpm-workbench": "tsx tools/volumes/promoteWorkbenchExport.ts",
     "convert-workbench-export": "tsx tools/volumes/convertWorkbenchExport.ts",
-    "build-stars": "NODE_OPTIONS=--max-old-space-size=16384 tsx tools/stars/buildStars.ts && npm run build-data-manifest",
-    "build-stars-rs": "cargo run --manifest-path tools/stars-rs/Cargo.toml --release -- --out public/data && npm run build-data-manifest",
+    "build-stars": "tsx tools/stars/bakeStars.ts && npm run build-data-manifest",
     "build-famous": "tsx tools/famous/buildFamous.ts && npm run build-data-manifest",
     "build-famous-stars": "tsx tools/famous/buildFamousStars.ts && npm run build-data-manifest",
     "build-ephemeris-corrections": "tsx tools/bodies/buildEphemerisCorrections.ts",
@@ -143,10 +142,10 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "move-files": "tsx packages/move-files/src/cli.ts",
-    "site": "npm run dev --workspace @skymap/website",
-    "desktop": "npm run dev --workspace @skymap/desktop",
-    "site:build": "npm run build --workspace @skymap/website",
-    "site:check": "npm run check --workspace @skymap/website",
+    "site": "npm run dev --workspace @cosmomap/website",
+    "desktop": "npm run dev --workspace @cosmomap/desktop",
+    "site:build": "npm run build --workspace @cosmomap/website",
+    "site:check": "npm run check --workspace @cosmomap/website",
     "site:media": "tsx tools/site/buildHeroMedia.ts",
     "site:press-kit": "tsx --import ./tools/site/rawTextImports.mjs tools/site/buildPressKit.ts",
     "site:links": "tsx --import ./tools/site/stubCssImports.mjs tools/site/checkSiteLinks.ts",
@@ -156,7 +155,7 @@
     "site:requests": "tsx tools/site/shotRequests.ts",
     "site:external": "tsx tools/site/checkExternalLinks.ts",
     "site:repeats": "vitest run tests/packages/website/factRepeats.test.ts",
-    "site:modes": "vitest run --config vitest.site.config.ts",
+    "site:built": "vitest run --config vitest.site.config.ts",
     "site:compare": "tsx tools/site/compareSite.ts",
     "site:fold": "tsx tools/site/checkFold.ts",
     "site:shots": "tsx tools/site/shootSiteShots.ts",

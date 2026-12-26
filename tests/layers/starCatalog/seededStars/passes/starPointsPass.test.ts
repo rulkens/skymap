@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starPointsPass — the point-partition star content row.
  *
@@ -9,7 +10,7 @@
  * per frame (no cache), so a promoted star never draws as point AND sphere.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { mat4 } from 'wgpu-matrix';
 
 import { starPointsPass } from '../../../../../src/layers/starCatalog/seededStars/passes/starPointsPass';
@@ -17,12 +18,14 @@ import { gateTrailGroup } from '../../../../../src/services/engine/layer/gateTra
 import { gatePassByFade } from '../../../../../src/services/engine/layer/gatePassByFade';
 import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisibility';
 import { CONTENT_PASSES } from '../../../../../src/services/engine/frame/passes/index';
+import type { StarPointFrame } from '../../../../../src/layers/starCatalog/seededStars/@types/StarPointFrame';
+import type { StarPointRenderer } from '../../../../../src/layers/starCatalog/seededStars/@types/StarPointRenderer';
 import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@types/StarCatalogRuntime';
 import { FRAME_ORDER } from '../../../../../src/services/engine/frame/frameOrder';
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
 import { rebaseViewProj } from '../../../../../src/utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../../src/utils/math/narrowMat4';
-import { starExposureRamp } from '../../../../../src/layers/starCatalog/photometry/utils/starExposureRamp';
+import { starExposureRamp } from '../../../../../src/utils/photometry/starExposureRamp';
 import { SEEDED_STAR_CATALOGS } from '../../../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs';
 import { GALACTIC_CENTRE_ANCHOR } from '../../../../../src/data/places/galacticCentre';
 import { SCENE_S_STARS } from '../../../../../src/layers/starCatalog/bodies/sceneSStars';
@@ -52,25 +55,44 @@ import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCodes';
 import { STAR_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/starCatalog/sources/starCatalogSourceRows';
 import { testPickCode } from '../../../../support/testPickCode';
+import { EXTINCTION_TARGET_ID } from '../../../../../src/data/rendering/extinctionTarget.constants';
 
-// The draw function is the seam under test: route it to the stub renderer's `setStars` / `draw` spies.
+// The draw functions are the seam under test: route them to spies.
+const { starsSpy, pointsDrawSpy, pickSpy } = vi.hoisted(() => ({
+  starsSpy: vi.fn<(stars: readonly PositionedStar[]) => void>(),
+  pointsDrawSpy:
+    vi.fn<
+      (
+        pass: GPURenderPassEncoder,
+        viewProj: Float32Array,
+        viewportPx: Vec2,
+        frame: StarPointFrame,
+      ) => void
+    >(),
+  pickSpy: vi.fn<(pass: GPURenderPassEncoder, args: { points: { packedId: number }[] }) => void>(),
+}));
+beforeEach(() => {
+  starsSpy.mockClear();
+  pointsDrawSpy.mockClear();
+  pickSpy.mockClear();
+});
 vi.mock('../../../../../src/layers/starCatalog/seededStars/render/draw/drawStarPoints', () => ({
   drawStarPoints: (
-    pass: unknown,
-    points: { setStars(s: unknown): void; draw(...a: unknown[]): void },
-    stars: unknown,
-    frame: { viewProj: unknown; viewportPx: unknown },
+    pass: GPURenderPassEncoder,
+    _points: unknown,
+    stars: readonly PositionedStar[],
+    frame: StarPointFrame,
   ) => {
-    points.setStars(stars);
-    points.draw(pass, frame.viewProj, frame.viewportPx, frame);
+    starsSpy(stars);
+    pointsDrawSpy(pass, frame.viewProj, frame.viewportPx, frame);
   },
 }));
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints', () => ({
   drawBodyPickPoints: (
-    pass: unknown,
-    r: { drawPoints(p: unknown, a: unknown): void },
-    args: unknown,
-  ) => r.drawPoints(pass, args),
+    pass: GPURenderPassEncoder,
+    _pick: unknown,
+    args: { points: { packedId: number }[] },
+  ) => pickSpy(pass, args),
 }));
 
 /** Codes from 40 up: a stamp that packs the catalog value instead fails. */
@@ -79,13 +101,13 @@ const PICK_CODES = catalogPickCodes(STAR_CATALOG_SOURCE_ROWS, testPickCode('star
 const ALL_ON = { famousStar: 1, gaiaStars: 1, sStar: 1, sun: 1 } as const;
 
 // Non-default values so the ramp fold is observable (a raw-brightness bug would show).
-const STAR_CATALOG_SETTINGS = {
+const STAR_CATALOG_SETTINGS = fake<StarCatalogSettings>({
   sizePx: 3.25,
   brightness: 0.8,
   exposureNearX: 15,
   exposureMidX: 57,
   exposureFarX: 70,
-} as unknown as StarCatalogSettings;
+});
 
 type Catalogs = Partial<Record<SeededStarCatalogId, boolean>>;
 const MAP_AND_SUN: Catalogs = { famousStar: true, sun: true };
@@ -124,7 +146,7 @@ function makeCtx(
   focus: FocusUniformsValue = ZERO_FOCUS,
   catalogs: Catalogs = MAP_AND_SUN,
 ): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       simDays: CONST_J2000,
       nowMs: 0,
@@ -134,7 +156,7 @@ function makeCtx(
     },
     drawCamPos: camPos,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 // A camera 5 kpc down +z, parsecs beyond every seeded star, so all 24 non-Sun neighbours
@@ -177,29 +199,23 @@ function makeNear0View(camPos: Vec3): SlabView {
   };
 }
 
-function makeRenderer() {
-  return {
-    setStars: vi.fn<(stars: readonly PositionedStar[]) => void>(),
-    draw: vi.fn<
-      (
-        pass: GPURenderPassEncoder,
-        viewProj: Float32Array,
-        viewportPx: Vec2,
-        opts: { sizePx: number; brightness: number },
-      ) => void
-    >(),
-  };
-}
+const makeRenderer = () => fake<StarPointRenderer>({});
 
 function makeState(): EngineState {
-  return {
-    gpu: { bodyPickRenderer: { drawPoints: vi.fn() } },
-    settings: { starCatalogs: STAR_CATALOG_SETTINGS, bodies: { items: makeBodyItems() } },
-  } as unknown as EngineState;
+  return fake<EngineState>({
+    gpu: { bodyPickRenderer: {} },
+    settings: {
+      starCatalogs: STAR_CATALOG_SETTINGS,
+      bodies: { items: makeBodyItems() },
+      extinction: { rv: 3.1, redness: 1 },
+    },
+  });
 }
 
-function makeRuntime(starPointRenderer: unknown): StarCatalogRuntime {
-  return { starPointRenderer, pickCodes: PICK_CODES } as unknown as StarCatalogRuntime;
+const EXTINCTION_ROW = {} as GPUTextureView;
+
+function makeRuntime(starPointRenderer: StarPointRenderer): StarCatalogRuntime {
+  return fake<StarCatalogRuntime>({ starPointRenderer, pickCodes: PICK_CODES });
 }
 
 // `enabled` never reads `view` — an arbitrary NEAR0 view satisfies the 3-arg
@@ -211,16 +227,40 @@ describe('starPointsPass.enabled', () => {
     const renderer = makeRenderer();
     const pass = starPointsPass(makeRuntime(renderer));
     const onSunCtx = makeCtx(halfAuFrom(SUN.positionMpc), ZERO_FOCUS, { sun: true });
-    expect(pass.enabled(makeState(), onSunCtx, VIEW_STUB, ALL_ON)).toBe(false);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: onSunCtx,
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
     const nearCtx = makeCtx(NEAR_FIELD_CAM);
-    expect(pass.enabled(makeState(), nearCtx, VIEW_STUB, ALL_ON)).toBe(true);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: nearCtx,
+        view: VIEW_STUB,
+        fade: ALL_ON,
+        sampledDepth: null,
+      }),
+    ).toBe(true);
   });
 
   it('is disabled while every seeded set hands 0, even with point stars present', () => {
     // The survey item keeps the catalog's value above 0, so core's own zero gate never fires.
     const pass = starPointsPass(makeRuntime(makeRenderer()));
     const seededOff = { famousStar: 0, gaiaStars: 1, sStar: 0, sun: 0 } as const;
-    expect(pass.enabled(makeState(), makeCtx(NEAR_FIELD_CAM), VIEW_STUB, seededOff)).toBe(false);
+    expect(
+      pass.enabled({
+        state: makeState(),
+        ctx: makeCtx(NEAR_FIELD_CAM),
+        view: VIEW_STUB,
+        fade: seededOff,
+        sampledDepth: null,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -230,17 +270,17 @@ describe('the (hdr, NEAR0) render group above the foreground gate', () => {
     // it must be empty (not just the (foreground:0, NEAR0) body group) for the skip to be wholesale.
     // Both rows yield through their entries' bands, resolved here over the real entries with
     // every fade at 1.
-    const gateState = {
+    const gateState = fake<EngineState>({
       visibilityEntries: APP_VISIBILITY_REGISTRY,
       subsystems: {
         fades: { opacityOf: () => 1 },
         clipPlayer: { clipOpacityOf: () => 1 },
       },
-    } as unknown as EngineState;
+    });
     const pointsPass = gatePassByFade(starPointsPass(makeRuntime(makeRenderer())), gateState);
-    const state = {
+    const state = fake<EngineState>({
       gpu: {
-        orbitTrailRenderer: { draw: vi.fn() },
+        orbitTrailRenderer: {},
       },
       // The milky-way impostor and constellation overlay ride this group but their visibility
       // windows are far wider than the foreground gate, so they are toggled off to pin the STAR
@@ -256,13 +296,17 @@ describe('the (hdr, NEAR0) render group above the foreground gate', () => {
       orbitTrailGroups: [gateTrailGroup({ show: 'orbitTrails', rows: [] }, gateState)],
       sampledTrailGroups: [],
       subsystems: { fades: { opacityOf: () => 0 } },
-    } as unknown as EngineState;
+    });
     const hdrNear0 = FRAME_ORDER.flatMap((step) =>
       step.kind === 'render' && step.target === 'hdr' && step.slab === NEAR0 ? step.passes : [],
     );
     const roster = [pointsPass, ...CONTENT_PASSES];
     const groupAt = (ctx: FrameView) =>
-      roster.filter((pass) => hdrNear0.includes(pass.name) && pass.enabled(state, ctx, VIEW_STUB));
+      roster.filter(
+        (pass) =>
+          hdrNear0.includes(pass.name) &&
+          pass.enabled({ state, ctx, view: VIEW_STUB, sampledDepth: null }),
+      );
 
     // Below the gate the point backdrop and the rings both draw. NEAR_ORBIT_CAM, not
     // NEAR_FIELD_CAM: orbit-trails also needs the camera within MAX_ORBIT_EXTENT_MPC.
@@ -283,10 +327,19 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    pass.draw!(PASS_STUB, view, makeCtx(camPos), state, { points: renderer } as never, ALL_ON);
+    pass.draw!({
+      pass: PASS_STUB,
+      view,
+      ctx: makeCtx(camPos),
+      state,
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: { [EXTINCTION_TARGET_ID]: EXTINCTION_ROW },
+      sampledDepth: null,
+    });
 
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
+    expect(pointsDrawSpy).toHaveBeenCalledTimes(1);
+    const [passArg, vpArg, viewportArg, opts] = pointsDrawSpy.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     // The vp is rebased into the camera-relative frame off the f64 slab vp —
     // NOT the f32-narrowed view.vp, whose translation bits are already gone and
@@ -296,6 +349,7 @@ describe('starPointsPass.draw', () => {
     expect(vpArg).not.toBe(view.vp);
     expect(vpArg).toEqual(narrowMat4(rebaseViewProj(view.slab.vp, camPos)));
     expect(viewportArg).toBe(view.viewportPx);
+    expect(opts.extinction).toMatchObject({ row: EXTINCTION_ROW });
   });
 
   it('uploads camera-relative anchors (pos − camPos), not the raw star positions', () => {
@@ -304,16 +358,18 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const uploaded = renderer.setStars.mock.calls[0]![0];
+    const uploaded = starsSpy.mock.calls[0]![0];
     expect(uploaded.map((star) => star.id)).toEqual(
       expect.arrayContaining([SUN.id, PROXIMA.id, SIRIUS.id]),
     );
@@ -339,20 +395,22 @@ describe('starPointsPass.draw', () => {
     const view = makeNear0View(camPos);
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    expect(renderer.setStars).toHaveBeenCalledTimes(1);
-    const uploadedIds = renderer.setStars.mock.calls[0]![0].map((star) => star.id);
+    expect(starsSpy).toHaveBeenCalledTimes(1);
+    const uploadedIds = starsSpy.mock.calls[0]![0].map((star) => star.id);
     expect(uploadedIds).toEqual(expect.arrayContaining([SUN.id, PROXIMA.id]));
     expect(uploadedIds).not.toContain(SIRIUS.id);
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
+    expect(pointsDrawSpy).toHaveBeenCalledTimes(1);
   });
 
   it('re-uploads every frame (rebased anchors) and drops a star the frame it resolves', () => {
@@ -361,39 +419,45 @@ describe('starPointsPass.draw', () => {
     const state = makeState();
 
     const farCam: Vec3 = [0, 0, 5];
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(farCam),
-      makeCtx(farCam),
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(farCam),
+      ctx: makeCtx(farCam),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(farCam),
-      makeCtx(farCam),
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(farCam),
+      ctx: makeCtx(farCam),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
-    expect(renderer.setStars).toHaveBeenCalledTimes(2);
-    expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toContain(SIRIUS.id);
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(starsSpy).toHaveBeenCalledTimes(2);
+    expect(starsSpy.mock.calls[0]![0].map((star) => star.id)).toContain(SIRIUS.id);
 
     const nearCam = halfAuFrom(SIRIUS.positionMpc);
-    pass.draw!(
-      PASS_STUB,
-      makeNear0View(nearCam),
-      makeCtx(nearCam),
+    pass.draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(nearCam),
+      ctx: makeCtx(nearCam),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
-    expect(renderer.setStars).toHaveBeenCalledTimes(3);
-    const afterClose = renderer.setStars.mock.calls[2]![0].map((star) => star.id);
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
+    expect(starsSpy).toHaveBeenCalledTimes(3);
+    const afterClose = starsSpy.mock.calls[2]![0].map((star) => star.id);
     expect(afterClose).toEqual(expect.arrayContaining([SUN.id, PROXIMA.id]));
     expect(afterClose).not.toContain(SIRIUS.id);
-    expect(renderer.draw).toHaveBeenCalledTimes(3);
+    expect(pointsDrawSpy).toHaveBeenCalledTimes(3);
   });
 
   it('dims stars outside the focus sphere and leaves the focused one at full strength', () => {
@@ -405,15 +469,17 @@ describe('starPointsPass.draw', () => {
       blend: 1,
     };
     const renderer = makeRenderer();
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos, focus),
-      makeState(),
-      { points: renderer } as never,
-      ALL_ON,
-    );
-    const uploaded = renderer.setStars.mock.calls[0]![0];
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos, focus),
+      state: makeState(),
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
+    const uploaded = starsSpy.mock.calls[0]![0];
     const colorOf = (id: string) => uploaded.find((star) => star.id === id)!.color;
     expect(colorOf(PROXIMA.id)[0]).toBeCloseTo(PROXIMA.color[0], 12);
     expect(colorOf(SIRIUS.id)[0]).toBeCloseTo(SIRIUS.color[0] * 0.08, 12);
@@ -423,15 +489,17 @@ describe('starPointsPass.draw', () => {
     const camPos: Vec3 = [0, 0, ROSTER_CAM_DISTANCE_MPC];
     const colourOf = (fade: Record<keyof typeof ALL_ON, number>, id: string) => {
       const renderer = makeRenderer();
-      starPointsPass(makeRuntime(renderer)).draw!(
-        PASS_STUB,
-        makeNear0View(camPos),
-        makeCtx(camPos),
-        makeState(),
-        { points: renderer } as never,
+      starPointsPass(makeRuntime(renderer)).draw!({
+        pass: PASS_STUB,
+        view: makeNear0View(camPos),
+        ctx: makeCtx(camPos),
+        state: makeState(),
+        renderers: { points: renderer } as never,
         fade,
-      );
-      return renderer.setStars.mock.calls[0]![0].find((star) => star.id === id)!.color;
+        sampled: {},
+        sampledDepth: null,
+      });
+      return starsSpy.mock.lastCall![0].find((star) => star.id === id)!.color;
     };
     const halfFamous = { ...ALL_ON, famousStar: 0.5 };
 
@@ -451,16 +519,18 @@ describe('starPointsPass.draw', () => {
     const camPos: Vec3 = [0, 0, camDistMpc];
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos),
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    const opts = renderer.draw.mock.calls[0]![3];
+    const opts = pointsDrawSpy.mock.calls[0]![3];
     const expectedBrightness =
       STAR_CATALOG_SETTINGS.brightness *
       starExposureRamp(
@@ -480,17 +550,19 @@ describe('starPointsPass.draw', () => {
     const camPos: Vec3 = [0, 0, camDistMpc];
     const state = makeState();
 
-    starPointsPass(makeRuntime(renderer)).draw!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos, ZERO_FOCUS, { sun: true }),
+    starPointsPass(makeRuntime(renderer)).draw!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos, ZERO_FOCUS, { sun: true }),
       state,
-      { points: renderer } as never,
-      ALL_ON,
-    );
+      renderers: { points: renderer } as never,
+      fade: ALL_ON,
+      sampled: {},
+      sampledDepth: null,
+    });
 
-    expect(renderer.setStars).toHaveBeenCalledTimes(1);
-    expect(renderer.setStars.mock.calls[0]![0].map((star) => star.id)).toEqual([SUN.id]);
+    expect(starsSpy).toHaveBeenCalledTimes(1);
+    expect(starsSpy.mock.calls[0]![0].map((star) => star.id)).toEqual([SUN.id]);
   });
 });
 
@@ -532,18 +604,15 @@ describe('the Galactic Centre footprint exclusion', () => {
   const stampedIds = (catalogs: Catalogs, camPos: Vec3, view = makeNear0View(camPos)): number[] => {
     const state = makeState();
     const pass = starPointsPass(makeRuntime(makeRenderer()));
-    pass.drawPick!(
-      PASS_STUB,
+    pass.drawPick!({
+      pass: PASS_STUB,
       view,
-      makeCtx(camPos, ZERO_FOCUS, catalogs),
+      ctx: makeCtx(camPos, ZERO_FOCUS, catalogs),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-      ALL_ON,
-    );
-    const renderer = state.gpu.bodyPickRenderer as unknown as {
-      drawPoints: ReturnType<typeof vi.fn>;
-    };
-    const { points } = renderer.drawPoints.mock.calls[0]![1] as { points: { packedId: number }[] };
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+      fade: ALL_ON,
+    });
+    const { points } = pickSpy.mock.lastCall![1];
     return points.map((point) => point.packedId);
   };
 
@@ -577,18 +646,15 @@ describe('the Galactic Centre footprint exclusion', () => {
     };
     const camPos: Vec3 = [0, 0, 5e-3];
     const state = makeState();
-    starPointsPass(makeRuntime(makeRenderer())).drawPick!(
-      PASS_STUB,
-      makeNear0View(camPos),
-      makeCtx(camPos, focus),
+    starPointsPass(makeRuntime(makeRenderer())).drawPick!({
+      pass: PASS_STUB,
+      view: makeNear0View(camPos),
+      ctx: makeCtx(camPos, focus),
       state,
-      { picks: state.gpu.bodyPickRenderer } as never,
-      ALL_ON,
-    );
-    const renderer = state.gpu.bodyPickRenderer as unknown as {
-      drawPoints: ReturnType<typeof vi.fn>;
-    };
-    const { points } = renderer.drawPoints.mock.calls[0]![1] as { points: { packedId: number }[] };
+      renderers: { picks: state.gpu.bodyPickRenderer } as never,
+      fade: ALL_ON,
+    });
+    const { points } = pickSpy.mock.calls[0]![1];
     const stamped = points.map((point) => point.packedId);
     expect(stamped).toContain(packedIdOf(PROXIMA));
     expect(stamped).not.toContain(packedIdOf(SIRIUS));

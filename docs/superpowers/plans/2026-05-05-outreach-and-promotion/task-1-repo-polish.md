@@ -6,22 +6,22 @@ This bundles four small actions because none of them is large enough to be its o
 
 **Files:**
 
-- Modify: `/Users/rulkens/Development/js/skymap/README.md` — replace the GIF placeholder comment with embedded GIF + screenshot references; add Zenodo DOI badge at top; update citation block.
-- Modify: `/Users/rulkens/Development/js/skymap/CITATION.cff` — fill in the `doi:` field after Zenodo mints.
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/hero.gif` (and `hero.mp4` source).
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/synthetic-data.png`.
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/all-three-surveys.png`.
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/zoomed-thumbnail-infocard.png`.
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/density-correction-modes.png`.
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/milky-way-closeup.png` (only if Milky Way impostor task has shipped — otherwise skip).
-- Create: `/Users/rulkens/Development/js/skymap/docs/screenshots/cosmic-web-filaments.png` (only if filament rendering has shipped — otherwise skip).
+- Modify: `<repo>/README.md` — replace the GIF placeholder comment with embedded GIF + screenshot references; add Zenodo DOI badge at top; update citation block.
+- Modify: `<repo>/CITATION.cff` — fill in the `doi:` field after Zenodo mints.
+- Create: `<repo>/docs/screenshots/hero.gif` (and `hero.mp4` source).
+- Create: `<repo>/docs/screenshots/synthetic-data.png`.
+- Create: `<repo>/docs/screenshots/all-three-surveys.png`.
+- Create: `<repo>/docs/screenshots/zoomed-thumbnail-infocard.png`.
+- Create: `<repo>/docs/screenshots/density-correction-modes.png`.
+- Create: `<repo>/docs/screenshots/milky-way-closeup.png` (only if Milky Way impostor task has shipped — otherwise skip).
+- Create: `<repo>/docs/screenshots/cosmic-web-filaments.png` (only if filament rendering has shipped — otherwise skip).
 
 ### Step 1.1: Add GitHub topic chips
 
 - [x] **Run:**
 
 ```bash
-gh repo edit rulkens/skymap \
+gh repo edit rulkens/cosmomap \
   --add-topic webgpu \
   --add-topic astronomy \
   --add-topic sdss \
@@ -38,10 +38,10 @@ gh repo edit rulkens/skymap \
 - [x] **Verify:**
 
 ```bash
-gh repo view rulkens/skymap --json repositoryTopics
+gh repo view rulkens/cosmomap --json repositoryTopics
 ```
 
-Expected: JSON output containing all 11 topic names. The GitHub web sidebar (https://github.com/rulkens/skymap) should show 11 topic chips under the description.
+Expected: JSON output containing all 11 topic names. The GitHub web sidebar (https://github.com/rulkens/cosmomap) should show 11 topic chips under the description.
 
 ### Step 1.2: Capture the hero GIF
 
@@ -56,12 +56,12 @@ The hero GIF is the single most important asset. It runs above the fold on the R
   6. Open the Settings panel, toggle through the four density-correction modes (about 4 s), close panel.
   7. Cmd+K again, type "back" or hit Escape, end on a wide-angle view that mirrors the start frame so the loop seams.
 
-- [x] **Record using CleanShot X** (or QuickTime → Screen Recording, restricted to the browser window; or `scrcpy`-style tools on Linux): record at 1280×800 viewport, 30 fps, save as MP4 to `/Users/rulkens/Development/js/skymap/docs/screenshots/hero.mp4`.
+- [x] **Record using CleanShot X** (or QuickTime → Screen Recording, restricted to the browser window; or `scrcpy`-style tools on Linux): record at 1280×800 viewport, 30 fps, save as MP4 to `<repo>/docs/screenshots/hero.mp4`.
 
 - [x] **Convert MP4 to GIF using `ffmpeg` + `gifski`** (gifski produces much smaller, sharper GIFs than ffmpeg's palette filter):
 
 ```bash
-cd /Users/rulkens/Development/js/skymap/docs/screenshots
+cd <repo>/docs/screenshots
 ffmpeg -i hero.mp4 -vf "fps=18,scale=900:-1:flags=lanczos" frame_%04d.png
 gifski -o hero.gif --fps 18 --width 900 --quality 80 frame_*.png
 rm frame_*.png
@@ -77,8 +77,8 @@ ffmpeg -i hero.mp4 -vf "fps=18,scale=900:-1:flags=lanczos,split[s0][s1];[s0]pale
 - [x] **Verify:**
 
 ```bash
-ls -lh /Users/rulkens/Development/js/skymap/docs/screenshots/hero.gif
-file /Users/rulkens/Development/js/skymap/docs/screenshots/hero.gif
+ls -lh <repo>/docs/screenshots/hero.gif
+file <repo>/docs/screenshots/hero.gif
 ```
 
 Expected: file size between 1.5 and 4 MB; `file` reports `GIF image data, version 89a, 900 x ...`. Open it in Preview / a browser and watch the loop — verify the seam is acceptable and no UI element shows a debug overlay.
@@ -87,7 +87,7 @@ Expected: file size between 1.5 and 4 MB; `file` reports `GIF image data, versio
 
 ### Step 1.3: Capture the still screenshots
 
-Each still uses the existing `docs/screenshots/README.md` checklist as the spec. Use CleanShot or `Cmd+Shift+4` and save into `/Users/rulkens/Development/js/skymap/docs/screenshots/` with the exact filenames below.
+Each still uses the existing `docs/screenshots/README.md` checklist as the spec. Use CleanShot or `Cmd+Shift+4` and save into `<repo>/docs/screenshots/` with the exact filenames below.
 
 > **Actually shipped (2026-05-05):** Three stills with different framings than the plan called for, named for their content rather than the planned filenames. The original plan's checklist below is left untouched as a backlog of shots still worth capturing.
 >
@@ -116,7 +116,7 @@ Each still uses the existing `docs/screenshots/README.md` checklist as the spec.
 - [ ] **Verify:**
 
 ```bash
-ls -lh /Users/rulkens/Development/js/skymap/docs/screenshots/
+ls -lh <repo>/docs/screenshots/
 ```
 
 Expected: at minimum `hero.gif`, `synthetic-data.png`, `all-three-surveys.png`, `zoomed-thumbnail-infocard.png`, `density-correction-modes.png`. Each < 3 MB.
@@ -128,17 +128,17 @@ Zenodo's GitHub integration mints a permanent DOI per release. The DOI never exp
 - [x] **Connect Zenodo to GitHub:**
   1. Open https://zenodo.org/account/settings/github/ in a browser.
   2. If not signed in, sign in with GitHub OAuth.
-  3. Find `rulkens/skymap` in the repository list. Toggle the switch to ON.
+  3. Find `rulkens/cosmomap` in the repository list. Toggle the switch to ON.
   4. If the repo isn't in the list, click "Sync now" (top right) and refresh.
 
 - [x] **Cut a tagged release on GitHub** (Zenodo only mints DOIs for tagged releases, not arbitrary commits):
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 git tag -a v0.1.0 -m "v0.1.0 — first citable release"
 git push origin v0.1.0
 gh release create v0.1.0 \
-  --title "skymap v0.1.0" \
+  --title "cosmomap v0.1.0" \
   --notes "First citable release. WebGPU 3D explorer for SDSS, 2MRS, and GLADE galaxy catalogs. See README for use cases."
 ```
 
@@ -146,8 +146,8 @@ gh release create v0.1.0 \
 
 - [x] **Wait about 60 seconds**, then verify Zenodo picked up the release:
   1. Refresh https://zenodo.org/account/settings/github/
-  2. The skymap row should now show a DOI badge link. Click it.
-  3. The DOI page (https://doi.org/10.5281/zenodo.NNNNNNNN) must resolve to a Zenodo deposit page with skymap metadata, files attached, and a DOI of the form `10.5281/zenodo.<8-digit-number>`.
+  2. The CosmoMap row should now show a DOI badge link. Click it.
+  3. The DOI page (https://doi.org/10.5281/zenodo.NNNNNNNN) must resolve to a Zenodo deposit page with CosmoMap metadata, files attached, and a DOI of the form `10.5281/zenodo.<8-digit-number>`.
 
 > **Minted DOIs:** concept DOI `10.5281/zenodo.20037028` (always-latest); v0.1.0 version-DOI `10.5281/zenodo.20037029`; v0.2.0 version-DOI `10.5281/zenodo.20053519` (minted 2026-05-06).
 
@@ -162,7 +162,7 @@ Expected: `HTTP/2 302` or `301` redirect to the Zenodo record. Replace `NNNNNNNN
 
 ### Step 1.5: Update CITATION.cff with the DOI
 
-- [x] **Edit `/Users/rulkens/Development/js/skymap/CITATION.cff`** — uncomment and fill the DOI line. Replace the two TODO comment lines with a single concrete `doi:` line:
+- [x] **Edit `<repo>/CITATION.cff`** — uncomment and fill the DOI line. Replace the two TODO comment lines with a single concrete `doi:` line:
 
 Before:
 
@@ -183,10 +183,10 @@ date-released: 2026-05-05
 - [x] **Verify:**
 
 ```bash
-grep -E "^(doi|version|date-released):" /Users/rulkens/Development/js/skymap/CITATION.cff
+grep -E "^(doi|version|date-released):" <repo>/CITATION.cff
 ```
 
-Expected: three lines, none containing `TODO`. Then visit https://github.com/rulkens/skymap on the web — the right sidebar's "Cite this repository" widget should show APA / BibTeX entries with the DOI included.
+Expected: three lines, none containing `TODO`. Then visit https://github.com/rulkens/cosmomap on the web — the right sidebar's "Cite this repository" widget should show APA / BibTeX entries with the DOI included.
 
 > **Done 2026-05-05** (commit `238e126`): `doi: 10.5281/zenodo.20037028`, `version: 0.1.0`, `date-released: '2026-05-05'`.
 
@@ -194,14 +194,14 @@ Expected: three lines, none containing `TODO`. Then visit https://github.com/rul
 
 Two README edits. The first is at the very top (replacing the existing placeholder comment); the second adds a new "Screenshots" section after "Use cases" but before "Requirements".
 
-- [x] **Replace the GIF placeholder comment block at the top of `/Users/rulkens/Development/js/skymap/README.md`.**
+- [x] **Replace the GIF placeholder comment block at the top of `<repo>/README.md`.**
 
   Find this block (currently at the top, just under the live-demo line):
 
   ```markdown
   <!--
     GIF placeholder — paste an embedded hero GIF here, e.g.
-    ![skymap demo](docs/screenshots/hero.gif).  See
+    ![cosmomap demo](docs/screenshots/hero.gif).  See
     docs/screenshots/README.md for the capture checklist.
   -->
   ```
@@ -209,12 +209,12 @@ Two README edits. The first is at the very top (replacing the existing placehold
   Replace it with (substitute the real DOI digits):
 
   ```markdown
-  ![skymap demo](docs/screenshots/hero.gif)
+  ![cosmomap demo](docs/screenshots/hero.gif)
 
   [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.NNNNNNNN.svg)](https://doi.org/10.5281/zenodo.NNNNNNNN)
   ```
 
-  > **Done partially:** GIF embedded as `![skymap — orbit, command palette, focus tween, info card](docs/screenshots/hero.gif)`. The DOI badge is **not yet added** — pending Zenodo DOI mint (Step 1.4 second item: needs a tagged release first).
+  > **Done partially:** GIF embedded as `![cosmomap — orbit, command palette, focus tween, info card](docs/screenshots/hero.gif)`. The DOI badge is **not yet added** — pending Zenodo DOI mint (Step 1.4 second item: needs a tagged release first).
 
 - [x] **Add a `## Screenshots` section** between the existing `## Use cases` section and `## Requirements` section:
 
@@ -243,10 +243,10 @@ Two README edits. The first is at the very top (replacing the existing placehold
 - [x] **Verify:**
 
 ```bash
-grep -n "hero.gif\|zenodo.org/badge\|all-three-surveys.png" /Users/rulkens/Development/js/skymap/README.md
+grep -n "hero.gif\|zenodo.org/badge\|all-three-surveys.png" <repo>/README.md
 ```
 
-Expected: at least 3 matching lines. Then preview the README on github.com/rulkens/skymap (push the commit first) and confirm: hero GIF plays, DOI badge renders and links to the Zenodo deposit, all four screenshot embeds resolve.
+Expected: at least 3 matching lines. Then preview the README on github.com/rulkens/cosmomap (push the commit first) and confirm: hero GIF plays, DOI badge renders and links to the Zenodo deposit, all four screenshot embeds resolve.
 
 > **Done partially:** `hero.gif` reference present; the four screenshot embeds resolve (`ui-overview.png`, `local-group.png`, `wide-field.png`, `zoomed.gif`). The DOI badge is **not yet present** — pending tagged release + Zenodo DOI (Steps 1.4, 1.5, plus a follow-up edit to insert the badge once digits are known).
 
@@ -255,7 +255,7 @@ Expected: at least 3 matching lines. Then preview the README on github.com/rulke
 - [x] **Commit:**
 
 ```bash
-cd /Users/rulkens/Development/js/skymap
+cd <repo>
 git add README.md CITATION.cff docs/screenshots/
 git commit -m "$(cat <<'EOF'
 docs: add hero GIF, screenshots, and Zenodo DOI
@@ -276,4 +276,4 @@ git push origin main
 > - `9ced122` docs(readme): add hero gif and screenshots section — README, .gitignore, hero.gif, zoomed.gif, ui-overview.png, local-group.png, wide-field.png. Push pending (user holds it).
 > - DOI badge + CITATION.cff update will be a follow-up commit once Zenodo mints the DOI for v0.1.0.
 
-- [ ] **Verify post-push:** Open https://github.com/rulkens/skymap in a browser. Confirm: 11 topic chips visible, hero GIF plays, DOI badge clicks through to a Zenodo record, "Cite this repository" sidebar shows DOI in the BibTeX block, four screenshots render inline.
+- [ ] **Verify post-push:** Open https://github.com/rulkens/cosmomap in a browser. Confirm: 11 topic chips visible, hero GIF plays, DOI badge clicks through to a Zenodo record, "Cite this repository" sidebar shows DOI in the BibTeX block, four screenshots render inline.

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * wireGalaxyCatalogSourceSlot — the per-source galaxy-catalog slot, built by the
  * Layer's `create`. Every source shares one shape: name = `${entry.id}-points`,
@@ -60,9 +61,9 @@ function harness() {
   const records = new Map<GalaxyCatalogId, GalaxyRecordSource>();
   const famousMeta = () => [];
   const bumpCatalogsVersion = vi.fn();
-  const deps = {
+  const deps = fake<LayerCoreDeps<GalaxyCatalogFacts>>({
     publish: vi.fn(),
-  } as unknown as LayerCoreDeps<GalaxyCatalogFacts>;
+  });
   return {
     upload,
     unload,
