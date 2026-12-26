@@ -4,10 +4,9 @@
 # in `dist/`, plus the website's contact endpoint (closed until configured).
 # Its purpose is to register the project as "Worker + Assets"
 # rather than "Assets-only" — see the docblock in src/worker.ts for the
-# rationale.  Once the project type is upgraded, the dashboard's Variables
-# and Secrets panel becomes available and infrastructure config (e.g.
-# VITE_DATA_BASE_URL) can move out of `.env.production` and into the
-# Cloudflare project's settings.
+# rationale.  Runtime secrets then live in the dashboard; the build's
+# VITE_DATA_BASE_URL stays in the tracked `.env.production`, because neither
+# dashboard variables nor `[vars]` here reach `npm run build` (.gitignore).
 #
 # `compatibility_date` pins the Workers runtime API surface to a specific
 # day's behaviour.  Bump it deliberately (after testing) to opt into newer
@@ -31,19 +30,3 @@ not_found_handling = "404-page"
 # (docs/DEPLOY.md, "Opening the contact form"; every other method on it goes
 # on to ASSETS) and `/app`, redirected to `/app/` (src/worker.ts).
 run_worker_first = ["/api/contact", "/app"]
-
-# Worker-runtime + build-time variables.  Cloudflare's deploy pipeline
-# exposes `[vars]` to the build command's environment (so Vite picks
-# them up via `process.env` and inlines `import.meta.env.VITE_*` into
-# the bundle), and also passes them to the Worker at runtime via the
-# `env` parameter.  Both surfaces matter here:
-#   - At build, `VITE_DATA_BASE_URL` controls the URL prefix Vite
-#     inlines into the cloudLoader fetch sites.
-#   - At runtime, the Worker doesn't read it (it's a thin pass-through
-#     to the ASSETS binding), but having it available means a future
-#     edge-side rewriter could centralise the catalog host.
-#
-# This is the "non-secret config in code" pattern.  Real secrets go
-# via `npx wrangler secret put`, never in this file.
-[vars]
-VITE_DATA_BASE_URL = "https://data.cosmomap.org"
