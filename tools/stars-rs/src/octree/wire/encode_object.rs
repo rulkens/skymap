@@ -2,7 +2,7 @@
 //! magic, version, header length, JSON padded with spaces to 8, the node table, then each
 //! column aligned to 8 with zero gaps. Columns arrive already quantised and packed.
 
-use crate::octree_format::{
+use crate::octree::wire::octree_format::{
     ColumnStore, NODE_BLOB_COUNT_OFFSET, NODE_CHILD_MASK_OFFSET, NODE_CHUNK_REF_OFFSET,
     NODE_FIRST_RECORD_OFFSET, NODE_LEVEL_OFFSET, NODE_MORTON_OFFSET, NODE_OWN_COUNT_OFFSET,
     OCTREE_ALIGN, OCTREE_HEADER_BYTES_OFFSET, OCTREE_JSON_OFFSET, OCTREE_JSON_PAD_BYTE,

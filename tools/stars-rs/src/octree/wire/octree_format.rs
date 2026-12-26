@@ -101,7 +101,7 @@ pub(crate) const STAR_COLUMN_SCHEMA: [ColumnSchema; 3] = [
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js_json::js_number;
+    use crate::js::json::js_number;
 
     #[test]
     fn star_schema_prints_as_the_shipped_header() {

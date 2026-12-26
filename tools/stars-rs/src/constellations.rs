@@ -9,7 +9,7 @@
 //! nearest miss. Output order is input-file order (no HashMap iteration), so the JSON is
 //! byte-stable.
 
-use crate::population::{
+use crate::input::population::{
     ra_dec_dist_to_cartesian, ClampCounts, DropCounts, Population, Star, StarIds,
 };
 use rustc_hash::FxHashSet;
@@ -737,7 +737,7 @@ fn latin_name_in_table(abbr: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::population::{ClampCounts, DropCounts, Star, StarIds};
+    use crate::input::population::{ClampCounts, DropCounts, Star, StarIds};
 
     // Build a minimal Population from (position, app_mag, ids) triples. drops /
     // clamps are irrelevant to the resolver, so they default.

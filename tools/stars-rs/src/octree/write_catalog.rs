@@ -4,17 +4,17 @@
 //! leaves an object naming a chunk that is not on disk. Header JSON keeps its fixed key order and
 //! `JSON.stringify` number text, because it is hashed into the file names, which are in the shipped bake.
 
-use crate::chunk::{OctreeObject, OctreeObjects};
-use crate::content_hash::content_hash8;
-use crate::encode_object::encode_octree_object;
 use crate::format::Grid;
-use crate::js_json::js_number;
-use crate::js_math::js_round;
-use crate::octree_format::{
+use crate::js::json::js_number;
+use crate::js::math::js_round;
+use crate::octree::chunk::{OctreeObject, OctreeObjects};
+use crate::octree::stratify::Stratify;
+use crate::octree::wire::content_hash::content_hash8;
+use crate::octree::wire::encode_object::encode_octree_object;
+use crate::octree::wire::octree_format::{
     ColumnStore, OCTREE_CHUNK_MAGIC, OCTREE_INDEX_MAGIC, OFFSET_FRACTION_LEVELS,
     STAR_COLUMN_SCHEMA, U16X3_Y_BYTE_OFFSET, U16X3_Z_BYTE_OFFSET,
 };
-use crate::stratify::Stratify;
 
 /// What the index header carries beyond the objects (`OctreeCatalogMeta`); the family is `star`.
 pub(crate) struct CatalogMeta<'a> {

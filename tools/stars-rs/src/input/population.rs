@@ -8,13 +8,15 @@
 //! stable sort breaks ties by it, so it is in the shipped chunk hashes. GCNS `dist_50`
 //! is kiloparsecs; the ×1000 happens once at the parse boundary (`GcnsRow::dist_pc`).
 
-use crate::dust::{EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV};
 use crate::format::{
     abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, color_idx_to_bp_rp,
     lut_index_to_abs_mag, Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
 };
-use crate::parse::{GaiaMainRow, GcnsRow, Hip2Row};
-use crate::taper::keep_star;
+use crate::input::dust::{
+    EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV,
+};
+use crate::input::parse::{GaiaMainRow, GcnsRow, Hip2Row};
+use crate::input::taper::keep_star;
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 

@@ -1,11 +1,11 @@
 //! The pure bake core: stratify → chunk → quantise + encode. Only `main` touches the filesystem;
 //! it writes the returned files in order, chunks first and the index last.
 
-use crate::chunk::chunk;
 use crate::format::Grid;
-use crate::population::OctreeInput;
-use crate::stratify::{stratify, Stratify, GAIA_STRATIFY};
-use crate::write_catalog::{write_catalog, CatalogMeta};
+use crate::input::population::OctreeInput;
+use crate::octree::chunk::chunk;
+use crate::octree::stratify::{stratify, Stratify, GAIA_STRATIFY};
+use crate::octree::write_catalog::{write_catalog, CatalogMeta};
 
 /// `STAR_OCTREE_FAMILY.dataPrefix` (starOctreeFamily.ts) + the star catalog name (octreeCatalogs.ts).
 pub(crate) const STAR_CATALOG_PATH: &str = "star-catalog/v2/stars";
@@ -40,7 +40,7 @@ pub fn build(pop: &OctreeInput, grid: &Grid, p: &BuildParams) -> Vec<(String, Ve
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::seeded_input::random_octree_records;
+    use crate::input::seeded_input::random_octree_records;
 
     const GRID: Grid = Grid {
         morton_bits_per_axis: 6,

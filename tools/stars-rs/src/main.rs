@@ -9,32 +9,20 @@
 //!                 --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
 //!   stars-rs fixtures --out <dir>    # the committed test octrees (fixtures.rs)
 
-mod aggregate;
-mod build;
-mod chunk;
 mod constellations;
-mod content_hash;
-mod dust;
-mod encode_object;
-mod fixtures;
 mod format;
-mod js_json;
-mod js_math;
-mod morton;
-mod octree_format;
-mod parse;
-mod population;
-mod seeded_input;
-mod stratify;
-mod taper;
-mod write_catalog;
+mod input;
+mod js;
+mod octree;
 
-use build::{build, PRODUCTION};
 use constellations::{
     bright_population, build_artifact, famous_dedup_ids, load_famous_seed, load_overrides,
     parse_lines, FamousSeed, ResolveError,
 };
-use population::{build_population, derive_grid, snap_population, Population, DEFAULT_MORTON_BITS};
+use input::population::{
+    build_population, derive_grid, snap_population, Population, DEFAULT_MORTON_BITS,
+};
+use octree::build::{build, PRODUCTION};
 use rustc_hash::FxHashMap;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -112,7 +100,7 @@ fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     if argv.first().map(String::as_str) == Some("fixtures") {
         match &argv[1..] {
-            [flag, out] if flag == "--out" => fixtures::write_fixtures(&PathBuf::from(out)),
+            [flag, out] if flag == "--out" => octree::fixtures::write_fixtures(&PathBuf::from(out)),
             _ => usage_error("usage: stars-rs fixtures --out <dir>".into()),
         }
         return;
@@ -122,9 +110,9 @@ fn main() {
 
     // ── Parse (supplements first — the Gaia pass joins against them) ──────
     eprintln!("parsing GCNS + Hipparcos-2 + cross-match…");
-    let gcns = parse::parse_gcns(&args.gcns);
-    let (hip_rows, hip_skipped) = parse::parse_hipparcos2(&args.hip);
-    let hip_xmatch = parse::parse_hip_xmatch(&args.hip_xmatch);
+    let gcns = input::parse::parse_gcns(&args.gcns);
+    let (hip_rows, hip_skipped) = input::parse::parse_hipparcos2(&args.hip);
+    let hip_xmatch = input::parse::parse_hip_xmatch(&args.hip_xmatch);
     eprintln!(
         "  {} GCNS rows; {} Hipparcos rows (skipped {}); {} HIP→source_id pairs  [{:.1}s]",
         gcns.len(),
@@ -135,7 +123,7 @@ fn main() {
     );
 
     eprintln!("streaming Gaia main catalog…");
-    let gaia = parse::parse_gaia_pages(&args.gaia_pages, args.max_pages);
+    let gaia = input::parse::parse_gaia_pages(&args.gaia_pages, args.max_pages);
     eprintln!(
         "  {} Gaia main-catalog rows  [{:.1}s]",
         gaia.len(),
@@ -144,11 +132,11 @@ fn main() {
 
     // The dust bricks come from `--out`, so this runs after `build-dust-bricks`.
     eprintln!("reading the dust bricks…");
-    let dust = dust::read_dust_bricks(&args.out_dir, dust::EDENHOFER_DUST_ID);
+    let dust = input::dust::read_dust_bricks(&args.out_dir, input::dust::EDENHOFER_DUST_ID);
 
     // ── Population: resolve + place + deredden + set formula + clamps ─────
     eprintln!("building population (resolve + dedup)…");
-    let tau_v = |eq_pc| dust::dust_column_tau(&dust, dust::eq_to_gal(eq_pc));
+    let tau_v = |eq_pc| input::dust::dust_column_tau(&dust, input::dust::eq_to_gal(eq_pc));
     let famous = load_famous_seed(&args.famous_seed);
     let (famous_gaia, famous_hip) = famous_dedup_ids(&famous);
     let pop = build_population(

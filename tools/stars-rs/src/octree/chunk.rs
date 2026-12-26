@@ -7,9 +7,9 @@
 
 use rustc_hash::FxHashMap;
 
-use crate::encode_object::NodeRow;
-use crate::octree_format::{MAX_OWN_COUNT, NO_CHUNK_REF, OCTANTS, OCTANT_BITS};
-use crate::stratify::{StarColumns, StratifiedTree};
+use crate::octree::stratify::{StarColumns, StratifiedTree};
+use crate::octree::wire::encode_object::NodeRow;
+use crate::octree::wire::octree_format::{MAX_OWN_COUNT, NO_CHUNK_REF, OCTANTS, OCTANT_BITS};
 
 /// A row still in the top object, or (as a host) the index itself.
 const TOP: i32 = -1;
@@ -293,8 +293,8 @@ fn gather_rows(
 mod tests {
     use super::*;
     use crate::format::Grid;
-    use crate::seeded_input::random_octree_records;
-    use crate::stratify::{stratify, GAIA_STRATIFY};
+    use crate::input::seeded_input::random_octree_records;
+    use crate::octree::stratify::{stratify, GAIA_STRATIFY};
     use rustc_hash::FxHashSet;
 
     const GRID: Grid = Grid {

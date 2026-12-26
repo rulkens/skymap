@@ -4,7 +4,7 @@
 //! moves quantised bytes, which are in the shipped hashes. Each output value is cast to f32, the
 //! width the app's column stores hold.
 
-use crate::js_math::{js_log10, js_pow};
+use crate::js::math::{js_log10, js_pow};
 
 /// Linear flux on the zero-point-0 scale, `10^(−0.4·M)` (`fluxFromAbsMag`).
 pub(crate) fn flux_from_abs_mag(abs_mag: f64) -> f64 {

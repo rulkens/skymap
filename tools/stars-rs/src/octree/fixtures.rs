@@ -4,13 +4,13 @@
 
 use std::path::Path;
 
-use crate::build::{build, BuildParams, PRODUCTION, STAR_CATALOG_PATH};
-use crate::chunk::{OctreeObject, OctreeObjects};
 use crate::format::Grid;
-use crate::population::{snap_abs_mag, snap_colour, OctreeInput};
-use crate::seeded_input::random_octree_records;
-use crate::stratify::{stratify, GAIA_STRATIFY};
-use crate::write_catalog::{write_catalog, CatalogMeta};
+use crate::input::population::{snap_abs_mag, snap_colour, OctreeInput};
+use crate::input::seeded_input::random_octree_records;
+use crate::octree::build::{build, BuildParams, PRODUCTION, STAR_CATALOG_PATH};
+use crate::octree::chunk::{OctreeObject, OctreeObjects};
+use crate::octree::stratify::{stratify, GAIA_STRATIFY};
+use crate::octree::write_catalog::{write_catalog, CatalogMeta};
 
 /// `referenceStarCut.test.ts`'s grid, shared by every set.
 const GRID: Grid = Grid {

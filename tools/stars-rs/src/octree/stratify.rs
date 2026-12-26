@@ -6,12 +6,14 @@
 
 use rayon::prelude::*;
 
-use crate::aggregate::{Record, SubtreeSums};
-use crate::encode_object::NodeRow;
 use crate::format::Grid;
-use crate::js_math::{js_log2, js_pow, js_round};
-use crate::morton::{morton_decode3, morton_encode3};
-use crate::octree_format::{LEVEL_KEY_STRIDE, MAX_GRID_BITS, NO_CHUNK_REF, OCTANTS, OCTANT_BITS};
+use crate::js::math::{js_log2, js_pow, js_round};
+use crate::octree::aggregate::{Record, SubtreeSums};
+use crate::octree::morton::{morton_decode3, morton_encode3};
+use crate::octree::wire::encode_object::NodeRow;
+use crate::octree::wire::octree_format::{
+    LEVEL_KEY_STRIDE, MAX_GRID_BITS, NO_CHUNK_REF, OCTANTS, OCTANT_BITS,
+};
 
 /// Brightness stratification knobs (`OctreeStratify`); the index header carries them.
 pub(crate) struct Stratify {
@@ -212,8 +214,8 @@ pub(crate) fn stratify(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::aggregate::flux_from_abs_mag;
-    use crate::seeded_input::random_octree_records;
+    use crate::input::seeded_input::random_octree_records;
+    use crate::octree::aggregate::flux_from_abs_mag;
 
     const GAIA_LIKE_GRID: Grid = Grid {
         morton_bits_per_axis: 10,
