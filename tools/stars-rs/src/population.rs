@@ -31,13 +31,19 @@ pub const HP_BRIGHT_CUT: f64 = 4.0;
 /// Angular radius (degrees) inside which a Gaia source counts as the same star.
 /// Bright Hipparcos and Gaia positions are both J2000-framed but ~25 yr apart in
 /// epoch, so a high-proper-motion bright star can drift arcseconds between them;
-/// ~30 arcsec is a safe non-false-matching radius given how sparse bright stars
-/// are on the sky (nearest-neighbour separations are degrees, not arcseconds).
-pub const GAP_MATCH_RADIUS_DEG: f64 = 0.008_333; // 30 arcsec
+/// ~40 arcsec is a safe non-false-matching radius given how sparse bright stars
+/// are on the sky (nearest-neighbour separations are degrees, not arcseconds);
+/// 30 arcsec missed η Cas, whose 1.2″/yr proper motion drifts it to 30.1″.
+pub const GAP_MATCH_RADIUS_DEG: f64 = 0.011_111; // 40 arcsec
 /// Upper bound on |Hp − G| for the pair to be considered the same star. Hp and
 /// Gaia G are different passbands, so even a true match differs by tenths of a
-/// magnitude; 1.0 admits that spread without pairing a genuinely different star.
-pub const GAP_MATCH_MAG_WINDOW: f64 = 1.0;
+/// magnitude; 1.2 admits that spread (red giants such as η Sgr reach 1.03)
+/// without pairing a genuinely different star.
+pub const GAP_MATCH_MAG_WINDOW: f64 = 1.2;
+/// A matched bright Hipparcos star whose crossmatched Gaia source is fainter than
+/// Hp by more than this is treated as crossmatched to a neighbour (β Lep), so its
+/// real Gaia twin still needs the positional test. Beyond the passband spread.
+pub const SUSPECT_XMATCH_MAG_GAP: f64 = 1.5;
 /// Gaia brightness prefilter: only sources at least this bright can twin a
 /// bright Hipparcos star (Hp < 4 plus the magnitude window plus margin), so the
 /// brute-force nearest search runs over a few thousand rows, not two billion.
@@ -238,15 +244,31 @@ pub fn build_population(
     let hip_matched: FxHashSet<u64> =
         hip_bright.iter().filter_map(|r| hip_to_source_id.get(&r.hip).copied()).collect();
 
-    // Crossmatch-gap fallback: bright Hipparcos stars the crossmatch never maps
-    // leave their Gaia twin uncontested by hipMatched. Pair each such unmatched
+    // Crossmatch-gap fallback: bright Hipparcos stars the crossmatch never maps,
+    // or maps to a much fainter neighbour or a missing row, leave their Gaia twin uncontested by hipMatched. Pair each such unmatched
     // bright star to its nearest bright Gaia source in position + magnitude, and
     // subtract that Gaia id positionally. The Gaia prefilter keeps the
     // brute-force nearest search cheap (a few thousand bright rows).
-    let unmatched_bright_hip: Vec<&Hip2Row> =
-        hip_bright.iter().copied().filter(|r| !hip_to_source_id.contains_key(&r.hip)).collect();
-    let bright_gaia: Vec<&GaiaMainRow> =
-        gaia.iter().filter(|r| r.g_mag <= GAP_MATCH_MAX_GAIA_MAG).collect();
+    let mut matched_g_mag: FxHashMap<u64, f64> = FxHashMap::default();
+    let mut bright_gaia: Vec<&GaiaMainRow> = Vec::new();
+    for r in gaia {
+        if hip_matched.contains(&r.source_id) {
+            matched_g_mag.insert(r.source_id, r.g_mag);
+        }
+        if r.g_mag <= GAP_MATCH_MAX_GAIA_MAG {
+            bright_gaia.push(r);
+        }
+    }
+    let unmatched_bright_hip: Vec<&Hip2Row> = hip_bright
+        .iter()
+        .copied()
+        .filter(|r| match hip_to_source_id.get(&r.hip) {
+            None => true,
+            Some(sid) => {
+                matched_g_mag.get(sid).is_none_or(|g| g - r.hp_mag > SUSPECT_XMATCH_MAG_GAP)
+            }
+        })
+        .collect();
     let gap_subtracted = positional_gap_subtraction(
         &unmatched_bright_hip,
         &bright_gaia,
@@ -683,7 +705,7 @@ mod tests {
     #[test]
     fn positional_gap_subtraction_matches_a_bright_gaia_twin_within_radius_and_mag_window() {
         let hip = hip_row(500_001, 100.0, 0.0, 100.0, 3.0);
-        // ~10 arcsec away (inside 30), G within 1 mag of Hp.
+        // ~10 arcsec away (inside the radius), G within 1 mag of Hp.
         let gaia = gaia_row(88_888, 100.0 + arcsec(10.0), 0.0, 100.0, 3.2);
         let result = positional_gap_subtraction(
             &[&hip],
@@ -697,7 +719,7 @@ mod tests {
     #[test]
     fn positional_gap_subtraction_rejects_a_gaia_row_outside_the_radius() {
         let hip = hip_row(500_001, 100.0, 0.0, 100.0, 3.0);
-        // ~72 arcsec away, well beyond the 30 arcsec radius.
+        // ~72 arcsec away, well beyond the 40 arcsec radius.
         let gaia = gaia_row(88_888, 100.0 + arcsec(72.0), 0.0, 100.0, 3.0);
         let result = positional_gap_subtraction(
             &[&hip],
@@ -711,7 +733,7 @@ mod tests {
     #[test]
     fn positional_gap_subtraction_rejects_a_gaia_row_outside_the_mag_window() {
         let hip = hip_row(500_001, 100.0, 0.0, 100.0, 3.0);
-        // Positionally on top of the star, but |Hp − G| = 2 > 1 mag window.
+        // Positionally on top of the star, but |Hp − G| = 2 > the 1.2 mag window.
         let gaia = gaia_row(88_888, 100.0 + arcsec(5.0), 0.0, 100.0, 5.0);
         let result = positional_gap_subtraction(
             &[&hip],
@@ -720,6 +742,20 @@ mod tests {
             GAP_MATCH_MAG_WINDOW,
         );
         assert!(result.is_empty());
+    }
+
+    #[test]
+    fn matched_hip_star_crossmatched_to_a_faint_neighbour_still_loses_its_bright_gaia_twin() {
+        // β Lep case: the crossmatch points at a faint 0.6 arcsec neighbour, while
+        // the real bright twin sits 2 arcsec away and would otherwise survive.
+        let hip = vec![hip_row(500_001, 100.0, 0.0, 100.0, 3.0)];
+        let gaia = vec![
+            gaia_row(77_777, 100.0 + arcsec(0.6), 0.0, 100.0, 7.5),
+            gaia_row(88_888, 100.0 + arcsec(2.0), 0.0, 100.0, 3.1),
+        ];
+        let pop = build_population(&gaia, &[], &hip, 0, &xmatch(&[(500_001, 77_777)]), &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        assert_eq!(pop.drops.positional_gap_subtracted, 1);
+        assert!(!pop.ids.iter().any(|i| i.gaia == Some(88_888)));
     }
 
     #[test]

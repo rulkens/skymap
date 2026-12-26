@@ -73,9 +73,10 @@ chunk that is not on disk.
    in the bright-Hipparcos patch. A famous body never also appears as an ordinary catalog point.
    (`population.rs`: `famous_gaia_subtraction`; the ids come from the seed at bake time)
 2. **Positional crossmatch-gap fallback.** A bright Hipparcos star missing from
-   `hip2_best_neighbour` has no crossmatch-resolved Gaia id, so its Gaia twin would survive as a
-   duplicate next to the bright patch's HIP copy. The nearest bright Gaia source within a small angular
-   radius and magnitude window is taken as the twin and subtracted positionally. (`population.rs`:
+   `hip2_best_neighbour`, or crossmatched to a source more than 1.5 mag fainter than Hp (a
+   neighbour, as for β Lep), has no usable Gaia id, so its Gaia twin would survive as a duplicate
+   next to the bright patch's HIP copy. The nearest bright Gaia source within 40 arcsec and 1.2 mag
+   of Hp is taken as the twin and subtracted positionally. (`population.rs`:
    `positional_gap_subtraction`)
 
 ## Fixtures and tests
