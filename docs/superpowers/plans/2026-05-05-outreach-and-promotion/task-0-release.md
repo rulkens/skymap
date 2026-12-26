@@ -69,7 +69,7 @@ NOTES
 
 **Path B — GitHub web UI (always works):**
 
-1. Open https://github.com/rulkens/skymap/releases/new.
+1. Open https://github.com/rulkens/cosmomap/releases/new.
 2. Select tag `v0.2.0` from the tag dropdown.
 3. Title: `cosmomap v0.2.0`.
 4. Release notes: paste the bullet list from Path A above.
@@ -78,7 +78,7 @@ NOTES
 - [ ] **Verify:**
 
 ```bash
-gh release view v0.2.0 --repo rulkens/skymap
+gh release view v0.2.0 --repo rulkens/cosmomap
 ```
 
 Expected: the release shows the correct tag, title, and notes. If the PAT returned a 403, use Path B and then run the verify command after the web-UI publish.
@@ -87,7 +87,7 @@ Expected: the release shows the correct tag, title, and notes. If the PAT return
 
 Zenodo's GitHub integration fires on the `release` webhook event. After publishing the release, wait about 60 seconds then check:
 
-- [ ] **Refresh** https://zenodo.org/account/settings/github/ — the `rulkens/skymap` row should now show `v0.2.0` under the existing concept record (`1228374974`).
+- [ ] **Refresh** https://zenodo.org/account/settings/github/ — the `rulkens/cosmomap` row should now show `v0.2.0` under the existing concept record (`1228374974`).
 - [ ] **Click the new version badge** — it should open a Zenodo deposit page for `v0.2.0` with a new version-DOI of the form `10.5281/zenodo.<NEW_DIGITS>`.
 - [ ] **Verify the version-DOI resolves:**
 

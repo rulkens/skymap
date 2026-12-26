@@ -21,7 +21,7 @@ This bundles four small actions because none of them is large enough to be its o
 - [x] **Run:**
 
 ```bash
-gh repo edit rulkens/skymap \
+gh repo edit rulkens/cosmomap \
   --add-topic webgpu \
   --add-topic astronomy \
   --add-topic sdss \
@@ -38,10 +38,10 @@ gh repo edit rulkens/skymap \
 - [x] **Verify:**
 
 ```bash
-gh repo view rulkens/skymap --json repositoryTopics
+gh repo view rulkens/cosmomap --json repositoryTopics
 ```
 
-Expected: JSON output containing all 11 topic names. The GitHub web sidebar (https://github.com/rulkens/skymap) should show 11 topic chips under the description.
+Expected: JSON output containing all 11 topic names. The GitHub web sidebar (https://github.com/rulkens/cosmomap) should show 11 topic chips under the description.
 
 ### Step 1.2: Capture the hero GIF
 
@@ -128,7 +128,7 @@ Zenodo's GitHub integration mints a permanent DOI per release. The DOI never exp
 - [x] **Connect Zenodo to GitHub:**
   1. Open https://zenodo.org/account/settings/github/ in a browser.
   2. If not signed in, sign in with GitHub OAuth.
-  3. Find `rulkens/skymap` in the repository list. Toggle the switch to ON.
+  3. Find `rulkens/cosmomap` in the repository list. Toggle the switch to ON.
   4. If the repo isn't in the list, click "Sync now" (top right) and refresh.
 
 - [x] **Cut a tagged release on GitHub** (Zenodo only mints DOIs for tagged releases, not arbitrary commits):
@@ -186,7 +186,7 @@ date-released: 2026-05-05
 grep -E "^(doi|version|date-released):" <repo>/CITATION.cff
 ```
 
-Expected: three lines, none containing `TODO`. Then visit https://github.com/rulkens/skymap on the web — the right sidebar's "Cite this repository" widget should show APA / BibTeX entries with the DOI included.
+Expected: three lines, none containing `TODO`. Then visit https://github.com/rulkens/cosmomap on the web — the right sidebar's "Cite this repository" widget should show APA / BibTeX entries with the DOI included.
 
 > **Done 2026-05-05** (commit `238e126`): `doi: 10.5281/zenodo.20037028`, `version: 0.1.0`, `date-released: '2026-05-05'`.
 
@@ -246,7 +246,7 @@ Two README edits. The first is at the very top (replacing the existing placehold
 grep -n "hero.gif\|zenodo.org/badge\|all-three-surveys.png" <repo>/README.md
 ```
 
-Expected: at least 3 matching lines. Then preview the README on github.com/rulkens/skymap (push the commit first) and confirm: hero GIF plays, DOI badge renders and links to the Zenodo deposit, all four screenshot embeds resolve.
+Expected: at least 3 matching lines. Then preview the README on github.com/rulkens/cosmomap (push the commit first) and confirm: hero GIF plays, DOI badge renders and links to the Zenodo deposit, all four screenshot embeds resolve.
 
 > **Done partially:** `hero.gif` reference present; the four screenshot embeds resolve (`ui-overview.png`, `local-group.png`, `wide-field.png`, `zoomed.gif`). The DOI badge is **not yet present** — pending tagged release + Zenodo DOI (Steps 1.4, 1.5, plus a follow-up edit to insert the badge once digits are known).
 
@@ -276,4 +276,4 @@ git push origin main
 > - `9ced122` docs(readme): add hero gif and screenshots section — README, .gitignore, hero.gif, zoomed.gif, ui-overview.png, local-group.png, wide-field.png. Push pending (user holds it).
 > - DOI badge + CITATION.cff update will be a follow-up commit once Zenodo mints the DOI for v0.1.0.
 
-- [ ] **Verify post-push:** Open https://github.com/rulkens/skymap in a browser. Confirm: 11 topic chips visible, hero GIF plays, DOI badge clicks through to a Zenodo record, "Cite this repository" sidebar shows DOI in the BibTeX block, four screenshots render inline.
+- [ ] **Verify post-push:** Open https://github.com/rulkens/cosmomap in a browser. Confirm: 11 topic chips visible, hero GIF plays, DOI badge clicks through to a Zenodo record, "Cite this repository" sidebar shows DOI in the BibTeX block, four screenshots render inline.

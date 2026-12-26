@@ -55,7 +55,7 @@ oriented impostors.
 The codebase is documented didactically — explanatory prose lives
 alongside implementation — and is released under the MIT license. Live
 demonstration: https://cosmomap.org. Source code, citation
-metadata, and attribution: https://github.com/rulkens/skymap.
+metadata, and attribution: https://github.com/rulkens/cosmomap.
 
 # Acknowledgements
 

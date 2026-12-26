@@ -23,8 +23,6 @@ const HISTORY = [
 
 type Allowed = { token: string; why: string; files: string[] };
 
-const OUTREACH = 'docs/superpowers/plans/2026-05-05-outreach-and-promotion';
-
 const ALLOWED: Allowed[] = [
   {
     token: 'skymap-data',
@@ -47,30 +45,6 @@ const ALLOWED: Allowed[] = [
     token: '`skymap` Worker',
     why: 'the old Worker keeps deploying main until the cut, then stays frozen as the way back',
     files: ['docs/DEPLOY.md'],
-  },
-  {
-    token: 'rulkens/skymap',
-    why: 'the GitHub repo is renamed at cut step 6; a cosmomap link would 404 before that',
-    files: [
-      '.claude/skills/ship/SKILL.md',
-      'ATTRIBUTIONS.md',
-      'CITATION.cff',
-      'README.md',
-      'package.json',
-      'public/llms.txt',
-      'packages/website/src/content/docs/guide/dome-setup.mdx',
-      'src/components/Splash/Splash.tsx',
-      'tests/packages/website/linkIcon.test.ts',
-      'tools/famous-curator/plugin/apiPlugin.ts',
-      'tools/famous/buildFamousThumbs.ts',
-      'tools/fetch/fetchSbdbDiameters.ts',
-      'docs/backlog/2026-09-21-dead-host-set-browser-check.md',
-      `${OUTREACH}/TODO.md`,
-      `${OUTREACH}/task-0-release.md`,
-      `${OUTREACH}/task-1-repo-polish.md`,
-      `${OUTREACH}/task-3-joss-paper.md`,
-      `${OUTREACH}/task-6-rnaas.md`,
-    ],
   },
 ];
 

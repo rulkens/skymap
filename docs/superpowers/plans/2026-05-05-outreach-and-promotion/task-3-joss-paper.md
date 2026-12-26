@@ -288,12 +288,12 @@ git push origin main
 
 - [ ] **Open** https://joss.theoj.org/papers/new
 
-- [ ] **Fill** the submission form: repository URL `https://github.com/rulkens/skymap`, branch `main`, version `v0.1.0`, software paper path `paper/paper.md`. Author name and email match `paper.md`. Submit.
+- [ ] **Fill** the submission form: repository URL `https://github.com/rulkens/cosmomap`, branch `main`, version `v0.1.0`, software paper path `paper/paper.md`. Author name and email match `paper.md`. Submit.
 
-- [ ] **Verify by checking** that JOSS bot posts a "Pre-Review" issue on `rulkens/skymap` within ~24 hours:
+- [ ] **Verify by checking** that JOSS bot posts a "Pre-Review" issue on `rulkens/cosmomap` within ~24 hours:
 
 ```bash
-gh issue list --repo rulkens/skymap --search "JOSS in:title" --json number,title,state
+gh issue list --repo rulkens/cosmomap --search "JOSS in:title" --json number,title,state
 ```
 
 Expected: a pre-review issue exists, opened by `whedon` or `editorialbot`. Reply on that issue when the editor pings — the JOSS review cadence is async over weeks.
