@@ -353,6 +353,7 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 - [ ] **File-purity ratchet for `src/components/`** `needs-design` — a component's inline types are ratcheted but its module-private helpers are gated nowhere, so they accumulate unopposed (15 files, 22 strays, 11 of them singletons); `serviceFilePurity`'s machinery applies directly, but component-local hooks and sub-components need a ruling so the sweep doesn't push them into `utils/`. → [details](backlog/2026-09-21-component-file-purity-ratchet.md)
 - [ ] **One-function-per-file sweep skips `tools/` and the workbench `utils/`** `ready` — `.claude/rules/one-symbol-per-file.md` claims both, but `utilsFunctionSweepFiles` walks neither; add the two roots and list or fix what fails.
 - [ ] **Split the repo into workspace packages** `needs-design` — web app, `tools/` and the other workbenches into `packages/*`, as `packages/mcpm-workbench` went. → [details](backlog/2026-09-19-packages-split.md)
+- [ ] **cloud-bake-rs into stage folders** `ready` — the last crate on the Rust file-shape debt list: 22 flat files, five over 250 code lines; pure moves, own PR. → [details](backlog/2026-12-26-cloud-bake-rs-file-shape.md)
 - [ ] **Convention sweeps report one test per source file** `ready` — four `it.each(everyFile)` sweeps are 5,214 of 13,413 tests, so the headline tracks file count not coverage; adopt `layerImportBoundary`'s `assertSweep` shape. → [details](backlog/2026-09-21-convention-sweeps-inflate-test-count.md)
 
 ## External / blocked
