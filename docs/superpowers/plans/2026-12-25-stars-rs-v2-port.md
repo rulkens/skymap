@@ -133,7 +133,7 @@ stdout is exactly one JSON line, `{"stars":N,"chunks":N,"indexBytes":N,"files":[
 No new test: the wrapper is plumbing (same as `bakeClouds.ts`). The existing Rust tests must keep passing.
 
 - [x] Implement, then run `cargo test --release --manifest-path tools/stars-rs/Cargo.toml` → green.
-- [ ] `npm run build-stars -- --pages 1 --out <scratch>` → exit 0 and the one-line JSON. Output is still v1 here.
+- [x] `npm run build-stars -- --pages 1 --out <scratch>` → exit 0 and the one-line JSON. Output is still v1 here.
 - [x] `npx vitest run tests/packages/website/docsProject.test.ts` → green.
 - [x] Commit: `build(stars-rs): every path from the registry through a launcher; CI runs its tests`.
 
@@ -258,12 +258,12 @@ The `stratify` in every fixture header is `GAIA_STRATIFY`.
 
 The controller runs this, not an implementer. Nothing is committed: the result goes in the ledger and the PR body.
 
-- [ ] Leaf-symlink the raw Gaia inputs from the main checkout if they are missing in the worktree (as in the dust bake).
-- [ ] Make a scratch out dir. Copy (not symlink) the main checkout's `public/data/manifest.json` and the dust brick files it names into it, because the worktree `public/data` is a symlink to main and must not be written.
-- [ ] `npm run build-stars -- --out <scratch>` without `build-data-manifest`: run the wrapper directly, `tsx tools/stars/bakeStars.ts --out <scratch>`.
-- [ ] Check `content_hash8(<scratch>/star-catalog/v2/stars.bin) == "ae004fc2"`.
-- [ ] Check that the set of chunk file names equals the 882 names in the R2 bake. List them from the main checkout's `public/data/star-catalog/v2/stars/`, or walk them with `collectOctreeChunks`.
-- [ ] Record the timings (wall and peak RSS) and the result. A mismatch HALTS for diagnosis, star by star, before Task 10.
+- [x] Leaf-symlink the raw Gaia inputs from the main checkout if they are missing in the worktree (as in the dust bake).
+- [x] Make a scratch out dir. Copy (not symlink) the main checkout's `public/data/manifest.json` and the dust brick files it names into it, because the worktree `public/data` is a symlink to main and must not be written.
+- [x] `npm run build-stars -- --out <scratch>` without `build-data-manifest`: run the wrapper directly, `tsx tools/stars/bakeStars.ts --out <scratch>`.
+- [x] Check `content_hash8(<scratch>/star-catalog/v2/stars.bin) == "ae004fc2"`.
+- [x] Check that the set of chunk file names equals the 882 names in the R2 bake. List them from the main checkout's `public/data/star-catalog/v2/stars/`, or walk them with `collectOctreeChunks`.
+- [x] Record the timings (wall and peak RSS) and the result. A mismatch HALTS for diagnosis, star by star, before Task 10.
 
 ### Task 10: app tests read the committed fixtures
 
