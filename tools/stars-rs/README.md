@@ -27,13 +27,11 @@ npm run build-stars
 which runs `tools/stars/bakeStars.ts`. It fills every path flag from the raw-data registry and spawns
 `cargo run --release -- bake …`. The binary holds no default paths: every input and `--out` is a required flag
 (missing or unknown flag exits 2), and `--pages <n>` is the one optional flag (a fast partial build). It reads the
-`edenhofer-dust` L0 bricks from `--out`, so run it after `npm run build-dust-bricks`. stdout is one JSON line,
-`{"stars","chunks","indexBytes","files"}`; logs go to stderr.
+`edenhofer-dust` L0 bricks from `--out`, so run it after `npm run build-dust-bricks`. Logs go to stderr.
 
 ```bash
 stars-rs bake --gaia-pages <dir> --gcns <f> --hip <f> --hip-xmatch <f> --famous-seed <f> \
   --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
-stars-rs fixtures --out <dir>   # the committed test octrees
 ```
 
 Files are written chunks first, the index last, so an interrupted bake never leaves an index naming a

@@ -9,8 +9,5 @@ mod js;
 mod octree;
 
 fn main() {
-    match cli::parse_command() {
-        cli::Command::Bake(args) => bake::run(&args),
-        cli::Command::Fixtures { out } => octree::fixtures::write_fixtures(&out),
-    }
+    bake::run(&cli::parse_args());
 }

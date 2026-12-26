@@ -112,13 +112,11 @@ pub fn run(args: &Args) {
 
     // In `build`'s order, chunks first and the index last, so an interrupted bake never leaves an
     // index naming a chunk that is not on disk.
-    let mut files: Vec<String> = vec!["constellations.json".into()];
     for (path, bytes) in &catalog {
         let out = args.out_dir.join(path);
         std::fs::create_dir_all(out.parent().expect("a catalog path has a parent"))
             .expect("create out dir");
         std::fs::write(&out, bytes).expect("write octree object");
-        files.push(path.clone());
     }
     let index_bytes = catalog
         .last()
@@ -130,15 +128,6 @@ pub fn run(args: &Args) {
         catalog.len() - 1,
         args.out_dir.display(),
         t0.elapsed().as_secs_f64()
-    );
-
-    // stdout carries exactly this one line; the contract is one JSON line. Hand-assembled
-    // because serde_json's map would sort the keys, and the contract fixes their order.
-    let files_json = serde_json::to_string(&files).expect("serialize file list");
-    println!(
-        "{{\"stars\":{},\"chunks\":{},\"indexBytes\":{index_bytes},\"files\":{files_json}}}",
-        snapped.abs_mag.len(),
-        catalog.len() - 1
     );
 }
 

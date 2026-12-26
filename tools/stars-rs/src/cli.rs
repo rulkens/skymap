@@ -1,13 +1,8 @@
 //! The command line: `stars-rs bake` (every input path and `--out` a required flag, `--pages <n>` the
-//! one optional) and `stars-rs fixtures --out <dir>`. A bad line exits 2, the launcher's contract.
+//! one optional). A bad line exits 2, the launcher's contract.
 
 use rustc_hash::FxHashMap;
 use std::path::PathBuf;
-
-pub enum Command {
-    Bake(Args),
-    Fixtures { out: PathBuf },
-}
 
 pub struct Args {
     pub gaia_pages: PathBuf,
@@ -28,22 +23,10 @@ fn usage_error(msg: String) -> ! {
     std::process::exit(2);
 }
 
-pub fn parse_command() -> Command {
+pub fn parse_args() -> Args {
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    if argv.first().map(String::as_str) == Some("fixtures") {
-        return match &argv[1..] {
-            [flag, out] if flag == "--out" => Command::Fixtures {
-                out: PathBuf::from(out),
-            },
-            _ => usage_error("usage: stars-rs fixtures --out <dir>".into()),
-        };
-    }
-    Command::Bake(parse_bake_args(&argv))
-}
-
-fn parse_bake_args(argv: &[String]) -> Args {
     if argv.first().map(String::as_str) != Some("bake") {
-        usage_error("usage: stars-rs fixtures --out <dir> | stars-rs bake --gaia-pages <dir> --gcns <file> --hip <file> --hip-xmatch <file> --famous-seed <file> --constellation-lines <file> --constellation-overrides <file> --out <dir> [--pages <n>]".into());
+        usage_error("usage: stars-rs bake --gaia-pages <dir> --gcns <file> --hip <file> --hip-xmatch <file> --famous-seed <file> --constellation-lines <file> --constellation-overrides <file> --out <dir> [--pages <n>]".into());
     }
     let mut paths: FxHashMap<&str, PathBuf> = FxHashMap::default();
     let mut max_pages = None;
