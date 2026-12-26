@@ -30,3 +30,7 @@ not_found_handling = "404-page"
 # (docs/DEPLOY.md, "Opening the contact form"; every other method on it goes
 # on to ASSETS) and `/app`, redirected to `/app/` (src/worker.ts).
 run_worker_first = ["/api/contact", "/app"]
+
+# Cloudflare builds every other branch with `wrangler preview`, which refuses to run without this
+# block. Empty is enough: a preview needs no settings of its own.
+[previews]

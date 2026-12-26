@@ -21,7 +21,7 @@ merges red.
    don't retry blindly; a fix is a new round with the owner.
 5. **Green → squash-merge from the worktree via the API**, never `gh pr merge`, whose
    post-merge checkout hits the primary checkout:
-   `gh api -X PUT repos/rulkens/skymap/pulls/<n>/merge -f merge_method=squash`, then
+   `gh api -X PUT repos/rulkens/cosmomap/pulls/<n>/merge -f merge_method=squash`, then
    `git push origin --delete <headRefName>`. Note the squash SHA from the response.
 6. **Run `/wt-close`**, following that skill's steps.
 7. **Report in one block**: the PR merged with its squash SHA, then wt-close's summary.

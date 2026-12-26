@@ -8,8 +8,8 @@ authors:
     given-names: Alexander
     alias: rulkens
 license: MIT
-url: 'https://github.com/rulkens/skymap'
-repository-code: 'https://github.com/rulkens/skymap'
+url: 'https://github.com/rulkens/cosmomap'
+repository-code: 'https://github.com/rulkens/cosmomap'
 doi: 10.5281/zenodo.20037028
 # Zenodo mints this after a release is published, so it trails `version` for a
 # while: the website prints it only while the version in its description is
