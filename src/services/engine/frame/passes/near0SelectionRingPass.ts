@@ -8,6 +8,7 @@ import { liveBodyPosition } from '../../camera/bodyFrame/liveBodyPosition';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneOccluderBodies } from '../sceneOccluderBodies';
 import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { NEAR0_RING_APPARENT_SCALE } from '../../../../data/selection/selectionRingScales.constants';
 import { overflowFade } from '../../../../utils/scene/overflowFade';
 import { LABEL_STYLES } from '../../../../data/labels/labelStyles';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
@@ -137,6 +138,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
       // unchanged. It sizes both the far floor and the 1.5×-apparent term.
       ctx.drawPxPerRad,
       state.settings.galaxyCatalogs.sizePx,
+      NEAR0_RING_APPARENT_SCALE,
     );
 
     // The ring dissolves on its caption's band (`overflowFade`), so ring, name and

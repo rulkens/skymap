@@ -4,7 +4,7 @@
  * radii leaves a centred view's top when the subject's diameter passes `1 / liftRadii` of the
  * short side, so it is gone by then, and each selection ring takes its caption's or famous
  * name's band: ring, name and line dissolve together. With no lift, or a low one, the band ends
- * where 1.5× the subject reaches the screen edge.
+ * at 5/6 of the short side.
  */
 
 import type { FadeBand } from '../../@types/math/FadeBand';

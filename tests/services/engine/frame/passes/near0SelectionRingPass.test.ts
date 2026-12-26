@@ -221,6 +221,8 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
       trueCamDist,
       1000,
       state.settings.galaxyCatalogs.sizePx,
+      // A solid body's ring stands off its silhouette.
+      1.5,
     ).ringRadiusPx;
     expect(opts.ringRadiusPx).toBeCloseTo(expectedPx, 12);
   });

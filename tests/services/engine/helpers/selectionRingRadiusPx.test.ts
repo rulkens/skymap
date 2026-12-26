@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { selectionRingRadiusPx } from '../../../../src/services/engine/helpers/selectionRingRadiusPx';
 import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 
-// The halo px math: `max(pointSizePx · 6, 1.5 × apparentRadiusPx)`. These cases pin the two
-// regimes, the 1.5× factor and the distance guard.
+// The halo px math: `max(pointSizePx · 6, scale × apparentRadiusPx)`. These cases pin the two
+// regimes, the scale and the distance guard.
 describe('selectionRingRadiusPx', () => {
   it('holds at the fixed-px floor when the sphere is sub-pixel far away', () => {
     // A Sun-radius (~2.06e-16 Mpc) star at 1 Mpc: apparentRadiusPx ≈ 0, so the
     // floor pointSizePx(4) · 6 = 24 wins.
     const radiusMpc = 2.06e-16;
-    expect(selectionRingRadiusPx(radiusMpc, 1, 720, 4).ringRadiusPx).toBeCloseTo(24, 6);
+    expect(selectionRingRadiusPx(radiusMpc, 1, 720, 4, 1.5).ringRadiusPx).toBeCloseTo(24, 6);
   });
 
   it('tracks 1.5× the apparent radius once the sphere resolves past the floor', () => {
@@ -18,16 +18,16 @@ describe('selectionRingRadiusPx', () => {
     const camDist = 0.72;
     const radiusMpc = (100 / 720) * camDist;
     // apparentRadiusPx = 100; 1.5 × 100 = 150 > floor (24).
-    expect(selectionRingRadiusPx(radiusMpc, camDist, 720, 4).ringRadiusPx).toBeCloseTo(150, 4);
+    expect(selectionRingRadiusPx(radiusMpc, camDist, 720, 4, 1.5).ringRadiusPx).toBeCloseTo(150, 4);
   });
 
   it('grows as the camera approaches while both distances resolve past the floor', () => {
     const radiusMpc = 0.01;
     const floor = 4 * 6;
     // far: apparent = (0.01/0.1)*720 = 72; 1.5× = 108.
-    const far = selectionRingRadiusPx(radiusMpc, 0.1, 720, 4).ringRadiusPx;
+    const far = selectionRingRadiusPx(radiusMpc, 0.1, 720, 4, 1.5).ringRadiusPx;
     // near: apparent = (0.01/0.05)*720 = 144; 1.5× = 216.
-    const near = selectionRingRadiusPx(radiusMpc, 0.05, 720, 4).ringRadiusPx;
+    const near = selectionRingRadiusPx(radiusMpc, 0.05, 720, 4, 1.5).ringRadiusPx;
     expect(far).toBeCloseTo(108, 4);
     expect(near).toBeCloseTo(216, 4);
     expect(near).toBeGreaterThan(far);
@@ -50,7 +50,7 @@ describe('selectionRingRadiusPx', () => {
     // body. The 1e-18 divide-by-zero epsilon lets the true distance through.
     const radiusMpc = 6371 * SCALE_UNITS.KM_TO_MPC; // ≈ 2.0647e-16 Mpc
     const camDist = 7.4e-16;
-    expect(selectionRingRadiusPx(radiusMpc, camDist, 1078, 2.5).ringRadiusPx).toBeCloseTo(
+    expect(selectionRingRadiusPx(radiusMpc, camDist, 1078, 2.5, 1.5).ringRadiusPx).toBeCloseTo(
       451.16,
       1,
     );
@@ -66,7 +66,7 @@ describe('selectionRingRadiusPx', () => {
     const radiusMpc = 6.8 * SCALE_UNITS.M_TO_MPC;
     const camDist = 20 * SCALE_UNITS.M_TO_MPC;
     const apparentRadiusPx = (radiusMpc / camDist) * 720; // = 244.8
-    expect(selectionRingRadiusPx(radiusMpc, camDist, 720, 4).ringRadiusPx).toBeCloseTo(
+    expect(selectionRingRadiusPx(radiusMpc, camDist, 720, 4, 1.5).ringRadiusPx).toBeCloseTo(
       1.5 * apparentRadiusPx,
       6,
     );

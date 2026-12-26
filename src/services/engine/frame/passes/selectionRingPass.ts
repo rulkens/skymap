@@ -4,6 +4,7 @@ import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
 import { COSMO } from '../slabs';
 import { selectionHaloOf } from '../../helpers/selectionHaloOf';
 import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { COSMO_RING_APPARENT_SCALE } from '../../../../data/selection/selectionRingScales.constants';
 import { sampledDepthOcclusion } from '../sampledDepthOcclusion';
 import { overflowFade } from '../../../../utils/scene/overflowFade';
 import { LABEL_STYLES } from '../../../../data/labels/labelStyles';
@@ -77,6 +78,7 @@ export const selectionRingPass: ContentPass = passDef({
       camDist,
       ctx.drawPxPerRad,
       state.settings.galaxyCatalogs.sizePx,
+      COSMO_RING_APPARENT_SCALE,
     );
 
     // The ring dissolves on the famous galaxy name's band, so ring, name and line go together.

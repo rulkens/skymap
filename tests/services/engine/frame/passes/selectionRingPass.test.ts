@@ -262,7 +262,7 @@ describe('selectionRingPass.draw', () => {
     expect(arg.ringRadiusPx).toBeCloseTo(24, 5);
   });
 
-  it('hugs a resolved galaxy at 1.5× its apparent drawn radius', () => {
+  it('rings a resolved galaxy at its apparent drawn radius', () => {
     const state = makeStateWithSizePx(galaxyRow({ z: 1 }), 4);
     const ctx = makeCtx();
 
@@ -281,8 +281,8 @@ describe('selectionRingPass.draw', () => {
       typeof makeRendererSpy
     >;
     const arg = rendererSpy.draw.mock.calls[0]![4]!;
-    // (0.12 / 1) * 720 = 86.4 px apparent radius; * 1.5 = 129.6.
-    expect(arg.ringRadiusPx).toBeCloseTo(129.6, 4);
+    // (0.12 / 1) * 720 = 86.4 px.
+    expect(arg.ringRadiusPx).toBeCloseTo(86.4, 4);
     expect(arg.alpha).toBe(1);
   });
 
