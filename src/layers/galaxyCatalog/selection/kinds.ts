@@ -17,7 +17,6 @@ export const galaxyCatalogSelectionKinds: readonly SelectionKindFacts<
       // A dwarf never fills the view so far that its surroundings vanish.
       minDistanceMpc: 0.15 / 4,
       flyInto: false,
-      // On screen the ring's radius is 3 drawn radii: 6 diameters (survey), 1.5 (famous).
       ring: 'cosmo',
     },
     // Only famous galaxies carry captions; a survey galaxy is InfoCard text only.

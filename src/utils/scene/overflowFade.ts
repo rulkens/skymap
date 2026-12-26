@@ -1,10 +1,10 @@
 /**
- * overflowFade — alpha for an overlay that POINTS AT a subject (the NEAR0 selection ring, a
+ * overflowFade — alpha for an overlay that POINTS AT a subject (a selection ring, a
  * caption and its leader), gone once pointing at it means nothing. A caption lifted `liftRadii`
  * radii leaves a centred view's top when the subject's diameter passes `1 / liftRadii` of the
- * short side, so it is gone by then, and the NEAR0 ring (`near0RingRadiusPx`) takes its caption's
- * band: ring, name and line dissolve together. With no lift, or a low one, the band ends where
- * 1.5× the subject reaches the screen edge.
+ * short side, so it is gone by then, and each selection ring takes its caption's or famous
+ * name's band: ring, name and line dissolve together. With no lift, or a low one, the band ends
+ * at 5/6 of the short side.
  */
 
 import type { FadeBand } from '../../@types/math/FadeBand';

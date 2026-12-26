@@ -7,7 +7,7 @@ import type { EngineState } from '../../../../../src/@types/engine/state/EngineS
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { StructureInfo } from '../../../../../src/@types/data/structure/StructureInfo';
-import { near0RingRadiusPx } from '../../../../../src/services/engine/helpers/near0RingRadiusPx';
+import { selectionRingRadiusPx } from '../../../../../src/services/engine/helpers/selectionRingRadiusPx';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { deriveBodyStates } from '../../../../../src/services/engine/frame/deriveBodyStates';
 import { CONST_J2000 } from '../../../../../src/data/time/constJ2000';
@@ -216,11 +216,13 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
 
     // Ring size still reflects the TRUE camera distance, not the clamped length:
     // the 1.5×-apparent sizing must stay physical.
-    const expectedPx = near0RingRadiusPx(
+    const expectedPx = selectionRingRadiusPx(
       696340 * SCALE_UNITS.KM_TO_MPC,
       trueCamDist,
       1000,
       state.settings.galaxyCatalogs.sizePx,
+      // A solid body's ring stands off its silhouette.
+      1.5,
     ).ringRadiusPx;
     expect(opts.ringRadiusPx).toBeCloseTo(expectedPx, 12);
   });

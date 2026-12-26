@@ -91,7 +91,8 @@ export const LABEL_STYLES = {
     textHeight: { timesRadius: 0.625 },
     appear: { fromPx: 3, bandPx: 2 },
     placement: 'above',
-    lift: CAPTION_LIFT,
+    // Just over the selection ring, which marks the galaxy's catalog radius.
+    lift: { radii: 1.1, minPx: 14 },
     leader: { from: 'centre', gapPx: 0, widthPx: 1.25, color: hexToGl('#E6D9B3') },
     priority: 0,
   },

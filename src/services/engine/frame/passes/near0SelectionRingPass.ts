@@ -7,7 +7,8 @@ import { selectionHaloOf } from '../../helpers/selectionHaloOf';
 import { liveBodyPosition } from '../../camera/bodyFrame/liveBodyPosition';
 import { sceneBodyStates } from '../sceneBodyStates';
 import { sceneOccluderBodies } from '../sceneOccluderBodies';
-import { near0RingRadiusPx } from '../../helpers/near0RingRadiusPx';
+import { selectionRingRadiusPx } from '../../helpers/selectionRingRadiusPx';
+import { NEAR0_RING_APPARENT_SCALE } from '../../../../data/selection/selectionRingScales.constants';
 import { overflowFade } from '../../../../utils/scene/overflowFade';
 import { LABEL_STYLES } from '../../../../data/labels/labelStyles';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
@@ -66,9 +67,8 @@ import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsid
  *
  * ## CPU-side ringRadiusPx
  *
- * A NEAR0 target carries a REAL physical radius, so `near0RingRadiusPx` sizes
- * the halo from it — see that helper's header for the far floor and why the
- * apparent-size term is not the galaxy ring's. The `camDist` it takes is the
+ * A NEAR0 target carries a REAL physical radius, so `selectionRingRadiusPx` sizes
+ * the halo from it. The `camDist` it takes is the
  * camera-relative centre's length: the target's distance from the eye in the
  * origin-relative NEAR0 frame.
  *
@@ -126,7 +126,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
       centreWorld[2] - view.camPos[2],
     ];
     const camDist = Math.hypot(centre[0], centre[1], centre[2]);
-    const { ringRadiusPx, apparentRadiusPx } = near0RingRadiusPx(
+    const { ringRadiusPx, apparentRadiusPx } = selectionRingRadiusPx(
       radiusMpc,
       // The TRUE camera distance — NOT the far-plane-clamped length below. The
       // ring's apparent size (the 1.5×-apparent term) must stay physical, so it
@@ -138,6 +138,7 @@ export const near0SelectionRingPass: ContentPass = passDef({
       // unchanged. It sizes both the far floor and the 1.5×-apparent term.
       ctx.drawPxPerRad,
       state.settings.galaxyCatalogs.sizePx,
+      NEAR0_RING_APPARENT_SCALE,
     );
 
     // The ring dissolves on its caption's band (`overflowFade`), so ring, name and

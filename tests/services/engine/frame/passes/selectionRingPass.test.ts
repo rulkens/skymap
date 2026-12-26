@@ -257,15 +257,13 @@ describe('selectionRingPass.draw', () => {
     expect(arg.worldPos[0]).toBeCloseTo(0);
     expect(arg.worldPos[1]).toBeCloseTo(0);
     expect(arg.worldPos[2]).toBeCloseTo(100);
-    // ringRadiusPx = max(pointSizePx, apparentPxRadius * 0.5) * RING_SIZE_SCALE (6)
-    // apparentPxRadius = (60 * 2 / 1000 / 100) * 720 = 0.864
-    // apparentPxRadius * 0.5 = 0.432; pointSizePx (4) wins; * 6 = 24
+    // Drawn radius 0.12 Mpc (60 kpc, padded 4x) at 100 Mpc is under a pixel: the floor
+    // pointSizePx (4) * 6 = 24 wins.
     expect(arg.ringRadiusPx).toBeCloseTo(24, 5);
   });
 
-  it('uses apparentPxRadius when galaxy is closer and larger on screen', () => {
-    // Galaxy at 10 Mpc so the apparent radius dominates.
-    const state = makeStateWithSizePx(galaxyRow({ z: 10 }), 4);
+  it('rings a resolved galaxy at its apparent drawn radius', () => {
+    const state = makeStateWithSizePx(galaxyRow({ z: 1 }), 4);
     const ctx = makeCtx();
 
     selectionRingPass.draw({
@@ -283,14 +281,37 @@ describe('selectionRingPass.draw', () => {
       typeof makeRendererSpy
     >;
     const arg = rendererSpy.draw.mock.calls[0]![4]!;
-    // apparentPxRadius = (60 * 2 / 1000 / 10) * 720 = 8.64
-    // apparentPxRadius * 0.5 = 4.32; > pointSizePx (4); * 6 = 25.92
-    expect(arg.ringRadiusPx).toBeCloseTo(25.92, 4);
+    // (0.12 / 1) * 720 = 86.4 px.
+    expect(arg.ringRadiusPx).toBeCloseTo(86.4, 4);
+    expect(arg.alpha).toBe(1);
+  });
+
+  it('draws nothing once the galaxy outgrows the screen', () => {
+    // 864 px across on a 720 px short side.
+    const state = makeStateWithSizePx(galaxyRow({ z: 0.2 }), 4);
+    const ctx = makeCtx();
+
+    selectionRingPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, COSMO),
+      ctx,
+      state,
+      renderers: {
+        selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
+    const rendererSpy = state.gpu.selectionRingRenderer as unknown as ReturnType<
+      typeof makeRendererSpy
+    >;
+    expect(rendererSpy.draw).not.toHaveBeenCalled();
   });
 
   it('draws the ring at MILKY_WAY_CENTER_WORLD for a milkyWay row', () => {
     const state = makeStateWithSizePx(MILKY_WAY_ROW, 4);
-    const ctx = makeCtx();
+    // From the Sun the disc outgrows the view and no ring is drawn, so stand 1 Mpc off.
+    const ctx = { ...makeCtx(), drawCamPos: [1, 0, 0] as const };
     selectionRingPass.draw({
       pass: PASS_STUB,
       view: slabViewOf(ctx, COSMO),
