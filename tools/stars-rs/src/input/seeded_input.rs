@@ -3,7 +3,7 @@
 //! input on every run. absMag and colour come back raw; a caller that wants the bake's LUT snap
 //! applies it.
 
-use crate::input::population::OctreeInput;
+use crate::input::population::grid::OctreeInput;
 
 /// `mulberry32`: u32 state, a uniform f64 in [0, 1) per call.
 pub(crate) fn mulberry32(seed: u32) -> impl FnMut() -> f64 {

@@ -7,7 +7,7 @@
 use crate::format::Grid;
 use crate::js::json::js_number;
 use crate::js::math::js_round;
-use crate::octree::chunk::{OctreeObject, OctreeObjects};
+use crate::octree::chunk::objects::{OctreeObject, OctreeObjects};
 use crate::octree::stratify::Stratify;
 use crate::octree::wire::content_hash::content_hash8;
 use crate::octree::wire::encode_object::encode_octree_object;

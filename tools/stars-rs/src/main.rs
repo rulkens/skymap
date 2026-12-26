@@ -15,13 +15,13 @@ mod input;
 mod js;
 mod octree;
 
-use constellations::{
-    bright_population, build_artifact, famous_dedup_ids, load_famous_seed, load_overrides,
-    parse_lines, FamousSeed, ResolveError,
-};
-use input::population::{
-    build_population, derive_grid, snap_population, Population, DEFAULT_MORTON_BITS,
-};
+use constellations::artifact::{bright_population, build_artifact};
+use constellations::lines::parse_lines;
+use constellations::resolve::ResolveError;
+use constellations::seeds::{famous_dedup_ids, load_famous_seed, load_overrides, FamousSeed};
+use input::population::assemble::{build_population, PopulationInputs};
+use input::population::grid::{derive_grid, snap_population, DEFAULT_MORTON_BITS};
+use input::population::Population;
 use octree::build::{build, PRODUCTION};
 use rustc_hash::FxHashMap;
 use std::path::PathBuf;
@@ -140,13 +140,15 @@ fn main() {
     let famous = load_famous_seed(&args.famous_seed);
     let (famous_gaia, famous_hip) = famous_dedup_ids(&famous);
     let pop = build_population(
-        &gaia,
-        &gcns,
-        &hip_rows,
-        hip_skipped,
-        &hip_xmatch,
-        &famous_gaia,
-        &famous_hip,
+        PopulationInputs {
+            gaia: &gaia,
+            gcns: &gcns,
+            hip_rows: &hip_rows,
+            hip_skipped,
+            hip_to_source_id: &hip_xmatch,
+            famous_gaia: &famous_gaia,
+            famous_hip: &famous_hip,
+        },
         &tau_v,
     );
     drop(dust);

@@ -2,7 +2,7 @@
 //! it writes the returned files in order, chunks first and the index last.
 
 use crate::format::Grid;
-use crate::input::population::OctreeInput;
+use crate::input::population::grid::OctreeInput;
 use crate::octree::chunk::chunk;
 use crate::octree::stratify::{stratify, Stratify, GAIA_STRATIFY};
 use crate::octree::write_catalog::{write_catalog, CatalogMeta};

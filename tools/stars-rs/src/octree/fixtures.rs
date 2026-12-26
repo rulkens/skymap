@@ -5,10 +5,10 @@
 use std::path::Path;
 
 use crate::format::Grid;
-use crate::input::population::{snap_abs_mag, snap_colour, OctreeInput};
+use crate::input::population::grid::{snap_abs_mag, snap_colour, OctreeInput};
 use crate::input::seeded_input::random_octree_records;
 use crate::octree::build::{build, BuildParams, PRODUCTION, STAR_CATALOG_PATH};
-use crate::octree::chunk::{OctreeObject, OctreeObjects};
+use crate::octree::chunk::objects::{OctreeObject, OctreeObjects};
 use crate::octree::stratify::{stratify, GAIA_STRATIFY};
 use crate::octree::write_catalog::{write_catalog, CatalogMeta};
 
