@@ -23,14 +23,6 @@ export const DATA_FAMILIES: readonly DataFamily[] = [
     transport: 'wrangler',
     gzipOnWire: true,
   },
-  {
-    label: 'star-catalog-v1',
-    dir: null,
-    fileName: /^stars-(small|medium|large)\.bin$/,
-    transport: 'wrangler',
-    // Already gzip-packed: measured ~99% of raw.
-    gzipOnWire: false,
-  },
   ...OCTREE_CATALOGS.flatMap(octreeDataFamilies),
   {
     label: 'scalar-field',

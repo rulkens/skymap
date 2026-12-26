@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * drawStarCutStream — view-slot isolation.
  *
@@ -26,7 +27,7 @@ import { resourcesFor } from '../../../../../src/services/gpu/resources/resource
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 /** One root row owning both records, no chunks. */
-const CATALOG = {
+const CATALOG = fake<Octree<StarColumns>>({
   grid: { bits: 4, origin: [0, 0, 0], cellEdge: 1 },
   records: {
     count: 2,
@@ -48,7 +49,7 @@ const CATALOG = {
   chunkCount: 0,
   chunkCapacity: 0,
   chunkNodeCap: 0,
-} as unknown as Octree<StarColumns>;
+});
 
 function args(viewSlot: number): StarCatalogCutDrawArgs {
   return {
@@ -75,7 +76,7 @@ function setup() {
   const surveys: StarSurveyLedger = new Map();
   uploadStarCatalog(renderer, surveys, 'gaiaStars', CATALOG, 0);
   surveys.get('gaiaStars')!.live.lastMs = 0;
-  const star = {
+  const star = fake<Ready<StarCatalogDef>>({
     ...renderer,
     pipelines: {
       kneedPlain: { label: 'kneedPlain' },
@@ -83,7 +84,7 @@ function setup() {
       kneedExtincted: { label: 'kneedExtincted' },
       linearExtincted: { label: 'linearExtincted' },
     },
-  } as unknown as Ready<StarCatalogDef>;
+  });
   const pass = device.createCommandEncoder().beginRenderPass({} as GPURenderPassDescriptor);
   return { device, star, surveys, pass };
 }

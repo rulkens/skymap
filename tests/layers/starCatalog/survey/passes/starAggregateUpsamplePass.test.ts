@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starAggregateUpsamplePass — the HDR composite that reads the half-res
  * `star-aggregates` offscreen and adds the knee'd result into HDR. Pins that
@@ -21,8 +22,9 @@ import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView
 import type { PassState } from '../../../../../src/@types/engine/frame/PassState';
 import type { StarCatalogRuntime } from '../../../../../src/layers/starCatalog/@types/StarCatalogRuntime';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
+import type { UpsampleRenderer } from '../../../../../src/@types/rendering/UpsampleRenderer';
 import type { Octree } from '../../../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../../helpers/octree/starOctreeOfRows';
 import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { StarColumns } from '../../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
@@ -40,7 +42,7 @@ const PASS_STUB = {
 
 /** ctx whose 'star-aggregates' offscreen view is a captured sentinel. */
 function makeCtx(offscreenView: GPUTextureView, camPos: Readonly<Vec3>): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       renderTargets: {
@@ -48,36 +50,28 @@ function makeCtx(offscreenView: GPUTextureView, camPos: Readonly<Vec3>): FrameVi
       },
     },
     drawCamPos: camPos,
-  } as unknown as FrameView;
-}
-
-function makeCatalog(): Octree<StarColumns> {
-  return starOctreeFromSkst({
-    starCount: 1,
-    nodeCount: 1,
-    mortonBitsPerAxis: 9,
-    cellEdgePc: 78,
-    gridOrigin: [0, 0, 0],
-    nodes: [{ mortonIndex: 0, level: 0, childMask: 0, firstRecord: 0, recordCount: 1 }],
-    records: new Uint8Array(6),
   });
 }
 
-function makeRuntime(upsample: unknown): StarCatalogRuntime {
+function makeCatalog(): Octree<StarColumns> {
+  return starOctreeOfRows([[0, 0, 0, 0, 1, 0]], { cellEdge: 78, recordCount: 1, totalRecords: 1 });
+}
+
+function makeRuntime(upsample: UpsampleRenderer): StarCatalogRuntime {
   const surveys = new Map([['gaiaStars', { octree: makeCatalog() }]]);
-  return { surveys, aggregateUpsample: upsample } as unknown as StarCatalogRuntime;
+  return fake<StarCatalogRuntime>({ surveys, aggregateUpsample: upsample });
 }
 
 // The pass reads no engine state: its enable rides the handed value.
-const PASS_STATE = {} as unknown as PassState;
+const PASS_STATE = fake<PassState>({});
 
 const inBand: Vec3 = [0, 0, 1_000 * PC_TO_MPC];
 
 describe('starAggregateUpsamplePass', () => {
   it('draws the upsample with the HDR pass and the offscreen view', () => {
     const offscreenView = {} as GPUTextureView;
-    const upsample = { label: 'ready-upsample' } as unknown as Ready<UpsampleDef>;
-    const runtime = makeRuntime({ label: 'upsample' });
+    const upsample = fake<Ready<UpsampleDef>>({ label: 'ready-upsample' });
+    const runtime = makeRuntime(fake<UpsampleRenderer>({ label: 'upsample' }));
     const pass = starAggregateUpsamplePass(runtime);
     pass.draw!({
       pass: PASS_STUB,

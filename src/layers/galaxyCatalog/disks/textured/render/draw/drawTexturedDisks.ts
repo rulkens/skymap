@@ -75,6 +75,7 @@ export const drawTexturedDisks: DrawFn<
     orient[o] = ins.axisRatio;
     orient[o + 1] = ins.positionAngleDeg;
     orient[o + 2] = ins.fadeAlpha;
+    orient[o + 3] = ins.photoNorthUp ? 1 : 0;
     // Layer index (negative = atlas only) and crossfade, then the calibrated nucleus offset the
     // vertex stage subtracts from each corner (local corner frame, [0, 0] = centred).
     hiRes[o] = ins.hiResLayerIdx;

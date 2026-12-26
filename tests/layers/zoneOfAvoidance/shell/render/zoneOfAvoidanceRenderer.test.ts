@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 import { createZoneOfAvoidanceRenderer } from '../../../../../src/layers/zoneOfAvoidance/shell/render/zoneOfAvoidanceRenderer';
 import { drawZoneOfAvoidance } from '../../../../../src/layers/zoneOfAvoidance/shell/render/draw/drawZoneOfAvoidance';
@@ -36,13 +37,13 @@ describe('createZoneOfAvoidanceRenderer', () => {
 });
 
 describe('zoneOfAvoidance draws', () => {
-  const CAM = {
+  const CAM = fake<OrbitCamera>({
     yaw: 0,
     pitch: 0,
     fovYRad: Math.PI / 3,
     aspect: 2,
     position: [0, 0, 1],
-  } as unknown as OrbitCamera;
+  });
   const FRUSTUM = symmetricFrustum(Math.PI / 3, 2);
   const TUNING = {
     intensity: 1,

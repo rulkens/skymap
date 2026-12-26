@@ -1,15 +1,16 @@
+import { fake } from '../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 import { meshPresentationsOf } from '../../../src/utils/meshBodies/meshPresentationsOf';
 import type { LayerBody } from '../../../src/@types/engine/layer/LayerBody';
 
-const PLAIN = { body: { id: 'rock', resolvePx: 16 } } as unknown as LayerBody;
-const SHAPED = {
+const PLAIN = fake<LayerBody>({ body: { id: 'rock', resolvePx: 16 } });
+const SHAPED = fake<LayerBody>({
   body: { id: 'moonlet', resolvePx: 3 },
   shapeModel: { meshKey: 'moonlet', boundingRadiusM: 1200, tierCeiling: 'medium' },
-} as unknown as LayerBody;
-const MESH = {
+});
+const MESH = fake<LayerBody>({
   body: { id: 'probe', meshKey: 'probe-hull', boundingRadiusM: 2, resolvePx: 3 },
-} as unknown as LayerBody;
+});
 
 describe('meshPresentationsOf', () => {
   // Order is load-bearing: slot keys and queue ties follow it.

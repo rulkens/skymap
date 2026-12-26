@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * zoneOfAvoidancePass — the reduced-res producer half of the band (the upsample
  * layer is the consumer). The executor owns the pass and the additive-identity
@@ -32,7 +33,7 @@ async function build() {
   const renderer = createZoneOfAvoidanceRenderer(device, { targetFormat: 'rgba16float' });
   await compiled(device, ...Object.values(renderer.pipelines));
   const band = ready(device, renderer)!;
-  const pass = zoneOfAvoidancePass({ renderer, pickCode: 37 } as unknown as ZoneOfAvoidanceRuntime);
+  const pass = zoneOfAvoidancePass(fake<ZoneOfAvoidanceRuntime>({ renderer, pickCode: 37 }));
   const lastWords = () => Float32Array.from(device.calls.writeBuffer.at(-1)!.data as Float32Array);
   return { pass, band, lastWords };
 }
@@ -41,18 +42,18 @@ const INSIDE_CAM_DIST = MILKY_WAY_RADIUS_MPC * 10;
 
 // `focusBlend` > 0 is a receding focus fading in or held (a structure or a stream).
 function makeCtx(focusBlend = 0): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { focusBlend, focusPickId: null },
     cam: { position: [0, 0, INSIDE_CAM_DIST] } as never,
     frustum: symmetricFrustum(1, 1280 / 720),
     canvasSize: { width: 1280, height: 720 },
-  } as unknown as FrameView;
+  });
 }
 
 function liveState(): EngineState {
-  return {
+  return fake<EngineState>({
     settings: { zoneOfAvoidance: { color: [1, 1, 1], intensity: 1, edgeSharpness: 1 } },
-  } as unknown as EngineState;
+  });
 }
 
 describe('zoneOfAvoidancePass.draw', () => {

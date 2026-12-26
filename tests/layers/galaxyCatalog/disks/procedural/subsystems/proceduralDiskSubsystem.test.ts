@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * proceduralDiskSubsystem — unit tests for the LOD-1 per-frame planner body.
  *
@@ -29,6 +30,8 @@ import { runProceduralSolo } from '../../../../../services/engine/subsystems/dis
 import type { GalaxyCatalog } from '../../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { OrbitCamera } from '../../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import { makeGalaxyCatalog } from '../../../../../fixtures/makeGalaxyCatalog';
+import { cartesianToRaDec } from '../../../../../../src/utils/math/cartesianToRaDec';
+import { galaxyCacheKey } from '../../../../../../src/layers/galaxyCatalog/lod/utils/galaxyCacheKey';
 import { galaxyRecordsOver } from '../../../../../support/galaxyRecordsOver';
 
 const ALL_CATALOGS: ReadonlySet<GalaxyCatalogId> = new Set(GALAXY_CATALOG_IDS);
@@ -60,8 +63,8 @@ function makeDenseCloud(count: number, ar = 0.7, pa = 45): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -69,8 +72,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function makeInput(
@@ -177,10 +180,10 @@ describe('createProceduralDiskSubsystem', () => {
   describe('famous-WebP crossfade (procFadeOut override)', () => {
     /**
      * Minimal atlas stub. The subsystem only ever calls `isLoaded(key)` on
-     * the famous path — everything else can throw to prove the negative.
+     * the loaded-photo path — everything else can throw to prove the negative.
      */
     function makeStubAtlas(loadedKeys: ReadonlySet<string>) {
-      return {
+      return fake<ProceduralDiskDeps['atlas']>({
         isLoaded: (key: string) => loadedKeys.has(key),
         // Surface that the subsystem doesn't touch the rest of the atlas
         // API.  If a future change starts calling these, the test will
@@ -205,7 +208,7 @@ describe('createProceduralDiskSubsystem', () => {
           throw new Error('atlas.setEvictHandler not expected');
         },
         destroy: () => {},
-      } as unknown as ProceduralDiskDeps['atlas'];
+      });
     }
 
     it('keeps procFadeOut at 1.0 when no atlas is injected', () => {
@@ -218,6 +221,44 @@ describe('createProceduralDiskSubsystem', () => {
       const out = runProceduralSolo(walk, sys, makeInput(clouds));
       expect(out.instances.length).toBe(2);
       for (const ins of out.instances) expect(ins.procFadeOut).toBe(1.0);
+    });
+
+    it('leaves 35 % of the glow under a loaded survey photo, all of it without one', () => {
+      const cloud = makeDenseCloud(2);
+      // Row 0 has its photo; row 1 is pending or failed, which the atlas never marks loaded.
+      const [ra, dec] = cartesianToRaDec(10, 0, 0);
+      const out = runProceduralSolo(
+        createDiskPlannerWalk({ decimationFactor: 1 }),
+        createProceduralDiskSubsystem({ atlas: makeStubAtlas(new Set([galaxyCacheKey(ra, dec)])) }),
+        makeInput(new Map([['sdss' as const, cloud]])),
+      );
+      const byRow = [...out.instances].sort((a, b) => a.localIdx - b.localIdx);
+      expect(byRow[0]!.procFadeOut).toBeCloseTo(0.35, 5);
+      expect(byRow[1]!.procFadeOut).toBe(1);
+    });
+
+    it('lets a famous picture replace the whole glow', () => {
+      const [ra, dec] = cartesianToRaDec(10, 0, 0);
+      const out = runProceduralSolo(
+        createDiskPlannerWalk({ decimationFactor: 1 }),
+        createProceduralDiskSubsystem({ atlas: makeStubAtlas(new Set([galaxyCacheKey(ra, dec)])) }),
+        makeInput(new Map([['famousGalaxy' as const, makeDenseCloud(1)]])),
+      );
+      expect(out.instances[0]!.procFadeOut).toBe(0);
+    });
+  });
+
+  describe('glow size', () => {
+    const glow = (source: GalaxyCatalogId) =>
+      runProceduralSolo(
+        createDiskPlannerWalk({ decimationFactor: 1 }),
+        createProceduralDiskSubsystem(),
+        makeInput(new Map([[source, makeDenseCloud(1)]])),
+      ).instances[0]!;
+
+    it('draws a famous galaxy at its true diameter and a survey galaxy padded four times', () => {
+      expect(glow('famousGalaxy').sizeWorldMpc).toBeCloseTo(0.05, 9);
+      expect(glow('sdss').sizeWorldMpc).toBeCloseTo(0.2, 9);
     });
   });
 });

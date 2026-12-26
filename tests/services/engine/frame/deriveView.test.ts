@@ -1,3 +1,8 @@
+import { fake } from '../../../helpers/fake';
+import type { SelectionRowBase } from '../../../../src/@types/engine/selection/SelectionRowBase';
+import type { StarCatalogSelectionRow } from '../../../../src/layers/starCatalog/selection/@types/StarCatalogSelectionRow';
+import type { RenderTargets } from '../../../../src/@types/rendering/RenderTargets';
+import type { CompositorRenderer } from '../../../../src/@types/rendering/CompositorRenderer';
 import { describe, it, expect } from 'vitest';
 import { vec4 } from 'wgpu-matrix';
 
@@ -66,19 +71,16 @@ const CAM = assembleOrbitCamera(POSE, PROJECTION, BASIS, BASIS);
 const CANVAS_FRUSTUM = symmetricFrustum(CAM.fovYRad, CAM.aspect);
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     booted: true,
     gpu: {
-      galaxyPointRenderer: {},
       renderTargets: {},
-      galaxyPickRenderer: {},
       compositorTonemap: {},
       compositorFilm: {},
       compositorOver: {},
       compositorCopy: {},
     },
     terrainHeightAt: datumOnlyTerrainHeight,
-    subsystems: { texturedDisks: {} },
     selectionRows: { hover: null, select: null, focus: null },
     slabRows: [],
     visibilityEntries: [],
@@ -86,7 +88,7 @@ function makeState(): EngineState {
       bodies: { items: {} },
     },
     picking: { pickInFlight: false },
-  } as unknown as EngineState;
+  });
 }
 
 function frame(arm: FramedCameraPose = absoluteArm(POSE)): ReadyFrameContext {
@@ -346,49 +348,39 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
   function makeCaptureState(
     overrides: {
       booted?: boolean;
-      galaxyPointRenderer?: unknown;
-      renderTargets?: unknown;
-      galaxyPickRenderer?: unknown;
-      compositor?: unknown;
-      texturedDisks?: unknown;
+      renderTargets?: RenderTargets | null;
+      compositor?: CompositorRenderer | null;
+      focus?: SelectionRowBase | null;
     } = {},
   ): EngineState {
-    const galaxyPointRenderer =
-      overrides.galaxyPointRenderer === undefined ? ({} as unknown) : overrides.galaxyPointRenderer;
     const renderTargets =
-      overrides.renderTargets === undefined ? ({} as unknown) : overrides.renderTargets;
-    const galaxyPickRenderer =
-      overrides.galaxyPickRenderer === undefined ? ({} as unknown) : overrides.galaxyPickRenderer;
-    const compositor = overrides.compositor === undefined ? ({} as unknown) : overrides.compositor;
-    const texturedDisks =
-      overrides.texturedDisks === undefined ? ({} as unknown) : overrides.texturedDisks;
+      overrides.renderTargets === undefined ? fake<RenderTargets>({}) : overrides.renderTargets;
+    const compositor =
+      overrides.compositor === undefined ? fake<CompositorRenderer>({}) : overrides.compositor;
 
-    return {
+    return fake<EngineState>({
       booted: overrides.booted ?? true,
       gpu: {
-        galaxyPointRenderer,
         renderTargets,
-        galaxyPickRenderer,
         compositorTonemap: compositor,
         compositorFilm: compositor,
         compositorOver: compositor,
         compositorCopy: compositor,
       },
-      subsystems: { texturedDisks },
       settings: {
         orientation: 'equatorial',
         bodies: { items: {} },
       },
-      selectionRows: { hover: null, select: null, focus: null },
+      selectionRows: { hover: null, select: null, focus: overrides.focus ?? null },
       slabRows: [],
       visibilityEntries: [],
       terrainHeightAt: datumOnlyTerrainHeight,
       cameraRuntime: {
-        register: { pose: CAPTURE_LAST_POSE },
+        register: { pose: absoluteArm(CAPTURE_LAST_POSE) },
         outputs: { projection: CAPTURE_PROJECTION, simDays: CAPTURE_LAST_SIM_DAYS },
       },
       picking: { pickInFlight: false },
-    } as unknown as EngineState;
+    });
   }
 
   function captureFrame(
@@ -583,9 +575,8 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     // real camera that is the pose distance minus the focus's radius. A face's
     // pose is synthetic and orbits no pivot: with a rover on Mars focused, the
     // subtraction would drive a metre-scale probe altitude hugely negative.
-    const faceAt = (focus: unknown) => {
-      const state = makeCaptureState();
-      (state as unknown as { selectionRows: { focus: unknown } }).selectionRows.focus = focus;
+    const faceAt = (focus: SelectionRowBase | null) => {
+      const state = makeCaptureState({ focus });
       const capture = captureFrame(state);
       return capture === null
         ? null
@@ -597,7 +588,7 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
     };
     // A star half the capture distance across: the subtraction, if applied,
     // halves the altitude and with it the bracket.
-    const halfWayStar = {
+    const halfWayStar = fake<StarCatalogSelectionRow>({
       type: 'starCatalog',
       source: 'gaiaStars',
       index: 0,
@@ -605,7 +596,7 @@ describe('deriveView — a captured cube face (cubemapCaptureFrame + faceViewSpe
       label: 'Field star',
       positionMpc: [0, 0, 0],
       radiusM: 0.05 * SCALE_UNITS.AU_TO_MPC * SCALE_UNITS.MPC_TO_M,
-    };
+    });
     const focused = faceAt(halfWayStar);
     const unfocused = faceAt(null);
     expect(focused).not.toBeNull();
@@ -703,10 +694,7 @@ describe('deriveView — NEAR0 range from the spheres it draws', () => {
 
   function frameAt(pose: CameraPose, bodies: readonly SceneBody[]) {
     const cam = assembleOrbitCamera(pose, PROJECTION, BASIS, BASIS);
-    const base = makeState();
-    const state = {
-      ...base,
-    } as unknown as EngineState;
+    const state = makeState();
     const snapshot = deriveFrameContext(state, {
       cam,
       arm: absoluteArm(pose),

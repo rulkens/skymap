@@ -6,7 +6,7 @@ import {
   STAR_ABSMAG_STEP,
   STAR_COLORIDX_MIN,
   STAR_COLORIDX_STEP,
-} from '../starCatalog/starCatalogFormat';
+} from '../starCatalog/starPhotometryLut';
 
 // The q pairs reproduce `lutIndexToAbsMag` / `colorIdxToBpRp` (bin centres), so upload
 // re-quantises to the frozen LUT without loss.

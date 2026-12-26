@@ -55,7 +55,7 @@ source_id, ra, dec, parallax, dist_50, phot_g_mean_mag, phot_bp_mean_mag, phot_r
 pipeline, which is parsecs) — verified against `parallax` for several rows
 (e.g. source_id 41888816866304 has parallax 11.0285 mas ⇒ ~90.7 pc, and its
 `dist_50` cell reads `0.090678625`). The build's `parseGcns` (in
-`tools/stars/buildStars.ts`) converts `dist_50 * 1000` at parse time so the
+`tools/stars-rs/src/input/parse.rs`) converts `dist_50 * 1000` at parse time so the
 in-memory `GcnsRow.distPc` is in parsecs like everything else.
 
 **Cross-match** (`hip2_best_neighbour.csv`):

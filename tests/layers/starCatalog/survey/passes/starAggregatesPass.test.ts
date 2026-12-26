@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starAggregatesPass — the survey-star AGGREGATE stream into the half-res
  * offscreen. The cut is taken on the GPU; here we pin the pass's own choices:
@@ -39,7 +40,7 @@ const PASS_STUB = {} as unknown as GPURenderPassEncoder;
 // ctx IS the synthetic face camera whose `canvasSize` is the face, and `sizeOf`
 // has no row for it — a pass reaching for the target there would throw.
 function makeCtx(capture = false): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       focus: ZERO_FOCUS,
@@ -55,7 +56,7 @@ function makeCtx(capture = false): FrameView {
     viewSlot: capture ? 1 : 0,
     viewKind: capture ? 'capture' : 'frame',
     canvasSize: capture ? { width: 256, height: 256 } : { width: 1280, height: 720 },
-  } as unknown as FrameView;
+  });
 }
 
 const FRAME: StarCutInputs = {
@@ -79,7 +80,7 @@ const EXTINCTION_ROW = {} as GPUTextureView;
 function makeRuntime() {
   drawCut.mockClear();
   return {
-    runtime: { surveys: new Map(), frameCut: { inputs: FRAME } } as unknown as StarCatalogRuntime,
+    runtime: fake<StarCatalogRuntime>({ surveys: new Map(), frameCut: { inputs: FRAME } }),
     drawCut,
   };
 }
@@ -94,7 +95,7 @@ function makeNear0View(): SlabView {
   };
 }
 
-const STATE = { settings: { extinction: { rv: 3.1, redness: 1 } } } as unknown as PassState;
+const STATE = fake<PassState>({ settings: { extinction: { rv: 3.1, redness: 1 } } });
 
 describe('starAggregatesPass', () => {
   it('records the AGGREGATE stream, sized to the half-res offscreen without mutating the shared view', () => {

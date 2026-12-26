@@ -1,6 +1,6 @@
 /**
- * selectionHaloOf — the selected row's halo: a ring of the kind's `radii × radiusMpc` at its
- * position, tagged with the depth slab it projects through. `slab` lets the COSMO and NEAR0
+ * selectionHaloOf — the selected row's halo: its `radiusMpc` at its position, tagged with the
+ * depth slab the kind's ring projects through. `slab` lets the COSMO and NEAR0
  * ring passes share one `selectionRingRenderer` without racing: each draws only its own
  * slab's halos, so one writes the shared uniform buffers per frame (`near0SelectionRingPass`).
  */
@@ -17,8 +17,8 @@ export function selectionHaloOf(row: SelectionRowBase | null): SelectionHalo | n
   // A kind with a focus places its rows (`SelectionKindFacts.focus`).
   const { positionMpc, radiusMpc } = row as PlacedRow;
   return {
-    radiusMpc: ring.radii * radiusMpc,
+    radiusMpc,
     worldPos: [positionMpc[0], positionMpc[1], positionMpc[2]],
-    slab: ring.slab === 'near0' ? NEAR0 : COSMO,
+    slab: ring === 'near0' ? NEAR0 : COSMO,
   };
 }

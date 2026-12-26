@@ -10,22 +10,24 @@ import { describe, it, expect } from 'vitest';
 import { sampledDepthBinding } from '../../../../src/services/engine/frame/sampledDepthBinding';
 import { makeSlab } from '../../../fixtures/makeSlab';
 
+import { fake } from '../../../helpers/fake';
+import type { BodyRelativePose } from '../../../../src/@types/engine/camera/BodyRelativePose';
 import type { ReadyFrameContext } from '../../../../src/@types/engine/frame/ReadyFrameContext';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
 const FAR_DEPTH_VIEW = { label: 'far-placeholder' } as unknown as GPUTextureView;
 const ROW_DEPTH_VIEW = { label: 'foreground:0-depth' } as unknown as GPUTextureView;
 
-const RENDER_TARGETS = {
+const RENDER_TARGETS = fake<ReadyFrameContext['renderTargets']>({
   farDepthView: () => FAR_DEPTH_VIEW,
-} as unknown as ReadyFrameContext['renderTargets'];
+});
 
 // Resolves every body — sampledDepthKmFrame only returns null when the row
 // itself is unresolvable (no row, non-body-m, or the pose lookup below fails).
-const RESOLVES_EVERY_BODY = ((bodyId: string) =>
+const RESOLVES_EVERY_BODY: ReadyFrameContext['bodyPose'] = (bodyId) =>
   bodyId === 'earth'
-    ? { eyeRelBodyM: [1, 2, 3], basisM: [1, 0, 0, 0, 1, 0, 0, 0, 1] }
-    : null) as unknown as ReadyFrameContext['bodyPose'];
+    ? fake<BodyRelativePose>({ eyeRelBodyM: [1, 2, 3], basisM: [1, 0, 0, 0, 1, 0, 0, 0, 1] })
+    : null;
 
 describe('sampledDepthBinding', () => {
   it('binds the far placeholder and a null frame when sampledDepth is null', () => {

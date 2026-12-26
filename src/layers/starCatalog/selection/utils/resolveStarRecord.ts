@@ -3,8 +3,7 @@
  * heliocentric position in Mpc plus the decoded absolute magnitude and BP-RP.
  * The ordinal names an object (the index, or a chunk that must be resident)
  * and a local record, owned by the row with own records whose `firstRecord`
- * is the largest at or below it: owners rise strictly in both formats (SKST's
- * aggregate region breaks that over ALL rows), so a binary search finds it.
+ * is the largest at or below it: owners rise strictly, so a binary search finds it.
  * A blob falls past its owner's own range and resolves to null. Positions go
  * through `octreeNodeOriginRelCamMpc`, the formula the renderer draws with.
  */

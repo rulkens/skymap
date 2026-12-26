@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * domeFaceSpecs — the dome rig's five `ViewSpec`s. The second describe below
  * is the twin ↔ render contract: a direction picked in dome coordinates,
@@ -29,19 +30,21 @@ import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { CameraPose } from '../../../../src/@types/camera/pose/CameraPose';
 import type { CameraProjection } from '../../../../src/@types/camera/projection/CameraProjection';
 
-function stubCanvas(): { canvas: FrameView; layerViewOf: ReturnType<typeof vi.fn> } {
-  const layerViewOf = vi.fn((_id: string, layer: number) => ({ __layer: layer }));
-  const canvas = {
+function stubCanvas() {
+  const layerViewOf = vi.fn((_id: string, layer: number) =>
+    fake<GPUTextureView>({ label: `layer-${layer}` }),
+  );
+  const canvas = fake<FrameView>({
     canvasSize: { width: 800, height: 800 },
     snapshot: { renderTargets: { layerViewOf } },
-  } as unknown as FrameView;
+  });
   return { canvas, layerViewOf };
 }
 
 describe('domeFaceSpecs', () => {
   it('returns five specs on slots 19-23, each targeting its own dome-cube layer', () => {
     const { canvas, layerViewOf } = stubCanvas();
-    const specs = domeFaceSpecs(canvas, {} as EngineState);
+    const specs = domeFaceSpecs(canvas, fake<EngineState>({}));
     expect(specs).toHaveLength(DOME_FACE_COUNT);
     specs.forEach((spec, i) => {
       expect(spec.slot).toBe(DOME_PARAMS.viewSlotBase + i);
@@ -49,7 +52,7 @@ describe('domeFaceSpecs', () => {
       expect(spec.eyeOffsetMpc).toEqual([0, 0, 0]);
       expect(spec.sizePx).toEqual(canvas.canvasSize);
       expect(spec.clipYFlip).toBeUndefined();
-      expect(spec.output).toEqual({ __layer: i });
+      expect(spec.output).toEqual({ label: `layer-${i}` });
     });
     expect(layerViewOf.mock.calls.map((c) => c)).toEqual([
       ['dome-cube', 0],
@@ -75,7 +78,7 @@ describe('domeFaceSpecs — direction projected through a face view lands where 
   const domeWorldBasis = multiply3x3(camBasisWorld, domeBasis(DOME_PARAMS.tiltDeg));
 
   const { canvas } = stubCanvas();
-  const specs = domeFaceSpecs(canvas, {} as EngineState);
+  const specs = domeFaceSpecs(canvas, fake<EngineState>({}));
   const views = specs.map((spec) => ({
     vp: computeViewProj(cam, spec.frustum, viewFromCameraEye(spec.rotation, spec.eyeOffsetMpc)),
   }));

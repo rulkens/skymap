@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { ZERO_FOCUS } from '../../../../../src/services/engine/subsystems/recedingFocusSubsystem';
 import { describe, expect, it } from 'vitest';
 import { mat4 } from 'wgpu-matrix';
@@ -33,14 +34,14 @@ function makeState(
   selectedStructureId: string | null = null,
   focusedStructureId: string | null = selectedStructureId,
 ): TestState {
-  return {
+  return fake<TestState>({
     store: createStructureStore(),
     selection: {
       select: selectedStructureId !== null ? { type: 'structure', id: selectedStructureId } : null,
       focus: focusedStructureId !== null ? { type: 'structure', id: focusedStructureId } : null,
       hover: null,
     },
-  } as unknown as TestState;
+  });
 }
 
 // The structures sit ~10 Mpc away to within 0.01%.
@@ -51,14 +52,14 @@ function makeCtx(
   camDistMpc = FULL_BAND_CAM_Z,
   focusPickId: number | null = null,
 ): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { focusBlend, focusPickId, nowMs: 0, focus: ZERO_FOCUS },
     drawCamPos: [0, 0, camDistMpc],
     canvasSize: { width: 1920, height: 1080 },
     dpr: 2,
     drawPxPerRad: 1080 / (2 * Math.tan((60 * Math.PI) / 180 / 2)),
     vp: mat4.identity(),
-  } as unknown as FrameView;
+  });
 }
 
 const rec = (

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { writeSatelliteProfiles } from '../../../src/layers/satellites/points/utils/writeSatelliteProfiles';
 import { satellitesPlanner } from '../../../src/layers/satellites/frame';
@@ -17,21 +18,26 @@ vi.mock('../../../src/layers/satellites/points/utils/writeSatelliteProfiles', ()
 }));
 
 function planThrough() {
-  const planner = satellitesPlanner({
-    renderer: {},
-    propagator: {
-      catalog: () => ({ fetchedAtMs: julianDaysToUnixMs(SIM_DAYS), classCode: new Uint8Array(0) }),
-      latest: () => null,
-      request: vi.fn(),
-    },
-    simRate: { observe: vi.fn() },
-    scheduleWake: vi.fn(),
-  } as unknown as SatellitesRuntime);
+  const planner = satellitesPlanner(
+    fake<SatellitesRuntime>({
+      renderer: {},
+      propagator: {
+        catalog: () => ({
+          fetchedAtMs: julianDaysToUnixMs(SIM_DAYS),
+          classCode: new Uint8Array(0),
+        }),
+        latest: () => null,
+        request: vi.fn(),
+      },
+      simRate: { observe: vi.fn() },
+      scheduleWake: vi.fn(),
+    }),
+  );
   return (colors: SatelliteColors) =>
     planner.plan(
       SNAPSHOT,
       [],
-      { settings: { satelliteTuning: { colors } } } as unknown as PassState,
+      fake<PassState>({ settings: { satelliteTuning: { colors } } }),
       FADE,
     );
 }

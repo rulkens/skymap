@@ -1,6 +1,6 @@
 /**
- * A star object's decoded record columns, `count` records in node-row order. Both formats
- * land here: SKST through `starOctreeFromSkst`, the octree through `starColumnsOf`.
+ * A star object's decoded record columns, `count` records in node-row order. `starColumnsOf` builds
+ * them from a decoded octree object.
  */
 export type StarColumns = {
   readonly count: number;

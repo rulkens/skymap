@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 // @vitest-environment jsdom
 
 /**
@@ -40,12 +41,12 @@ const stubSlots = new Map();
 // Only `debug.cameraDebug` and `debug.gpuMemory` are reached, so the rest of
 // EngineHandle is unused here and it's cast rather than fully stubbed.
 const stubEngineHandleRef = createRef<EngineHandle | null>();
-stubEngineHandleRef.current = {
+stubEngineHandleRef.current = fake<EngineHandle>({
   debug: {
     cameraDebug: () => QUIET_CAMERA_DEBUG_SNAPSHOT,
     gpuMemory: () => EMPTY_GPU_MEMORY_SNAPSHOT,
   },
-} as unknown as EngineHandle;
+});
 
 function makeWrapper(store: ReturnType<typeof createAppStore>['store']) {
   return ({ children }: { children: ReactNode }) => createElement(Provider, { store, children });

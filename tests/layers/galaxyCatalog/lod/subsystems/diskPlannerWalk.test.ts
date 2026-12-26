@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * diskPlannerWalk — unit tests for the shared disk-planner catalog walk.
  *
@@ -40,7 +41,7 @@ const ALL_CATALOGS: ReadonlySet<GalaxyCatalogId> = new Set(GALAXY_CATALOG_IDS);
  * the walk only reads `cam.position`.
  */
 function makeCam(): OrbitCamera {
-  return { position: new Float32Array([0, 0, 0]) } as unknown as OrbitCamera;
+  return fake<OrbitCamera>({ position: [0, 0, 0] });
 }
 
 /**

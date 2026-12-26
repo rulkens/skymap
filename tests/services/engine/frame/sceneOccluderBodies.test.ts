@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * sceneOccluderBodies — Earth joins the occluders from `SCENE_EARTH_BODIES`, not a fixed import,
  * so a composition with no Earth row gets none, and the app's Earth only once it is resolved.
@@ -36,11 +37,11 @@ const PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 8));
 function ctxAtEarthOffsetKm(offsetKm: number): FrameView {
   const p = STATES.get(SCENE_EARTH.id)!.positionMpc;
   const drawCamPos: Vec3 = [p[0] + offsetKm * SCALE_UNITS.KM_TO_MPC, p[1], p[2]];
-  return {
+  return fake<FrameView>({
     snapshot: { bodyStates: STATES, sceneBodies: [] },
     drawCamPos,
     drawPxPerRad: PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 afterEach(() => {

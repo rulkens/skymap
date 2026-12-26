@@ -1,10 +1,11 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * texturedDiskSubsystem — famous-galaxy calibration wiring.
  *
  * The planner overrides catalog geometry with a row's hand-authored
  * `FamousCalibration` for the EMITTED DiskInstance only:
- *   - size scales by `1 / diskRadiusFrac` (a half-frame disk renders a
- *     double-size quad so the disk inside spans the catalog size),
+ *   - quad size is the true diameter over `diskRadiusFrac`, so the disc
+ *     inside spans the catalog diameter,
  *   - tilt follows `effectiveTilt` (deprojected → catalog PA + axisRatio,
  *     i.e. the real 3D plane; as-shot → flat),
  *   - the nucleus offset (`nucleusCorner`) slides the quad so the curated
@@ -81,8 +82,8 @@ function makeDenseCloud(count: number, ar = 0.7, pa = 45): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -90,8 +91,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function makeInput(
@@ -182,9 +183,9 @@ describe('texturedDiskSubsystem famous calibration', () => {
 
   const uncalibratedSize = paddedRadiusMpc(DKPC) * 2;
 
-  it('calibrated diskRadiusFrac scales the emitted disk', async () => {
-    // frac 0.5 → the disk fills half the frame → the quad doubles so the
-    // disk inside still spans the catalog size.
+  it('a calibrated quad is sized so its disc spans the catalog diameter', async () => {
+    // frac 0.5 → the disc fills half the frame → the quad is twice the true
+    // diameter, without the padding an uncalibrated quad carries.
     const cal: FamousCalibration = {
       center: [0.5, 0.5],
       diskRadiusFrac: 0.5,
@@ -192,17 +193,17 @@ describe('texturedDiskSubsystem famous calibration', () => {
     };
     const disks = await emitOne('famousGalaxy', makeDenseCloud(1), metaWithCalibration(0, cal));
     expect(disks.length).toBe(1);
-    expect(disks[0]!.sizeWorld).toBeCloseTo(uncalibratedSize * 2, 10);
+    expect(disks[0]!.sizeWorld).toBeCloseTo(DKPC / 1000 / 0.5, 10);
   });
 
-  it('uncalibrated rows use catalog size and orientation', async () => {
+  it('uncalibrated rows use the unpadded catalog size and orientation', async () => {
     const disks = await emitOne(
       'famousGalaxy',
       makeDenseCloud(1, 0.7, 45),
       metaWithoutCalibration(1),
     );
     expect(disks.length).toBe(1);
-    expect(disks[0]!.sizeWorld).toBeCloseTo(uncalibratedSize, 10);
+    expect(disks[0]!.sizeWorld).toBeCloseTo(uncalibratedSize / 4, 10);
     // Catalog 0.7 round-trips through the Float32Array store, so the
     // backward-compat passthrough lands on Math.fround(0.7), not the literal.
     expect(disks[0]!.axisRatio).toBe(Math.fround(0.7));
@@ -278,7 +279,7 @@ describe('texturedDiskSubsystem famous calibration', () => {
     expect(disks[0]!.nucleusOffset).toEqual([0, 0]);
   });
 
-  it('no-calibration disks are bit-identical to the pre-feature catalog path', async () => {
+  it('no-calibration disks keep the catalog geometry bit-for-bit, unpadded', async () => {
     // Fallback-orientation rows carry deterministic but arbitrary ar/pa that
     // the build pipeline's fallback detector matches by EXACT float equality
     // (see buildFamous's fallbackOrientation comparison).  The calibration
@@ -293,7 +294,7 @@ describe('texturedDiskSubsystem famous calibration', () => {
     expect(d.x).toBe(cloud.positions[0]);
     expect(d.y).toBe(cloud.positions[1]);
     expect(d.z).toBe(cloud.positions[2]);
-    expect(d.sizeWorld).toBe(paddedRadiusMpc(DKPC) * 2);
+    expect(d.sizeWorld).toBe((paddedRadiusMpc(DKPC) * 2) / 4);
     expect(d.axisRatio).toBe(cloud.axisRatio[0]);
     expect(d.positionAngleDeg).toBe(cloud.positionAngleDeg[0]);
     expect(d.nucleusOffset).toEqual([0, 0]);

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * acceptLoadedAsset — the leak this pins: a point-cloud upload that completes
  * after its `watchGroupSaga` worker was cancelled (or after a dispose that
@@ -10,7 +11,7 @@ import type { GpuAsset } from '../../../../../tools/scene-workbench/src/render/r
 import { acceptLoadedAsset } from '../../../../../tools/scene-workbench/src/scene/acceptLoadedAsset';
 
 function fakeAsset(): GpuAsset {
-  return { kind: 'pointCloud', dispose: vi.fn() } as unknown as GpuAsset;
+  return fake<GpuAsset>({ kind: 'pointCloud', dispose: vi.fn() });
 }
 
 describe('acceptLoadedAsset', () => {

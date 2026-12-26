@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * overlaySceneOcclusion — which occlusion a step's overlays bind, read off the step alone.
  * The case that matters is the mask step: on the dome `foreground:0` holds the last face
@@ -15,13 +16,13 @@ const MASK_VIEW = { id: 'mask' } as unknown as GPUTextureView;
 
 function makeCtx(rendered: readonly string[]) {
   const viewOf = vi.fn(() => FOREGROUND_VIEW);
-  const ctx = {
+  const ctx = fake<FrameView>({
     bodyPose: () => null,
     snapshot: {
       renderedTargets: new Set(rendered),
       renderTargets: { viewOf, farDepthView: () => FAR_DEPTH_VIEW },
     },
-  } as unknown as FrameView;
+  });
   return { ctx, viewOf };
 }
 

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 
 import { APP_VISIBILITY_REGISTRY } from '../../../../src/compositions/appVisibility';
@@ -19,10 +20,10 @@ function makeSurvey(
   for (const item of GALAXY_CATALOG_IDS) {
     fades.register({ address: 'survey', item }, live.includes(item) ? 1 : 0);
   }
-  const state = {
+  const state = fake<EngineState>({
     subsystems: { fades, clipPlayer: { clipOpacityOf: () => 1 } },
     visibilityEntries: entries,
-  } as unknown as EngineState;
+  });
   const enabled = vi.fn(() => true);
   const pickEnabled = vi.fn(() => true);
   const pass: ContentPass<'survey'> = {
@@ -39,8 +40,7 @@ function makeSurvey(
 const S = {} as PassState;
 const VIEW = {} as SlabView;
 // A fresh view per test: the handed value is memoised on view identity.
-const ctx = () =>
-  ({ drawCamPos: [1, 0, 0], snapshot: { nowMs: 0, focusBlend: 0 } }) as unknown as FrameView;
+const ctx = () => fake<FrameView>({ drawCamPos: [1, 0, 0], snapshot: { nowMs: 0, focusBlend: 0 } });
 
 describe('gatePassByFade', () => {
   it('a per-item pass with one non-zero item is called with the record', () => {

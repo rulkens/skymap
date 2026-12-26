@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * sceneOccluderSpheres — the occluder set is the frame's OPAQUE bodies, not
  * its drawn ones. The regression this pins: a body in the 1–3 px glint band is
@@ -29,9 +30,9 @@ const KM_TO_MPC = SCALE_UNITS.KM_TO_MPC;
 const STATES = deriveBodyStates(CONST_J2000);
 
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { meshBodyRenderer: fakeMeshBodyRenderer() },
-  } as unknown as EngineState;
+  });
 }
 
 const STATE = makeState();
@@ -53,7 +54,7 @@ function makeCtx(
 ): FrameView {
   const p = STATES.get(asSceneBodyId(bodyId))!.positionMpc;
   const drawCamPos: Vec3 = [p[0] + offsetKm * KM_TO_MPC, p[1], p[2]];
-  return {
+  return fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(CONST_J2000),
       simDays: CONST_J2000,
@@ -62,7 +63,7 @@ function makeCtx(
     },
     drawCamPos,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 function occluderRadiiKm(ctx: FrameView, state: EngineState = STATE): number[] {

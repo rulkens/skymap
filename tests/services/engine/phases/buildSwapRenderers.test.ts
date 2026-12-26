@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * buildSwapRenderers — the re-runnable seam for the
  * `rebuildOnSwapFormat` renderers `GPU_HANDLE_ROWS` flags. Each factory
@@ -10,6 +11,8 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import type { LabelRenderer } from '../../../../src/services/gpu/renderers/labels/@types/LabelRenderer';
+import type { Label3DRenderer } from '../../../../src/services/gpu/renderers/labels3d/@types/Label3DRenderer';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
 function makeStub() {
@@ -50,15 +53,15 @@ import { buildSwapRenderers } from '../../../../src/services/engine/phases/build
  * (`label3DRenderer`) — the untouched-identity proof's subject.
  */
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     layerTargets: [],
     gpu: {
       // No `format` — `state.gpu.uiCtx` omits it (see EngineGpuHandles);
       // `buildSwapRenderers` composes the live value in itself.
       uiCtx: {
-        device: { __mockDevice: true },
-        context: { __mockContext: true },
-        canvas: { __mockCanvas: true },
+        device: {},
+        context: {},
+        canvas: {},
       },
       labelRendererCosmo: null,
       debugLineRenderer: null,
@@ -68,9 +71,9 @@ function makeState(): EngineState {
       compositorTonemap: null,
       compositorFilm: null,
       labelRendererNear: null,
-      label3DRenderer: makeStub(),
+      label3DRenderer: fake<Label3DRenderer>({}),
     },
-  } as unknown as EngineState;
+  });
 }
 
 describe('buildSwapRenderers', () => {
@@ -78,12 +81,13 @@ describe('buildSwapRenderers', () => {
   // tears down or overwrites the live set (the old frame-loop window) fail.
   it('builds a fresh set without destroying or replacing the live renderers', async () => {
     const state = makeState();
-    const live = makeStub();
-    state.gpu.labelRendererCosmo = live as unknown as typeof state.gpu.labelRendererCosmo;
+    const destroy = vi.fn();
+    const live = fake<LabelRenderer>({ resources: { uniforms: fake<GPUBuffer>({ destroy }) } });
+    state.gpu.labelRendererCosmo = live;
 
     const built = await buildSwapRenderers(state, 'rgba16float');
 
-    expect(live.destroy).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
     expect(state.gpu.labelRendererCosmo).toBe(live);
     expect(built.get('labelRendererCosmo')).toBeDefined();
     expect(built.get('labelRendererCosmo')).not.toBe(live);

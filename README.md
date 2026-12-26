@@ -114,7 +114,7 @@ The render loop lives in a long-running imperative engine. React subscribes to i
 Catalog data ships in binary formats, tiered, content-hashed, and streamed from R2 through a manifest fetched at boot:
 
 - **SKMP v9**: galaxies, 64 bytes per row
-- **SKOI / SKOC v1**: stars as an octree index plus chunk objects (SKST v1 tier bins remain as the alternative `format: 'skst'`)
+- **SKOI / SKOC v1**: stars as an octree index plus chunk objects
 - **CCAT v1**: structures (clusters, superclusters, voids, groups)
 - **SCFD v4**: scalar fields (density and flow volumes)
 - **FILA v1**: filaments

@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /** interstellarDust visibility — the dust is live from the Sun, so Earth-view stars get their τ (R15). */
 
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ const EARTH = BODY_STATES.get(SCENE_EARTH.id)!.positionMpc;
 const [entry] = interstellarDustVisibility;
 
 const demandCtx: DemandCtx = {
-  settings: { interstellarDust: { enabled: true } } as unknown as EngineSettingsState,
+  settings: fake<EngineSettingsState>({ interstellarDust: { enabled: true } }),
   ui: { paletteOpen: false } as UiState,
   slotState: () => 'idle',
   cameraPosMpc: EARTH,

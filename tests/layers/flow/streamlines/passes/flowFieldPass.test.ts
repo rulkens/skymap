@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * flowFieldPass tests — the enabled() gate (the runtime slot's committed state) and
  * the draw delegation to the runtime's own renderer at the handed value. No real
@@ -14,7 +15,7 @@ import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 import type { Mat4 } from 'wgpu-matrix';
 
 function makeCtx(): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -38,7 +39,7 @@ function makeCtx(): FrameView {
     canvasSize: { width: 1280, height: 720 },
     drawCamPos: [0, 0, 5] as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
-  } as unknown as FrameView;
+  });
 }
 
 function makeView(): SlabView {
@@ -52,7 +53,7 @@ function makeView(): SlabView {
 }
 
 function makeState(): EngineState {
-  return { settings: { flow: { enabled: true } } } as unknown as EngineState;
+  return fake<EngineState>({ settings: { flow: { enabled: true } } });
 }
 
 vi.mock('../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons', () => ({
@@ -61,14 +62,14 @@ vi.mock('../../../../../src/layers/flow/streamlines/render/draw/drawFlowRibbons'
 
 function makeRuntime(over: { loaded?: boolean } = {}): FlowRuntime {
   const ready = over.loaded ?? true;
-  return {
+  return fake<FlowRuntime>({
     slot: {
       committed: () =>
         ready ? { kind: 'ready', req: undefined, value: undefined, loadedAtMs: 0 } : null,
     },
     renderer: {},
     sim: {},
-  } as unknown as FlowRuntime;
+  });
 }
 
 const PASS_STUB = {

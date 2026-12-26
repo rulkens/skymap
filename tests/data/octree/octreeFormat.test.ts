@@ -1,22 +1,35 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import type { ColumnId } from '../../../src/@types/octree/ColumnId';
 import type { ColumnSchema } from '../../../src/@types/octree/ColumnSchema';
-import type { OctreeChunkHeader } from '../../../src/@types/octree/OctreeChunkHeader';
 import type { OctreeIndexHeader } from '../../../src/@types/octree/OctreeIndexHeader';
 import type { OctreeNodeTable } from '../../../src/@types/octree/OctreeNodeTable';
-import type { OctreeRawColumn } from '../../../tools/@types/octree/OctreeRawColumn';
+import type { OctreeRawColumn } from '../../helpers/octree/@types/OctreeRawColumn';
 import { decodeOctreeChunk } from '../../../src/data/octree/decodeOctreeChunk';
 import { decodeOctreeIndex } from '../../../src/data/octree/decodeOctreeIndex';
 import {
   NO_CHUNK_REF,
   OCTREE_CHUNK_MAGIC,
+  OCTREE_INDEX_MAGIC,
   OCTREE_VERSION_OFFSET,
 } from '../../../src/data/octree/octreeFormat';
 import { readOctreeHeader } from '../../../src/data/octree/readOctreeHeader';
-import { encodeOctreeObject } from '../../../tools/octree/encodeOctreeObject';
+import { starOctreeFixturePath } from '../../helpers/octree/starOctreeFixturePath';
+import { encodeOctreeObject } from '../../helpers/octree/encodeOctreeObject';
 
 const RECORDS = 5;
+
+// A baked set: the index and (a few of) its chunk files, read as the app reads them.
+const FIXTURE_DIR = starOctreeFixturePath('chunked');
+const FIXTURE_INDEX = readFileSync(join(FIXTURE_DIR, 'stars.bin'));
+const FIXTURE_CHUNKS = readdirSync(join(FIXTURE_DIR, 'stars'))
+  .slice(0, 4)
+  .map((name) => readFileSync(join(FIXTURE_DIR, 'stars', name)));
+/** A fresh ArrayBuffer of exactly the file's bytes (a Buffer's own may be a shared pool). */
+const copyOf = (bytes: Uint8Array): ArrayBuffer => new Uint8Array(bytes).buffer;
 
 const list = (c: ArrayLike<number> | ArrayLike<bigint>): (number | bigint)[] =>
   Array.from(c as ArrayLike<number | bigint>);
@@ -34,7 +47,7 @@ function nodeTable(): OctreeNodeTable {
   };
 }
 
-function indexHeader(columns: readonly ColumnSchema[], nodes = 3): OctreeIndexHeader {
+function indexHeader(columns: readonly ColumnSchema[]): OctreeIndexHeader {
   return {
     kind: 'index',
     family: 'star',
@@ -42,7 +55,7 @@ function indexHeader(columns: readonly ColumnSchema[], nodes = 3): OctreeIndexHe
     stratify: { thr: 0.16, mLim: 10, refUnit: 10 },
     chunkCapacity: 32_768,
     chunkNodeCap: 0,
-    nodes,
+    nodes: 3,
     records: RECORDS,
     columns,
     stats: { starCount: RECORDS },
@@ -99,67 +112,28 @@ describe('octree container format', () => {
   });
 
   it('pads the JSON header so the node table starts on a multiple of 8', () => {
-    const header: OctreeChunkHeader = {
-      kind: 'chunk',
-      level: 3,
-      morton: 17,
-      nodes: 3,
-      records: 5,
-      chunks: [],
-    };
-    expect(JSON.stringify(header).length % 8).not.toBe(6);
-    const schema = ALL_STORES.slice(0, 3);
-    const buf = encodeOctreeObject(header, nodeTable(), schema, ALL_RAW);
-
-    const read = readOctreeHeader<OctreeChunkHeader>(buf.buffer as ArrayBuffer, OCTREE_CHUNK_MAGIC);
-    expect(read.nodeTableOffset % 8).toBe(0);
-    expect(read.header).toEqual(header);
+    for (const bytes of [FIXTURE_INDEX, ...FIXTURE_CHUNKS]) {
+      const magic = bytes === FIXTURE_INDEX ? OCTREE_INDEX_MAGIC : OCTREE_CHUNK_MAGIC;
+      expect(readOctreeHeader(copyOf(bytes), magic).nodeTableOffset % 8).toBe(0);
+    }
   });
 
-  it('every column starts on a multiple of 8', () => {
-    const schema: readonly ColumnSchema[] = [
-      { id: 'absMag', store: 'u8', q0: 0, q1: 1 },
-      { id: 'offset', store: 'u16x3', q0: 0, q1: 1 },
-      { id: 'colourIndex', store: 'u8', q0: 0, q1: 1 },
-    ];
-    const header: OctreeChunkHeader = {
-      kind: 'chunk',
-      level: 1,
-      morton: 0,
-      nodes: 3,
-      records: 5,
-      chunks: [],
-    };
-    const raw = new Map<ColumnId, OctreeRawColumn>([
-      ['absMag', new Uint8Array([1, 2, 3, 4, 5])],
-      ['offset', ALL_RAW.get('offset')!],
-      ['colourIndex', new Uint8Array([9, 8, 7, 6, 5])],
-    ]);
-    const buf = encodeOctreeObject(header, nodeTable(), schema, raw);
-    const decoded = decodeOctreeChunk(buf.buffer as ArrayBuffer, { columns: schema });
-
-    expect(list(decoded.columns.get('offset')!)).toEqual(list(ALL_RAW.get('offset')!));
-    expect(list(decoded.columns.get('colourIndex')!)).toEqual([9, 8, 7, 6, 5]);
+  it('every column of a baked chunk decodes whole, so each starts aligned', () => {
+    const index = decodeOctreeIndex(copyOf(FIXTURE_INDEX));
+    for (const bytes of FIXTURE_CHUNKS) {
+      const chunk = decodeOctreeChunk(copyOf(bytes), index.header);
+      const n = chunk.header.records;
+      expect(chunk.columns.get('offset')!.length).toBe(3 * n);
+      expect(chunk.columns.get('absMag')!.length).toBe(n);
+      expect(chunk.columns.get('colourIndex')!.length).toBe(n);
+    }
   });
 
   it('a chunk decodes against the index schema it carries none of', () => {
-    const index = indexHeader(ALL_STORES);
-    const indexBuf = encodeOctreeObject(index, nodeTable(), ALL_STORES, ALL_RAW);
-    const chunkHeader: OctreeChunkHeader = {
-      kind: 'chunk',
-      level: 4,
-      morton: 9,
-      nodes: 3,
-      records: 5,
-      chunks: [],
-    };
-    const chunkBuf = encodeOctreeObject(chunkHeader, nodeTable(), ALL_STORES, ALL_RAW);
-
-    const decodedIndex = decodeOctreeIndex(indexBuf.buffer as ArrayBuffer);
-    const chunk = decodeOctreeChunk(chunkBuf.buffer as ArrayBuffer, decodedIndex.header);
-    expect(chunk.header).toEqual(chunkHeader);
-    expect(chunk.nodes).toEqual(decodedIndex.nodes);
-    expect(chunk.columns).toEqual(decodedIndex.columns);
+    const index = decodeOctreeIndex(copyOf(FIXTURE_INDEX));
+    const chunk = decodeOctreeChunk(copyOf(FIXTURE_CHUNKS[0]!), index.header);
+    expect(chunk.header.kind).toBe('chunk');
+    expect(chunk.nodes.count).toBe(chunk.header.nodes);
   });
 
   it('throws when a required star column is missing', () => {
@@ -169,21 +143,11 @@ describe('octree container format', () => {
   });
 
   it('rejects a wrong magic and a stale version with the regenerate message', () => {
-    const schema = ALL_STORES.slice(0, 3);
-    const chunkHeader: OctreeChunkHeader = {
-      kind: 'chunk',
-      level: 4,
-      morton: 9,
-      nodes: 3,
-      records: 5,
-      chunks: [],
-    };
-    const chunkBuf = encodeOctreeObject(chunkHeader, nodeTable(), schema, ALL_RAW);
-    expect(() => decodeOctreeIndex(chunkBuf.buffer as ArrayBuffer)).toThrow(/regenerate/);
+    expect(() => decodeOctreeIndex(copyOf(FIXTURE_CHUNKS[0]!))).toThrow(/regenerate/);
 
-    const indexBuf = encodeOctreeObject(indexHeader(schema), nodeTable(), schema, ALL_RAW);
-    new DataView(indexBuf.buffer).setUint16(OCTREE_VERSION_OFFSET, 2, true);
-    expect(() => decodeOctreeIndex(indexBuf.buffer as ArrayBuffer)).toThrow(
+    const stale = new Uint8Array(copyOf(FIXTURE_INDEX));
+    new DataView(stale.buffer).setUint16(OCTREE_VERSION_OFFSET, 2, true);
+    expect(() => decodeOctreeIndex(stale.buffer)).toThrow(
       /unsupported octree version: 2 .*regenerate/,
     );
   });

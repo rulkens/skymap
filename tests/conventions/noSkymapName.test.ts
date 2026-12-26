@@ -46,12 +46,7 @@ const ALLOWED: Allowed[] = [
   {
     token: '`skymap` Worker',
     why: 'the old Worker keeps deploying main until the cut, then stays frozen as the way back',
-    files: ['docs/DEPLOY.md', 'docs/backlog/2026-12-21-path-deep-links.md'],
-  },
-  {
-    token: '`skymap` redirector',
-    why: 'same Worker, named in the backlog index line',
-    files: ['docs/BACKLOG.md'],
+    files: ['docs/DEPLOY.md'],
   },
   {
     token: 'rulkens/skymap',

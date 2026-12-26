@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A survey pick crosses the pool: the pick draw stamps a pool-absolute index,
  * the ref carries the catalog ordinal, and the renderer maps between them only
@@ -29,10 +30,10 @@ vi.mock('../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', (
  * Pool index 7 maps to ordinal 1007 while its chunk is resident; nothing else maps.
  */
 function runtime(resident: boolean) {
-  const stars = {
+  const stars = fake<StarRowFixture>({
     surveys: new Map(),
     chunkStreams: new Map(),
-  } as unknown as StarRowFixture;
+  });
   residency.resident = resident;
   return starRowRuntime(stars);
 }

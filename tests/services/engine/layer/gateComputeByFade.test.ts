@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 
 import { APP_VISIBILITY_REGISTRY } from '../../../../src/compositions/appVisibility';
@@ -9,7 +10,7 @@ import type { PassState } from '../../../../src/@types/engine/frame/PassState';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
 const at = (distanceMpc: number) =>
-  ({ drawCamPos: [distanceMpc, 0, 0], snapshot: { nowMs: 0 } }) as unknown as FrameView;
+  fake<FrameView>({ drawCamPos: [distanceMpc, 0, 0], snapshot: { nowMs: 0 } });
 
 // Pins that a once-scope compute sees its entry's distance band: without it the flow
 // integrator keeps dispatching at home, where its ribbons are banded to nothing.
@@ -17,10 +18,10 @@ describe('gateComputeByFade', () => {
   it('hands a once-scope compute its band at the view it is encoded with', () => {
     const fades = createFadeRegistry({ requestRender: () => {} });
     fades.register({ address: 'flow' }, 1);
-    const state = {
+    const state = fake<EngineState>({
       subsystems: { fades, clipPlayer: { clipOpacityOf: () => 1 } },
       visibilityEntries: APP_VISIBILITY_REGISTRY,
-    } as unknown as EngineState;
+    });
     const encode = vi.fn();
     const compute: ContentCompute<'flow'> = {
       name: 'c',

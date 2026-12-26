@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * slabs — unit tests for `deriveSlabs`, `slabName`, `foregroundChainOrder`,
  * and `slabViewOf`.
@@ -636,14 +637,14 @@ describe('slabViewOf', () => {
     const cam = overrides.cam ?? makeCam(100);
     const cosmoVp = makeCosmoVp();
     const slabs = deriveSlabs(baseInput({ cam, cosmoVp }));
-    return {
+    return fake<FrameView>({
       snapshot: {
         isReady: true,
         nowMs: 0,
         simDays: 0,
         focusBlend: 0,
-        focus: { blend: 0 } as unknown as ReadyFrameContext['focus'],
-        renderTargets: {} as unknown as ReadyFrameContext['renderTargets'],
+        focus: { blend: 0 },
+        renderTargets: {},
         renderedTargets: new Set<string>(),
       },
       viewSlot: 0,
@@ -655,7 +656,7 @@ describe('slabViewOf', () => {
       drawPxPerRad: 1000,
       slabs,
       bodyPose: () => null,
-    } as unknown as FrameView;
+    });
   }
 
   it('slabViewOf(ctx, COSMO).vp is byte-equal to ctx.vp', () => {

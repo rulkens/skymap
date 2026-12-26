@@ -334,9 +334,10 @@ the hi-res tile.
 
 Named stars use none of the galaxy steps above. Their seed is
 `data/seeds/famous_stars.seed.json`; `npm run build-famous-stars` regenerates
-`src/layers/starCatalog/bodies/famousStars.generated.ts` and
-`tools/stars-rs/src/famous_ids.generated.rs`. Never hand-edit either generated
-file; commit seed and generated files together. Curation traps:
+`src/layers/starCatalog/bodies/famousStars.generated.ts`. Never hand-edit the
+generated file; commit seed and generated file together. The Rust bake reads the
+seed itself (`famous_dedup_ids`), so re-run `npm run build-stars` after a seed
+change. Curation traps:
 
 - **RA from SIMBAD's HMS, not a WebFetch summary**: summaries drop the ×15
   hours→degrees factor.
@@ -348,9 +349,8 @@ file; commit seed and generated files together. Curation traps:
   AND |Δm| < 0.7 (a flat tolerance false-positives on distant stars). Scan
   tooling must decode positions with `src/utils/math/mortonDecode3.ts`; a
   hand-rolled decode corrupts z.
-- **Famous/HIP subtraction from the star bins happens only in `stars-rs`**
-  (via `famous_ids.generated.rs`); the TS path deliberately has no twin, so
-  don't port one.
+- **Famous/HIP subtraction from the star bake happens in `stars-rs`**
+  (`famous_dedup_ids`, read from the seed at bake time).
 
 ## Related skills
 

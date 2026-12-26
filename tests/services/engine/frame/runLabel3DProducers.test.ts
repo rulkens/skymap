@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * runLabel3DProducers — pins the walk to `state.label3DProducers`, the list
  * `createLayers` composes from Layers' world producers. Without this, a
@@ -24,12 +25,12 @@ const label3DSubsystems = () => ({ label3DGlyphs: { count: 0 } });
 describe('runLabel3DProducers', () => {
   it('uploads nothing and counts no glyphs before the font atlases land', () => {
     vi.mocked(uploadLabels3D).mockClear();
-    const state = {
+    const state = fake<EngineState>({
       label3DProducers: [{ id: 'p', produceLabels3D: () => ({ labels: [{}], awake: false }) }],
       gpu,
       assets: label3DAssets(null),
       subsystems: label3DSubsystems(),
-    } as unknown as EngineState;
+    });
 
     runLabel3DProducers(state, {} as FrameView);
 
@@ -39,7 +40,7 @@ describe('runLabel3DProducers', () => {
 
   it('walks state.label3DProducers, not the core constant', () => {
     const stubLabel = { id: 'stub-label' };
-    const state = {
+    const state = fake<EngineState>({
       label3DProducers: [
         {
           id: 'stub-producer',
@@ -49,7 +50,7 @@ describe('runLabel3DProducers', () => {
       gpu,
       assets: label3DAssets(),
       subsystems: label3DSubsystems(),
-    } as unknown as EngineState;
+    });
 
     const awake = runLabel3DProducers(state, {} as FrameView);
 
@@ -59,20 +60,20 @@ describe('runLabel3DProducers', () => {
   });
 
   it("a world label recedes by its producer's entry", () => {
-    const state = {
+    const state = fake<EngineState>({
       label3DProducers: [
         {
           id: 'receding',
-          label: 'fixture',
+          label: 'constellations',
           produceLabels3D: () => ({ labels: [{ id: 'w', fadeAlpha: 0.5 }], awake: false }),
         },
       ],
-      visibilityEntries: [{ label: 'fixture', cluster: 'fixture', recession: 'strong' }],
+      visibilityEntries: [{ label: 'constellations', cluster: 'fixture', recession: 'strong' }],
       gpu,
       assets: label3DAssets(),
       subsystems: label3DSubsystems(),
-    } as unknown as EngineState;
-    const ctx = { snapshot: { focusBlend: 1, focusPickId: null } } as unknown as FrameView;
+    });
+    const ctx = fake<FrameView>({ snapshot: { focusBlend: 1, focusPickId: null } });
 
     runLabel3DProducers(state, ctx);
 

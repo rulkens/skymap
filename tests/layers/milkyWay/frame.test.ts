@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * milkyWayPlanner — reconciles the cloud against the live `starCount` every
  * plan while v1 is the renderer, not gated on `settings.milkyWay.enabled`, so
@@ -40,25 +41,25 @@ vi.mock('../../../src/layers/milkyWay/field/utils/planField', () => ({
 }));
 
 function makeRuntime(cloudPending = false) {
-  return {
+  return fake<MilkyWayRuntime>({
     cloud: { inFlight: cloudPending },
     field: {},
     fieldState: { active: false, committed: COMMITTED },
     fieldModelSlot: SLOT,
     fieldTuningFor: () => TUNING,
     requestRender: () => {},
-  } as unknown as MilkyWayRuntime;
+  });
 }
 
 function stateStub(enabled: boolean, starCount: number, renderer: MilkyWayRenderer = 'v1') {
-  return {
+  return fake<PassState>({
     settings: { milkyWay: { enabled, renderer, cloud: { starCount }, field: { dust: true } } },
-  } as unknown as PassState;
+  });
 }
 
 const snapshotStub = {} as ReadyFrameContext;
 // The world origin is the Sun.
-const viewsStub = [{ drawCamPos: [0, 0, 0] } as unknown as FrameView];
+const viewsStub = [fake<FrameView>({ drawCamPos: [0, 0, 0] })];
 
 vi.mock('../../../src/layers/milkyWay/cloud/utils/reconcileMilkyWayCloud', () => ({
   reconcileMilkyWayCloud: vi.fn(),

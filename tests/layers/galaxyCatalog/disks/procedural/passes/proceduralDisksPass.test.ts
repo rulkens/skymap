@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { drawProceduralDisks } from '../../../../../../src/layers/galaxyCatalog/disks/procedural/render/draw/drawProceduralDisks';
 import type { Mat4 } from 'wgpu-matrix';
@@ -9,8 +10,8 @@ import type { EngineState } from '../../../../../../src/@types/engine/state/Engi
 import type { OrbitCamera } from '../../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [0, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [0, 0, 0],
     distance: 5,
     yaw: 0,
     pitch: 0,
@@ -18,14 +19,14 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([0, 0, 5]),
-  } as unknown as OrbitCamera;
+    position: [0, 0, 5],
+  });
 }
 
 function makeCtx(overrides: Partial<FrameView> = {}): FrameView {
   const cam = makeCam();
   const vp = new Float32Array(16) as unknown as Mat4;
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -52,7 +53,7 @@ function makeCtx(overrides: Partial<FrameView> = {}): FrameView {
     // body is a safe default, overridable like every other field.
     bodyPose: () => null,
     ...overrides,
-  } as unknown as FrameView;
+  });
 }
 
 /** Minimal SlabView matching the ctx above. `slab` is unused by this layer. */
@@ -73,7 +74,7 @@ vi.mock(
 
 describe('proceduralDisksPass', () => {
   it('enabled() returns false when state.settings.thumbnails.enabled is false', () => {
-    const state = { settings: { thumbnails: { enabled: false } } } as unknown as EngineState;
+    const state = fake<EngineState>({ settings: { thumbnails: { enabled: false } } });
     const runtime = { proceduralDisks: { lastOutput: { instances: [{}] } } } as never;
     const ctx = makeCtx();
     expect(
@@ -82,7 +83,7 @@ describe('proceduralDisksPass', () => {
   });
 
   it('enabled() returns true with a non-empty lastOutput', () => {
-    const state = { settings: { thumbnails: { enabled: true } } } as unknown as EngineState;
+    const state = fake<EngineState>({ settings: { thumbnails: { enabled: true } } });
     const runtime = { proceduralDisks: { lastOutput: { instances: [{}] } } } as never;
     const ctx = makeCtx();
     expect(
@@ -94,7 +95,7 @@ describe('proceduralDisksPass', () => {
     const instances = [{ x: 1 }, { x: 2 }];
     const focusBindGroup = {} as GPUBindGroup;
     const renderer = {};
-    const state = {} as unknown as EngineState;
+    const state = fake<EngineState>({});
     const runtime = {
       focusBindGroup,
       pickCodes: { pickCodeOf: vi.fn() },

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * labelsPass — enable gate + the coverage-view thread-through (Task 12).
  *
@@ -38,18 +39,18 @@ const PASS_STUB = { draw: vi.fn() } as unknown as GPURenderPassEncoder;
 // far placeholder — never the sampled view.
 const SAMPLED_DEPTH_VIEW = {} as GPUTextureView;
 const FAR_DEPTH_VIEW = {} as GPUTextureView;
-const VIEW_STUB = {
+const VIEW_STUB = fake<SlabView>({
   vp: new Float32Array(16),
   viewportPx: [1280, 720],
-} as unknown as SlabView;
+});
 const SAMPLED_DEPTH: SampledDepth = { view: SAMPLED_DEPTH_VIEW, row: null };
 
 function makeRenderer(): LabelRenderer {
-  return { label: 'labelRenderer' } as unknown as LabelRenderer;
+  return fake<LabelRenderer>({ label: 'labelRenderer' });
 }
 
 // What the director remembers of its last frame; the draw passes it on.
-const VIEW_RECORDS = { projection: { sizePx: [1280, 720] } } as unknown as LabelRecordView;
+const VIEW_RECORDS = fake<LabelRecordView>({ projection: { sizePx: [1280, 720] } });
 
 function makeState(renderer: LabelRenderer | null, recordCount = 0): EngineState {
   const director = {
@@ -59,10 +60,10 @@ function makeState(renderer: LabelRenderer | null, recordCount = 0): EngineState
     frame: {},
     view: VIEW_RECORDS,
   };
-  return {
+  return fake<EngineState>({
     gpu: { labelRendererCosmo: renderer },
     subsystems: { labelDirectors: [director] },
-  } as unknown as EngineState;
+  });
 }
 
 function makeCtx(
@@ -70,7 +71,7 @@ function makeCtx(
   viewOf: (id: string) => GPUTextureView,
   depthViewOf: (id: string) => GPUTextureView,
 ): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       renderTargets: {
         viewOf,
@@ -79,7 +80,7 @@ function makeCtx(
       } as unknown as FrameView['snapshot']['renderTargets'],
       renderedTargets,
     },
-  } as unknown as FrameView;
+  });
 }
 
 describe('labelsPass.enabled', () => {

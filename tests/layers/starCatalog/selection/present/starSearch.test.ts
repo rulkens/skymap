@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * starSearch — each seeded star's row id must decode, through the Layer's own
  * focusId, back to that star; otherwise Enter on a star row selects the wrong
@@ -33,9 +34,11 @@ describe('starSearch', () => {
 
   it('every id decodes to its own star', async () => {
     // Seed ids never look like bin indices, so decode needs no loaded survey.
-    const runtime = starRowRuntime({
-      surveys: new Map(),
-    } as unknown as StarRowFixture);
+    const runtime = starRowRuntime(
+      fake<StarRowFixture>({
+        surveys: new Map(),
+      }),
+    );
     const focusId = starCatalogSelectionRow(runtime).focusId!;
     const all = await rows();
     SEEDED.forEach(({ source, index }, i) => {

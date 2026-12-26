@@ -303,7 +303,7 @@ export const milkyWay: MilkyWayInfo = {
   z: 0,
 };
 
-// ── Field star (SKST survey) ────────────────────────────────────────────────
+// ── Field star (survey) ────────────────────────────────────────────────
 
 export const fieldStar: FieldStarInfo = {
   type: 'star',

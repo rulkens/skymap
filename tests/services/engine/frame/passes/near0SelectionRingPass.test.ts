@@ -1,5 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { fake } from '../../../../helpers/fake';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { near0SelectionRingPass } from '../../../../../src/services/engine/frame/passes/near0SelectionRingPass';
+import { drawSelectionRing } from '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing';
+import type { SelectionRingRenderer } from '../../../../../src/services/gpu/renderers/selectionRing/@types/SelectionRingRenderer';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
@@ -19,25 +22,27 @@ import type { StarCatalogSelectionRow } from '../../../../../src/layers/starCata
 
 vi.mock(
   '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
-  () => ({
-    // The spy renderer keeps the old method shape; forward the data call to it.
-    drawSelectionRing: (
-      pass: unknown,
-      ring: { draw: (...a: unknown[]) => void },
-      ...rest: unknown[]
-    ) => ring.draw(pass, ...rest),
-  }),
+  () => ({ drawSelectionRing: vi.fn() }),
 );
+
+beforeEach(() => {
+  vi.mocked(drawSelectionRing).mockClear();
+});
 
 installAppSelectionKinds();
 
 // The enable gate never touches ctx or view — bare casts stand in for both.
-const CTX = { snapshot: { renderedTargets: new Set<string>() } } as unknown as FrameView;
+const CTX = fake<FrameView>({ snapshot: { renderedTargets: new Set<string>() } });
 const VIEW_STUB = {} as unknown as SlabView;
 
-// A minimal stand-in for the shared selection-ring renderer handle.
-function makeRendererSpy() {
-  return { label: 'selectionRingRenderer', draw: vi.fn(), destroy: vi.fn() };
+// A stand-in for the shared selection-ring renderer handle; the draw call is the mocked free function.
+function makeRenderer() {
+  return fake<SelectionRingRenderer>({ label: 'selectionRingRenderer' });
+}
+
+// The halo (6th argument) the pass last handed `drawSelectionRing`.
+function lastHalo() {
+  return vi.mocked(drawSelectionRing).mock.calls[0]![5];
 }
 
 // The star arm — a self-contained display projection of a picked survey star.
@@ -75,13 +80,13 @@ const STRUCTURE_ROW: StructureInfo = {
 
 function stateWith(
   row: SelectionRowBase | null,
-  renderer: unknown = makeRendererSpy(),
+  renderer: SelectionRingRenderer | null = makeRenderer(),
 ): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { selectionRingRenderer: renderer },
     selectionRows: { select: row, focus: null, hover: null },
     settings: { galaxyCatalogs: { sizePx: 2 } },
-  } as unknown as EngineState;
+  });
 }
 
 describe('near0SelectionRingPass.enabled', () => {
@@ -156,7 +161,7 @@ const FAR_STAR_ROW: StarCatalogSelectionRow = {
 // so the camera-relative centre equals worldPos. `vp`/`camPos`/`viewportPx` are
 // the shape the renderer spy reads without interpreting.
 function farClippingView(farMpc: number): SlabView {
-  return {
+  return fake<SlabView>({
     slab: {
       index: 0,
       near: 1e-10,
@@ -170,21 +175,21 @@ function farClippingView(farMpc: number): SlabView {
     camPos: [0, 0, 0],
     viewportPx: [1920, 1080],
     window: { originPx: [0, 0], sizePx: [1920, 1080] },
-  } as unknown as SlabView;
+  });
 }
 
 describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
   it('pulls the ring centre inside the far plane while sizing from the TRUE distance', () => {
-    const renderer = makeRendererSpy();
+    const renderer = makeRenderer();
     const state = stateWith(FAR_STAR_ROW, renderer);
 
     const trueCamDist = Math.hypot(3e-5, 4e-5, 0); // 5e-5 Mpc
     const farMpc = 1e-6; // far below the anchor distance ⇒ would clip un-clamped
     const view = farClippingView(farMpc);
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: { bodyStates: deriveBodyStates(0), simDays: 0, renderedTargets: new Set<string>() },
       drawPxPerRad: 1000,
-    } as unknown as FrameView;
+    });
 
     const pass = {} as unknown as GPURenderPassEncoder;
     near0SelectionRingPass.draw({
@@ -199,8 +204,8 @@ describe('near0SelectionRingPass.draw — far-plane clamp regression', () => {
       sampledDepth: null,
     });
 
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [, , , , opts] = renderer.draw.mock.calls[0]!;
+    expect(drawSelectionRing).toHaveBeenCalledTimes(1);
+    const opts = lastHalo();
     const handed = opts.worldPos as [number, number, number];
     const handedLen = Math.hypot(handed[0], handed[1], handed[2]);
 
@@ -237,17 +242,17 @@ describe('near0SelectionRingPass.draw — live body position', () => {
     // inside the far plane below, so neither is length-clamped.
     const staleRow: SelectionRowBase = bodyRowAt('earth', [1e-6, 0, 0]);
 
-    const renderer = makeRendererSpy();
+    const renderer = makeRenderer();
     const state = stateWith(staleRow, renderer);
     const view = farClippingView(1); // farMpc 1 Mpc ⇒ no clamp at this scale
-    const ctx = {
+    const ctx = fake<FrameView>({
       snapshot: {
         bodyStates: deriveBodyStates(simDays),
         simDays,
         renderedTargets: new Set<string>(),
       },
       drawPxPerRad: 1000,
-    } as unknown as FrameView;
+    });
 
     near0SelectionRingPass.draw({
       pass: {} as unknown as GPURenderPassEncoder,
@@ -261,8 +266,7 @@ describe('near0SelectionRingPass.draw — live body position', () => {
       sampledDepth: null,
     });
 
-    const [, , , , opts] = renderer.draw.mock.calls[0]!;
-    const handed = opts.worldPos as [number, number, number];
+    const handed = lastHalo().worldPos as [number, number, number];
 
     // camPos is the origin, so the handed camera-relative centre equals the live
     // world position — and is NOT the stale [1e-6, 0, 0] snapshot.
@@ -280,25 +284,26 @@ describe('near0SelectionRingPass.draw — overflow fade', () => {
     const [x, y, z] = bodyStates.get(asSceneBodyId('earth'))!.positionMpc;
     const row = bodyRowAt('earth', [x, y, z]);
     const drawAtShortSideFraction = (fraction: number) => {
-      const renderer = makeRendererSpy();
+      const renderer = makeRenderer();
       const state = stateWith(row, renderer);
       const camDist = (2 * row.radiusMpc * 1000) / (fraction * 1080);
       near0SelectionRingPass.draw({
         pass: {} as unknown as GPURenderPassEncoder,
         view: { ...farClippingView(1), camPos: [x - camDist, y, z] },
-        ctx: {
+        ctx: fake<FrameView>({
           snapshot: { bodyStates, simDays: 0, renderedTargets: new Set<string>() },
           drawPxPerRad: 1000,
-        } as unknown as FrameView,
+        }),
         state,
         renderers: { selectionRingRenderer: renderer as never },
         sampled: {},
         sampledDepth: null,
       });
-      return renderer.draw;
+      return vi.mocked(drawSelectionRing).mock.calls.length;
     };
 
-    expect(drawAtShortSideFraction(0.2)).toHaveBeenCalledTimes(1);
-    expect(drawAtShortSideFraction(0.41)).not.toHaveBeenCalled();
+    expect(drawAtShortSideFraction(0.2)).toBe(1);
+    vi.mocked(drawSelectionRing).mockClear();
+    expect(drawAtShortSideFraction(0.41)).toBe(0);
   });
 });

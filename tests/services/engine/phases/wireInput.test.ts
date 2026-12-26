@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * wireInput — focused test for the highest-leverage invariant of the
  * third bootstrap phase: the initial camera framing call.
@@ -57,23 +58,23 @@ import { unixMsToJulianDays } from '../../../../src/utils/time/unixMsToJulianDay
 /** Only what the phase reads; everything else it writes. A read of any other
  *  field surfaces as a runtime undefined, not a silently-passing stub. */
 function makeState(): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: {},
     subsystems: { scheduler: { requestRender: vi.fn() } },
     booted: false,
-  } as unknown as EngineState;
+  });
 }
 
 function makeDeps(): BootstrapDeps {
   const store = configureStore({ reducer: rootReducer });
-  return {
+  return fake<BootstrapDeps>({
     canvas: { width: 800, height: 600 },
     cb: { store },
     readRoot: () => store.getState(),
     composition: { layers: [], home: APP_HOME },
     selection: { resolvePick: () => null },
     phaseLocals: { device: {} },
-  } as unknown as BootstrapDeps;
+  });
 }
 
 describe('wireInput', () => {

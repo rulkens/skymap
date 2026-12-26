@@ -38,9 +38,9 @@
 // only the vertex shader actually consuming the binding, the
 // 'FRAGMENT' bit is harmless paint).
 
-// The @group(0) @binding(0) uniform is lib/camera.wesl's CameraPosUniforms. The disk math
-// reads only its 'cam' prefix: orientation derives from the line of sight 'normalize(pos)',
-// so 'camPosWorld' and 'pxPerRad' are kept for ABI continuity with the CPU upload.
+// The @group(0) @binding(0) uniform is lib/camera.wesl's CameraPosUniforms. Orientation
+// derives from the line of sight 'normalize(pos)'; only the pick's depth reads
+// 'camPosWorld', and 'pxPerRad' is kept for ABI continuity with the CPU upload.
 
 // ── per-instance attributes ────────────────────────────────────────
 
@@ -71,7 +71,7 @@ struct VsOut {
   // Per-instance fade-IN alpha against the points pass (0..1).
   @location(2) @interpolate(flat) crossfadeAlpha: f32,
   // Per-instance fade-OUT multiplier against the textured-disk pass for
-  // galaxies with a curated famous WebP loaded; 1.0 means no fade-out.
+  // galaxies with a loaded picture; 1.0 means no fade-out.
   // See 'ProceduralDiskInstance.d.ts' for the full semantic.
   @location(3) @interpolate(flat) procFadeOut: f32,
   // Per-instance focus dim in [0.08, 1.0]: 1.0 for members of the

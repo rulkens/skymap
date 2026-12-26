@@ -35,7 +35,7 @@ import { pinInsideNearPlane } from '../../../../utils/camera/projection/pinInsid
  *
  * Each layer therefore gates on its OWN slab: this one draws only halos tagged
  * `slab === NEAR0`, the COSMO sibling only `slab === COSMO`. Each kind's
- * `focus.ring.slab` stamps that affiliation (star → NEAR0; galaxy/Milky-Way →
+ * `focus.ring` stamps that affiliation (star → NEAR0; galaxy/Milky-Way →
  * COSMO). That partition is load-bearing, not cosmetic. Both layers share one
  * renderer whose `draw` calls `queue.writeBuffer` on a shared camera + selection
  * uniform buffer, and the whole frame records into ONE command encoder with ONE

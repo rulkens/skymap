@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * bodyGlintsPass — the sub-pixel body glint content row. Pinned: the zero-brightness skip
  * (`feedback_opacity_zero_no_render`: an unlit far-side body is NOT packed, a mid-fade LIT one is,
@@ -8,7 +9,7 @@
  */
 
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { bodyGlintsPass } from '../../../../../src/layers/body/glints/passes/bodyGlintsPass';
 import { FOREGROUND_MAX_DISTANCE_MPC } from '../../../../../src/data/rendering/foregroundMaxDistance';
@@ -21,6 +22,8 @@ import { packPickWord } from '../../../../../src/data/selectionEncoding';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import { makeSlab } from '../../../../fixtures/makeSlab';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
+import type { BodyGlintRenderer } from '../../../../../src/services/gpu/renderers/bodies/@types/BodyGlintRenderer';
+import type { BodyPickRenderer } from '../../../../../src/services/gpu/renderers/bodies/@types/BodyPickRenderer';
 import type { BodyGlint } from '../../../../../src/@types/rendering/BodyGlint';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
@@ -38,16 +41,35 @@ import { APP_VISIBILITY_REGISTRY } from '../../../../../src/compositions/appVisi
 import { bodyPickCodes } from '../../../../support/layerPickCodes';
 import { residentMapsRuntime } from '../../../../helpers/residentMapsRuntime';
 
+type PickArgs = {
+  vp: Float32Array;
+  viewportPx: readonly [number, number];
+  points: readonly { posRelCamMpc: Vec3; packedId: number; bandClass?: number }[];
+  variant?: 'sceneStar' | 'glint';
+};
+const { glintSpy, pickSpy } = vi.hoisted(() => ({
+  glintSpy:
+    vi.fn<
+      (
+        pass: GPURenderPassEncoder,
+        instances: readonly BodyGlint[],
+        viewProj: Float32Array,
+        viewportPx: readonly [number, number],
+      ) => void
+    >(),
+  pickSpy: vi.fn<(pass: GPURenderPassEncoder, args: PickArgs) => void>(),
+}));
+beforeEach(() => {
+  glintSpy.mockClear();
+  pickSpy.mockClear();
+});
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyGlints', () => ({
-  drawBodyGlints: (pass: unknown, r: { draw(...a: unknown[]): void }, ...rest: unknown[]) =>
-    r.draw(pass, ...rest),
+  drawBodyGlints: (...[pass, , ...rest]: unknown[]) =>
+    (glintSpy as (...a: unknown[]) => void)(pass, ...rest),
 }));
 vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawBodyPickPoints', () => ({
-  drawBodyPickPoints: (
-    pass: unknown,
-    r: { drawPoints(p: unknown, a: unknown): void },
-    args: unknown,
-  ) => r.drawPoints(pass, args),
+  drawBodyPickPoints: (pass: unknown, _pick: unknown, args: unknown) =>
+    (pickSpy as (...a: unknown[]) => void)(pass, args),
 }));
 
 // Codes from 40 up: a stamp that packs a catalog value fails every id match below.
@@ -122,7 +144,7 @@ function makeCtx(
 ): FrameView {
   const bodyStates = seededBodyStates(0, earth ? [...planets, earth] : planets);
   vi.mocked(sceneBodyStates).mockReturnValue(bodyStates);
-  return {
+  return fake<FrameView>({
     snapshot: {
       meshBodies,
       sceneBodies: positionedBodiesOf([...planets, ...meshBodies]),
@@ -131,7 +153,7 @@ function makeCtx(
     cam: { distance: Math.hypot(camPos[0], camPos[1], camPos[2]) },
     drawCamPos: camPos,
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 /** A SlabView whose f64 `slab.vp` and f32 `vp` are deliberately DIFFERENT
@@ -149,32 +171,23 @@ function makeNear0View(camPos: Vec3): SlabView {
   };
 }
 
-function makeRenderer() {
-  return {
-    draw: vi.fn<
-      (
-        pass: GPURenderPassEncoder,
-        instances: readonly BodyGlint[],
-        viewProj: Float32Array,
-        viewportPx: readonly [number, number],
-      ) => void
-    >(),
-  };
-}
+const makeRenderer = () => fake<BodyGlintRenderer>({});
 
 const SETTINGS = {
   starCatalogs: { sizePx: 4.7, brightness: 1, exposureNearX: 1, exposureMidX: 1, exposureFarX: 1 },
 };
-const STATE = { gpu: {}, settings: SETTINGS } as unknown as EngineState;
+const STATE = fake<EngineState>({ gpu: {}, settings: SETTINGS });
 
 /** The pass over a runtime holding `renderer`; no surface map is resident (the
  *  glints branch is decided by apparent size before residency anyway). */
-function glintsWith(renderer: unknown) {
-  return bodyGlintsPass({
-    pickCodes: PICK_CODES,
-    bodyGlintRenderer: renderer,
-    ...residentMapsRuntime(),
-  } as unknown as BodyRuntime);
+function glintsWith(renderer: BodyGlintRenderer) {
+  return bodyGlintsPass(
+    fake<BodyRuntime>({
+      pickCodes: PICK_CODES,
+      bodyGlintRenderer: renderer,
+      ...residentMapsRuntime(),
+    }),
+  );
 }
 
 const GLINTS = glintsWith(makeRenderer());
@@ -267,7 +280,7 @@ describe('bodyGlintsPass.draw — far-dissolve brightness scaling', () => {
         sampled: {},
         sampledDepth: null,
       });
-      const [, instances] = renderer.draw.mock.calls[0]!;
+      const [, instances] = glintSpy.mock.lastCall!;
       expect(instances).toHaveLength(1);
       return instances[0]!.color[0];
     };
@@ -356,8 +369,8 @@ describe('bodyGlintsPass.draw', () => {
       sampledDepth: null,
     });
 
-    expect(renderer.draw).toHaveBeenCalledTimes(1);
-    const [passArg, instances, vpArg, viewportArg] = renderer.draw.mock.calls[0]!;
+    expect(glintSpy).toHaveBeenCalledTimes(1);
+    const [passArg, instances, vpArg, viewportArg] = glintSpy.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
     expect(instances).toHaveLength(1);
     // The single glint's brightness is a strict fraction in (0, 1): the
@@ -386,7 +399,7 @@ describe('bodyGlintsPass.draw', () => {
       sampled: {},
       sampledDepth: null,
     });
-    expect(renderer.draw).not.toHaveBeenCalled();
+    expect(glintSpy).not.toHaveBeenCalled();
   });
 });
 
@@ -399,22 +412,7 @@ const MARS = bodyAt('mars', 900_000, [0.6, 0.32, 0.23]); // SCENE_PLANETS index 
 // so it is DROPPED (a packed id from −1 would alias body 0).
 const UNKNOWN = bodyAt('not-a-planet', 1_050_000, [0.5, 0.5, 0.5]);
 
-function makePickRenderer() {
-  return {
-    drawSphere: vi.fn(),
-    drawPoints: vi.fn<
-      (
-        pass: GPURenderPassEncoder,
-        args: {
-          vp: Float32Array;
-          viewportPx: readonly [number, number];
-          points: readonly { posRelCamMpc: Vec3; packedId: number; bandClass?: number }[];
-          variant?: 'sceneStar' | 'glint';
-        },
-      ) => void
-    >(),
-  };
-}
+const makePickRenderer = () => fake<BodyPickRenderer>({});
 
 // A resolved Earth 1.1e6 km down +x — with the camera at 1e6 km its apparent
 // diameter is many px, so `earthPass.enabled` (the SAME predicate the Earth
@@ -430,8 +428,8 @@ const EARTH_RESOLVED: SeededPlanet = {
   orientation: IDENTITY,
 };
 
-function makePickState(bodyPickRenderer: unknown): EngineState {
-  return { gpu: { bodyPickRenderer }, settings: SETTINGS } as unknown as EngineState;
+function makePickState(bodyPickRenderer: BodyPickRenderer): EngineState {
+  return fake<EngineState>({ gpu: { bodyPickRenderer }, settings: SETTINGS });
 }
 
 describe('bodyGlintsPass.drawPick', () => {
@@ -453,8 +451,8 @@ describe('bodyGlintsPass.drawPick', () => {
       } as never,
     });
 
-    expect(pickRenderer.drawPoints).toHaveBeenCalledTimes(1);
-    const [passArg, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    expect(pickSpy).toHaveBeenCalledTimes(1);
+    const [passArg, args] = pickSpy.mock.calls[0]!;
     expect(passArg).toBe(PASS_STUB);
 
     expect(args.points).toHaveLength(3);
@@ -511,7 +509,7 @@ describe('bodyGlintsPass.drawPick', () => {
       } as never,
     });
 
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     expect(args.points).toHaveLength(0);
   });
 
@@ -546,7 +544,7 @@ describe('bodyGlintsPass.drawPick', () => {
       } as never,
     });
 
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     expect(args.points).toHaveLength(0);
   });
 
@@ -562,7 +560,7 @@ describe('bodyGlintsPass.drawPick', () => {
         picks: state.gpu.bodyPickRenderer,
       } as never,
     });
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     expect(args.variant).toBe('glint');
   });
 
@@ -581,7 +579,7 @@ describe('bodyGlintsPass.drawPick', () => {
       renderers: { picks: state.gpu.bodyPickRenderer } as never,
     });
 
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     expect(args.points).toHaveLength(3);
 
     const byId = (code: number, idx: number) =>
@@ -604,7 +602,7 @@ describe('bodyGlintsPass.drawPick', () => {
       state: farEarth,
       renderers: { picks: farEarth.gpu.bodyPickRenderer } as never,
     });
-    const [, argsB] = pickRenderer2.drawPoints.mock.calls[0]!;
+    const [, argsB] = pickSpy.mock.calls[0]!;
     expect(
       argsB.points.some((p) => p.packedId === packPickWord(PICK_CODES.pickCodeOf('earth'), 0)),
     ).toBe(false);
@@ -637,7 +635,7 @@ describe('bodyGlintsPass.drawPick', () => {
       renderers: { picks: state.gpu.bodyPickRenderer } as never,
     });
 
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     const earthPt = args.points.find(
       (p) => p.packedId === packPickWord(PICK_CODES.pickCodeOf('earth'), 0),
     );
@@ -661,7 +659,7 @@ describe('bodyGlintsPass.drawPick', () => {
       renderers: { picks: state.gpu.bodyPickRenderer } as never,
     });
 
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     const classOf = (idx: number) =>
       args.points.find((p) => p.packedId === packPickWord(PICK_CODES.pickCodeOf('planet'), idx))!
         .bandClass;
@@ -695,7 +693,7 @@ describe('bodyGlintsPass Earth stamp follows the Earth caption band', () => {
       } as never,
     });
 
-    const [, args] = pickRenderer.drawPoints.mock.calls[0]!;
+    const [, args] = pickSpy.mock.calls[0]!;
     const stamped = args.points.some(
       (p) => p.packedId === packPickWord(PICK_CODES.pickCodeOf('earth'), 0),
     );

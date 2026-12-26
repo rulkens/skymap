@@ -115,7 +115,16 @@ fn vs(@builtin(vertex_index) vid: u32, instance: InstanceIn) -> VsOut {
   // top-down 'flipY: false' upload convention used by 'quads.wesl'.
   let cornerUv = quadUv(vid);
   let uvLocal = vec2<f32>(cornerUv.x, cornerUv.y);
-  out.atlasUv = mix(instance.uvRect.xy, instance.uvRect.zw, uvLocal);
+  // A survey photo is the sky as Earth sees it (orient.w = 1): u grows west, v grows south.
+  // From Earth the corner lands at corner.x * major + corner.y * cos i * minorInSky (the tilt's
+  // line-of-sight part is invisible); major lies at PA, minorInSky at PA + 270 deg. Sampling
+  // the photo there undoes both the quad's turn and its squash. Inside the fragment's circular
+  // mask (|corner| < 1) the result stays within the atlas slot.
+  let westSouthOfMajor = vec2<f32>(-sin(paRad), -cos(paRad));
+  let westSouthOfMinor = vec2<f32>(cos(paRad), -sin(paRad));
+  let skyUv = 0.5 + 0.5 * (corner.x * westSouthOfMajor + corner.y * cosI * westSouthOfMinor);
+  let photoUv = select(uvLocal, skyUv, instance.orient.w > 0.5);
+  out.atlasUv = mix(instance.uvRect.xy, instance.uvRect.zw, photoUv);
   out.cornerUv = cornerUv;
   out.fadeAlpha = instance.orient.z;
   // Hi-res LOD pass-through. The renderer packs the layer index as a

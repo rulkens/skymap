@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { fakeGpuDevice } from '../../../../helpers/gpu/fakeGpuDevice';
 import { fakeRenderPass } from '../../../../helpers/gpu/fakePass';
@@ -14,29 +15,32 @@ import type { PassState } from '../../../../../src/@types/engine/frame/PassState
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { SlabView } from '../../../../../src/@types/engine/frame/SlabView';
 
-const STATE = { settings: { stellarStreams: initialState } } as unknown as PassState;
-const CTX = {
+const STATE = fake<PassState>({ settings: { stellarStreams: initialState } });
+const CTX = fake<FrameView>({
   drawPxPerRad: 1000,
   canvasSize: { width: 1280, height: 720 },
   snapshot: { nowMs: 0, renderTargets: { sizeOf: () => ({ width: 640, height: 360 }) } },
-} as unknown as FrameView;
-const VIEW = {
+});
+const VIEW = fake<SlabView>({
   slab: { vp: new Float64Array(16) },
   camPos: [0, 0, 0],
   viewportPx: [1280, 720],
-} as unknown as SlabView;
+});
 
 describe('stellarStreamsHazePass', () => {
   it("draws the haze in the target's pixels: its size, and pxPerRad scaled to its height", async () => {
     const device = fakeGpuDevice();
     const renderer = createStellarStreamsRenderer(device, { targetFormat: 'rgba16float' });
     await compiled(device, ...Object.values(renderer.pipelines));
-    await uploadStellarStreams(renderer, {
-      records: new Float32Array(10),
-      particleCount: 1,
-    } as unknown as StellarStreamsPayload);
+    await uploadStellarStreams(
+      renderer,
+      fake<StellarStreamsPayload>({
+        records: new Float32Array(10),
+        particleCount: 1,
+      }),
+    );
     device.calls.writeBuffer.length = 0;
-    const runtime = { renderer, meta: () => null } as unknown as StellarStreamsRuntime;
+    const runtime = fake<StellarStreamsRuntime>({ renderer, meta: () => null });
     const { pass } = fakeRenderPass(device);
     stellarStreamsHazePass(runtime).draw({
       pass,

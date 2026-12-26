@@ -1,3 +1,4 @@
+import { fake } from '../../../../../helpers/fake';
 /**
  * The star cut's per-frame uniforms on the fake device: the fade step each encode writes, the
  * skipped re-cut, and the once-per-frame capture cut.
@@ -11,7 +12,7 @@ import {
   NODE_FADE_MAX_DT_MS,
   NODE_FADE_MS,
 } from '../../../../../../src/data/octree/octreeNodeFade';
-import { starOctreeFromSkst } from '../../../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../../../helpers/octree/starOctreeOfRows';
 import { uploadStarCatalog } from '../../../../../../src/layers/starCatalog/survey/utils/uploadStarCatalog';
 import { encodeStarCut } from '../../../../../../src/layers/starCatalog/octreeCut/render/encode/encodeStarCut';
 import { submitStarCaptureCut } from '../../../../../../src/layers/starCatalog/octreeCut/utils/submitStarCaptureCut';
@@ -20,14 +21,10 @@ import type { StarSurveyLedger } from '../../../../../../src/layers/starCatalog/
 import type { StarCatalogDef } from '../../../../../../src/layers/starCatalog/survey/@types/StarCatalogDef';
 import type { Ready } from '../../../../../../src/@types/rendering/Ready';
 
-const CATALOG = starOctreeFromSkst({
-  starCount: 1,
-  nodeCount: 1,
-  mortonBitsPerAxis: 9,
-  cellEdgePc: 1,
-  gridOrigin: [0, 0, 0],
-  nodes: [{ mortonIndex: 0, level: 0, childMask: 0, firstRecord: 0, recordCount: 1 }],
-  records: new Uint8Array(6),
+const CATALOG = starOctreeOfRows([[0, 0, 0, 0, 1, 0]], {
+  cellEdge: 1,
+  recordCount: 1,
+  totalRecords: 1,
 });
 
 function frame(nowMs: number): StarCutInputs {
@@ -63,10 +60,10 @@ function setup() {
   const surveys: StarSurveyLedger = new Map();
   uploadStarCatalog(renderer, surveys, 'gaiaStars', CATALOG, 0);
   // The kernels never run on the fake device, so stand-in pipelines are enough to record a dispatch.
-  const star = {
+  const star = fake<Ready<StarCatalogDef>>({
     ...renderer,
     pipelines: { histogram: {}, pickThreshold: {}, emit: {} },
-  } as unknown as Ready<StarCatalogDef>;
+  });
   const encoder = device.createCommandEncoder();
   const encode = (nowMs: number, recut = true) =>
     encodeStarCut(encoder, star, surveys, frame(nowMs), recut, () => ({}));

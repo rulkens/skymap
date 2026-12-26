@@ -8,20 +8,9 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { STAR_COLUMN_SCHEMA } from '../../../src/data/octree/starOctreeFamily';
 import { octreeChunkPaths } from '../../../tools/fetch/fetchPrebuiltData';
-import { chunkOctree } from '../../../tools/octree/chunkOctree';
-import { stratifyOctree } from '../../../tools/octree/stratifyOctree';
-import { writeOctreeCatalog } from '../../../tools/octree/writeOctreeCatalog';
-import {
-  makeOctreeBuildInput,
-  randomOctreeRecords,
-  TEST_STRATIFY,
-} from '../../fixtures/makeOctreeBuildInput';
+import { starOctreeFixturePath } from '../../helpers/octree/starOctreeFixturePath';
 
-const GRID = { bits: 6, origin: [0, 0, 0] as [number, number, number], cellEdge: 10 };
-const CAPACITY = 300;
-const N = 2000;
 const HOST = 'https://data.test';
 
 describe('octreeChunkPaths', () => {
@@ -36,23 +25,8 @@ describe('octreeChunkPaths', () => {
     const local = fs.mkdtempSync(join(tmpdir(), 'fetch-local-'));
     dirs.push(remote, local);
     const epochDir = join(remote, 'star-catalog/v2');
-    // A 40-row bound nests chunks two deep, so some are named only by another chunk.
-    writeOctreeCatalog(
-      chunkOctree(
-        stratifyOctree(makeOctreeBuildInput(randomOctreeRecords(N, 5, 640, [4, 14]), GRID)),
-        CAPACITY,
-        40,
-      ),
-      {
-        family: 'star',
-        grid: GRID,
-        stratify: TEST_STRATIFY,
-        schema: STAR_COLUMN_SCHEMA,
-        stats: { starCount: N },
-      },
-      epochDir,
-      'stars',
-    );
+    // The `chunked` fixture nests chunks three deep, so some are named only by another chunk.
+    fs.cpSync(starOctreeFixturePath('chunked'), epochDir, { recursive: true });
     const served: { path: string; ranged: boolean }[] = [];
     vi.stubGlobal(
       'fetch',

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { APP_VISIBILITY_REGISTRY } from '../../../../src/compositions/appVisibility';
@@ -11,10 +12,10 @@ function makeState(fade: Record<string, number>, clip: Record<string, number>) {
     fades.register({ address } as never, value);
   }
   const clipPlayer = { clipOpacityOf: (address: string) => clip[address] ?? 1 };
-  return {
+  return fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: { fades, clipPlayer },
     visibilityEntries: APP_VISIBILITY_REGISTRY,
-  } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+  });
 }
 
 describe('resolveVisibilityOpacity', () => {

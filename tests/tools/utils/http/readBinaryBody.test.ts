@@ -1,15 +1,16 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import type { IncomingMessage } from 'node:http';
 import { readBinaryBody } from '../../../../tools/utils/http/readBinaryBody';
 
 function fakeReq(chunks: Buffer[]): IncomingMessage {
-  return {
-    on(ev: string, cb: (chunk?: Buffer) => void) {
+  return fake<IncomingMessage>({
+    on(ev, cb) {
       if (ev === 'data') for (const c of chunks) cb(c);
       if (ev === 'end') cb();
       return this;
     },
-  } as unknown as IncomingMessage;
+  });
 }
 
 describe('readBinaryBody', () => {

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 import { drawOrbitConics } from '../../../../src/services/engine/frame/drawOrbitConics';
 import type { OrbitTrail } from '../../../../src/@types/rendering/orbitTrailRenderer/OrbitTrail';
@@ -38,10 +39,10 @@ const trail = (radiusMpc: number): OrbitTrail => ({
 });
 
 const device = fakeGpuDevice();
-const renderer = {
+const renderer = fake<Ready<OrbitTrailDef>>({
   device,
   resources: createOrbitTrailRenderer(device, 'rgba16float').resources,
-} as unknown as Ready<OrbitTrailDef>;
+});
 const draw = vi.mocked(drawOrbitTrails);
 
 describe('drawOrbitConics', () => {
