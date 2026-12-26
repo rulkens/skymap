@@ -353,10 +353,10 @@ The rules (exact values):
 
 ### Task 15: stars-rs in stage folders
 
-- [ ] Stage folders: `input/` (parse, population, dust, seeded_input, taper), `octree/` (stratify, aggregate, chunk, write_catalog, octree_format, encode_object, content_hash, morton, build), `js/` (js_math, js_json), `constellations/`. Where a file belongs is the implementer's call when this list leaves it open.
-- [ ] Split `constellations.rs`, `population.rs` and `chunk.rs` along their concerns until R1 holds; tests over 150 lines move to `<module>/tests.rs`.
-- [ ] `main.rs` keeps only CLI wiring (R5).
-- [ ] stars-rs `cargo test --release`, fmt and clippy pass; the fixtures golden test and a full bake equal to the R2-synced one prove the bytes (the seeded digest test was deleted with the TS-parity tests in `77608535f`). Every stars-rs row leaves the debt list.
+- [x] Stage folders: `input/` (parse, population, dust, seeded_input, taper), `octree/` (stratify, aggregate, chunk, write_catalog, octree_format, encode_object, content_hash, morton, build), `js/` (js_math, js_json), `constellations/`. Where a file belongs is the implementer's call when this list leaves it open.
+- [x] Split `constellations.rs`, `population.rs` and `chunk.rs` along their concerns until R1 holds; tests over 150 lines move to `<module>/tests.rs`.
+- [x] `main.rs` keeps only CLI wiring (R5).
+- [x] stars-rs `cargo test --release`, fmt and clippy pass; the fixtures golden test and a full bake equal to the R2-synced one prove the bytes (the seeded digest test was deleted with the TS-parity tests in `77608535f`). Every stars-rs row leaves the debt list.
 
 cloud-bake-rs's restructure moved to its own PR (owner ruling 2026-12-26): its rows stay on the debt list, and the work is backlogged (`docs/backlog/2026-12-26-cloud-bake-rs-file-shape.md`).
 
