@@ -7,6 +7,7 @@
 //! Usage (every path is a flag; `npm run build-stars` fills them from the raw-data registry):
 //!   stars-rs bake --gaia-pages <dir> --gcns <f> --hip <f> --hip-xmatch <f> --famous-seed <f>
 //!                 --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
+//!   stars-rs fixtures --out <dir>    # the committed test octrees (fixtures.rs)
 
 mod aggregate;
 mod build;
@@ -15,6 +16,7 @@ mod constellations;
 mod content_hash;
 mod dust;
 mod encode_object;
+mod fixtures;
 mod format;
 mod js_json;
 mod js_math;
@@ -25,7 +27,6 @@ mod octree;
 mod octree_format;
 mod parse;
 mod population;
-#[cfg(test)]
 mod seeded_input;
 mod stratify;
 mod taper;
@@ -63,7 +64,7 @@ fn usage_error(msg: String) -> ! {
 fn parse_args() -> Args {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     if argv.first().map(String::as_str) != Some("bake") {
-        usage_error("usage: stars-rs bake --gaia-pages <dir> --gcns <file> --hip <file> --hip-xmatch <file> --famous-seed <file> --constellation-lines <file> --constellation-overrides <file> --out <dir> [--pages <n>]".into());
+        usage_error("usage: stars-rs fixtures --out <dir> | stars-rs bake --gaia-pages <dir> --gcns <file> --hip <file> --hip-xmatch <file> --famous-seed <file> --constellation-lines <file> --constellation-overrides <file> --out <dir> [--pages <n>]".into());
     }
     let mut paths: FxHashMap<&str, PathBuf> = FxHashMap::default();
     let mut max_pages = None;
@@ -100,6 +101,14 @@ fn parse_args() -> Args {
 }
 
 fn main() {
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    if argv.first().map(String::as_str) == Some("fixtures") {
+        match &argv[1..] {
+            [flag, out] if flag == "--out" => fixtures::write_fixtures(&PathBuf::from(out)),
+            _ => usage_error("usage: stars-rs fixtures --out <dir>".into()),
+        }
+        return;
+    }
     let args = parse_args();
     let t0 = Instant::now();
 

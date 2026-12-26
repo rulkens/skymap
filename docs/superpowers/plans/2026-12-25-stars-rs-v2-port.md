@@ -250,9 +250,9 @@ The `stratify` in every fixture header is `GAIA_STRATIFY`.
 
 **Test (Rust):** `fixtures_match_committed_files`. It builds every set in memory and byte-compares each file with `../../tests/fixtures/star-octree/`, including the file-name set. With `UPDATE_GOLDEN=1` it rewrites the folder instead and passes.
 
-- [ ] Implement, then `UPDATE_GOLDEN=1 cargo test fixtures`, then `cargo test` → green.
-- [ ] `du -sh tests/fixtures/star-octree` → under ~200 KB (report the number).
-- [ ] Commit: `test(stars-rs): committed v2 fixtures, kept fresh by cargo test`.
+- [x] Implement, then `UPDATE_GOLDEN=1 cargo test fixtures`, then `cargo test` → green.
+- [x] `du -sh tests/fixtures/star-octree` → under ~200 KB (report the number).
+- [x] Commit: `test(stars-rs): committed v2 fixtures, kept fresh by cargo test`.
 
 ### Task 9: full-data proof (controller-run, no code)
 
