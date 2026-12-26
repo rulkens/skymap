@@ -10,6 +10,10 @@
 
 **Spec:** [`2026-12-26-path-deep-links-design.md`](../specs/2026-12-26-path-deep-links-design.md)
 
+> **On hold until the cut** (owner, 2026-12-26: switch to cosmomap.org first). Before Task 1 starts, update this plan and
+> its spec: both PRs go into `main`; the app itself translates a `#focus=…` address into a path at boot, which replaces
+> the old-link page (Task 11) and the rule that the app never reads a hash; no `ci.yml` change.
+
 ## Global Constraints
 
 - **Two PRs, both into `cosmomap-staging`:** Part A on branch `path-links-prep`, then Part B on `path-links`. One worktree each. Merging needs the owner's word per PR.

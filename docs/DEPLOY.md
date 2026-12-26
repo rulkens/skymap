@@ -4,7 +4,7 @@ Read this before any deploy, R2 sync, cache/CORS, or `.env` work.
 
 ## Deploy workflow (Cloudflare Workers Assets + R2)
 
-Two Cloudflare resources serve CosmoMap, updated independently. The Worker is `cosmomap` (`wrangler.toml`), the site is `https://cosmomap.org/`, the app `https://cosmomap.org/app/`, and until the cut the bucket `skymap-data` (renamed `cosmomap-data` at the cut) is served at `https://data.cosmomap.org`:
+Two Cloudflare resources serve CosmoMap, updated independently. The Worker is `cosmomap` (`wrangler.toml`), the site is `https://cosmomap.org/`, the app `https://cosmomap.org/app/`, and the bucket `skymap-data` is served at `https://data.cosmomap.org`:
 
 - **The static shell** (HTML, JS, CSS, WGSL, `_headers`, famous WebPs) ships to **Workers Assets** automatically on every push to `main` (Cloudflare's GitHub integration builds and uploads `dist/`). No local CLI step — `npm run deploy` is just `git push origin main`.
 - **The `.bin` catalog files** (~280 MB across tiers + filaments), plus famous/hi-res images, planet textures, baked mesh-body assets, and the baked Earth virtual-texture tiles, live in **R2** at `data.cosmomap.org`, synced manually via `npm run sync-r2-secure` after a `build-tiers` rerun, **not** on every push. (Large tiers exceed Workers Assets' per-file caps; R2 has no caps, zero egress fees, and decouples catalog refreshes from code deploys.)
@@ -161,7 +161,7 @@ To close the form again, delete any one secret (`npx wrangler secret delete CONT
 
 ### Staging until the cut
 
-`cosmomap.org` is the `cosmomap` Worker, built from the long-lived `cosmomap-staging` branch; `skymap.rulkens.com` is the `skymap` Worker, still built from `main`. Both read the one bucket, `skymap-data`, which has two custom domains (`skymap-data.rulkens.com`, `data.cosmomap.org`); its CORS rule allows the old and the new origins. A Cloudflare response-header rule puts `X-Robots-Tag: noindex` on every `cosmomap.org` response so staging stays out of search. Code names the bucket `skymap-data` in `syncR2.ts`, `uploadSiteMedia.sh`, `r2-cors` and the `live-dataset.yml` workflow until the cut flips it to `cosmomap-data`. The owner steps and the cut checklist are in [the rename plan](superpowers/plans/2026-12-20-cosmomap-rename.md).
+`cosmomap.org` is the `cosmomap` Worker, built from the long-lived `cosmomap-staging` branch; `skymap.rulkens.com` is the `skymap` Worker, still built from `main`. Both read the one bucket, `skymap-data`, which has two custom domains (`skymap-data.rulkens.com`, `data.cosmomap.org`); its CORS rule allows the old and the new origins. A Cloudflare response-header rule puts `X-Robots-Tag: noindex` on every `cosmomap.org` response so staging stays out of search. The bucket keeps the name `skymap-data` after the cut too (`syncR2.ts`, `uploadSiteMedia.sh`, `r2-cors`, the `live-dataset.yml` workflow). The owner steps and the cut checklist are in [the rename plan](superpowers/plans/2026-12-20-cosmomap-rename.md).
 
 ### Cache-Control + CORS
 
