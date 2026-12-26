@@ -244,15 +244,6 @@ export function createTexturedDiskSubsystem(
         // guard against corrupted .bin files — every encoded galaxy
         // has finite orientation via the build-pipeline fallback.
         if (px > DISK_THRESHOLD_PX && Number.isFinite(ar) && Number.isFinite(pa)) {
-          // Hi-res LOD-3 fold-in: only Famous-source rows can be assigned a
-          // hi-res layer (the curated WebP atlas covers Famous galaxies only),
-          // so non-Famous sources pass `undefined` and fold the -1 / 0 sentinel
-          // the shader's `hiResLayerIdx >= 0` gate skips.  The famous catalog is
-          // flat, so its ordinal is the Famous-source-local key `byFamousIdx` uses.
-          const hiRes = hiResLayerFold(
-            source === 'famousGalaxy' ? hiResFamous?.lastOutput.byFamousIdx : undefined,
-            ordinal,
-          );
           stickyDisks.set(ordinal, {
             x,
             y,
@@ -266,15 +257,22 @@ export function createTexturedDiskSubsystem(
             positionAngleDeg: placement.positionAngleDeg,
             fadeAlpha,
             photoNorthUp: source !== 'famousGalaxy',
-            hiResLayerIdx: hiRes.hiResLayerIdx,
-            hiResCrossfadeAlpha: hiRes.hiResCrossfadeAlpha,
+            hiResLayerIdx: -1,
+            hiResCrossfadeAlpha: 0,
             nucleusOffset: placement.nucleusOffset,
           });
         }
       },
 
       endSource(source) {
-        for (const d of stickyFor(source).values()) disks.push(d);
+        // Hi-res is folded in here, for every row and not just the walked window: a large
+        // picture's arrival wakes only one frame. Only famous rows have one, and the famous
+        // catalog is flat, so its ordinal is the key `byFamousIdx` uses.
+        const byFamousIdx =
+          source === 'famousGalaxy' ? hiResFamous?.lastOutput.byFamousIdx : undefined;
+        for (const [ordinal, d] of stickyFor(source)) {
+          disks.push(Object.assign(d, hiResLayerFold(byFamousIdx, ordinal)));
+        }
       },
 
       endFrame() {
