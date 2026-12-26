@@ -78,10 +78,6 @@ pub const MAX_STAR_DISTANCE_PC: f64 = 12_000.0;
 /// header rather than assuming a resolution.
 pub const DEFAULT_MORTON_BITS: u32 = 10;
 
-/// Gates the two dedup rules TS lacks (famous-by-HIP, positional gap). Off, the selection equals
-/// `selectStars.ts`, so the first Rust bake can prove itself byte-identical to the TS one.
-const EXTRA_DEDUP: bool = false;
-
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DropCounts {
     pub no_bailer_jones: u64,
@@ -248,11 +244,7 @@ pub fn build_population(
     // Gaia ids to subtract as famous — the curated Gaia set plus the Gaia twins
     // of the famous HIP stars (see `famous_gaia_subtraction`). Computed once and
     // tested by both the Gaia and GCNS loops.
-    let famous_union = if EXTRA_DEDUP {
-        famous_gaia_subtraction(famous_gaia, famous_hip, hip_to_source_id)
-    } else {
-        famous_gaia.clone()
-    };
+    let famous_union = famous_gaia_subtraction(famous_gaia, famous_hip, hip_to_source_id);
 
     // Inverse of the HIP→source_id crossmatch, so a Gaia-placed star can carry
     // its reverse HIP in the `ids` sidecar. The crossmatch is HIP-keyed and can
@@ -273,20 +265,16 @@ pub fn build_population(
     // bright star to its nearest bright Gaia source in position + magnitude, and
     // subtract that Gaia id positionally. The Gaia prefilter keeps the
     // brute-force nearest search cheap (a few thousand bright rows).
-    let gap_subtracted = if EXTRA_DEDUP {
-        let unmatched_bright_hip: Vec<&Hip2Row> =
-            hip_bright.iter().copied().filter(|r| !hip_to_source_id.contains_key(&r.hip)).collect();
-        let bright_gaia: Vec<&GaiaMainRow> =
-            gaia.iter().filter(|r| r.g_mag <= GAP_MATCH_MAX_GAIA_MAG).collect();
-        positional_gap_subtraction(
-            &unmatched_bright_hip,
-            &bright_gaia,
-            GAP_MATCH_RADIUS_DEG,
-            GAP_MATCH_MAG_WINDOW,
-        )
-    } else {
-        FxHashSet::default()
-    };
+    let unmatched_bright_hip: Vec<&Hip2Row> =
+        hip_bright.iter().copied().filter(|r| !hip_to_source_id.contains_key(&r.hip)).collect();
+    let bright_gaia: Vec<&GaiaMainRow> =
+        gaia.iter().filter(|r| r.g_mag <= GAP_MATCH_MAX_GAIA_MAG).collect();
+    let gap_subtracted = positional_gap_subtraction(
+        &unmatched_bright_hip,
+        &bright_gaia,
+        GAP_MATCH_RADIUS_DEG,
+        GAP_MATCH_MAG_WINDOW,
+    );
 
     let gcns_dist: FxHashMap<u64, f64> =
         gcns.iter().map(|r| (r.source_id, r.dist_pc)).collect();
@@ -439,7 +427,7 @@ pub fn build_population(
         // often have no Gaia row at all — only this direct HIP test catches
         // them, since there is no source_id to look up).
         let gaia_famous = hip_to_source_id.get(&row.hip).is_some_and(|sid| famous_gaia.contains(sid));
-        if gaia_famous || (EXTRA_DEDUP && famous_hip.contains(&row.hip)) {
+        if gaia_famous || famous_hip.contains(&row.hip) {
             drops.famous_subtracted += 1;
             continue;
         }
@@ -698,7 +686,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "EXTRA_DEDUP is off until the TS bake is matched"]
     fn hip_only_famous_star_is_subtracted_from_the_bin() {
         // Sirius (HIP 32349) is a famous HIP but has no Gaia row —
         // Gaia saturates on it — so no crossmatch entry exists. Only the direct
@@ -761,7 +748,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "EXTRA_DEDUP is off until the TS bake is matched"]
     fn crossmatch_gap_fallback_dedupes_a_synthetic_missing_xmatch_bright_star() {
         // A bright Hipparcos star with no crossmatch row (so the forward
         // hipMatched path never subtracts its Gaia twin), plus its Gaia twin

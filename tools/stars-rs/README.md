@@ -71,7 +71,7 @@ chunk that is not on disk.
    seeded by HIP with no Gaia id. The subtraction set is the union: the curated Gaia ids, the Gaia twin
    each famous HIP resolves to through the crossmatch, and the famous HIP companions subtracted directly
    in the bright-Hipparcos patch. A famous body never also appears as an ordinary catalog point.
-   (`population.rs`: `famous_gaia_subtraction`, `FAMOUS_STAR_HIP_IDS`)
+   (`population.rs`: `famous_gaia_subtraction`; the ids come from the seed at bake time)
 2. **Positional crossmatch-gap fallback.** A bright Hipparcos star missing from
    `hip2_best_neighbour` has no crossmatch-resolved Gaia id, so its Gaia twin would survive as a
    duplicate next to the bright patch's HIP copy. The nearest bright Gaia source within a small angular

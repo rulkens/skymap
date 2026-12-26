@@ -320,9 +320,9 @@ No new tests.
 
 **Files:** Modify `tools/stars-rs/src/population.rs` (delete `EXTRA_DEDUP` and its branches), `tools/stars-rs/README.md` and `docs/DATA.md:193` (the dedup rules are now the only behaviour).
 
-- [ ] Delete the gate. `cargo test` → green; the fixtures don't change, because their inputs have no famous or HIP rows. If they do change, regenerate them and say why.
-- [ ] Controller: re-bake into a scratch dir as in Task 9. Record the per-rule counts (`famousSubtracted` by Gaia and by HIP, `positionalGapSubtracted`) and the deltas in stars, index records and chunks against Task 9. Put them in the commit body.
-- [ ] Commit: `feat(stars-rs): famous-by-HIP and positional-gap dedup on`.
+- [x] Delete the gate. `cargo test` → green; the fixtures don't change, because their inputs have no famous or HIP rows. If they do change, regenerate them and say why.
+- [x] Controller: re-bake into a scratch dir as in Task 9. Record the per-rule counts (`famousSubtracted` by Gaia and by HIP, `positionalGapSubtracted`) and the deltas in stars, index records and chunks against Task 9. Put them in the commit body.
+- [x] Commit: `feat(stars-rs): famous-by-HIP and positional-gap dedup on`.
 - [ ] Controller: from the worktree, `tsx tools/stars/bakeStars.ts --out <main checkout>/public/data`, then `npm run build-data-manifest` in the main checkout. Then do a visual check: before/after shots at the Hyades and Orion, as a dash check. The owner keeps the verdict.
 - [ ] On a pass: `npm run sync-r2-secure` from the main checkout (it uploads chunks before the index). Verify one chunk and the index with curl. List any `star-catalog/v1/` objects still on R2 for the owner to delete.
 
