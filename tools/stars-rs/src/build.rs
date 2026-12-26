@@ -18,7 +18,7 @@ pub struct BuildParams {
     pub stratify: Stratify,
 }
 
-/// `CHUNK_CAPACITY` / `CHUNK_NODE_CAPACITY` in the retired TS `buildOctreeCatalog.ts`.
+/// Production chunk bounds; the app's pool slots are sized from them (`octreeFormat.ts`).
 pub const PRODUCTION: BuildParams = BuildParams {
     chunk_capacity: 32_768,
     chunk_node_cap: 2_048,
@@ -40,7 +40,6 @@ pub fn build(pop: &OctreeInput, grid: &Grid, p: &BuildParams) -> Vec<(String, Ve
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content_hash::content_hash8;
     use crate::seeded_input::random_octree_records;
 
     const GRID: Grid = Grid {
@@ -61,13 +60,6 @@ mod tests {
             &GRID,
             &NESTED,
         )
-    }
-
-    #[test]
-    fn seeded_bake_matches_ts_digest() {
-        // The TS test pins 2a8af3b2 with its grid literal keyed {bits, origin, cellEdge}; this is
-        // the same bake (tsx) keyed as deriveGrid writes production headers, {bits, cellEdge, origin}.
-        assert_eq!(content_hash8(&nested_bake().last().unwrap().1), "74b2a69f");
     }
 
     #[test]

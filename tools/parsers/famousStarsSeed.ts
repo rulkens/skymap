@@ -3,10 +3,10 @@
  *
  * The seed file is the single source of truth for every named star skymap
  * draws.  One build tool reads it (`buildFamousStars.ts`) to emit the committed
- * generated render/search table plus the InfoCard meta sidecar, and the Gaia
- * dedup (`famous_dedup_ids` in `tools/stars-rs`) reads the same file to subtract curated stars from the
- * Gaia bin.  Centralising parsing + validation here means a single typo in the
- * JSON surfaces as one clear error, not scattered crashes across those consumers.
+ * generated render/search table plus the InfoCard meta sidecar.
+ * The Rust bake (`famous_dedup_ids` in `tools/stars-rs`) reads the same file with its own serde,
+ * not through this parser, to subtract curated stars from the Gaia bake. Validating here means a
+ * single typo in the JSON surfaces as one clear error in the build tools.
  *
  * As with `famousSeed.ts`, the schema is small and all-primitive, so we hand-roll
  * fail-loud validation rather than pull in zod/ajv — a throw naming the offending
@@ -303,23 +303,6 @@ export function validateFamousStarEntry(e: FamousStarEntry): FamousStarEntry {
     throw new Error(`famous stars seed: ${e.id} has empty description`);
   }
   return e;
-}
-
-/**
- * Select the entries that contribute a Gaia dedup id: those whose `gaiaDr3` is a
- * real DR3 `source_id`, dropping the `null` ones (the Sun; saturated bright stars
- * SIMBAD confirms have no DR3 row — a genuine "no row to subtract", not a gap).
- *
- * The Rust builder mirrors this rule in `famous_dedup_ids` (tools/stars-rs/src/constellations.rs).
- *
- * Generic over the entry shape so each caller keeps its own input: the return
- * type narrows `gaiaDr3` from `string | null` to `string`, so callers read
- * `e.gaiaDr3` as a plain string with no non-null assertion.
- */
-export function selectDedupEntries<T extends Pick<FamousStarEntry, 'gaiaDr3'>>(
-  entries: readonly T[],
-): (T & { gaiaDr3: string })[] {
-  return entries.filter((e): e is T & { gaiaDr3: string } => e.gaiaDr3 !== null);
 }
 
 /**

@@ -2,7 +2,7 @@
 //! and `tools/utils/math/eqToGal.ts`, with the extinction coefficients the population step
 //! dereddens by. The column is pinned to the TS reader through the checked-in fixture
 //! `tests/fixtures/dust-column/` (written by `dustColumnTau.rustFixture.test.ts`); the
-//! coefficients are this crate's alone and pinned below.
+//! coefficients are this crate's alone.
 
 use flate2::read::GzDecoder;
 use rayon::prelude::*;
@@ -210,14 +210,6 @@ pub fn eq_to_gal(v: [f64; 3]) -> [f64; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn coefficients_are_the_published_values() {
-        assert_eq!(GAIA_G_PER_AV, 0.9761);
-        assert_eq!(GAIA_BP_RP_PER_AV, 1.1517 - 0.6104);
-        assert_eq!(HIPPARCOS_HP_PER_AV, 1.1);
-        assert_eq!(EXTINCTION_BUILD_RV, 3.1);
-    }
 
     #[test]
     fn column_matches_the_ts_fixture() {

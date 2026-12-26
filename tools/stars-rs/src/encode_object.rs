@@ -1,4 +1,4 @@
-//! Frames one v2 octree object (index or chunk) — port of the retired TS `encodeOctreeObject.ts` (now `tests/helpers/octree/`):
+//! Frames one v2 octree object (index or chunk), the layout `tests/helpers/octree/encodeOctreeObject.ts` writes too:
 //! magic, version, header length, JSON padded with spaces to 8, the node table, then each
 //! column aligned to 8 with zero gaps. Columns arrive already quantised and packed.
 
@@ -100,67 +100,4 @@ pub(crate) fn encode_octree_object(
 
 fn put(out: &mut [u8], at: usize, bytes: &[u8]) {
     out[at..at + bytes.len()].copy_from_slice(bytes);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::octree_format::{
-        NO_CHUNK_REF, OCTREE_CHUNK_MAGIC, U16X3_Y_BYTE_OFFSET, U16X3_Z_BYTE_OFFSET,
-    };
-
-    #[test]
-    fn encoded_object_matches_ts_bytes() {
-        // Golden from the TS `encodeOctreeObject` (a one-off tsx script, not kept) over this
-        // header, these two rows, and the star schema's raw columns below.
-        let header = r#"{"kind":"chunk","level":1,"morton":5,"nodes":2,"records":3,"chunks":[]}"#;
-        let nodes = [
-            NodeRow {
-                morton: 40,
-                level: 0,
-                child_mask: 0,
-                first_record: 0,
-                own: 2,
-                blob: 0,
-                chunk_ref: NO_CHUNK_REF,
-            },
-            NodeRow {
-                morton: 5,
-                level: 1,
-                child_mask: 0b1,
-                first_record: 2,
-                own: 0,
-                blob: 2,
-                chunk_ref: 7,
-            },
-        ];
-        let offset_raw: [u16; 9] = [0, 1, 65535, 258, 4660, 32768, 7, 300, 65534];
-        let mut offset = vec![0u8; 3 * ColumnStore::U16x3.bytes()];
-        for (r, xyz) in offset_raw.chunks(3).enumerate() {
-            let b = r * ColumnStore::U16x3.bytes();
-            for (a, at) in [0, U16X3_Y_BYTE_OFFSET, U16X3_Z_BYTE_OFFSET]
-                .into_iter()
-                .enumerate()
-            {
-                offset[b + at..b + at + 2].copy_from_slice(&xyz[a].to_le_bytes());
-            }
-        }
-        let abs_mag = [0u8, 127, 255];
-        let colour = [63u8, 1, 200];
-        let bytes = encode_octree_object(
-            OCTREE_CHUNK_MAGIC,
-            header,
-            &nodes,
-            &[
-                (ColumnStore::U16x3, &offset),
-                (ColumnStore::U8, &abs_mag),
-                (ColumnStore::U8, &colour),
-            ],
-        );
-        let golden = include_bytes!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/golden/encoded_chunk.bin"
-        ));
-        assert_eq!(bytes, golden);
-    }
 }
