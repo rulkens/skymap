@@ -19,6 +19,7 @@ const CONCERN_ROOTS = [
   'src/utils/camera',
   'src/@types/camera',
   'src/data/camera',
+  'packages/shared/src/@types/camera',
   // The desktop app and the studio package follow the same concern-module shape.
   'packages/desktop/src',
   'packages/studio/src',
@@ -35,6 +36,14 @@ const ROLE_FOLDERS = [
   'utils',
   'data',
   'computes',
+  'draw',
+  'dispatch',
+  'encode',
+  'jobs',
+  'pipelines',
+  'layouts',
+  'uniforms',
+  'samplers',
 ];
 
 /** Folder → current direct file count. */

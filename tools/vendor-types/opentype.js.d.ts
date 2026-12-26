@@ -4,6 +4,14 @@
  */
 declare module 'opentype.js' {
   type Path = { toPathData(decimalPlaces?: number): string };
-  type Font = { getPath(text: string, x: number, y: number, fontSize: number): Path };
+  type Font = {
+    getPath(
+      text: string,
+      x: number,
+      y: number,
+      fontSize: number,
+      options?: { letterSpacing?: number },
+    ): Path;
+  };
   export function parse(buffer: ArrayBuffer): Font;
 }

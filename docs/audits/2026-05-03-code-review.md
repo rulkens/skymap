@@ -1,4 +1,4 @@
-# Skymap Code Review — 2026-05-03
+# CosmoMap Code Review — 2026-05-03
 
 ## High-level take
 

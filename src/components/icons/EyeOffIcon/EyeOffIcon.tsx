@@ -1,8 +1,7 @@
-/** EyeOffIcon: a struck-through eye. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** a struck-through eye. */
 function EyeOffIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

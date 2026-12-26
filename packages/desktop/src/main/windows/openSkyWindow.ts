@@ -31,7 +31,7 @@ export function openSkyWindow(
   };
   const win = new BrowserWindow({
     show: false,
-    title: 'Skymap',
+    title: 'CosmoMap',
     backgroundColor: '#000000',
     webPreferences: { preload: join(app.getAppPath(), 'build/control/skyPreload.cjs') },
     ...(windowed ? { x: x + 40, y: y + 40, width: 1280, height: 720 } : show),

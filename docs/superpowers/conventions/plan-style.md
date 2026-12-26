@@ -3,7 +3,7 @@
 > **Audience.** You're writing an implementation plan under `docs/superpowers/plans/`
 > via the `superpowers:writing-plans` skill (or a subagent dispatched to do so).
 >
-> **Status.** Skymap-specific addendum to the upstream `writing-plans` skill.
+> **Status.** CosmoMap-specific addendum to the upstream `writing-plans` skill.
 > Where this doc and the upstream skill disagree, **this doc wins** — the upstream
 > "complete code in every step" default produces bloated plans that rot the
 > moment the surrounding code shifts.
@@ -211,7 +211,7 @@ internal shape changes.
 ## Why this differs from the upstream skill
 
 The upstream `writing-plans` skill targets a generic engineer "with zero
-context for our codebase and questionable taste." Skymap's implementer is
+context for our codebase and questionable taste." CosmoMap's implementer is
 usually a fresh subagent dispatched mid-session — they have the full repo,
 the spec, and the conventions docs available, and the plan's job is to
 _direct attention_, not _substitute for reading_. Pre-pasted code defeats
@@ -219,4 +219,4 @@ that: the subagent copies the snippet instead of reading the current file,
 and inherits whatever staleness the plan-author baked in.
 
 The upstream rule "complete code in every step" was right for its
-audience. For skymap subagents it's the wrong default.
+audience. For CosmoMap subagents it's the wrong default.

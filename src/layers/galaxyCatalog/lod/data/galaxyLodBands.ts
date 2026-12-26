@@ -30,7 +30,7 @@ export const PROCEDURAL_DISK_FADE_END_PX = 14;
 /**
  * Procedural → textured-disk crossfade start. The textured disk fades IN from
  * this apparent size; the procedural disk fades OUT across the same band so the
- * two passes hand off in lockstep (the famous-WebP crossfade).
+ * two passes hand off in lockstep (under a loaded picture).
  */
 export const APPARENT_SIZE_THRESHOLD_PX = 24;
 /**

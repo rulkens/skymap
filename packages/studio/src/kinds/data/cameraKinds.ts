@@ -1,9 +1,3 @@
-/**
- * Row kinds that move the camera by value. Names follow the owner's naming table: the channel picks the
- * Name (Distance / Turn / Tilt …), the operator slot says how (`→` sets to, `+`/`−` adds, `±` swings).
- * set, spin, rate and osc span several channels, so they leave `glyph` out and the model uses the
- * icon of the row's channel family.
- */
 import { CHANNEL_NAME } from '../../data/channelNames';
 import { channelControl } from '../utils/channelControl';
 import { channelValue } from '../utils/channelValue';
@@ -43,6 +37,12 @@ const BOB_NAME: Record<Channel, string> = {
   target: 'Bob pan',
 };
 
+/**
+ * Row kinds that move the camera by value. Names follow the owner's naming table: the channel picks the
+ * Name (Distance / Turn / Tilt …), the operator slot says how (`→` sets to, `+`/`−` adds, `±` swings).
+ * set, spin, rate and osc span several channels, so they leave `glyph` out and the model uses the
+ * icon of the row's channel family.
+ */
 export const cameraKinds: Pick<
   RowKindRegistry,
   'set' | 'setVec' | 'spin' | 'rate' | 'osc' | 'aimAlong' | 'flyPath' | 'geodesic'

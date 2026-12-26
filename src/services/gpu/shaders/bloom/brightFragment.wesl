@@ -8,7 +8,7 @@
 //     3x3 bloom0-texel neighbourhood: a lone firefly erodes to the dark around
 //     it and keeps the floor, while the Sun's interior erodes to itself.
 
-import package::bloom::io::FullscreenOut;
+import package::lib::fullscreenTri::FullscreenOut;
 
 // Mirrors BrightParams plus the knee (16 bytes); the cap equals the floor unless the film look raises it.
 struct BrightUniforms {

@@ -1,6 +1,6 @@
 ---
-title: 'About Skymap'
-description: Skymap is made by one person, Alexander Rulkens, and is open source. Who he is, how to get in touch, a press kit, and a colophon.
+title: 'About CosmoMap'
+description: CosmoMap is made by one person, Alexander Rulkens, and is open source. Who he is, how to get in touch, a press kit, and a colophon.
 ---
 
 import AboutHero from '../../../components/pages/about/AboutHero/AboutHero.tsx';
@@ -28,18 +28,18 @@ import { sitePath } from '../../../utils/sitePath';
 import { COLOPHON, factIds, licence, makerProfile, whatIs } from './about.data';
 
 <AboutHero>
-  <h1>About Skymap</h1>
+  <h1>About CosmoMap</h1>
   <p className={text.say}>{whatIs}</p>
   <div className={links['onward-row']}>
     <OpenApp />
-    <ObjLink href={sitePath('/science/')}>The science behind Skymap</ObjLink>
+    <ObjLink href={sitePath('/science/')}>The science behind CosmoMap</ObjLink>
   </div>
 </AboutHero>
 
 <Section id="maker">
   <MakerPortrait alt="Alexander Rulkens, arms crossed, in a patterned shirt against a dark wall">
     <h2>About me</h2>
-    <p>I’m Alexander Rulkens. I’ve loved astronomy since my school’s astronomy club, and I’ve written software for more than twenty years, among it design apps such as <a href="https://repper.app">Repper</a>. Skymap is where the two meet: data visualisation that shows the measured universe, and some of the awe that comes with it. It’s my way of giving something back to the astronomy community.</p>
+    <p>I’m Alexander Rulkens. I’ve loved astronomy since my school’s astronomy club, and I’ve written software for more than twenty years, among it design apps such as <a href="https://repper.app">Repper</a>. CosmoMap is where the two meet: data visualisation that shows the measured universe, and some of the awe that comes with it. It’s my way of giving something back to the astronomy community.</p>
     <div className={links['link-row']}>
       <ObjLink hang size="small" href={makerProfile}>{MAKER_NAME} on GitHub</ObjLink>
       <ObjLink hang size="small" href={MAKER_SITE}>rulkens.com</ObjLink>
@@ -50,7 +50,7 @@ import { COLOPHON, factIds, licence, makerProfile, whatIs } from './about.data';
 <Section id="dome">
   <DomeSky>
     <h2>On a dome</h2>
-    <p>Skymap renders a fisheye picture for a dome theatre, live from the app or as a 4K film.</p>
+    <p>CosmoMap renders a fisheye picture for a dome theatre, live from the app or as a 4K film.</p>
     <ObjLink hang href={sitePath('/domes/')}>Domes and museums</ObjLink>
   </DomeSky>
 </Section>
@@ -82,7 +82,7 @@ import { COLOPHON, factIds, licence, makerProfile, whatIs } from './about.data';
 
 <Section id="open-source">
   <SectionHead title="Open source" narrow>
-    <p>Skymap is open source under the {licence} licence, and maintained.</p>
+    <p>CosmoMap is open source under the {licence} licence, and maintained.</p>
     <ObjLink hang href={REPO_URL}>The repository on GitHub</ObjLink>
   </SectionHead>
 </Section>

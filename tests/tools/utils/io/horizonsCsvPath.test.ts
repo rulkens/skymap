@@ -7,8 +7,8 @@ import { rawDataPath } from '../../../../tools/utils/io/rawDataRegistry';
 
 describe('horizonsCsvPath', () => {
   it('names the file by the body id, never the Horizons query', () => {
-    expect(horizonsCsvPath({ id: '2026-qq8', centre: '500@10' })).toBe(
-      join(rawDataPath('horizons'), '500@10', '2026-qq8.csv'),
+    expect(horizonsCsvPath({ id: '2030-ab', centre: '500@10' })).toBe(
+      join(rawDataPath('horizons'), '500@10', '2030-ab.csv'),
     );
   });
 

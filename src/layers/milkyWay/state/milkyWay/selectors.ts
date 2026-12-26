@@ -15,9 +15,8 @@ export const selectRoute = createSelector(
 export const selectMilkyWay = selectRoute;
 
 const PARTS_BY_RENDERER: Readonly<Record<MilkyWayRenderer, MilkyWayParts>> = {
-  v1: { cloud: true, cloudDust: true, field: false },
-  v2: { cloud: false, cloudDust: false, field: true },
-  both: { cloud: true, cloudDust: false, field: true },
+  v1: { cloud: true, field: false },
+  v2: { cloud: false, field: true },
 };
 
 export function selectMilkyWayParts(settings: MilkyWaySettings): MilkyWayParts {

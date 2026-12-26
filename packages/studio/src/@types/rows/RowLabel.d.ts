@@ -1,8 +1,8 @@
-/** One row's text per the naming table: Name | Op Value · qualifier; duration is formatted separately. */
 import type { FocusId } from '../../../../../src/@types/animation/FocusId';
 import type { SelectionRefBase } from '../../../../../src/@types/engine/selection/SelectionRefBase';
 import type { LabelOp } from './LabelOp';
 
+/** One row's text per the naming table: Name | Op Value · qualifier; duration is formatted separately. */
 export type RowLabel = {
   /** Closed vocabulary, at most 11 characters. */
   readonly name: string;

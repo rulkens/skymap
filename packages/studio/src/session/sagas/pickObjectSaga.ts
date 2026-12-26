@@ -1,8 +1,3 @@
-/**
- * pickObjectSaga — answers a picked object with its position at the preview's frozen instant, or
- * its selection ref, as one `paramEdited` (one Undo step). It waits for the object's catalog row
- * up to `PICK_TIMEOUT_MS`, then answers `pickFailed` and edits nothing; a newer pick cancels it.
- */
 import { call, delay, getContext, put, race, select, takeLatest } from 'typed-redux-saga';
 
 import { objectPicked, paramEdited, pickFailed } from '../state/studioSlice';
@@ -33,6 +28,11 @@ function* resolvePickSaga(
   else yield* put(paramEdited({ ref, param, value: value()!, label, gesture: null }));
 }
 
+/**
+ * answers a picked object with its position at the preview's frozen instant, or
+ * its selection ref, as one `paramEdited` (one Undo step). It waits for the object's catalog row
+ * up to `PICK_TIMEOUT_MS`, then answers `pickFailed` and edits nothing; a newer pick cancels it.
+ */
 export function* pickObjectSaga(): Generator {
   const selection = yield* getContext<SagaContext['selection']>('selection');
   yield* takeLatest(objectPicked, resolvePickSaga, selection);

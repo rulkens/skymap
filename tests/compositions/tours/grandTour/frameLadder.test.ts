@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * grandTour frame ladder — the EFFECTIVE `settings.orientation` the tour runs
  * each beat under, not the raw `frameTo` literals.

@@ -144,7 +144,7 @@ export const REMOTE_COMMANDS: {
   timeGoLive: noPayloadRow(goLiveNowAction),
   controlSchemeSet: {
     parse: (raw) =>
-      isRecord(raw) && (raw.scheme === 'skymap' || raw.scheme === 'openspace')
+      isRecord(raw) && (raw.scheme === 'cosmomap' || raw.scheme === 'openspace')
         ? { scheme: raw.scheme }
         : undefined,
     toActions: ({ scheme }) => [setControlScheme(scheme)],

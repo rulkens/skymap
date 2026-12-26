@@ -30,7 +30,7 @@ channel. They compose by lerp-toward-1, never multiply.**
   `focus()`, resolved to the structure id string. New `SceneEffect` arm
   (`{ kind: 'emphasize', structureId, to: 0 | 1, over }`), constructed only in
   `effectHelpers.ts`. Default ramp 0.4 s.
-- Channel: since S3 (ADR 0018) a clip's `fade` is compiled into per-address
+- Channel: since S3 (ADR 0019) a clip's `fade` is compiled into per-address
   `FactorSegment`s and read with `clipFactorAt(segments, t)`; an emphasis lift
   is the same shape keyed by structure id with rest value 0, so compile it the
   same way (generalise the factor tracks' key, not a second channel). Pure in

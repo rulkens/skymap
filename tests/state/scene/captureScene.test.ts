@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * captureScene — unit tests for the widened tour scene-snapshot capture.
  *
@@ -32,7 +33,7 @@ const CAPTURED_FOV_Y_RAD = 0.4;
  * omits slices `captureScene` never reads.
  */
 function makeState(focus: SelectionRefBase | null = FOCUS_REF) {
-  return {
+  return fake<RootState>({
     settings: { ...makeSettingsFixture(), orientation: 'galactic' },
     selection: { hover: null, select: null, focus },
     camera: { intent: { fovYRad: CAPTURED_FOV_Y_RAD } },
@@ -44,7 +45,7 @@ function makeState(focus: SelectionRefBase | null = FOCUS_REF) {
       paused: false,
       profile: null,
     },
-  } as unknown as RootState;
+  });
 }
 
 describe('captureScene', () => {

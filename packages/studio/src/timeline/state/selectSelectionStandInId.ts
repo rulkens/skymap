@@ -1,13 +1,13 @@
-/**
- * The id of the visible row that stands for the selection: the selected row itself, or when folding
- * hides it the nearest ancestor still shown, which the outline marks. Null with no selection.
- */
 import { createSelector } from '@reduxjs/toolkit';
 
 import { selectCollapsed } from '../../session/state/selectors';
 import { selectFullTimeline } from './selectFullTimeline';
 import { selectSelectedRow } from './selectSelectedRow';
 
+/**
+ * The id of the visible row that stands for the selection: the selected row itself, or when folding
+ * hides it the nearest ancestor still shown, which the outline marks. Null with no selection.
+ */
 export const selectSelectionStandInId = createSelector(
   [selectFullTimeline, selectSelectedRow, selectCollapsed],
   (timeline, selected, collapsed): string | null => {

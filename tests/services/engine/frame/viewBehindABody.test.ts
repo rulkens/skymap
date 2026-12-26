@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * viewBehindABody — true only when one body's disc covers the whole frustum. The
  * cases a wrong answer would show: stars missing beside a visible limb (false
@@ -15,7 +16,7 @@ import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { CONST_J2000 } from '../../../../src/data/time/constJ2000';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { PassState } from '../../../../src/@types/engine/frame/PassState';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 const STATES = deriveBodyStates(CONST_J2000);
 const EARTH = STATES.get(SCENE_EARTH.id)!.positionMpc;
@@ -35,12 +36,12 @@ function viewFrom(altitudeKm: number, dir: Vec3): FrameView {
     mat4d.perspective(FOV_Y_RAD, 16 / 9, distanceMpc * 1e-3, distanceMpc * 1e3),
     mat4d.lookAt(eye, target, [0, 0, 1]),
   ) as Float64Array;
-  return {
+  return fake<FrameView>({
     snapshot: { bodyStates: STATES, sceneBodies: [] },
     drawCamPos: eye,
     drawPxPerRad: 720 / (2 * Math.tan(FOV_Y_RAD / 2)),
     slabs: [{ vp }],
-  } as unknown as FrameView;
+  });
 }
 
 describe('viewBehindABody', () => {

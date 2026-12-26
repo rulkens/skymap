@@ -1,5 +1,5 @@
-/** A page's title is followed by " | Skymap docs" and the whole may be 60 characters (tests/packages/website/siteMode.test.ts). */
-const TITLE_MAX = 46;
+/** A page's title is followed by " | CosmoMap docs" and the whole may be 60 characters (tests/packages/website/siteBuild.test.ts). */
+const TITLE_MAX = 44;
 
 /**
  * A data page's title from its entry's heading in `ATTRIBUTIONS.md`. A heading

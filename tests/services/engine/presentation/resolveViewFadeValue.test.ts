@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createFadeRegistry } from '../../../../src/services/animation/fadeRegistry';
@@ -27,19 +28,19 @@ function makeState(fade: number, clip: number) {
     fades.register({ address: 'thing', item } as never, fade);
     fades.register({ address: 'label:thing', item } as never, fade);
   }
-  const state = {
+  const state = fake<Pick<EngineState, 'subsystems' | 'visibilityEntries'>>({
     subsystems: { fades, clipPlayer: { clipOpacityOf: () => clip } },
     visibilityEntries: [THING, THING_LABEL],
-  } as unknown as Pick<EngineState, 'subsystems' | 'visibilityEntries'>;
+  });
   return { state, fades };
 }
 
 // A fresh view per call site: the memo is keyed on view identity.
 const viewAt = (d: number) =>
-  ({
+  fake<FrameView>({
     drawCamPos: [d, 0, 0],
     snapshot: { nowMs: 0, bodyStates: new Map() },
-  }) as unknown as FrameView;
+  });
 
 describe('resolveViewFadeValue', () => {
   it('per-view value is fade × clip × band', () => {

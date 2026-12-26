@@ -25,6 +25,7 @@
 import { createSelector } from '@reduxjs/toolkit';
 
 import { engineRoute } from '../../store/constants';
+import { selectHdrEnabled } from '../settings/selectors';
 import type { RootState } from '../../store/types';
 import type { CoreEngineSliceState } from '../../@types/store/CoreEngineSliceState';
 import type { EngineSliceState } from '../../@types/store/EngineSliceState';
@@ -150,3 +151,13 @@ export const selectFocusedBodyDistanceMpc = (state: RootState): number | null =>
  * so a monitor swap mid-session is observable, not just the boot snapshot.
  */
 export const selectHdrCapable = (state: RootState): boolean => selectEngine(state).hdrCapable;
+
+/**
+ * The swap-chain format the store wants now: HDR when the display is capable
+ * and the user enabled it, else the platform's preferred SDR format. The
+ * engine's stale-rebuild check and the swap-format saga both read this.
+ */
+export const selectDesiredSwapFormat = (state: RootState): GPUTextureFormat =>
+  selectHdrCapable(state) && selectHdrEnabled(state)
+    ? 'rgba16float'
+    : navigator.gpu.getPreferredCanvasFormat();

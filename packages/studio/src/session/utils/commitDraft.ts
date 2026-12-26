@@ -1,11 +1,11 @@
-/**
- * An edit becomes the draft: the old draft goes onto Undo under `label` (merged into the top entry
- * when both carry the same non-null gesture, so one drag is one step), and Redo is cleared.
- */
 import { HISTORY_LIMIT } from '../data/studioLimits';
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
 import type { StudioState } from '../../@types/session/StudioState';
 
+/**
+ * An edit becomes the draft: the old draft goes onto Undo under `label` (merged into the top entry
+ * when both carry the same non-null gesture, so one drag is one step), and Redo is cleared.
+ */
 export function commitDraft(
   state: StudioState & { readonly draft: ClipData },
   draft: ClipData,

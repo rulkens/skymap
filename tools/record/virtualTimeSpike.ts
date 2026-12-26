@@ -9,7 +9,7 @@
  * halves are individually proven — headless WebGPU + screenshots works (see
  * playwright.config.ts's launch notes), and virtual time + canvas
  * stepping is the mechanism behind timecut-class capture tools — but nobody
- * has shown that on skymap each budget grant reliably fires rAF → the render
+ * has shown that on cosmomap each budget grant reliably fires rAF → the render
  * scheduler → runFrame → submit → *present* before the per-frame screenshot
  * composites. If presentation lags a grant, every captured frame shows the
  * previous frame's pixels (or a frozen canvas), and the whole recorder
@@ -95,6 +95,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { grantAndAwaitExpiry } from './grantAndAwaitExpiry';
+import { appUrl } from '../utils/browser/appUrl';
 
 // 640x360 keeps screenshot latency low; the recorder itself will run larger.
 const VIEWPORT = { width: 640, height: 360 };
@@ -156,7 +157,7 @@ function parseArgs(argv: readonly string[]): SpikeOptions {
     }
   }
   if (options.out === '') {
-    options.out = mkdtempSync(join(tmpdir(), 'skymap-virtual-time-spike-'));
+    options.out = mkdtempSync(join(tmpdir(), 'cosmomap-virtual-time-spike-'));
   }
   return options;
 }
@@ -202,8 +203,9 @@ async function captureRun(
   const page = await context.newPage();
   const log = watchConsole(page);
 
-  console.log(`[${runLabel}] loading ${options.url}/?tour=x ...`);
-  await page.goto(`${options.url}/?tour=x`, { waitUntil: 'networkidle' });
+  const url = appUrl(options.url, { search: 'tour=x', hash: '' });
+  console.log(`[${runLabel}] loading ${url} ...`);
+  await page.goto(url, { waitUntil: 'networkidle' });
 
   // Engine-ready signal: the first catalog upload-done log. On timeout we
   // warn and continue — a worktree without linked data boots on the synthetic

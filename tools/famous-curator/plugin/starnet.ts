@@ -57,8 +57,8 @@ const defaultSpawner: Spawner = (bin, args, opts) =>
 /**
  * Pick the StarNet config from environment variables.  Throws in real
  * mode if STARNET_WEIGHTS is missing (the binary refuses to run without
- * a weights path; we surface the install-hint at server boot rather
- * than per-request).
+ * a weights path).  The API plugin prints that message at server boot and
+ * answers each request that needs StarNet with it.
  *
  * The weights path is resolved to absolute here, against the server's
  * launch cwd (the project root under `npm run curate-famous`).  This is

@@ -1,8 +1,8 @@
-/** The effect an `EffectPath` addresses in a clip, or null when the path names nothing. */
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
 import type { Effect } from '../../../../../src/@types/animation/Effect';
 import type { EffectPath } from '../../../../../src/@types/animation/EffectPath';
 
+/** The effect an `EffectPath` addresses in a clip, or null when the path names nothing. */
 export function effectAt(data: ClipData, path: EffectPath): Effect | null {
   let siblings: readonly Effect[] = data.timeline;
   let effect: Effect | null = null;

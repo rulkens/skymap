@@ -1,8 +1,7 @@
-/** SequenceIcon: stepped bars, one after another. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** stepped bars, one after another. */
 function SequenceIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

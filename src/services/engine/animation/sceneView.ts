@@ -1,10 +1,3 @@
-/**
- * The root a playing clip shows: intent with the clip's applied steps folded in through the real
- * reducers, so the overlay cannot drift from what the same actions would do as dispatches. Values
- * only: nothing here may read the engine's getters, which read this view. Folding is not
- * dispatching, so `setSelectionRow`'s one-dispatcher rule is untouched. Never mutates `root`.
- */
-
 import type { RootState } from '../../../store/types';
 import type { SceneTracks } from '../../../@types/animation/compiledClip/SceneTracks';
 import type { SceneApplied } from '../../../@types/animation/compiledClip/SceneApplied';
@@ -16,7 +9,14 @@ import selectionRowsReducer, {
 } from '../../../state/selectionRows/selectionRowsSlice';
 import { sceneActionsOf } from '../../../utils/animation/sceneActionsOf';
 
-/** `focusRow` is the extracted row for the last applied focus step; null when none applies. */
+/**
+ * The root a playing clip shows: intent with the clip's applied steps folded in through the real
+ * reducers, so the overlay cannot drift from what the same actions would do as dispatches. Values
+ * only: nothing here may read the engine's getters, which read this view. Folding is not
+ * dispatching, so `setSelectionRow`'s one-dispatcher rule is untouched. Never mutates `root`.
+ *
+ * `focusRow` is the extracted row for the last applied focus step; null when none applies.
+ */
 export function sceneView(
   root: RootState,
   tracks: SceneTracks,

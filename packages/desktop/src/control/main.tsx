@@ -2,7 +2,7 @@
 
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/jost/wght.css';
-import '../../../../src/styles/tokens.css';
+import '../../../shared/src/styles/tokens.css';
 import './control.css';
 import AboutWindow from './shell/components/AboutWindow/AboutWindow';
 import ControlPage from './shell/components/ControlPage/ControlPage';
@@ -15,9 +15,9 @@ if (rootEl) {
     <>
       <ControlSky />
       {aboutOnly ? (
-        <AboutWindow bridge={window.skymapControl} />
+        <AboutWindow bridge={window.cosmomapControl} />
       ) : (
-        <ControlPage bridge={window.skymapControl} />
+        <ControlPage bridge={window.cosmomapControl} />
       )}
     </>,
   );

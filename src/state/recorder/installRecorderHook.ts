@@ -1,5 +1,5 @@
 /**
- * installRecorderHook — expose `window.__skymapRecorder` (the recorder
+ * installRecorderHook — expose `window.__cosmomapRecorder` (the recorder
  * harness's single seam) when the page runs in cinema mode.
  *
  * The `?cinema` gate lives INSIDE the installer, not at the call site:
@@ -57,7 +57,7 @@ import { selectTourActive } from '../tour/selectors';
 import { startClip } from '../camera/clipActions';
 import { selectClipActive } from '../camera/selectors';
 import type { AppStore } from '../../store/types';
-import type { SkymapRecorderHook } from '../../@types/recorder/SkymapRecorderHook';
+import type { CosmoMapRecorderHook } from '../../@types/recorder/CosmoMapRecorderHook';
 import type { RecorderWindow } from '../../@types/recorder/RecorderWindow';
 import type { TourId } from '../../@types/animation/tour/TourId';
 import type { BeatRange } from '../../@types/animation/tour/BeatRange';
@@ -132,9 +132,9 @@ export function installRecorderHook(store: AppStore): void {
     });
   }
 
-  const hook: SkymapRecorderHook = {
+  const hook: CosmoMapRecorderHook = {
     startTour: (id: TourId, beats?: BeatRange) => runTour(store, id, beats),
     startClip: (id: ClipId) => runClip(id),
   };
-  (window as RecorderWindow).__skymapRecorder = hook;
+  (window as RecorderWindow).__cosmomapRecorder = hook;
 }

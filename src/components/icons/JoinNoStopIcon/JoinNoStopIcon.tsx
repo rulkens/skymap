@@ -1,8 +1,7 @@
-/** JoinNoStopIcon: two arches that run through each other. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** two arches that run through each other. */
 function JoinNoStopIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

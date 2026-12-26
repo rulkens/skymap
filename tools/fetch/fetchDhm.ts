@@ -35,7 +35,7 @@ import { readKeychainSecret } from '../utils/io/readKeychainSecret';
 import { redactSecret } from '../utils/io/redactSecret';
 
 const ENDPOINT = 'https://api.datafordeler.dk/FileDownloads/GetPointCloudFile';
-const KEYCHAIN_SERVICE = 'skymap-datafordeler-apikey';
+const KEYCHAIN_SERVICE = 'cosmomap-datafordeler-apikey';
 const HEADER_READ_BYTES = 227; // LAS 1.2+ public header block through the Z-bounds field
 const AUTH_RETRY_WINDOW_MS = 20 * 60 * 1000; // key propagation window — README "Apikey" note
 const AUTH_RETRY_BASE_DELAY_MS = 15_000;

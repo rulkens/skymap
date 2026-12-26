@@ -2,11 +2,11 @@
   "version": 1,
   "id": "c21",
   "crop": {
-    "x": 446.2220756587116,
-    "y": 715.9662276244612,
-    "width": 562.3751846200768,
-    "height": 327.3604045618345,
-    "rotationDeg": 55.79378549345998
+    "x": 449.2,
+    "y": 728.4,
+    "width": 562.4,
+    "height": 327.4,
+    "rotationDeg": 66.97
   },
   "starnet": {
     "stride": 256,
@@ -22,18 +22,18 @@
     "license": "CC0",
     "author": "Chuck Ayoub"
   },
-  "processedAt": "2026-06-03T08:30:30.258Z",
+  "processedAt": "2026-12-25T12:25:23.275Z",
   "source": {
     "width": 1640,
     "height": 1609
   },
   "disk": {
     "centerPx": [
-      727.40966796875,
-      879.6464299053785
+      730.4,
+      892.1
     ],
-    "radiusPx": 224.9500738480307,
-    "paDeg": 55.79378549345998,
+    "radiusPx": 143.5,
+    "paDeg": 66.97,
     "axisRatio": 0.5821032177708714,
     "deproject": true
   }

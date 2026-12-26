@@ -77,7 +77,7 @@ export async function runLifecycle(windowed: boolean): Promise<void> {
   const mayClose = watchQuitting(app);
   const userData = app.getPath('userData');
   const { dataRoot, dev } = resolveDataRoot(
-    process.env.SKYMAP_DATA_DIR,
+    process.env.COSMOMAP_DATA_DIR,
     app.isPackaged,
     app.getAppPath(),
     userData,

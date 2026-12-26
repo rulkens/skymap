@@ -1,0 +1,55 @@
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
+import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import type { StellarStreamsDef } from '../../@types/StellarStreamsDef';
+import type { StellarStreamsFocus } from '../../@types/StellarStreamsFocus';
+import type { StellarStreamsLook } from '../../@types/StellarStreamsLook';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { STELLAR_STREAMS_UNIFORMS } from '../uniforms/stellarStreamsUniforms';
+import { STELLAR_STREAMS_VERTEX_LAYOUT } from '../layouts/stellarStreamsVertexLayout';
+import { STELLAR_STREAMS_LAYOUT } from '../layouts/stellarStreamsLayout';
+
+/**
+ * Draw one look: `which` names its uniform block, so both looks can draw in one submit. `opacity`
+ * multiplies the look's intensity (the handed fade); a product of 0 draws nothing.
+ */
+export const drawStellarStreams: DrawFn<
+  StellarStreamsDef,
+  [
+    which: 'streak' | 'haze',
+    rebasedVp: Float32Array,
+    viewportPx: Readonly<Vec2>,
+    pxPerRad: number,
+    eye: Readonly<Vec3>,
+    timeSec: number,
+    look: StellarStreamsLook,
+    opacity: number,
+    focus: StellarStreamsFocus,
+  ]
+> = (pass, streams, which, rebasedVp, viewportPx, pxPerRad, eye, timeSec, look, opacity, focus) => {
+  const { device, pipelines, resources } = streams;
+  const { particles } = resources;
+  const intensity = look.intensity * opacity;
+  if (particles.current === null || intensity <= 0) return;
+
+  const uniforms = which === 'streak' ? resources.streakUniforms : resources.hazeUniforms;
+  writeUniformBuffer(device, uniforms, STELLAR_STREAMS_UNIFORMS, {
+    cam: { viewProj: rebasedVp, viewportPx, pxPerRad },
+    eye,
+    intensity,
+    sizeScale: look.sizeScale,
+    stretch: look.stretch,
+    minPx: look.minPx,
+    timeSec,
+    flow: look.flow,
+    focusedStream: focus.focusedStream,
+    recede: focus.recede,
+    focusBoost: focus.focusBoost,
+  });
+
+  pass.setPipeline(pipelines.streaks);
+  pass.setVertexBuffer(0, particles.current);
+  pass.setBindGroup(0, bindGroup(device, STELLAR_STREAMS_LAYOUT, { uniforms }));
+  pass.draw(4, particles.current.size / STELLAR_STREAMS_VERTEX_LAYOUT[0].arrayStride);
+};

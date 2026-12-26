@@ -8,14 +8,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MARKER_RADIUS_RETUNE } from '../../../../src/layers/structure/markers/data/markerRadiusRetune';
+import { weslF32Constant } from '../../../helpers/wesl/weslF32Constant';
 
 describe('structureMarker/io.wesl ↔ markerRadiusRetune.ts parity', () => {
   it('the shader factor matches the TS mirror', () => {
     const path = join(process.cwd(), 'src/services/gpu/shaders/structureMarker/io.wesl');
-    const match = /const\s+MARKER_RADIUS_RETUNE\s*:\s*f32\s*=\s*([0-9.]+)/.exec(
-      readFileSync(path, 'utf-8'),
-    );
-    expect(match, 'MARKER_RADIUS_RETUNE not found in io.wesl').not.toBeNull();
-    expect(parseFloat(match![1]!)).toBe(MARKER_RADIUS_RETUNE);
+    const shader = weslF32Constant(readFileSync(path, 'utf-8'), 'MARKER_RADIUS_RETUNE');
+    expect(shader).toBe(MARKER_RADIUS_RETUNE);
   });
 });

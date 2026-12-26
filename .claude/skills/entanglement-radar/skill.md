@@ -1,6 +1,6 @@
 ---
 name: entanglement-radar
-description: Use when reviewing a diff, file, or module for simplicity — before or after a refactor, or when concerns feel tangled and you want the complecting named precisely rather than as vibes. Also at DESIGN time, over a spec or plan you're writing, the moment a section exists to teach careful handling of an "asymmetry" / "subtlety" / "special-case" / "must-remember-to". Triggers like "is this complected / too complex", "simplicity review", "/entanglement-radar", a second branch on the same discriminant, a duplicated constant, a renderer mirroring EngineState, or a state field written by one path but read-for-truth by another. Skymap-specific; complements /code-review (correctness) and /simplify (applies fixes).
+description: Use when reviewing a diff, file, or module for simplicity — before or after a refactor, or when concerns feel tangled and you want the complecting named precisely rather than as vibes. Also at DESIGN time, over a spec or plan you're writing, the moment a section exists to teach careful handling of an "asymmetry" / "subtlety" / "special-case" / "must-remember-to". Triggers like "is this complected / too complex", "simplicity review", "/entanglement-radar", a second branch on the same discriminant, a duplicated constant, a renderer mirroring EngineState, or a state field written by one path but read-for-truth by another. CosmoMap-specific; complements /code-review (correctness) and /simplify (applies fixes).
 ---
 
 # Entanglement radar
@@ -11,7 +11,7 @@ Review a target through one lens: **what is complected** — two things that cou
 vary independently, braided together. Complexity _is_ that braiding; the radar's job
 is to _see_ it, name the two strands, and propose the un-braided shape. Vocabulary and
 rationale live in `docs/superpowers/conventions/simplicity.md` (Rich Hickey, _Simple
-Made Easy_, applied to skymap).
+Made Easy_, applied to CosmoMap).
 
 This is a **review**, not a rewrite. It finds and names knots; `/simplify` (or an
 explicit ask) applies the fix.
@@ -37,7 +37,7 @@ explicit ask) applies the fix.
 ## The lens
 
 For each unit under review, scan for these braids. Each row: the smell → the two strands
-braided → the skymap-preferred un-braided shape.
+braided → the cosmomap-preferred un-braided shape.
 
 | Smell                                                                              | Braided strands                               | Un-braided shape                                                                             |
 | ---------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Per finding:
 - **The braid** — the two strands that are tangled (be specific, not "this is complex").
 - **The cost** — what you can't now change independently, or the bug-class it invites
   (e.g. "defaults drift", "wrong galaxy highlights", "forgotten setter → stale mirror").
-- **Un-braided shape** — the skymap-preferred replacement from the lens table.
+- **Un-braided shape** — the cosmomap-preferred replacement from the lens table.
 - **Confidence + effort** — high / med / low; small / medium / large.
 
 Rank by leverage — a root-cause braid that dissolves several symptoms ranks first. End

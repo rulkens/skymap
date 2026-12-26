@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * A scene step's `over` (seconds) must reach the fade registry as the ramp's duration: the clip
  * player publishes each crossed step through the same `syncVisibilityTargets` the engine wires,
@@ -30,12 +31,12 @@ function playOnce(steps: readonly Effect[], boot: readonly Action[] = []) {
   const store = configureStore({ reducer: rootReducer });
   for (const action of boot) store.dispatch(action);
   const fades = createFadeRegistry({ requestRender: () => {} });
-  const state = {
+  const state = fake<EngineState>({
     settings: store.getState().settings,
     subsystems: { fades, scheduler: { requestRender: vi.fn<() => void>() } },
     visibilityEntries: [...APP_VISIBILITY_REGISTRY],
     visibilityGates: new Map(),
-  } as unknown as EngineState;
+  });
   seedVisibilityFades(state);
   const player = createClipPlayer({
     store,

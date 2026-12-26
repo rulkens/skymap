@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * sceneOccluderBodies — Earth joins the occluders from `SCENE_EARTH_BODIES`, not a fixed import,
  * so a composition with no Earth row gets none, and the app's Earth only once it is resolved.
@@ -14,7 +15,7 @@ import { innerBoundRadiusM } from '../../../../src/utils/occlusion/innerBoundRad
 import type { EarthBody } from '../../../../src/@types/scene/EarthBody';
 import type { PassState } from '../../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 // Lets one case compose no Earth row; every other case reads the real list.
 const earthRowsOverride = vi.hoisted(() => ({ value: null as readonly EarthBody[] | null }));
@@ -36,11 +37,11 @@ const PX_PER_RAD = 720 / (2 * Math.tan(Math.PI / 8));
 function ctxAtEarthOffsetKm(offsetKm: number): FrameView {
   const p = STATES.get(SCENE_EARTH.id)!.positionMpc;
   const drawCamPos: Vec3 = [p[0] + offsetKm * SCALE_UNITS.KM_TO_MPC, p[1], p[2]];
-  return {
+  return fake<FrameView>({
     snapshot: { bodyStates: STATES, sceneBodies: [] },
     drawCamPos,
     drawPxPerRad: PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
 afterEach(() => {

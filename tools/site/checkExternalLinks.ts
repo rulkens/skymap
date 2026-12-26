@@ -13,14 +13,14 @@
  * fails a plain request is opened in Chromium before it is reported. A DOI is
  * good when doi.org redirects it: where it lands is the publisher's wall.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, posix, relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { launchChromium } from '../utils/browser/launchChromium';
 import { distDir } from '../utils/io/distDir';
-import { toolPages } from '../utils/io/toolPages';
 import { extractLinks } from './utils/extractLinks';
 import { rowOfAddress } from './utils/rowOfAddress';
+import { siteHtmlFiles } from './utils/siteHtmlFiles';
 
 const TIMEOUT_MS = 30_000;
 // Two at a time to one host is what a reader's browser would do; more gets a 429 from the archives.
@@ -28,7 +28,7 @@ const PER_HOST = 2;
 const AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 
-const siteDir = resolve(distDir, toolPages.website);
+const siteDir = distDir;
 const root = resolve(import.meta.dirname, '../..');
 if (!existsSync(siteDir)) {
   console.error(`No build at ${siteDir}. Run "npm run site:build" first.`);
@@ -37,20 +37,11 @@ if (!existsSync(siteDir)) {
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
 
-const htmlFiles = (dir: string): string[] =>
-  readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? htmlFiles(path) : path.endsWith('.html') ? [path] : [];
-  });
-
 // An address without its fragment is one document, however many views or sections of it the pages link to.
 const pagesOf = new Map<string, Set<string>>();
-for (const file of htmlFiles(siteDir)) {
-  const page = `/${relative(siteDir, file)
-    .split(sep)
-    .join(posix.sep)
-    .replace(/index\.html$/, '')}`;
-  for (const href of extractLinks(readFileSync(file, 'utf8'))) {
+for (const rel of siteHtmlFiles(siteDir)) {
+  const page = `/${rel.replace(/index\.html$/, '')}`;
+  for (const href of extractLinks(readFileSync(join(siteDir, rel), 'utf8'))) {
     if (!/^https?:\/\//.test(href)) continue;
     const address = href.replace(/&amp;/g, '&').split('#')[0]!;
     if (only && new URL(address).hostname !== only) continue;

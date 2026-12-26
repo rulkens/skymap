@@ -1,13 +1,13 @@
-/**
- * A copy of the clip with one param of a row's subject set, or removed when `value` is undefined
- * (an optional param back to its default). A waypoint ref edits `waypoints[index]` of the flyPath
- * at its path. Values arrive in stored units: the inspector converts before dispatch.
- */
 import { updateEffectAt } from './updateEffectAt';
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
 import type { RowRef } from '../../@types/rows/RowRef';
 import type { ParamValue } from '../../@types/kinds/ParamValue';
 
+/**
+ * A copy of the clip with one param of a row's subject set, or removed when `value` is undefined
+ * (an optional param back to its default). A waypoint ref edits `waypoints[index]` of the flyPath
+ * at its path. Values arrive in stored units: the inspector converts before dispatch.
+ */
 export function setRowParam(
   data: ClipData,
   ref: RowRef,

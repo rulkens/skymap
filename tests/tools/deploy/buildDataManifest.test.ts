@@ -16,10 +16,10 @@ import { buildDataManifest } from '../../../tools/deploy/buildDataManifest';
 
 function seedTree(dir: string): void {
   mkdirSync(join(dir, 'galaxy-catalog/v9'), { recursive: true });
-  mkdirSync(join(dir, 'star-catalog/v1'), { recursive: true });
+  mkdirSync(join(dir, 'star-catalog/v2'), { recursive: true });
   mkdirSync(join(dir, 'images/famous'), { recursive: true });
   writeFileSync(join(dir, 'galaxy-catalog/v9/2mrs.bin'), 'two-mrs-bytes-v1');
-  writeFileSync(join(dir, 'star-catalog/v1/stars-small.bin'), 'stars-small-bytes');
+  writeFileSync(join(dir, 'star-catalog/v2/stars.bin'), 'stars-small-bytes');
   writeFileSync(join(dir, 'constellations.json'), '{"constellations":true}');
   writeFileSync(join(dir, 'galaxy-catalog/v9/sdss.bin'), 'pre-tier-sdss-bytes'); // untracked
   writeFileSync(join(dir, 'images/famous/x.webp'), 'webp-bytes'); // untracked, unhashed subtree
@@ -54,11 +54,7 @@ describe('buildDataManifest', () => {
     const manifest = buildDataManifest(dir);
 
     expect(Object.keys(manifest).sort()).toEqual(
-      [
-        'constellations.json',
-        'galaxy-catalog/v9/2mrs.bin',
-        'star-catalog/v1/stars-small.bin',
-      ].sort(),
+      ['constellations.json', 'galaxy-catalog/v9/2mrs.bin', 'star-catalog/v2/stars.bin'].sort(),
     );
     for (const hashedRel of Object.values(manifest)) {
       expect(existsSync(join(dir, hashedRel))).toBe(true);

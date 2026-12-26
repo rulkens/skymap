@@ -6,14 +6,14 @@
 > French ed-tech blog, ~1,000 "digital tools for teaching" resources,
 > running since 2008), framed as "a real online simulator to project in
 > class — no install the night before". That pickup was almost certainly
-> organic spillover from PH visibility. Skymap can do this **deliberately**,
+> organic spillover from PH visibility. CosmoMap can do this **deliberately**,
 > and its didactic angle is arguably a *stronger* fit than AstroGrid's.
 
-## Why skymap fits this circuit
+## Why CosmoMap fits this circuit
 
 The "interactive tools for teachers" blog/newsletter ecosystem exists to
 surface exactly this: free, browser-based, zero-install, visually
-immediate science tools. Skymap's differentiator over AstroGrid here is
+immediate science tools. CosmoMap's differentiator over AstroGrid here is
 real and not hype:
 
 - **Self-documenting / didactic codebase** — it's pitched as a learning
@@ -26,7 +26,7 @@ real and not hype:
 
 The honesty caveat from Task 7 applies harder here: ed-tech reviewers
 test on **entry-level Chromebooks**, and AstroGrid's one critical note
-was WebGL slowdowns on old hardware. Skymap is WebGPU — **narrower device
+was WebGL slowdowns on old hardware. CosmoMap is WebGPU — **narrower device
 support than WebGL today.** Lead with "needs a WebGPU-capable browser"
 up front rather than letting a reviewer discover it mid-test; set the
 expectation honestly.

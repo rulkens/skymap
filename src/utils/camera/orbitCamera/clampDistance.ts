@@ -15,7 +15,7 @@
  * Absolute floor for `cam.distance` in Mpc — 1e-24 Mpc ≈ 3 cm. A degeneracy
  * backstop, NOT a surface stop (`SURFACE_STANDOFF_RADII` handles that): it
  * keeps distance strictly positive under a pivot whose own radius standoff is
- * smaller than 3 cm, and doubles as `near0RingRadiusPx`'s divide guard so the
+ * smaller than 3 cm, and doubles as `selectionRingRadiusPx`'s divide guard so the
  * ring can size itself at a metre-scale body's true approach. A surfaceless
  * pivot does NOT floor here — `pivotRadiusMpc.ts: SURFACELESS_FLOOR_MPC`
  * keeps galaxy/structure/no-focus zoom outside the near plane.

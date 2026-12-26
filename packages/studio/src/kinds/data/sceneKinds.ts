@@ -1,8 +1,3 @@
-/**
- * Row kinds that change the scene, not the camera: layer visibility, settings, focus and the
- * orientation frame. Visibility rows list their addresses in the Value (`flow, labels +1`); a fade
- * puts the addresses in its qualifier so the Value stays the level (`→ 0 %`).
- */
 import { describeSettingsAction } from '../utils/describeSettingsAction';
 import { easeField } from '../utils/fields/easeField';
 import { formatAddresses } from '../utils/formatAddresses';
@@ -18,6 +13,11 @@ const LAYER_ITEMS_FIELD = {
   control: 'layerItems',
 } as const;
 
+/**
+ * Row kinds that change the scene, not the camera: layer visibility, settings, focus and the
+ * orientation frame. Visibility rows list their addresses in the Value (`flow, labels +1`); a fade
+ * puts the addresses in its qualifier so the Value stays the level (`→ 0 %`).
+ */
 export const sceneKinds: Pick<
   RowKindRegistry,
   'show' | 'hide' | 'fade' | 'scene' | 'focus' | 'frameTo'

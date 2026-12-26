@@ -16,7 +16,7 @@ something a command below does; extend the tool instead.
 2. A server the phone can reach, in the background:
    - production behaviour, data loading, load times: `npm run phone -- serve --build`
      (`https://<lan-ip>:4443`); rebuild after every source change.
-   - quick visual checks during development: `SKYMAP_HTTPS=1 npm run dev`, then pass its `Network:`
+   - quick visual checks during development: `COSMOMAP_HTTPS=1 npm run dev`, then pass its `Network:`
      URL as `--url` to every command.
    In a worktree, run `/link-data` first or every data file is missing.
 3. The command for the question:
@@ -25,10 +25,12 @@ something a command below does; extend the tool instead.
 | ---------------------------------- | ------------------------------------------------ |
 | what does the phone show?          | `npm run phone -- shot '<link>' [--wait 15000]`  |
 | what does it download, what fails? | `npm run phone -- net '<link>' [--for 20000]`    |
+| how fast does it boot / where does it freeze? | `npm run phone -- boot --url https://cosmomap.org [--for 15000] [--trace]` |
 | how smooth is it?                  | `npm run phone -- trace '<link>' [--for 5000]`   |
 | reach a UI state (open a panel)    | `npm run phone -- tap '<selector>\|x,y'` then `shot` |
 | scroll / drag a sheet              | `npm run phone -- swipe x,y x,y [--ms 400]` then `shot` |
 | leave it open for the user         | `npm run phone -- open '<link>'`                 |
+| close what you opened (always, when done) | `npm run phone -- close` · `close --origin <o>` |
 
 `shot`, `net` and `trace` without a link reuse the last tab the tool used.
 
@@ -40,11 +42,11 @@ Every phone eye check gets its own deep link (`#focus=body-<id>&…`) and its ow
 
 ## Set app state by dispatch, never by tapping settings
 
-Settings taps are slow and break with every layout change; `window.__skymap`
-(`src/state/automation/installSkymapHook.ts`, present in every build including prod) exposes
+Settings taps are slow and break with every layout change; `window.__cosmomap`
+(`src/state/automation/installCosmoMapHook.ts`, present in every build including prod) exposes
 `dispatch`/`getState`/`ready`/`settled`. The tool has no dispatch command, so this is the one raw CDP
 step: register a script with `Page.addScriptToEvaluateOnNewDocument` before navigating that polls for
-`window.__skymap` and then dispatches, so no `Runtime.evaluate` reply is awaited (if you must
+`window.__cosmomap` and then dispatches, so no `Runtime.evaluate` reply is awaited (if you must
 evaluate: synchronous, no `awaitPromise`, short timeout). Action types come from each slice
 (`state/*/slice.ts`), e.g. `settings/milkyWay/setMilkyWayEnabled` with `false`, or
 `settings/galaxyCatalogs/setGalaxyCatalogVisible` with `{ id, enabled: false }` per catalog id.

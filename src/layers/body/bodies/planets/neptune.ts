@@ -11,6 +11,8 @@ export const NEPTUNE: LayerBody = {
     label: 'Neptune',
     datumRadiusM: 24622000,
     albedo: [0.3, 0.42, 0.75],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.442,
   }),
   position: {
     kind: 'orbit',

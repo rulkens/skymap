@@ -1,3 +1,5 @@
+import { fake } from '../../../helpers/fake';
+import type { Renderer } from '../../../../src/@types/rendering/Renderer';
 /**
  * executeFrame — unit tests for the strategy-parameterized frame executor.
  *
@@ -16,7 +18,15 @@
  * inline tone-map + UI-overlay call chain produced.
  */
 
+import { fakeMeshBodyRenderer } from '../../../helpers/gpu/fakeMeshBodyRenderer';
 import { describe, it, expect, vi } from 'vitest';
+import { renderPipeline } from '../../../../packages/shared/src/services/gpu/pipelines/renderPipeline';
+import { fakeGpuDevice } from '../../../helpers/gpu/fakeGpuDevice';
+import { compiled, trivialPipelineSpec } from '../../../helpers/gpu/trivialPipelineSpec';
+vi.mock('../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite', () => ({
+  drawComposite: vi.fn(),
+}));
+import { drawComposite } from '../../../../src/services/gpu/renderers/compositor/render/draw/drawComposite';
 import { executeFrame } from '../../../../src/services/engine/frame/executeFrame';
 import { COSMO, NEAR0 } from '../../../../src/services/engine/frame/slabs';
 import { makeCosmoSlab } from '../../../fixtures/makeCosmoSlab';
@@ -29,11 +39,14 @@ import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { GpuTimingService } from '../../../../src/@types/gpu/timing/GpuTimingService';
 import type { TimingSlotName } from '../../../../src/@types/gpu/timing/TimingSlotName';
+import type { PassDrawProps } from '../../../../src/@types/engine/frame/PassDrawProps';
 import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import type { CubeFace } from '../../../../src/@types/rendering/CubeFace';
 import type { CaptureFaceContexts } from '../../../../src/@types/engine/frame/CaptureFaceContexts';
+import type { FramePlannerResultStore } from '../../../../src/@types/engine/frame/FramePlannerResultStore';
 import type { FrameContentPlanner } from '../../../../src/@types/engine/frame/FrameContentPlanner';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
 import type { RenderTargetSpec } from '../../../../src/@types/engine/frame/RenderTargetSpec';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 
@@ -85,27 +98,27 @@ function makeTimingService(slots?: Set<string>) {
       endOfPassWriteIndex: 1,
     };
   });
-  const svc = {
+  const svc = fake<GpuTimingService>({
     enabled: true,
     beginFrame: vi.fn(),
     descriptorFor,
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
   return { svc, descriptorFor };
 }
 
 /** No-op timing service — `descriptorFor` always returns undefined. */
 function makeNoTiming(): GpuTimingService {
-  return {
+  return fake<GpuTimingService>({
     enabled: false,
     beginFrame: vi.fn(),
     descriptorFor: vi.fn(() => undefined),
     endFrame: vi.fn(),
     subscribe: vi.fn(() => () => {}),
     destroy: vi.fn(),
-  } as unknown as GpuTimingService;
+  });
 }
 
 // ── Fake content layer ───────────────────────────────────────────────────────
@@ -121,11 +134,14 @@ function makeContentPass(init: {
   // Per-row gate for a body-roster pass: reads the resolved view (e.g. its
   // `slab.frame.hostId`) instead of the constant `enabled` flag above.
   enabledFor?: (view: SlabView) => boolean;
+  samples?: readonly string[];
   log?: string[];
 }): SpyPass {
   return {
     name: init.name,
-    enabled: vi.fn<ContentPass['enabled']>((_state, _ctx, view) =>
+    ...(init.samples === undefined ? {} : { samples: init.samples }),
+    drawRenderers: () => ({}),
+    enabled: vi.fn<ContentPass['enabled']>(({ view }) =>
       init.enabledFor ? init.enabledFor(view) : (init.enabled ?? true),
     ),
     draw: vi.fn<ContentPass['draw']>(() => {
@@ -245,7 +261,7 @@ function makeCtx(): FrameView {
     // the 1×1 far-cleared placeholder `SampledDepth.view` carries with `row: null`.
     farDepthView: vi.fn(() => FAR_VIEW),
   };
-  return {
+  return fake<FrameView>({
     id: 'canvas',
     snapshot: {
       renderTargets,
@@ -254,11 +270,11 @@ function makeCtx(): FrameView {
       // Set per frame, mirroring `frameContext.ts`. Distinct from the
       // executor's own per-call `touched`, which this fixture never sees.
       renderedTargets: new Set<string>(),
-    } as unknown as FrameView['snapshot'],
+    },
     slabs: [slab, slab],
     canvasSize: { width: 100, height: 50 },
     drawCamPos: [0, 0, 0] as Readonly<[number, number, number]>,
-  } as unknown as FrameView;
+  });
 }
 
 /**
@@ -275,25 +291,43 @@ function makeBodyCtx(bodyIds: readonly string[]): FrameView {
   return { ...base, slabs: [...base.slabs, ...bodySlabs] };
 }
 
+/** One device for the whole file, with the compositor's spec already compiled. */
+const DEVICE = fakeGpuDevice();
+const COMPOSITE_SPEC = trivialPipelineSpec('composite');
+await compiled(DEVICE, COMPOSITE_SPEC);
+
 type StateInit = {
   disabledPasses?: Record<string, boolean>;
-  compositor?: { draw: ReturnType<typeof vi.fn> };
+  /** `draw` receives `drawComposite`'s arguments without the renderer: (pass, src, blend, tone). */
+  compositor?: { draw: ReturnType<typeof vi.fn>; spec?: RenderPipelineSpec };
   /** The probe row's subject this frame, and the renderer holding its probe. */
-  probe?: { subject: string; probeOf: (id: string) => unknown };
+  probe?: { subject: string; probeOf: Parameters<typeof fakeMeshBodyRenderer>[1] };
 };
 
 function makeState(init: StateInit = {}): EngineState {
-  return {
+  const compositor = {
+    label: 'compositor',
+    pipelines: { composite: init.compositor?.spec ?? COMPOSITE_SPEC },
+    resources: {},
+  };
+  const draw = (init.compositor?.draw ?? vi.fn()) as (...args: unknown[]) => void;
+  vi.mocked(drawComposite)
+    .mockReset()
+    .mockImplementation((pass, _renderer, src, blend, tone) => draw(pass, src, blend, tone));
+  return fake<EngineState>({
     settings: {
       debug: { disabledPasses: init.disabledPasses ?? {} },
     },
     gpu: {
-      compositor: init.compositor ?? { draw: vi.fn() },
-      meshBodyRenderer: init.probe ? { probeOf: init.probe.probeOf } : null,
+      compositorTonemap: compositor,
+      compositorFilm: compositor,
+      compositorOver: compositor,
+      compositorCopy: compositor,
+      meshBodyRenderer: init.probe ? fakeMeshBodyRenderer(() => true, init.probe.probeOf) : null,
     },
     computes: [],
     cubemapCaptures: { probe: { subject: init.probe?.subject ?? null } },
-  } as unknown as EngineState;
+  });
 }
 
 // ── Arg assembly ─────────────────────────────────────────────────────────────
@@ -303,6 +337,7 @@ function makeArgs(over: {
   strategy?: RenderStrategy;
   timing?: GpuTimingService;
   state?: EngineState;
+  device?: GPUDevice;
   env?: ReturnType<typeof makeEncoderEnv>;
   ctx?: FrameView;
   /** The `sgrAStar` row's faces, body-less — wrapped into the keyed `captureContexts`. */
@@ -317,6 +352,7 @@ function makeArgs(over: {
   const env = over.env ?? makeEncoderEnv();
   const ctx = over.ctx ?? makeCtx();
   const args: ExecuteFrameArgs = {
+    device: over.device ?? DEVICE,
     encoder: env.encoder,
     ctx,
     state: over.state ?? makeState(),
@@ -325,6 +361,7 @@ function makeArgs(over: {
     timing: over.timing ?? makeNoTiming(),
     swapView: SWAP_VIEW,
     renderedTargets: new Set<string>(),
+    writtenInView: new Set<string>(),
     captureContexts:
       over.captureContexts ??
       (over.faceContexts &&
@@ -348,7 +385,7 @@ function attachmentOfDraw(
   clearValue?: GPUColor;
   view: GPUTextureView;
 } {
-  const pass = contentPass.draw.mock.calls[callIndex]![0] as GPURenderPassEncoder;
+  const pass = contentPass.draw.mock.calls[callIndex]![0].pass as GPURenderPassEncoder;
   const rec = env.passes.find((p) => p.pass === pass)!;
   const att = Array.from(rec.desc.colorAttachments as Iterable<unknown>)[0] as {
     view: GPUTextureView;
@@ -359,6 +396,116 @@ function attachmentOfDraw(
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────
+
+describe('executeFrame — declared pipelines', () => {
+  /** A device whose compiles stay pending until released. */
+  function slowDevice() {
+    const device = fakeGpuDevice();
+    device.compiles.hold();
+    return { device, land: () => device.compiles.release() };
+  }
+  const SPEC = trivialPipelineSpec('declared');
+  const rowWith = (specs: readonly RenderPipelineSpec[]): SpyPass => ({
+    ...makeContentPass({ name: 'row' }),
+    drawRenderers: () => ({
+      row: fake<Renderer>({ label: 'row', pipelines: Object.fromEntries(specs.entries()) }),
+    }),
+  });
+  const programOf = (row: SpyPass): FrameStep[] => [
+    { kind: 'render', target: 'hdr', slab: COSMO, passes: [row] },
+  ];
+
+  it('the executor skips a row whose pipeline is compiling and votes pipelinesPending', () => {
+    const { device } = slowDevice();
+    const row = rowWith([SPEC]);
+    const { args } = makeArgs({ program: programOf(row), device });
+    expect(executeFrame(args)).toBe(true);
+    expect(row.draw).not.toHaveBeenCalled();
+  });
+
+  it('the executor draws the row once its pipeline lands', async () => {
+    const { device, land } = slowDevice();
+    const row = rowWith([SPEC]);
+    executeFrame(makeArgs({ program: programOf(row), device }).args);
+    await land();
+
+    expect(executeFrame(makeArgs({ program: programOf(row), device }).args)).toBe(false);
+    expect(row.draw).toHaveBeenCalledTimes(1);
+  });
+
+  // The property behind the three bugs where "the frame ran" was read as "the frame drew":
+  // while compiles are held nothing records a row as drawn, and once released the outcome
+  // equals the outcome of a device that compiled instantly.
+  describe('held compiles', () => {
+    const program = (row: SpyPass): FrameStep[] => [
+      { kind: 'render', target: 'hdr', slab: COSMO, passes: [row] },
+      { kind: 'composite', step: { source: 'hdr', dest: 'swap', blend: 'replace', tone: null } },
+    ];
+    const run = (device: GPUDevice, row: SpyPass) => {
+      const { args } = makeArgs({ program: program(row), device });
+      const pending = executeFrame(args);
+      return {
+        pending,
+        rendered: [...args.renderedTargets],
+        written: [...args.writtenInView],
+        composites: vi.mocked(drawComposite).mock.calls.length,
+      };
+    };
+
+    it('records nothing as drawn while held, and the released frame equals the instant one', async () => {
+      const instantDevice = fakeGpuDevice();
+      await compiled(instantDevice, COMPOSITE_SPEC, SPEC);
+      const instant = run(instantDevice, rowWith([SPEC]));
+
+      const { device, land } = slowDevice();
+      const row = rowWith([SPEC]);
+      const held = run(device, row);
+      expect(held).toMatchObject({ pending: true, rendered: [], written: [] });
+      expect(row.draw).not.toHaveBeenCalled();
+
+      await land();
+      run(device, row); // draws the row and starts the composite's compile
+      await compiled(device, COMPOSITE_SPEC);
+      expect(run(device, row)).toEqual(instant);
+    });
+
+    it('a failed compile skips the row for good and stops voting', async () => {
+      const { device } = slowDevice();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const row = rowWith([SPEC]);
+      expect(run(device, row).pending).toBe(true);
+      await device.compiles.fail();
+      expect(run(device, row)).toMatchObject({ pending: false, rendered: [] });
+      expect(row.draw).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+  });
+
+  it('a row with no declaration draws and votes nothing', () => {
+    const row = makeContentPass({ name: 'row' });
+    expect(executeFrame(makeArgs({ program: programOf(row) }).args)).toBe(false);
+    expect(row.draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('a composite whose variant is compiling is skipped, so nothing presents', () => {
+    const { device } = slowDevice();
+    const hdr = makeContentPass({ name: 'a' });
+    const draw = vi.fn();
+    const program: FrameStep[] = [
+      { kind: 'render', target: 'hdr', slab: COSMO, passes: [hdr] },
+      { kind: 'composite', step: { source: 'hdr', dest: 'swap', blend: 'replace', tone: null } },
+    ];
+    const { args } = makeArgs({
+      program,
+      device,
+      state: makeState({
+        compositor: { draw, spec: trivialPipelineSpec('variant') },
+      }),
+    });
+    expect(executeFrame(args)).toBe(true);
+    expect(draw).not.toHaveBeenCalled();
+  });
+});
 
 describe('executeFrame', () => {
   it('runs steps in program order into a single encoder', () => {
@@ -382,8 +529,8 @@ describe('executeFrame', () => {
     const program: FrameStep[] = [{ kind: 'render', target: 'hdr', slab: COSMO, passes: [a, b] }];
     const { args } = makeArgs({ program });
     executeFrame(args);
-    const viewA = a.draw.mock.calls[0]![1] as SlabView;
-    const viewB = b.draw.mock.calls[0]![1] as SlabView;
+    const viewA = a.draw.mock.calls[0]![0].view as SlabView;
+    const viewB = b.draw.mock.calls[0]![0].view as SlabView;
     // Identity-equal: resolved once per render step, threaded into both layers.
     expect(viewA).toBe(viewB);
   });
@@ -418,7 +565,7 @@ describe('executeFrame', () => {
     expect(firstAtt.view).toBe(HDR_VIEW);
     // The 2nd hdr render step (same layers, target already touched) loads.
     // second.draw was called twice — once per hdr step; the 2nd call's pass loads.
-    const secondPass = second.draw.mock.calls[1]![0] as GPURenderPassEncoder;
+    const secondPass = second.draw.mock.calls[1]![0].pass as GPURenderPassEncoder;
     const secondRec = env.passes.find((p) => p.pass === secondPass)!;
     const secondAtt = Array.from(secondRec.desc.colorAttachments as Iterable<unknown>)[0] as {
       loadOp: string;
@@ -456,32 +603,10 @@ describe('executeFrame', () => {
     const { args } = makeArgs({ program, state: makeState({ compositor: { draw } }) });
     executeFrame(args);
     expect(draw).toHaveBeenCalledTimes(1);
-    // draw(pass, viewFor(source)=HDR_VIEW, blend, tone, dstFormat)
+    // draw(pass, viewFor(source)=HDR_VIEW, blend, tone)
     expect(draw.mock.calls[0]![1]).toBe(HDR_VIEW);
     expect(draw.mock.calls[0]![2]).toBe('replace');
     expect(draw.mock.calls[0]![3]).toBe(null);
-    // dstFormat threaded from the dest target's spec: dest 'swap' → its
-    // swap-chain format, resolved from the target table (not derived from blend).
-    expect(draw.mock.calls[0]![4]).toBe('bgra8unorm');
-  });
-
-  it("threads a non-swap dest's format from the target table", () => {
-    // A composite whose dest is an offscreen row resolves that row's format
-    // (rgba16float for foreground:0) — proving the dstFormat comes from the
-    // dest spec, not a swap-only special case.
-    const draw = vi.fn();
-    const hdr = makeContentPass({ name: 'hdr' });
-    const program: FrameStep[] = [
-      { kind: 'render', target: 'hdr', slab: COSMO, passes: [hdr] },
-      {
-        kind: 'composite',
-        step: { source: 'hdr', dest: 'foreground:0', blend: 'over', tone: null },
-      },
-    ];
-    const { args } = makeArgs({ program, state: makeState({ compositor: { draw } }) });
-    executeFrame(args);
-    expect(draw).toHaveBeenCalledTimes(1);
-    expect(draw.mock.calls[0]![4]).toBe('rgba16float');
   });
 
   it('copy step draws its source into ctx.output with replace and no tone', () => {
@@ -498,11 +623,10 @@ describe('executeFrame', () => {
     executeFrame(args);
 
     expect(draw).toHaveBeenCalledTimes(1);
-    // draw(pass, viewFor(source)=HDR_VIEW, 'replace', null, specOf(source).format)
+    // draw(pass, viewFor(source)=HDR_VIEW, 'replace', null)
     expect(draw.mock.calls[0]![1]).toBe(HDR_VIEW);
     expect(draw.mock.calls[0]![2]).toBe('replace');
     expect(draw.mock.calls[0]![3]).toBe(null);
-    expect(draw.mock.calls[0]![4]).toBe('rgba16float');
 
     // The copy pass's own attachment is ctx.output, cleared opaque black.
     const copyPassDesc = env.beginRenderPass.mock.calls.at(-1)![0] as GPURenderPassDescriptor;
@@ -573,7 +697,7 @@ describe('executeFrame', () => {
     expect(descriptorFor).toHaveBeenCalledWith('a');
     expect(descriptorFor).toHaveBeenCalledWith('b');
     // The descriptor for layer 'a' landed on the pass 'a' drew into.
-    const passA = a.draw.mock.calls[0]![0] as GPURenderPassEncoder;
+    const passA = a.draw.mock.calls[0]![0].pass as GPURenderPassEncoder;
     const recA = env.passes.find((p) => p.pass === passA)!;
     const twA = (recA.desc as { timestampWrites?: { querySet: { _stub: string } } })
       .timestampWrites;
@@ -670,7 +794,7 @@ describe('executeFrame', () => {
       };
     };
     // a.draw call 0 = first render step's pass (clear); call 1 = second (load).
-    const firstPass = a.draw.mock.calls[0]![0] as GPURenderPassEncoder;
+    const firstPass = a.draw.mock.calls[0]![0].pass as GPURenderPassEncoder;
     const firstDepth = (env.passes.find((p) => p.pass === firstPass)!.desc as DepthDesc)
       .depthStencilAttachment;
     expect(firstDepth?.view).toBe(FG_DEPTH_VIEW);
@@ -678,7 +802,7 @@ describe('executeFrame', () => {
     expect(firstDepth?.depthClearValue).toBe(1);
     expect(firstDepth?.depthStoreOp).toBe('store');
 
-    const secondPass = a.draw.mock.calls[1]![0] as GPURenderPassEncoder;
+    const secondPass = a.draw.mock.calls[1]![0].pass as GPURenderPassEncoder;
     const secondDepth = (env.passes.find((p) => p.pass === secondPass)!.desc as DepthDesc)
       .depthStencilAttachment;
     expect(secondDepth?.view).toBe(FG_DEPTH_VIEW);
@@ -692,7 +816,7 @@ describe('executeFrame', () => {
     call = 0,
   ): string | undefined =>
     (
-      env.passes.find((p) => p.pass === spy.draw.mock.calls[call]![0])!.desc as {
+      env.passes.find((p) => p.pass === spy.draw.mock.calls[call]![0].pass)!.desc as {
         depthStencilAttachment?: { depthLoadOp: string };
       }
     ).depthStencilAttachment?.depthLoadOp;
@@ -726,27 +850,68 @@ describe('executeFrame', () => {
     expect(depthOpOf(env, after)).toBe('clear');
   });
 
-  it('hands a mask-sampling step the mask only once a step has written it this frame', () => {
-    const writer = makeContentPass({ name: 'writer' });
-    const reader = makeContentPass({ name: 'reader' });
-    const read = (slab: number): FrameStep => ({
+  describe('sampled', () => {
+    const writer = () => makeContentPass({ name: 'writer' });
+    const reads = (...samples: string[]) => makeContentPass({ name: 'reader', samples });
+    const read = (reader: ContentPass, slab: number): FrameStep => ({
       kind: 'render',
       target: 'swap',
       slab,
-      mask: { sample: 'cosmic-web-density' },
       passes: [reader],
     });
-    const program: FrameStep[] = [
-      read(COSMO),
-      { kind: 'render', target: 'cosmic-web-density', slab: COSMO, passes: [writer] },
-      read(NEAR0),
-    ];
-    const { args } = makeArgs({ program });
-    executeFrame(args);
-    const maskOf = (call: number) => (reader.draw.mock.calls[call]![1] as SlabView).sampledMask;
-    // Before the write the row holds last frame's content: no view, so no stale read.
-    expect(maskOf(0)).toEqual({ view: null });
-    expect(maskOf(1)).toEqual({ view: DENSITY_VIEW });
+    const write = (pass: ContentPass): FrameStep => ({
+      kind: 'render',
+      target: 'cosmic-web-density',
+      slab: COSMO,
+      passes: [pass],
+    });
+    const colourOf = (reader: SpyPass, call: number, row = 'cosmic-web-density') =>
+      (reader.draw.mock.calls[call]![0] as PassDrawProps).sampled[row];
+
+    it('hands a declared row only once an earlier step has written it', () => {
+      const reader = reads('cosmic-web-density');
+      const { args } = makeArgs({
+        program: [read(reader, COSMO), write(writer()), read(reader, NEAR0)],
+      });
+      executeFrame(args);
+      // Before the write the row holds last frame's content: no view, so no stale read.
+      expect(colourOf(reader, 0)).toBeNull();
+      expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
+    });
+
+    it('returns null for a row written only in an earlier view', () => {
+      const reader = reads('cosmic-web-density');
+      const a = makeArgs({ program: [write(writer())] }).args;
+      executeFrame(a);
+      const b = makeArgs({ program: [read(reader, COSMO), write(writer()), read(reader, NEAR0)] });
+      executeFrame({ ...b.args, renderedTargets: a.renderedTargets });
+      expect(colourOf(reader, 0)).toBeNull();
+      expect(colourOf(reader, 1)).toBe(DENSITY_VIEW);
+    });
+
+    // A gated-off writer (the dust march outside its extinction view) leaves its readers on their
+    // placeholder: marking the row written before the empty-group check would hand a stale image.
+    it('returns null for a row whose writer step drew nothing', () => {
+      const reader = reads('cosmic-web-density');
+      const off = makeContentPass({ name: 'writer', enabled: false });
+      const { args } = makeArgs({ program: [write(off), read(reader, NEAR0)] });
+      executeFrame(args);
+      expect(colourOf(reader, 0)).toBeNull();
+    });
+
+    it('hands each pass only the rows it declares itself', () => {
+      const reader = reads('cosmic-web-density');
+      const other = makeContentPass({ name: 'other' });
+      const { args } = makeArgs({
+        program: [
+          write(writer()),
+          { kind: 'render', target: 'swap', slab: COSMO, passes: [reader, other] },
+        ],
+      });
+      executeFrame(args);
+      expect(colourOf(reader, 0)).toBe(DENSITY_VIEW);
+      expect((other.draw.mock.calls[0]![0] as PassDrawProps).sampled).toEqual({});
+    });
   });
 
   it('hands a sampling step the far placeholder and row null when nothing cleared its source', () => {
@@ -762,8 +927,8 @@ describe('executeFrame', () => {
     ];
     const { args, renderTargets } = makeArgs({ program });
     executeFrame(args);
-    const view = sampler.draw.mock.calls[0]![1] as SlabView;
-    expect(view.sampledDepth).toEqual({ view: renderTargets.farDepthView(), row: null });
+    const { sampledDepth } = sampler.draw.mock.calls[0]![0] as PassDrawProps;
+    expect(sampledDepth).toEqual({ view: renderTargets.farDepthView(), row: null });
   });
 
   it("hands a sampling step the source's depth and the row that last cleared it", () => {
@@ -784,9 +949,9 @@ describe('executeFrame', () => {
     const ctx = makeBodyCtx(['mars', 'venus']);
     const { args, renderTargets } = makeArgs({ program, ctx });
     executeFrame(args);
-    const view = sampler.draw.mock.calls[0]![1] as SlabView;
-    expect(view.sampledDepth!.view).toBe(renderTargets.depthViewOf('foreground:0'));
-    expect(view.sampledDepth!.row).toBe(ctx.slabs[2]); // Mars's row, not the sampler's own
+    const { sampledDepth } = sampler.draw.mock.calls[0]![0] as PassDrawProps;
+    expect(sampledDepth!.view).toBe(renderTargets.depthViewOf('foreground:0'));
+    expect(sampledDepth!.row).toBe(ctx.slabs[2]); // Mars's row, not the sampler's own
   });
 
   it('opens a sampling step with no depth attachment even on a depth-bearing target', () => {
@@ -839,7 +1004,7 @@ describe('executeFrame', () => {
     executeFrame(args);
     expect(contentPass.draw).toHaveBeenCalledTimes(2);
     const bodyIdOf = (call: number): string => {
-      const view = contentPass.draw.mock.calls[call]![1] as SlabView;
+      const view = contentPass.draw.mock.calls[call]![0].view as SlabView;
       const frame = view.slab.frame as { kind: 'body-m'; hostId: string };
       return frame.hostId;
     };
@@ -873,8 +1038,8 @@ describe('executeFrame', () => {
     ];
     const { args } = makeArgs({ program, ctx });
     executeFrame(args);
-    const enabledView = contentPass.enabled.mock.calls[0]![2];
-    const drawView = contentPass.draw.mock.calls[0]![1];
+    const enabledView = contentPass.enabled.mock.calls[0]![0].view;
+    const drawView = contentPass.draw.mock.calls[0]![0].view;
     expect(enabledView).toBe(drawView);
   });
 
@@ -912,14 +1077,14 @@ describe('executeFrame', () => {
 
       expect(contentPass.enabled).toHaveBeenCalledTimes(2);
       expect(contentPass.draw).toHaveBeenCalledTimes(2);
-      expect(contentPass.enabled.mock.calls[0]![1]).toBe(face0Ctx);
-      expect(contentPass.draw.mock.calls[0]![2]).toBe(face0Ctx);
-      expect(contentPass.enabled.mock.calls[1]![1]).toBe(face1Ctx);
-      expect(contentPass.draw.mock.calls[1]![2]).toBe(face1Ctx);
+      expect(contentPass.enabled.mock.calls[0]![0].ctx).toBe(face0Ctx);
+      expect(contentPass.draw.mock.calls[0]![0].ctx).toBe(face0Ctx);
+      expect(contentPass.enabled.mock.calls[1]![0].ctx).toBe(face1Ctx);
+      expect(contentPass.draw.mock.calls[1]![0].ctx).toBe(face1Ctx);
       // Neither call reached for the frame-wide ctx — the whole point of the
       // per-step override.
-      expect(contentPass.draw.mock.calls[0]![2]).not.toBe(args.ctx);
-      expect(contentPass.draw.mock.calls[1]![2]).not.toBe(args.ctx);
+      expect(contentPass.draw.mock.calls[0]![0].ctx).not.toBe(args.ctx);
+      expect(contentPass.draw.mock.calls[1]![0].ctx).not.toBe(args.ctx);
     });
 
     it.each(['merged', 'perLayerTimed'] as const)(
@@ -971,7 +1136,7 @@ describe('executeFrame', () => {
       ];
       const { args } = makeArgs({ program });
       executeFrame(args);
-      expect(contentPass.draw.mock.calls[0]![2]).toBe(args.ctx);
+      expect(contentPass.draw.mock.calls[0]![0].ctx).toBe(args.ctx);
     });
 
     it("resolves each capture face through the capture row's target layer view, never viewOf", () => {
@@ -1106,7 +1271,7 @@ describe('executeFrame', () => {
         depthStencilAttachment?: { view: GPUTextureView; depthLoadOp: string };
       };
       const descOf = (pass: SpyPass): DepthDesc =>
-        env.passes.find((p) => p.pass === pass.draw.mock.calls[0]![0])!.desc as DepthDesc;
+        env.passes.find((p) => p.pass === pass.draw.mock.calls[0]![0].pass)!.desc as DepthDesc;
       expect('depthStencilAttachment' in descOf(sky)).toBe(false);
       expect(descOf(mesh).depthStencilAttachment).toMatchObject({
         view: PROBE_DEPTH_VIEW,
@@ -1149,13 +1314,13 @@ describe('executeFrame: a retained target', () => {
           viewOf: (id: string, viewId?: string) =>
             id === ACCUM.id && viewId === 'canvas' ? ACCUM_CANVAS_VIEW : targets.viewOf(id),
         },
-        plans: {
-          get: (planner: FrameContentPlanner<unknown>, view?: FrameView) => {
+        plans: fake<FramePlannerResultStore>({
+          get: <T>(planner: FrameContentPlanner<T>, view?: FrameView): T => {
             if (planner !== PLANNER || view !== ctx) throw new Error('never planned');
-            return planned;
+            return planned as T;
           },
-        },
-      } as unknown as FrameView['snapshot'],
+        }),
+      },
     };
     const pass = makeContentPass({ name: 'accumulate' });
     const program: FrameStep[] = [

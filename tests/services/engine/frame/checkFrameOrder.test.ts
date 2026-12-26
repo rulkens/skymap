@@ -31,13 +31,14 @@ const NO_PLANNERS: readonly FrameContentPlanner<unknown>[] = [];
 function fakePass(name: string): ContentPass {
   return {
     name,
+    drawRenderers: () => ({}),
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };
 }
 
 function fakeCompute(name: string, scope: SectionScope = 'once'): ContentCompute {
-  return { name, scope, encode: vi.fn<ContentCompute['encode']>() };
+  return { name, scope, encodeRenderers: () => ({}), encode: vi.fn<ContentCompute['encode']>() };
 }
 
 function fakePlanner(name: string, scope: SectionScope = 'once'): FrameContentPlanner<unknown> {
@@ -241,25 +242,34 @@ describe('checkFrameOrder', () => {
     ).toThrow(/'hdr'/);
   });
 
-  it('throws naming a sampled mask no earlier line of the program writes', () => {
-    const read: FrameStepSpec = {
-      kind: 'render',
-      target: 'swap',
-      slab: 0,
-      mask: { sample: 'hdr' },
-      passes: ['a'],
-    };
+  describe('a pass that declares samples', () => {
+    const reader = { ...fakePass('a'), samples: ['hdr'] };
+    const read: FrameStepSpec = { kind: 'render', target: 'swap', slab: 0, passes: ['a'] };
     const write: FrameStepSpec = { kind: 'render', target: 'hdr', slab: 0, passes: ['b'] };
     const check = (steps: FrameStepSpec[]) => () =>
       checkFrameOrder(
         [[section(steps)]],
-        [fakePass('a'), fakePass('b')],
+        [reader, fakePass('b')].filter((pass) =>
+          steps.some((step) => step.kind === 'render' && step.passes.includes(pass.name)),
+        ),
         NO_COMPUTES,
         NO_PLANNERS,
         TARGETS,
       );
-    expect(check([read, write])).toThrow(/samples mask 'hdr'/);
-    expect(check([write, read])).not.toThrow();
+
+    it('rejects a reader line before the writer line of its program', () => {
+      expect(check([read, write])).toThrow(
+        "checkFrameOrder: a pass on this line samples 'hdr', which its program writes only on a later line",
+      );
+    });
+
+    it('accepts the writer line first', () => {
+      expect(check([write, read])).not.toThrow();
+    });
+
+    it('accepts a program that never writes the row: its readers get null', () => {
+      expect(check([read])).not.toThrow();
+    });
   });
 
   it('throws naming a contributed planner no plan line runs', () => {

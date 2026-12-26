@@ -3,7 +3,7 @@
  *
  * A depth buffer has finite precision (~1 part in 2²³), and a perspective
  * projection crams most of that precision near the near plane — the usable
- * near/far ratio before opaque surfaces z-fight is only ~1e5-1e6. Skymap's
+ * near/far ratio before opaque surfaces z-fight is only ~1e5-1e6. CosmoMap's
  * full range (Earth at near-field scale out to distant galaxies) spans
  * roughly `far/near ≈ 5e16`, which no single depth buffer can hold. The fix
  * is to slice depth into slabs: each slab gets its own near/far sized to

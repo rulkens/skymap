@@ -71,14 +71,14 @@ const B = { x: 0.6, y: 0.5 };
 let emit: (e: DeviceEvent) => void;
 let actions: { type: string; payload?: unknown }[];
 let task: Task;
-let scheme: 'skymap' | 'openspace';
+let scheme: 'cosmomap' | 'openspace';
 
 const types = () => actions.map((a) => a.type);
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   t = 0;
-  scheme = 'skymap';
+  scheme = 'cosmomap';
   actions = [];
   const channel = eventChannel<DeviceEvent>((e) => {
     emit = e;
@@ -231,9 +231,9 @@ describe('inputSourceSaga', () => {
     it("a scheme toggle mid-drag keeps the running gesture's intent and tap rule", () => {
       emit(resize(200, 100));
       emit(pointer('down', A, 0, ALT));
-      scheme = 'skymap';
+      scheme = 'cosmomap';
       emit(pointer('up', A, 0, ALT));
-      // Alt + left is navZoom under openspace, which never taps; under skymap it would be an
+      // Alt + left is navZoom under openspace, which never taps; under cosmomap it would be an
       // orbit and would pick. The next press reads the new scheme.
       expect(intentsOf()).toEqual(['navZoom']);
       expect(types()).not.toContain(inputTapped.type);

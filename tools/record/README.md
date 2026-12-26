@@ -1,6 +1,6 @@
 # Tour and clip recorder
 
-An offline authoring tool that plays a skymap take — a tour ("The Long Way
+An offline authoring tool that plays a CosmoMap take — a tour ("The Long Way
 Out" and any other entry in `APP_TOUR_REGISTRY`), optionally windowed to a beat
 range, or a standalone clip from `APP_CLIP_REGISTRY` — frame by frame and encodes
 it straight to an mp4: a deterministic, film-quality take, not a live
@@ -112,7 +112,7 @@ npm run record-clip -- earthUniverseLoop --serve
 
 The default dev server is fine for a quick iteration take, but for anything
 long enough to run for hours (a full 4K/60 tour) prefer `--serve`: it builds
-skymap for production into `tools/record/.build/` with `VITE_DATA_BASE_URL`
+CosmoMap for production into `tools/record/.build/` with `VITE_DATA_BASE_URL`
 blanked (so the built app fetches the catalog over `/data/` instead of R2 —
 see docs/DEPLOY.md for the normal R2 path), replaces vite's one-time copy of
 `public/data/` with a symlink back to it (so a reused build still serves

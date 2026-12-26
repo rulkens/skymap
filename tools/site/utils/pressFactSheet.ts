@@ -20,7 +20,7 @@ export function pressFactSheet(plan: Pick<PressKitPlan, 'short' | 'long'>): stri
   ];
   const checked = [...plan.short, ...plan.long, ...facts].map((pick) => fact(pick.fact));
   const lines = [
-    '# Skymap: fact sheet',
+    '# CosmoMap: fact sheet',
     '',
     '## In 50 words',
     '',

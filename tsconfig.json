@@ -17,6 +17,14 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "@webgpu/types", "vite/client"]
   },
-  "include": ["src", "tests", "packages/studio/src", "packages/studio/tests"],
+  "include": [
+    "src",
+    "tests",
+    "packages/shared/src",
+    "packages/shared/tests",
+    "packages/mcpm-workbench/tests",
+    "packages/studio/src",
+    "packages/studio/tests"
+  ],
   "exclude": ["tools"]
 }

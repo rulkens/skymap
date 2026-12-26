@@ -32,7 +32,7 @@ import {
   GALAXY_CATALOG_DATA_PREFIX,
 } from '../../src/layers/galaxyCatalog/records/data/galaxyCatalogFormat';
 import { resolveFamousOrientation } from './resolveFamousOrientation';
-import type { GalaxyCatalog } from '../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { FamousGalaxyMetaEntry } from '../../src/@types/loading/FamousGalaxyMetaEntry';
 import { rawDataPath } from '../utils/io/rawDataRegistry';
 import { parseRecipe, type Recipe } from '../famous-curator/plugin/recipe';
@@ -43,11 +43,12 @@ import { squareDeprojectCrop } from './squareDeprojectCrop';
 import { writeMetaSidecar } from '../curation/writeMetaSidecar';
 import { estimateLog10StellarMass } from '../catalog/estimateLog10StellarMass';
 import { writeFamousGalaxyNames } from './writeFamousGalaxyNames';
+import { C_KM_S } from '../../packages/shared/src/utils/math/constants';
 
 /**
  * Convert a curated entry's (RA, Dec, distanceMpc) to Cartesian (x, y, z).
  * Same convention as `raDecZToCartesian` but with an explicit distance
- * (we don't have a redshift for nearby objects).
+ * (a nearby galaxy's velocity is its own motion, not a distance).
  */
 function entryToXyz(e: FamousEntry): [number, number, number] {
   const ra = (e.ra * Math.PI) / 180;
@@ -134,14 +135,8 @@ export function assembleFamousGalaxiesMeta(
   });
 }
 
-async function main(): Promise<void> {
-  const seedPath = rawDataPath('famous.seed');
-  const outDir = resolve('public/data');
-
-  const entries = parseFamousSeed(readFileSync(seedPath, 'utf8'));
-  process.stderr.write(`loaded ${entries.length} famous entries from seed\n`);
-
-  // ── Build the GalaxyCatalog + meta sidecar in lock-step ──────────────
+/** The famous `GalaxyCatalog`: row `i` is seed entry `i`. */
+export function buildFamousCloud(entries: readonly FamousEntry[]): GalaxyCatalog {
   const count = entries.length;
   const cloud: GalaxyCatalog = {
     count,
@@ -159,7 +154,8 @@ async function main(): Promise<void> {
     // parent-survey prefix; both bytes stay 0.
     classByte: new Uint8Array(count),
     parentSurveyByte: new Uint8Array(count),
-    spectroscopicZ: new Float32Array(count),
+    // NaN, not 0: the card omits a redshift nobody measured.
+    spectroscopicZ: new Float32Array(count).fill(NaN),
     orientationIsFallback: new Uint8Array(count),
     // Famous entries always carry a curated real diameter (e.diameterKpc), so
     // no row is a flat-default fallback; every flag stays 0.
@@ -177,6 +173,7 @@ async function main(): Promise<void> {
     cloud.positions[i * 3 + 1] = xyz[1];
     cloud.positions[i * 3 + 2] = xyz[2];
     cloud.diameterKpc[i] = e.diameterKpc;
+    if (e.velocityKmS != null) cloud.spectroscopicZ[i] = e.velocityKmS / C_KM_S;
     // Optional enrichment fields (populated by `expandFamousFromCatalogs`).
     // Each is independent — a seed entry may carry orientation without
     // photometry, or any subset.  Absent fields stay at NaN (the array's
@@ -230,6 +227,19 @@ async function main(): Promise<void> {
       distMpc: Math.hypot(xyz[0], xyz[1], xyz[2]),
     });
   }
+  return cloud;
+}
+
+async function main(): Promise<void> {
+  const seedPath = rawDataPath('famous.seed');
+  const outDir = resolve('public/data');
+
+  const entries = parseFamousSeed(readFileSync(seedPath, 'utf8'));
+  process.stderr.write(`loaded ${entries.length} famous entries from seed\n`);
+
+  // ── Build the GalaxyCatalog + meta sidecar in lock-step ──────────────
+  const cloud = buildFamousCloud(entries);
+  const { count } = cloud;
 
   // Build the meta sidecar after the cloud loop so cloud.axisRatio is fully
   // populated (including fallback values) before calibration derivation reads it.

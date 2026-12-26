@@ -1,0 +1,28 @@
+import type { RenderPipelineSpec } from '../../../../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import type { LabelPickPipelineOptions } from '../../@types/LabelPickPipelineOptions';
+import PICK from '../../../../shaders/labels/pick.wesl?static';
+import { resolveDepthCompare } from '../../../../../../utils/gpu/resolveDepthCompare';
+import { LABEL_PICK_VERTEX_LAYOUT } from '../layouts/labelPickVertexLayout';
+import { LABEL_PICK_LAYOUT } from '../layouts/labelPickLayout';
+
+/** label rectangles into the r32uint pick target; the depth band resolves overlaps (integer formats cannot blend). */
+export function labelPickPipeline(opts: LabelPickPipelineOptions): RenderPipelineSpec {
+  return {
+    label: 'label-pick-pipeline',
+    layout: [LABEL_PICK_LAYOUT],
+    vertex: {
+      module: PICK,
+      entryPoint: opts.reversedZ ? 'vsReversed' : 'vs',
+      buffers: LABEL_PICK_VERTEX_LAYOUT,
+    },
+    fragment: { module: PICK, entryPoint: 'fsPick', targets: [{ format: 'r32uint' }] },
+    primitive: { topology: 'triangle-list' },
+    depthStencil: {
+      format: opts.depthFormat,
+      // Writing depth makes a label's priority independent of its layer's registry position: a
+      // geometry row recorded AFTER this one still loses the pixel to the band already stamped.
+      depthWriteEnabled: true,
+      depthCompare: resolveDepthCompare('nearer', opts.reversedZ),
+    },
+  };
+}

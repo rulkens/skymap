@@ -1,5 +1,5 @@
-import type { AssetSlot } from '../../../@types/loading/AssetSlot';
-import type { AdditiveUpsample } from '../../../@types/rendering/AdditiveUpsample';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { UpsampleRenderer } from '../../../@types/rendering/UpsampleRenderer';
 import type { StellarStreamMeta } from '../catalog/@types/StellarStreamMeta';
 import type { StellarStreamsPayload } from '../catalog/@types/StellarStreamsPayload';
 import type { StellarStreamsRenderer } from '../streaks/@types/StellarStreamsRenderer';
@@ -10,7 +10,7 @@ export type StellarStreamsRuntime = {
   /** The pick: ribbons along the meta's centrelines. */
   readonly ribbonPick: StellarStreamsRibbonPickRenderer;
   /** Blits the half-res haze target into HDR. */
-  readonly hazeUpsample: AdditiveUpsample;
+  readonly hazeUpsample: UpsampleRenderer;
   readonly slot: AssetSlot<StellarStreamsPayload, void>;
   readonly metaSlot: AssetSlot<readonly StellarStreamMeta[], void>;
   /** The committed meta, or null. */

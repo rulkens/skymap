@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Start or stop the skymap Vite dev server in the current worktree. Use when the user types `/dev` or `/dev-stop`, or asks to "start the dev server", "spin up dev", "kill the dev server", or similar. Backgrounds `npm run dev` and reports the URL; reuses the running server if one exists in this session.
+description: Start or stop the CosmoMap Vite dev server in the current worktree. Use when the user types `/dev` or `/dev-stop`, or asks to "start the dev server", "spin up dev", "kill the dev server", or similar. Backgrounds `npm run dev` and reports the URL; reuses the running server if one exists in this session.
 ---
 
 This skill defines two slash commands for managing the Vite dev server in the
@@ -37,7 +37,7 @@ and the shell can be killed via `KillShell`. No PID files, no `/tmp` logs, no
 ## `/dev website` — the marketing site
 
 `/dev website` starts the Astro site in `packages/website` instead of the app: run
-`npm run dev -w @skymap/website` with `run_in_background: true`, wait for its
+`npm run dev -w @cosmomap/website` with `run_in_background: true`, wait for its
 `Local    http://localhost:<port>/` line (port 5800, from `tools/utils/io/devPorts.ts`),
 and report it the same way. Everything else above holds.
 
@@ -70,7 +70,7 @@ Start: `/dev` for the app and `/dev website` for the site.
   `clip`, `home`, `layers` (`layers=cosmicWebFilaments,-starCatalog`: `name` on,
   `-name` off, `survey:item` one item, `label:name` a layer's captions, `-label` / `label` every caption); values
   raw, not URL-encoded; full table in `src/state/url/hashParamSources.ts`. Plans put these links in the DoD smoke section.
-- **Phone or another device: HTTPS only.** Start `SKYMAP_HTTPS=1 npm run dev`
+- **Phone or another device: HTTPS only.** Start `COSMOMAP_HTTPS=1 npm run dev`
   (binds the LAN), never `npm run dev -- --host` over http: on a bare IP WebGPU is
   off (no secure context, blank app) and the remote's pairing QR link fails. It
   needs a cert pair in the worktree's gitignored `.certs/` (`readCertPair` takes
@@ -91,7 +91,7 @@ Start: `/dev` for the app and `/dev website` for the site.
 
 ## Anti-patterns
 
-- **Don't** write a `/tmp/skymap-dev-*.log` or `.claude/dev-pid` file. The
+- **Don't** write a `/tmp/cosmomap-dev-*.log` or `.claude/dev-pid` file. The
   harness's `BashOutput` is the log; the shell ID is the handle.
 - **Don't** add a `--port <N>` flag to `npm run dev`. Vite's auto-increment is
   what makes multiple worktrees coexist without coordination.

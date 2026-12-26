@@ -1,32 +1,29 @@
-/**
- * writeGlyphInstances — one label's glyph quads as instance records (`GLYPH_INSTANCE_BYTES`,
- * `VsIn` attributes 1–5 in labels/io.wesl) from instance `start`; the caller checks they fit.
- */
-
+import type { GlyphColumns } from '../../../@types/rendering/GlyphColumns';
 import type { GlyphQuad } from '../../../@types/rendering/GlyphQuad';
-import { GLYPH_INSTANCE_BYTES } from '../../../data/labels/glyphInstanceBytes';
 
+/**
+ * one label's glyph quads as rows of the glyph columns, from row `start`;
+ * the caller checks they fit.
+ */
 export function writeGlyphInstances(
   quads: readonly GlyphQuad[],
   labelIndex: number,
   fontIndex: number,
-  out: { readonly glyphF32: Float32Array; readonly glyphU32: Uint32Array },
+  out: GlyphColumns,
   start: number,
 ): void {
-  let at = start;
+  let row = start;
   for (const q of quads) {
-    const base = at * (GLYPH_INSTANCE_BYTES / 4);
-    out.glyphF32[base + 0] = q.localOffsetX;
-    out.glyphF32[base + 1] = q.localOffsetY;
-    out.glyphF32[base + 2] = q.localSizeW;
-    out.glyphF32[base + 3] = q.localSizeH;
-    out.glyphF32[base + 4] = q.uvU0;
-    out.glyphF32[base + 5] = q.uvV0;
-    out.glyphF32[base + 6] = q.uvU1;
-    out.glyphF32[base + 7] = q.uvV1;
-    // Integers go through the u32 view so their bit patterns stay exact.
-    out.glyphU32[base + 8] = labelIndex;
-    out.glyphU32[base + 9] = fontIndex;
-    at++;
+    out.localOffset[row * 2] = q.localOffsetX;
+    out.localOffset[row * 2 + 1] = q.localOffsetY;
+    out.localSize[row * 2] = q.localSizeW;
+    out.localSize[row * 2 + 1] = q.localSizeH;
+    out.uvRect[row * 4] = q.uvU0;
+    out.uvRect[row * 4 + 1] = q.uvV0;
+    out.uvRect[row * 4 + 2] = q.uvU1;
+    out.uvRect[row * 4 + 3] = q.uvV1;
+    out.labelIndex[row] = labelIndex;
+    out.fontIndex[row] = fontIndex;
+    row++;
   }
 }

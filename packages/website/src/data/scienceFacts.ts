@@ -4,10 +4,10 @@ import { REPO_BLOB } from './siteIdentity';
 import { formatDate } from '../utils/formatDate';
 
 const CHECKED = '2026-10-06';
-const IN_REPO = 'in the Skymap repository';
+const IN_REPO = 'in the CosmoMap repository';
 
 /**
- * The Science page's claims, spread into FACTS. A claim about what Skymap does
+ * The Science page's claims, spread into FACTS. A claim about what CosmoMap does
  * cites the file that does it; a claim about the sky cites the paper or the
  * catalogue's own page. Numbers worked out from two inputs (the horizon for a
  * given Hubble constant, a velocity as megaparsecs) are redone in
@@ -55,14 +55,14 @@ export const SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'sci-galaxy-distance',
     text: 'Beyond 30 megaparsecs (98 million light-years) a galaxy’s distance is computed from its redshift. It is a comoving distance, the distance today, in a flat Lambda-CDM model, the standard model of cosmology, with a Hubble constant of 70 km/s per megaparsec and a matter density of 0.315.',
-    source: `${REPO_BLOB}/src/utils/math/redshiftToDistanceMpc.ts`,
+    source: `${REPO_BLOB}/packages/shared/src/utils/math/redshiftToDistanceMpc.ts`,
     sourceLabel: `the redshift-to-distance function, ${IN_REPO}`,
     checked: CHECKED,
   },
   {
     id: 'sci-h0-range',
     text: 'The Hubble constant is the rate at which space expands. Measurements run from about 67 to about 73 km/s per megaparsec, and every redshift distance scales inversely with it. A galaxy we place at 100 megaparsecs would sit at about 96 with a constant of 73, or 104 with 67.4.',
-    source: `${REPO_BLOB}/src/utils/math/constants.ts`,
+    source: `${REPO_BLOB}/packages/shared/src/utils/math/constants.ts`,
     sourceLabel: `the constants file, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -90,7 +90,7 @@ export const SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'sci-star-distance',
     text: 'Star distances are the Bailer-Jones estimates, statistical distances built on Gaia parallax (the yearly shift of a star against the background as Earth orbits the Sun). We take the estimate that also uses colour and brightness first, the parallax-only one second, and the Gaia Catalogue of Nearby Stars last. We never use one divided by parallax.',
-    source: `${REPO_BLOB}/tools/stars/resolveStarDistancePc.ts`,
+    source: `${REPO_BLOB}/tools/stars-rs/src/input/population/assemble.rs`,
     sourceLabel: `the star-distance rule, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -337,7 +337,7 @@ export const SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'sim-exposure',
     text: 'Brightness is adjusted for a screen. The exposure applied to stars rises nearly fivefold as the camera pulls back from 1 parsec to 10 kiloparsecs, because a monitor cannot adapt to the dark as an eye does.',
-    source: `${REPO_BLOB}/src/layers/starCatalog/photometry/utils/starExposureRamp.ts`,
+    source: `${REPO_BLOB}/src/utils/photometry/starExposureRamp.ts`,
     sourceLabel: `the star exposure ramp, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -368,16 +368,16 @@ export const SCIENCE_FACTS: readonly Fact[] = [
     id: 'sci-built-counts',
     about: 'app',
     text: 'The counts of galaxies, quasars and Gaia stars are for the largest data size as published on 6 October 2026. Each galaxy file is a 16-byte header and 64 bytes per object, so a count is the size of the file once decompressed, minus 16, divided by 64.',
-    source: 'https://skymap-data.rulkens.com/data/manifest.json',
+    source: 'https://data.cosmomap.org/data/manifest.json',
     sourceLabel: 'the published data manifest',
     checked: CHECKED,
   },
   {
-    id: 'sci-cite-skymap',
+    id: 'sci-cite-cosmomap',
     about: 'app',
-    text: `Skymap is archived on Zenodo. The DOI ${CITATION.conceptDoi} always points to the newest version; version ${CITATION.version}, released on ${formatDate(CITATION.released)}, ${CITATION.versionDoi ? `has its own DOI, ${CITATION.versionDoi}` : 'gets a DOI of its own from Zenodo, which we print here once it is in the citation file'}.`,
+    text: `CosmoMap is archived on Zenodo. The DOI ${CITATION.conceptDoi} always points to the newest version; version ${CITATION.version}, released on ${formatDate(CITATION.released)}, ${CITATION.versionDoi ? `has its own DOI, ${CITATION.versionDoi}` : 'gets a DOI of its own from Zenodo, which we print here once it is in the citation file'}.`,
     source: `https://doi.org/${CITATION.conceptDoi}`,
-    sourceLabel: 'Skymap on Zenodo',
+    sourceLabel: 'CosmoMap on Zenodo',
     checked: CHECKED,
   },
   {

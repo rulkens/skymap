@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../../../@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { FrameView } from '../../../../@types/engine/frame/FrameView';
 import type { StarCatalogSettings } from '../../@types/StarCatalogSettings';
 import type { StarCatalogId } from '../../@types/StarCatalogId';
@@ -9,11 +9,11 @@ import {
   STAR_GLOW_MIN_PX,
   STAR_PICK_MIN_RADIUS_PX,
   STAR_SIZE_REF_PX,
-} from '../../photometry/data/starCullSlack';
+} from '../../../../data/rendering/starCullSlack.constants';
 import { rebaseViewProj } from '../../../../utils/camera/projection/rebaseViewProj';
 import { narrowMat4 } from '../../../../utils/math/narrowMat4';
 import { frustumPlanesFromViewProj } from '../../../../utils/camera/frustum/frustumPlanesFromViewProj';
-import { starExposureRamp } from '../../photometry/utils/starExposureRamp';
+import { starExposureRamp } from '../../../../utils/photometry/starExposureRamp';
 import { starSourcesInBand } from './starSourcesInBand';
 import { FLOATS_PER_VIEW } from '../../../../services/gpu/octree/octreeCutLayout';
 
@@ -27,7 +27,7 @@ import { FLOATS_PER_VIEW } from '../../../../services/gpu/octree/octreeCutLayout
  * sees.
  */
 export function starCutInputs(
-  runtime: Pick<StarCatalogRuntime, 'renderer' | 'catalogs'>,
+  runtime: Pick<StarCatalogRuntime, 'surveys' | 'catalogs'>,
   settings: StarCatalogSettings,
   fade: Readonly<Record<StarCatalogId, number>>,
   views: readonly FrameView[],

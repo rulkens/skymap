@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * create — mints a non-null renderer and a slot whose commit closes over it
  * directly (Task 3's whole point: no `state.gpu` reach, no `?.` guard). The
@@ -13,31 +14,15 @@ vi.mock('../../../src/layers/flow/streamlines/load/flowFieldFetcher', () => ({
   flowFieldFetcher: mockFetch,
 }));
 
+import { fakeGpuDevice } from '../../helpers/gpu/fakeGpuDevice';
 import { create } from '../../../src/layers/flow/create';
+import { flowFieldGpu } from '../../../src/layers/flow/streamlines/utils/flowFieldGpu';
 import { flowLayer } from '../../../src/layers/flow/layer';
 import type { LayerCoreDeps } from '../../../src/@types/engine/layer/LayerCoreDeps';
-import type { ScalarCube } from '../../../src/@types/data/volume/ScalarCube';
-
-/** Minimal GPUDevice mock — construction-only, mirrors flowFieldRenderer.test.ts. */
-function mockDevice(): GPUDevice {
-  return {
-    createTexture: vi.fn(() => ({ createView: vi.fn(() => ({})), destroy: vi.fn() })),
-    createBuffer: vi.fn(() => ({ destroy: vi.fn() })),
-    createSampler: vi.fn(() => ({})),
-    createShaderModule: vi.fn(() => ({
-      getCompilationInfo: () => Promise.resolve({ messages: [] }),
-    })),
-    createBindGroupLayout: vi.fn(() => ({})),
-    createPipelineLayout: vi.fn(() => ({})),
-    createComputePipeline: vi.fn(() => ({})),
-    createRenderPipeline: vi.fn(() => ({ getBindGroupLayout: vi.fn(() => ({})) })),
-    createBindGroup: vi.fn(() => ({})),
-    queue: { writeBuffer: vi.fn(), writeTexture: vi.fn() },
-  } as unknown as GPUDevice;
-}
+import type { ScalarCube } from '../../../packages/shared/src/@types/data/volume/ScalarCube';
 
 function mockCube(): ScalarCube {
-  return {
+  return fake<ScalarCube>({
     dims: [4, 4, 4],
     channels: 4,
     voxels: new Uint16Array(4 * 4 * 4 * 4),
@@ -48,31 +33,30 @@ function mockCube(): ScalarCube {
     valueMin: 0,
     valueMax: 1,
     velocityStats: { speedKmsMax: 1, speedKmsP99: 1, deltaP99: 1 },
-  } as unknown as ScalarCube;
+  });
 }
 
 describe('flow create', () => {
   it('mints a non-null renderer and a slot whose commit uploads into it', async () => {
-    const deps = { ctx: { device: mockDevice() } } as unknown as LayerCoreDeps;
-    const runtime = create(deps);
+    const deps = fake<LayerCoreDeps>({ ctx: { device: fakeGpuDevice() } });
+    const runtime = await create(deps);
     expect(runtime.renderer).not.toBeNull();
     expect(runtime.slot).not.toBeNull();
 
     const cube = mockCube();
     mockFetch.mockResolvedValue(cube);
-    const uploadSpy = vi.spyOn(runtime.renderer, 'upload');
 
     runtime.slot.load(undefined as never);
     await vi.waitFor(() => expect(runtime.slot.state().kind).toBe('ready'));
 
-    // The slot's own renderer, not a second copy reached via `state.gpu` —
-    // there is no `state` argument for it to reach through.
-    expect(uploadSpy).toHaveBeenCalledWith(cube);
+    // The slot committed into the runtime's own renderer, and armed its first seed.
+    expect(flowFieldGpu(runtime.renderer)).not.toBeNull();
+    expect(runtime.sim.reseed.consume()).toBe(true);
   });
 
-  it('contributes exactly one named "flow" row to each runtime-bound surface', () => {
-    const deps = { ctx: { device: mockDevice() } } as unknown as LayerCoreDeps;
-    const runtime = flowLayer.create(deps);
+  it('contributes exactly one named "flow" row to each runtime-bound surface', async () => {
+    const deps = fake<LayerCoreDeps>({ ctx: { device: fakeGpuDevice() } });
+    const runtime = await flowLayer.create(deps);
 
     expect(flowLayer.passes(runtime).map((p) => p.name)).toEqual(['flow']);
     expect(flowLayer.computes?.(runtime).map((c) => c.name)).toEqual(['flow']);

@@ -6,11 +6,10 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 /**
  * Judge one `href`/`src` found on the page at URL path `pagePath`.
  *
- * Three kinds of target: external (skipped), under the site's base (must be a
- * built file, a directory with an `index.html`, or an allow-listed page that
- * is not built yet), and root-absolute outside the base, which belongs to the
- * main shell: `/` is the app itself, where a `#` must be a view the app has,
- * and anything else must be a file in the repo's `public/`.
+ * Four kinds of target: external (skipped), the app (where a `#` must be a
+ * view the app has), the site's own (a built file, a directory with an
+ * `index.html`, or an allow-listed page that is not built yet), and the
+ * shared root statics, files in the repo's `public/` that the app build ships.
  */
 export function resolveSiteLink(
   pagePath: string,
@@ -26,18 +25,13 @@ export function resolveSiteLink(
   const pathPart = beforeHash.split('?')[0]!;
   const path = pathPart === '' ? pagePath : new URL(pathPart, `http://site${pagePath}`).pathname;
 
-  if (!path.startsWith(ctx.base)) {
-    if (path === '/') {
-      // A built page writes `&` as an entity; the app is handed the character.
-      const problem = hash === '' ? null : ctx.appProblem(hash.replaceAll('&amp;', '&'));
-      return problem === null ? { kind: 'ok' } : { kind: 'broken', reason: problem };
-    }
-    return ctx.hasPublic(path.slice(1))
-      ? { kind: 'ok' }
-      : { kind: 'broken', reason: `${path} is not a file in public/` };
+  if (path === ctx.app) {
+    // A built page writes `&` as an entity; the app is handed the character.
+    const problem = hash === '' ? null : ctx.appProblem(hash.replaceAll('&amp;', '&'));
+    return problem === null ? { kind: 'ok' } : { kind: 'broken', reason: problem };
   }
 
-  const rel = path.slice(ctx.base.length);
+  const rel = path.slice(1);
   const target = [
     rel === '' || rel.endsWith('/') ? `${rel}index.html` : rel,
     `${rel}/index.html`,
@@ -46,9 +40,10 @@ export function resolveSiteLink(
   const listed = ctx.notYetBuilt.includes(sitePath);
 
   if (!target) {
+    if (ctx.hasPublic(rel)) return { kind: 'ok' };
     return listed
       ? { kind: 'pending', path: sitePath }
-      : { kind: 'broken', reason: `${path} is not built` };
+      : { kind: 'broken', reason: `${path} is neither built nor a file in public/` };
   }
   if (listed) return { kind: 'stale-pending', path: sitePath };
   if (hash !== '' && hash !== 'top' && target.endsWith('.html') && !ctx.idsOf(target).has(hash)) {

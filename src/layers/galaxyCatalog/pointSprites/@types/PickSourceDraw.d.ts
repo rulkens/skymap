@@ -23,7 +23,7 @@ export type PickSourceDraw = {
   count: number;
   /**
    * The per-source SourceUniforms GPU buffer. GalaxyPickRenderer builds its
-   * own bind group against the canonical sourceUniformsBgl layout to
+   * own bind group against SOURCE_UNIFORMS_LAYOUT to
    * bind this buffer at @group(2). Per-source identity (the 6-bit
    * sourceCode) flows from here into the picker's packed
    * (sourceCode << 26 | instanceIdx) output.

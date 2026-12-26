@@ -5,7 +5,7 @@ import type { ContactMail } from '../../@types/worker/ContactMail';
 export function buildContactMail(fields: ContactFields, to: string, from: string): ContactMail {
   return {
     to,
-    from: { email: from, name: 'skymap website' },
+    from: { email: from, name: 'CosmoMap website' },
     replyTo: fields.email,
     subject: `Website enquiry from ${fields.name}`,
     text: `Name: ${fields.name}\nOrganisation: ${fields.organisation}\nEmail: ${fields.email}\n\n${fields.message}\n`,

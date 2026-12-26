@@ -23,6 +23,6 @@ export function shareImage(pathname: string): ShareImage {
   return {
     src,
     ...SHARE_CARD_SIZE,
-    alt: `${siteShot(card.shot).alt} Over it, the Skymap logo and the words ${pageLabel(card.path)}.`,
+    alt: `${siteShot(card.shot).alt} Over it, the CosmoMap logo and the words ${pageLabel(card.path)}.`,
   };
 }

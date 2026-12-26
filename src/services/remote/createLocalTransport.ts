@@ -21,6 +21,7 @@ function openLink(
   path: () => string,
   stopCode: number,
   onFrame: (frame: RelayFrame) => void,
+  reconnectDelayMs: number,
 ): RemoteLink {
   const textListeners = new Set<(text: string) => void>();
   const statusListeners = new Set<(status: RemoteLinkStatus) => void>();
@@ -44,7 +45,7 @@ function openLink(
     };
     ws.onclose = (event) => {
       setStatus('closed');
-      if (!closed && event.code !== stopCode) retry = setTimeout(connect, RECONNECT_DELAY_MS);
+      if (!closed && event.code !== stopCode) retry = setTimeout(connect, reconnectDelayMs);
     };
   };
   connect();
@@ -69,7 +70,7 @@ function openLink(
   };
 }
 
-function hostLink(): DomeLink {
+function hostLink(reconnectDelayMs: number): DomeLink {
   const roomListeners = new Set<(room: RelayRoom) => void>();
   // Reconnecting with the last issued code lets a restarted dev relay keep the phones' room.
   let last: RoomCode | null = null;
@@ -80,6 +81,7 @@ function hostLink(): DomeLink {
       last = code;
       for (const listener of roomListeners) listener({ code, origin, onSky });
     },
+    reconnectDelayMs,
   );
   return {
     ...link,
@@ -90,14 +92,16 @@ function hostLink(): DomeLink {
   };
 }
 
-export function createLocalTransport(): RemoteTransport {
+// The delay is a parameter so the socket tests do not wait a real second per retry.
+export function createLocalTransport(reconnectDelayMs = RECONNECT_DELAY_MS): RemoteTransport {
   return {
-    host: hostLink,
+    host: () => hostLink(reconnectDelayMs),
     open: (room) =>
       openLink(
         () => room,
         ROOM_ROTATED_CLOSE_CODE,
         () => {},
+        reconnectDelayMs,
       ),
   };
 }

@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * engineSliceDispatches — the core wiring site that still dispatches an
  * engineSlice action of its own: `installLoadProgress`. Spin up a real Redux
@@ -12,7 +13,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createAppStore } from '../../../../src/store/createAppStore';
 import { engineLoadProgressChanged } from '../../../../src/state/engine/engineSlice';
-import type { AssetSlot } from '../../../../src/@types/loading/AssetSlot';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { SourceId } from '../../../../src/@types/data/SourceId';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 import type { LoadProgressState } from '../../../../src/@types/loading/LoadProgressState';
@@ -46,11 +47,11 @@ function makeProgressState(): EngineState {
     cancel: () => {},
     release: () => {},
   });
-  return {
+  return fake<EngineState>({
     subsystems: { loadProgress: null },
     // The starCatalog Layer's Gaia slot is the real-world example this fixture stands in for.
     slotsByKey: new Map([['gaiaStars' as SourceId, stubSlot('gaia-stars')]]),
-  } as unknown as EngineState;
+  });
 }
 
 describe('installLoadProgress → engineLoadProgressChanged', () => {
@@ -65,7 +66,7 @@ describe('installLoadProgress → engineLoadProgressChanged', () => {
     const state = makeProgressState();
     const deps: BootstrapDeps = {
       canvas: {} as HTMLCanvasElement,
-      cb: { store } as unknown as BootstrapDeps['cb'],
+      cb: fake<BootstrapDeps['cb']>({ store }),
       readRoot: () => store.getState(),
       composition: STUB_COMPOSITION,
       frameRef: { current: () => {} },

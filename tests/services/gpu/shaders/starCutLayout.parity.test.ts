@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * Parity guard: the star cut's WESL declarations are hand-mirrored from
  * `octreeCutLayout.ts` (`?static` linking injects no values). A drift is
@@ -26,7 +27,7 @@ import {
   writeOctreeCutUniforms,
 } from '../../../../src/services/gpu/octree/octreeCutLayout';
 import type { Octree } from '../../../../src/@types/octree/Octree';
-import { starOctreeFromSkst } from '../../../../src/layers/starCatalog/survey/utils/starOctreeFromSkst';
+import { starOctreeOfRows } from '../../../helpers/octree/starOctreeOfRows';
 import type { StarColumns } from '../../../../src/layers/starCatalog/survey/@types/StarColumns';
 
 function shader(file: string): string {
@@ -172,12 +173,12 @@ describe('struct CutUniforms', () => {
   });
 
   it('writeOctreeCutUniforms lands each value where the struct says', () => {
-    const catalog = {
+    const catalog = fake<Octree<StarColumns>>({
       family: 'star',
       grid: { bits: 9, cellEdge: 2, origin: [0, 0, 0] },
       nodes: { count: 5 },
       chunkNodeCap: 4,
-    } as unknown as Octree<StarColumns>;
+    });
     const planes = new Float32Array(FLOATS_PER_VIEW).fill(0.75);
     const buf = new ArrayBuffer(CUT_UNIFORM_BYTES);
     writeOctreeCutUniforms(buf, catalog, { slots: 3 }, [0, 0, 0], {
@@ -226,25 +227,20 @@ describe('struct CutNode', () => {
   });
 
   it('packOctreeCutNodes lands each value where the struct says', () => {
-    const catalog = starOctreeFromSkst({
-      starCount: 3,
-      nodeCount: 2,
-      mortonBitsPerAxis: 9,
-      cellEdgePc: 1,
-      gridOrigin: [0, 0, 0],
-      nodes: [
-        { mortonIndex: 1, level: 0, childMask: 0, firstRecord: 40, recordCount: 3 },
-        { mortonIndex: 0, level: 1, childMask: 0b10, firstRecord: 43, recordCount: 1 },
+    const catalog = starOctreeOfRows(
+      [
+        [0, 1, 0, 40, 3, 0],
+        [1, 0, 0b10, 43, 0, 3],
       ],
-      records: new Uint8Array(6 * 44),
-    });
+      { cellEdge: 1, recordCount: 3, totalRecords: 44 },
+    );
     const words = packOctreeCutNodes(catalog, 0);
     const at = (node: number, name: string) =>
       words[node * CUT_NODE_WORDS + fields.find((f) => f.name === name)!.byteOffset / WORD_BYTES];
     expect(at(0, 'grid')).toBe(1);
     expect(at(0, 'firstRecord')).toBe(40);
-    // A v1 leaf: own records, children resident (it has none). A v1 aggregate:
-    // no own records, a blob over its leaf's 3 stars.
+    // A leaf: own records, children resident (it has none). An aggregate: no own
+    // records, a blob over its leaf's 3 stars.
     expect(at(0, 'bits')).toBe((3 << 8) | (1 << 5) | 0);
     expect(at(0, 'blobCount')).toBe(0);
     expect(at(0, 'parent')).toBe(1);

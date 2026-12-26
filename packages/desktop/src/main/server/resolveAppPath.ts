@@ -20,8 +20,10 @@ export function resolveAppPath(urlPath: string, roots: AppRoots): string | 'ca' 
   // Windows reads a backslash as a separator; a NUL makes fs throw.
   if (path.includes('\\') || path.includes('\0')) return null;
   if (path === '/ca.crt') return 'ca';
-  if (!path.startsWith(DATA_PREFIX))
-    return resolveInside(roots.dist, path.slice(1) || 'index.html');
+  if (!path.startsWith(DATA_PREFIX)) {
+    const rel = path.slice(1);
+    return resolveInside(roots.dist, rel === '' || rel.endsWith('/') ? `${rel}index.html` : rel);
+  }
   const file = resolveInside(roots.data, path.slice(DATA_PREFIX.length));
   if (file === null) return null;
   const key = relative(roots.data, file).toLowerCase();

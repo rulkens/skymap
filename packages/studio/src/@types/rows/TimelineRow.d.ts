@@ -1,7 +1,3 @@
-/**
- * One visible row of the outline and its track lane, derived by `buildTimeline` from the draft and
- * the compile. Times are seconds from clip start; all three are null until the draft resolves.
- */
 import type { ClipCompileReason } from '../../../../../src/@types/animation/ClipCompileReason';
 import type { GlyphId } from '../kinds/GlyphId';
 import type { OscWave } from './OscWave';
@@ -11,6 +7,10 @@ import type { RowKind } from './RowKind';
 import type { RowLabel } from './RowLabel';
 import type { RowRef } from './RowRef';
 
+/**
+ * One visible row of the outline and its track lane, derived by `buildTimeline` from the draft and
+ * the compile. Times are seconds from clip start; all three are null until the draft resolves.
+ */
 export type TimelineRow = {
   /** `rowKey(ref)`. */
   readonly id: string;

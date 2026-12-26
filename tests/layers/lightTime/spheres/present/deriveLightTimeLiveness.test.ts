@@ -1,9 +1,10 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect } from 'vitest';
 
 import { deriveLightTimeLiveness } from '../../../../../src/layers/lightTime/spheres/present/deriveLightTimeLiveness';
 import { LIGHT_TIME_SPHERES } from '../../../../../src/layers/lightTime/spheres/data/lightTimeSpheres';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 
 const radiusOf = (id: string) => LIGHT_TIME_SPHERES.find((s) => s.id === id)!.radiusMpc;
 const indexOf = (id: string) => LIGHT_TIME_SPHERES.findIndex((s) => s.id === id);
@@ -15,7 +16,7 @@ const EARTH: Vec3 = [5e-6, -2e-6, 1e-6];
 const DEFAULT_FOCAL_PX = 1800 / (2 * Math.tan(Math.PI / 6));
 
 function makeCtx(drawCamPos: Vec3, focalPx = DEFAULT_FOCAL_PX): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: {
       nowMs: 0,
       focusBlend: 0,
@@ -25,7 +26,7 @@ function makeCtx(drawCamPos: Vec3, focalPx = DEFAULT_FOCAL_PX): FrameView {
     drawPxPerRad: focalPx,
     canvasSize: { width: 3200, height: 1800 },
     dpr: 2,
-  } as unknown as FrameView;
+  });
 }
 
 const threeLightHoursOut: Vec3 = [EARTH[0] + 3 * radiusOf('light-time:hour'), EARTH[1], EARTH[2]];

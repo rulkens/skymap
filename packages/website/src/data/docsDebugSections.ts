@@ -69,6 +69,12 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
     file: 'src/layers/localBubble/shell/ui/LocalBubbleTuningSectionContainer.tsx',
   },
   {
+    heading: 'Interstellar dust (tuning)',
+    shows:
+      'What the dust shows: the stars it dims and reddens, or the dust itself as a warm glow or in the cosmic web’s density colours. Each view has its own sliders: for extinction, how strongly the dust dims, the size of the texture that holds it, R_V, the reddening law, and its redness; for the glow, its contrast, trim, density and exposure; for density, its density and contrast.',
+    file: 'src/layers/interstellarDust/controls/ui/InterstellarDustTuningSectionContainer.tsx',
+  },
+  {
     heading: 'Stellar streams tuning',
     shows:
       'Each stream is drawn twice, as sharp streaks and as a wide haze; for each, its brightness, size, stretch along the orbit, smallest size on screen and drift. A button puts both back to their defaults.',
@@ -145,6 +151,18 @@ export const DOCS_DEBUG_SECTIONS: readonly DocsDebugSection[] = [
     shows:
       'The film look’s switch, its letterbox and the letterbox’s ratio (2.39:1 scope by default, down to 9:16 portrait), then two groups. Grade: contrast, black lift, split tone, grain and grain size, vignette, chromatic aberration, edge softness and the anamorphic squeeze. Glow: the firefly cap the Sun may bloom up to, the streak’s threshold, strength, length and blue tint, and the veiling glare.',
     file: `${PANEL}/FilmTuningSection/FilmTuningSection.tsx`,
+  },
+  {
+    heading: 'Shadows',
+    shows:
+      'The sun shadows of rovers, craft and moons, on themselves and on the ground: a switch to turn them off, the size of each shadow map (512, 1024 or 2048 pixels a side), and how each pixel reads it: a depth bias, a step off the surface, the number of samples (1, 4, 9 or 16) and how far apart they lie.',
+    file: `${PANEL}/MeshShadowsSection/MeshShadowsSection.tsx`,
+  },
+  {
+    heading: 'Surface sites',
+    shows:
+      'A slider that raises or lowers the focused rover, probe sphere or scene on its ground, up to half a metre either way, on top of the ground height worked out for it. Each keeps its own height; with nothing like it in focus, the slider is greyed out. The camera keeps orbiting the unmoved spot.',
+    file: `${PANEL}/SurfaceSitesSection/SurfaceSitesSection.tsx`,
   },
   {
     heading: 'Galaxy Provenance',

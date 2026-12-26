@@ -46,7 +46,7 @@ export function resolveFrameBasis(
   }
 
   const { durationMs } = frameTween;
-  // A 0 ms tween is a `frameTo` snap: at elapsed 0 the fraction would be 0/0.
+  // A 0 ms roll snaps: at elapsed 0 the fraction would be 0/0 = NaN.
   const t = EASE[frameTween.easing](durationMs > 0 ? frameTweenElapsedMs / durationMs : 1);
   const q = quat.slerp(frameTween.fromQuat, ORIENTATION_FRAME_QUATERNIONS[frameTween.to], t);
   return toRegistryMat3(mat3.fromQuat(q));

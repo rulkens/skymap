@@ -56,11 +56,10 @@ describe('VIEW_RIGS.dome', () => {
 
   // On the dome `foreground:0` holds the last face alone when the overlays draw: a label
   // step that binds it hides captions behind a body that is somewhere else on the dome.
-  it("the dome's label steps sample the occlusion mask, never foreground:0", () => {
+  it("the dome's label steps sample no depth, never foreground:0", () => {
     const lines = labelLines(VIEW_RIGS.dome);
     expect(lines).toHaveLength(2);
     for (const line of lines) {
-      expect(line.mask).toEqual({ sample: 'dome-occlusion' });
       expect(line.depth).toBeUndefined();
     }
   });

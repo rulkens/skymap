@@ -1,31 +1,31 @@
-/**
- * createCosmicWebDensitySlot — one density row's asset slot, construction-pure. Its commit waits
- * for the jitter mask, so no frame marches a cube with zero jitter (a visible step grid) while the
- * mask is still on its way.
- */
-
-import { createAssetSlot } from '../../../../services/loading/AssetSlot';
-import { cosmicWebDensityFetcher } from './cosmicWebDensityFetcher';
+import { createAssetSlot } from '../../../../../packages/shared/src/services/loading/AssetSlot';
 import { COSMIC_WEB_DENSITY_SOURCE_ROWS } from '../../sources/cosmicWebDensitySourceRows';
-import type { AssetSlot } from '../../../../@types/loading/AssetSlot';
-import type { ScalarCube } from '../../../../@types/data/volume/ScalarCube';
-import type { CosmicWebDensityFieldId } from '../../@types/CosmicWebDensityFieldId';
-import type { VolumeFieldRenderer } from '../../../../@types/rendering/VolumeFieldRenderer';
+import type { AssetSlot } from '../../../../../packages/shared/src/@types/loading/AssetSlot';
+import type { GpuVolume } from '../../../../@types/rendering/GpuVolume';
 import type { CosmicWebDensityReq } from '../@types/CosmicWebDensityReq';
+import type { CosmicWebDensitySlotDeps } from '../../@types/CosmicWebDensitySlotDeps';
 
+/** createCosmicWebDensitySlot — one density row's asset slot, construction-pure. */
 export function createCosmicWebDensitySlot(
   entry: (typeof COSMIC_WEB_DENSITY_SOURCE_ROWS)[number],
-  renderer: VolumeFieldRenderer<CosmicWebDensityFieldId>,
-  jitterMaskReady: Promise<void>,
-): AssetSlot<ScalarCube, CosmicWebDensityReq> {
+  { fetch }: CosmicWebDensitySlotDeps,
+): AssetSlot<GpuVolume, CosmicWebDensityReq> {
   const id = entry.id;
-  return createAssetSlot<ScalarCube, CosmicWebDensityReq>({
+  let held: GpuVolume | null = null;
+  return createAssetSlot<GpuVolume, CosmicWebDensityReq>({
     name: id,
-    fetch: cosmicWebDensityFetcher,
-    commit: async (cube) => {
-      await jitterMaskReady;
-      renderer.upload(id, cube, entry);
+    fetch,
+    // The march reads `current()`; the volume it replaces is freed in the same microtask run that
+    // publishes the new one, so no frame draws a destroyed texture.
+    commit: async (volume) => {
+      held?.texture.destroy();
+      held = volume;
     },
-    onRelease: () => renderer.unload(id),
+    onRelease: () => {
+      held?.texture.destroy();
+      held = null;
+    },
+    // A volume that never committed (superseded in flight).
+    dispose: (volume) => volume.texture.destroy(),
   });
 }

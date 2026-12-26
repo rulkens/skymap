@@ -5,7 +5,7 @@
  * Committed to git and rebuilt by hand via `npm run build-blue-noise-mask`; seeded, so a rebuild
  * writes identical bytes. No JSON sidecar: the dimensions are the constants. We build our own
  * rather than ship NVIDIA's STBN masks because neither of their licences (NVIDIA Source Code
- * License, RTX SDKs License) allows bundling them in skymap.
+ * License, RTX SDKs License) allows bundling them in cosmomap.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

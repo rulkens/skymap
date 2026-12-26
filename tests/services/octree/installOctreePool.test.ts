@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, it, vi } from 'vitest';
 
 import { installOctreePool } from '../../../src/services/octree/installOctreePool';
@@ -10,7 +11,7 @@ type Records = { readonly count: number };
 const SOURCE = 'void';
 const FORMAT = { chunkPath: () => 'unused', decodeRecords: (): Records => ({ count: 0 }) };
 // A degenerate bake (a `--limit` dev run): no index records, no chunks.
-const EMPTY = { chunks: [], chunkCount: 0, records: { count: 0 } } as unknown as Octree<Records>;
+const EMPTY = fake<Octree<Records>>({ chunks: [], chunkCount: 0, records: { count: 0 } });
 
 function hostWith(upload: () => number, previous: OctreeChunkStream<Records>) {
   const host: OctreePoolHost<Records> = {
@@ -24,7 +25,7 @@ function hostWith(upload: () => number, previous: OctreeChunkStream<Records>) {
 describe('installOctreePool', () => {
   it('a zero-chunk index installs no stream and replaces the previous one', () => {
     const destroy = vi.fn();
-    const host = hostWith(() => 0, { destroy } as unknown as OctreeChunkStream<Records>);
+    const host = hostWith(() => 0, fake<OctreeChunkStream<Records>>({ destroy }));
 
     installOctreePool(host, SOURCE, EMPTY, 8, FORMAT);
 
@@ -34,7 +35,7 @@ describe('installOctreePool', () => {
 
   it('a renderer that throws leaves the previous stream installed', () => {
     const destroy = vi.fn();
-    const previous = { destroy } as unknown as OctreeChunkStream<Records>;
+    const previous = fake<OctreeChunkStream<Records>>({ destroy });
     const host = hostWith(() => {
       throw new Error('past the pool cap');
     }, previous);

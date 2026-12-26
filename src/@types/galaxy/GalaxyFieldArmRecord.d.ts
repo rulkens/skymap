@@ -1,6 +1,6 @@
 /**
  * GalaxyFieldArmRecord — one arm's personality/meander/clump/wave lanes, read
- * back out of `gen.armTable` (`generationUboLayout.ts`'s `armTable` array) in
+ * back out of `gen.armTable` (`generationUniformsLayout.ts`'s `armTable` array) in
  * the exact field order `generate.wesl`'s `armStarSample` consumes them.
  *
  * `age` (lane 7) is the one field the sprite shader does NOT consume: it

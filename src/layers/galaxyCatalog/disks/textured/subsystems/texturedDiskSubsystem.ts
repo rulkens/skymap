@@ -27,10 +27,12 @@ import type { TexturedDiskDeps } from '../@types/TexturedDiskDeps';
 import type { GalaxyCatalogId } from '../../../@types/GalaxyCatalogId';
 import type { TexturedDiskSubsystemWithTestSeam } from '../@types/TexturedDiskSubsystemWithTestSeam';
 import { fetchGalaxyBitmap } from '../../../thumbnailAtlas/utils/fetchGalaxyBitmap';
+import { surveyCutoutFovArcmin } from '../../../thumbnailAtlas/utils/surveyCutoutFovArcmin';
 import { createDeadHostSet } from '../../../../../utils/network/createDeadHostSet';
 import { cartesianToRaDec } from '../../../../../utils/math/cartesianToRaDec';
 import { smoothstep } from '../../../../../utils/math/smoothstep';
 import { diskQuadExtentMpc } from '../../../lod/utils/diskQuadExtentMpc';
+import { footprintScale } from '../../../appearance/utils/footprintScale';
 import { loadFadeAlpha } from '../utils/loadFadeAlpha';
 import { purgeStrideWindow } from '../../../lod/utils/purgeStrideWindow';
 import { DISK_WALK_DECIMATION } from '../../../lod/data/diskWalkDecimation';
@@ -85,7 +87,16 @@ export function createTexturedDiskSubsystem(
   // leak entries for recycled slots.
   const bitmapReadyTime = new Map<string, number>();
 
+  // Stamped by the next drawn frame: the loop may have slept for seconds, and the last
+  // frame's clock would start the fade already over.
+  const unstamped = new Set<string>();
+  let lastArrivalMs = -Infinity;
+  // The walk visits a row 1 frame in DISK_WALK_DECIMATION, so a full cycle must be drawn
+  // after the fade ends or a photo stays undrawn, or half faded, until the camera moves.
+  let framesToSettle = 0;
+
   atlas.setEvictHandler((key) => {
+    unstamped.delete(key);
     bitmapReadyTime.delete(key);
   });
 
@@ -93,13 +104,6 @@ export function createTexturedDiskSubsystem(
 
   let frameCounter = 0;
   let destroyed = false;
-
-  // The last frame's stamped clock, held so code that runs OUTSIDE a frame
-  // (the async bitmap-arrival callback, hasFadingContent) reads the frame
-  // clock instead of sampling performance.now(). At most one frame stale —
-  // irrelevant to a 400 ms load-fade — and deterministic under a stepped
-  // recorder clock.
-  let lastFrameNowMs = 0;
 
   let lastOutput: TexturedDiskFrameOutput = { disks: [] };
 
@@ -120,7 +124,15 @@ export function createTexturedDiskSubsystem(
     const { famousGalaxiesMeta, nowMs } = input;
     const camPosition = input.cam.position;
     frameCounter++;
-    lastFrameNowMs = nowMs;
+    // Stamps come from the frame clock, so fade alphas stay deterministic under the
+    // recorder's stepped clock.
+    for (const key of unstamped) {
+      bitmapReadyTime.set(key, nowMs);
+      lastArrivalMs = nowMs;
+    }
+    unstamped.clear();
+    if (nowMs - lastArrivalMs < LOAD_FADE_MS) framesToSettle = DISK_WALK_DECIMATION;
+    else if (framesToSettle > 0) framesToSettle--;
 
     const disks: DiskInstance[] = [];
 
@@ -163,7 +175,7 @@ export function createTexturedDiskSubsystem(
         if (source === 'famousGalaxy' && famousGalaxiesMeta[ordinal]?.id === undefined) return;
 
         const dKpcRow = block.diameterKpc[i]!;
-        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow);
+        const sizeWorldMpc = diskQuadExtentMpc(dKpcRow) * footprintScale(source);
         const ar = block.axisRatio[i]!;
         const pa = block.positionAngleDeg[i]!;
 
@@ -190,11 +202,14 @@ export function createTexturedDiskSubsystem(
         if (!atlas.isLoaded(key)) {
           // The onRow guard above already proved this id is defined for
           // Famous rows, so it's safe to capture here at enqueue time.
-          const famousId = source === 'famousGalaxy' ? famousGalaxiesMeta[ordinal]!.id : undefined;
+          const image =
+            source === 'famousGalaxy'
+              ? { famousId: famousGalaxiesMeta[ordinal]!.id! }
+              : { fovArcmin: surveyCutoutFovArcmin(dKpcRow, Math.hypot(x, y, z)), deadHosts };
           atlas.enqueueFetch({
             key,
             priority: px,
-            fetcher: () => fetcher({ ra, dec, famousId, deadHosts }),
+            fetcher: () => fetcher({ ra, dec, ...image }),
             onResult: (bitmap) => {
               if (destroyed) {
                 bitmap?.close();
@@ -206,11 +221,7 @@ export function createTexturedDiskSubsystem(
               // galaxy mid-fetch — resolve by the key's CURRENT slot instead.
               // `upload` closes `bitmap` either way (uploaded or recycled).
               const uploaded = atlas.upload(key, bitmap) !== null;
-              // Arrival stamps quantize to the frame clock so crossfade
-              // alphas are a pure function of stamped time (deterministic
-              // under a stepped recorder clock); sub-frame precision is
-              // irrelevant to a 300 ms crossfade.
-              if (uploaded) bitmapReadyTime.set(key, lastFrameNowMs);
+              if (uploaded) unstamped.add(key);
             },
           });
           return;
@@ -233,15 +244,6 @@ export function createTexturedDiskSubsystem(
         // guard against corrupted .bin files — every encoded galaxy
         // has finite orientation via the build-pipeline fallback.
         if (px > DISK_THRESHOLD_PX && Number.isFinite(ar) && Number.isFinite(pa)) {
-          // Hi-res LOD-3 fold-in: only Famous-source rows can be assigned a
-          // hi-res layer (the curated WebP atlas covers Famous galaxies only),
-          // so non-Famous sources pass `undefined` and fold the -1 / 0 sentinel
-          // the shader's `hiResLayerIdx >= 0` gate skips.  The famous catalog is
-          // flat, so its ordinal is the Famous-source-local key `byFamousIdx` uses.
-          const hiRes = hiResLayerFold(
-            source === 'famousGalaxy' ? hiResFamous?.lastOutput.byFamousIdx : undefined,
-            ordinal,
-          );
           stickyDisks.set(ordinal, {
             x,
             y,
@@ -254,15 +256,23 @@ export function createTexturedDiskSubsystem(
             axisRatio: placement.axisRatio,
             positionAngleDeg: placement.positionAngleDeg,
             fadeAlpha,
-            hiResLayerIdx: hiRes.hiResLayerIdx,
-            hiResCrossfadeAlpha: hiRes.hiResCrossfadeAlpha,
+            photoNorthUp: source !== 'famousGalaxy',
+            hiResLayerIdx: -1,
+            hiResCrossfadeAlpha: 0,
             nucleusOffset: placement.nucleusOffset,
           });
         }
       },
 
       endSource(source) {
-        for (const d of stickyFor(source).values()) disks.push(d);
+        // Hi-res is folded in here, for every row and not just the walked window: a large
+        // picture's arrival wakes only one frame. Only famous rows have one, and the famous
+        // catalog is flat, so its ordinal is the key `byFamousIdx` uses.
+        const byFamousIdx =
+          source === 'famousGalaxy' ? hiResFamous?.lastOutput.byFamousIdx : undefined;
+        for (const [ordinal, d] of stickyFor(source)) {
+          disks.push(Object.assign(d, hiResLayerFold(byFamousIdx, ordinal)));
+        }
       },
 
       endFrame() {
@@ -274,14 +284,7 @@ export function createTexturedDiskSubsystem(
   }
 
   function hasFadingContent(): boolean {
-    // Read at the last frame's stamped clock: this predicate is consumed by
-    // the same frame loop that stamps it, so "one frame stale" just extends
-    // a 400 ms fade window by one frame — a no-op visually, and it keeps
-    // the loop-alive decision deterministic under a stepped recorder clock.
-    for (const t of bitmapReadyTime.values()) {
-      if (lastFrameNowMs - t < LOAD_FADE_MS) return true;
-    }
-    return false;
+    return framesToSettle > 0;
   }
 
   function destroy(): void {

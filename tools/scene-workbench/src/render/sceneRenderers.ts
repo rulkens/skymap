@@ -6,9 +6,13 @@
  * The order is the blend contract — opaque kinds write depth first, splats
  * blend over that depth last and never write it.
  */
-import type { GpuContext } from '../../../../src/@types/rendering/GpuContext';
+import type { GpuContext } from '../../../../packages/shared/src/@types/rendering/GpuContext';
 import type { CameraProjection } from '../../@types/CameraProjection';
 import type { SceneDisplay } from '../../@types/SceneDisplay';
+import { ready } from '../../../../src/services/gpu/ready';
+import { drawLidarPoints } from './draw/drawLidarPoints';
+import { drawSplats } from './draw/drawSplats';
+import { drawTexturedMesh } from './draw/drawTexturedMesh';
 import { createLidarPointRenderer } from './lidarPointRenderer';
 import type { GpuAsset, RenderResources } from './renderResources';
 import { createSplatRenderer } from './splatRenderer';
@@ -60,12 +64,32 @@ function visibleAssetsOfKind<K extends GpuAsset['kind']>(
 export function createSceneRenderers(
   gpu: GpuContext,
   targetFormat: GPUTextureFormat,
-  cameraLayout: GPUBindGroupLayout,
 ): SceneRenderers {
+  const { device } = gpu;
+  const target = { targetFormat };
+  const lidar = createLidarPointRenderer(device, target);
+  const mesh = createTexturedMeshRenderer(device, target);
+  const splats = createSplatRenderer(device, target);
+  // A row skips its frame until its pipelines have compiled; `ready` starts the compile on first ask.
   const renderers: KindRenderers = {
-    pointCloud: createLidarPointRenderer(gpu, targetFormat, cameraLayout),
-    mesh: createTexturedMeshRenderer(gpu, targetFormat, cameraLayout),
-    gaussianSplat: createSplatRenderer(gpu, targetFormat, cameraLayout),
+    pointCloud: {
+      draw(pass, assets) {
+        const r = ready(device, lidar);
+        if (r) drawLidarPoints(pass, r, assets);
+      },
+    },
+    mesh: {
+      draw(pass, assets, display) {
+        const r = ready(device, mesh);
+        if (r) drawTexturedMesh(pass, r, assets, display);
+      },
+    },
+    gaussianSplat: {
+      draw(pass, assets) {
+        const r = ready(device, splats);
+        if (r) drawSplats(pass, r, assets);
+      },
+    },
   };
 
   return {

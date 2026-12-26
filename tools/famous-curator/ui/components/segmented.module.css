@@ -1,0 +1,38 @@
+/* Segments that read as one control. */
+.group {
+  display: inline-flex;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.segment {
+  padding: var(--space-1) var(--space-6);
+  font-size: var(--font-size-md);
+  font-family: var(--font-family-mono);
+  border: none;
+  border-radius: 0;
+  line-height: inherit;
+  background: var(--surface-control);
+  color: var(--color-fg-tertiary);
+  cursor: pointer;
+  transition:
+    background 80ms ease,
+    color 80ms ease;
+}
+
+.segment + .segment {
+  border-left: 1px solid var(--border-control);
+}
+
+.segment:hover:not([data-active='true']) {
+  background: var(--surface-control-hover);
+  color: var(--color-fg-base);
+}
+
+.segment[data-active='true'] {
+  background: var(--surface-badge);
+  color: var(--color-accent);
+  cursor: default;
+}

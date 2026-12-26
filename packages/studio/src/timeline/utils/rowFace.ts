@@ -1,4 +1,3 @@
-/** How a row looks by its kind and subject: the families it writes, its icon and tint, and its label. */
 import { ROW_KINDS } from '../../kinds/data/rowKinds';
 import { familyGlyph } from './familyGlyph';
 import type { RowKind } from '../../@types/rows/RowKind';
@@ -7,6 +6,7 @@ import type { TimelineRow } from '../../@types/rows/TimelineRow';
 
 const UNTINTED_MARKS = new Set(['group', 'gap', 'start']);
 
+/** How a row looks by its kind and subject: the families it writes, its icon and tint, and its label. */
 export function rowFace<K extends RowKind>(
   kind: K,
   subject: RowSubjects[K],

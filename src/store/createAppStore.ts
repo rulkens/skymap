@@ -2,7 +2,7 @@
  * createAppStore — a FACTORY that builds a fresh Redux store per call.
  *
  * The reference shape (RTK `configureStore` + saga middleware + `run(mainSaga)`)
- * is module-singleton in most apps. skymap diverges deliberately: it constructs
+ * is module-singleton in most apps. cosmomap diverges deliberately: it constructs
  * engines repeatedly across the test suite, and a shared singleton store would
  * leak settings state from one engine into the next. A factory hands each engine
  * (and each test) its own isolated store, so there is no cross-construction

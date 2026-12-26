@@ -51,10 +51,10 @@ export function renderUnsupportedPageHtml(): string {
     text-align: center;
   ">
     <h1 style="margin: 0 0 16px; font-size: 24px; color: #ffffff;">
-      Skymap needs WebGPU
+      CosmoMap needs WebGPU
     </h1>
     <p style="margin: 0 0 16px; line-height: 1.5;">
-      Your browser doesn't support WebGPU yet. Skymap renders millions of
+      Your browser doesn't support WebGPU yet. CosmoMap renders millions of
       galaxies in 3D and needs the modern GPU API to do that smoothly.
     </p>
     <p style="margin: 0 0 24px; line-height: 1.5;">

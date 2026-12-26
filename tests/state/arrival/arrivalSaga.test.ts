@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * arrivalSaga — over a real store with the selection, reveal and focus-tween
  * watchers running. The camera runtime starts absent and appears the way `wireInput`
@@ -13,7 +14,7 @@ import { configureStore, type Action, type Middleware } from '@reduxjs/toolkit';
 vi.mock('../../../src/services/engine/wiring/reevaluateDemand', () => ({
   reevaluateDemand: vi.fn(),
 }));
-vi.mock('../../../src/services/gpu/device', () => ({
+vi.mock('../../../packages/shared/src/services/gpu/device', () => ({
   resizeCanvasToDisplay: () => false,
 }));
 
@@ -122,11 +123,11 @@ function build({
     },
   };
   // Demand loads the catalog only while the section is shown.
-  const satellites = {
+  const satellites = fake<SatellitesRuntime>({
     propagator: {
       catalog: () => (selectSettings(store.getState()).satellites.enabled ? SATELLITES : null),
     },
-  } as unknown as SatellitesRuntime;
+  });
   mw.setContext({
     nextFrame,
     selection: composeSelectionRows(

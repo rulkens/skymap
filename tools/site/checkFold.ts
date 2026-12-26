@@ -3,7 +3,7 @@
  * (the one element marked `data-opening`) must fit the first screen in each
  * window of foldSizes.ts (see foldVerdict for the rule). Exits 1 on any miss.
  *
- *   npm run site:fold -- --url http://localhost:4321/home/
+ *   npm run site:fold -- --url http://localhost:4321/
  *
  * Pages are the files of the site's `pages/` folder and the written pages of
  * the docs tree, so a new page is checked without being listed here.

@@ -7,13 +7,9 @@
 // imports unlinked. It still lands ahead of every declaration in the linked output.
 import package::atmosphere::aerialPerspective::fragment::aerialSample;
 import package::lib::fullscreenTri::FullscreenOut;
+import package::atmosphere::dualSourceOut::DualSourceOut;
 
 enable dual_source_blending;
-
-struct DualSourceOut {
-  @location(0) @blend_src(0) emission: vec4<f32>,
-  @location(0) @blend_src(1) transmit: vec4<f32>,
-};
 
 @fragment
 fn fsAerialDualSource(in: FullscreenOut) -> DualSourceOut {

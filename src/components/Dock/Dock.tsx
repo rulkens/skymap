@@ -59,7 +59,7 @@ function Dock({
         onClick={onLayers}
         buttonRef={layersRef}
       />
-      <DockItem icon={InfoIcon} label="About" name="About skymap" onClick={onAbout} />
+      <DockItem icon={InfoIcon} label="About" name="About CosmoMap" onClick={onAbout} />
     </nav>
   );
 }

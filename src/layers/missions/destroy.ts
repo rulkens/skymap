@@ -1,7 +1,7 @@
-/** destroy — WebGPU frees nothing on GC, so the renderer is released by hand. */
-
+import { destroyRenderer } from '../../services/gpu/destroyRenderer';
 import type { MissionsRuntime } from './@types/MissionsRuntime';
 
+/** WebGPU frees nothing on GC, so the renderer is released by hand. */
 export function destroy(runtime: MissionsRuntime): void {
-  runtime.glintRenderer.destroy();
+  destroyRenderer(runtime.glintRenderer);
 }

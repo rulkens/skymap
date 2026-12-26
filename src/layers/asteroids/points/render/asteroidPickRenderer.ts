@@ -1,0 +1,27 @@
+import type { AsteroidPickRenderer } from '../@types/AsteroidPickRenderer';
+import { createRenderer } from '../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../services/gpu/rendererDef';
+import { scratch } from '../../../../services/gpu/resources/scratch';
+import { uniformBuffer } from '../../../../services/gpu/resources/uniformBuffer';
+import { TRAIL_OCCLUSION_UNIFORMS } from '../../../../services/gpu/renderers/bodies/render/uniforms/trailOcclusionUniforms';
+import { ASTEROID_UNIFORM_LAYOUT } from './uniforms/asteroidUniforms';
+import { ASTEROID_PICK_PIPELINE } from './pipelines/asteroidPickPipeline';
+
+/**
+ * asteroidPickRenderer: the dots stamped wider into the overlay pick target. It has its own uniform
+ * and occluder buffers, so a pick never rewrites what the frame's dots drew with; the rows it reads
+ * are the solver's, handed to `drawAsteroidPick`.
+ */
+export function createAsteroidPickRenderer(device: GPUDevice): AsteroidPickRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'asteroidPointsPick',
+      pipelines: { pick: ASTEROID_PICK_PIPELINE },
+      resources: {
+        uniforms: uniformBuffer(ASTEROID_UNIFORM_LAYOUT.size),
+        occluders: uniformBuffer(TRAIL_OCCLUSION_UNIFORMS.size),
+      },
+    }),
+  );
+}

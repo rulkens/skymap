@@ -15,6 +15,7 @@ import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import InfoCard from '../../../src/components/InfoCard/InfoCard';
+import { structureLayer } from '../../../src/layers/structure/layer';
 import { createAppStore } from '../../../src/store/createAppStore';
 import type { StructureTarget } from '../../../src/layers/structure/selection/@types/StructureTarget';
 
@@ -70,6 +71,8 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
+const LAYERS = [structureLayer];
+
 describe('InfoCard mobile branch', () => {
   describe('mobile', () => {
     beforeEach(() => setMatchMedia(true));
@@ -78,6 +81,7 @@ describe('InfoCard mobile branch', () => {
       render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: virgo,
             selected: coma,
           }),
@@ -91,6 +95,7 @@ describe('InfoCard mobile branch', () => {
       const { container } = render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: virgo,
             selected: null,
           }),
@@ -104,6 +109,7 @@ describe('InfoCard mobile branch', () => {
       render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: null,
             selected: virgo,
           }),
@@ -127,6 +133,7 @@ describe('InfoCard mobile branch', () => {
       render(
         withStore(
           createElement(InfoCard, {
+            layers: LAYERS,
             hovered: virgo,
             selected: coma,
           }),

@@ -3,7 +3,7 @@
 // like compositor/vertex.wesl, not lib/fullscreenTri.wesl: disjoint source per family
 // means a change in one never perturbs another's compiled output.
 
-import package::bloom::io::FullscreenOut;
+import package::lib::fullscreenTri::FullscreenOut;
 
 @vertex
 fn vs(@builtin(vertex_index) vertexIndex: u32) -> FullscreenOut {

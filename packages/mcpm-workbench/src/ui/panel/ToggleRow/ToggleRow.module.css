@@ -1,0 +1,17 @@
+.muted {
+  color: var(--color-fg-muted);
+}
+
+.hint {
+  font-size: var(--font-size-sm);
+}
+
+.toggle {
+  composes: pillToggle from '../../../../../shared/src/components/SettingsPanel/pillToggle.module.css';
+  margin: 0;
+}
+
+.toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

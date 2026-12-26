@@ -1,4 +1,4 @@
-import type { Vec2 } from '../math/Vec2';
+import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 
 /**
  * Per-image placement calibration for a famous-galaxy WebP thumbnail.
@@ -14,12 +14,15 @@ export type FamousCalibration = {
   /** Disk radius as a fraction of the image half-width. */
   diskRadiusFrac: number;
   /**
-   * True when the shipped WebP was deprojected to face-on.  This is the
-   * calibration's ONLY orientation input: a deprojected texture re-projects
-   * correctly on the galaxy's real catalog plane (on-sky PA + inclination),
-   * while an as-shot texture already carries Earth's projection and renders
-   * face-on to the sky.  The disk's 3D orientation itself always comes from
-   * the catalog — the calibration never carries an angle or an axis ratio.
+   * True when the shipped WebP was deprojected to face-on: it re-projects on
+   * the galaxy's catalog plane (on-sky PA + inclination). An as-shot texture
+   * already carries Earth's projection and renders face-on to the sky.
    */
   deprojected: boolean;
+  /**
+   * Angle of the disk's major axis in the WebP, degrees clockwise from +x, over
+   * the full circle: it names the end of the axis that lies at the catalog PA.
+   * Read for as-shot textures only. Absent in a sidecar built before it (reads 0).
+   */
+  majorAxisDeg?: number;
 };

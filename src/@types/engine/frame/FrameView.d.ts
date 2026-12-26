@@ -10,7 +10,7 @@ import type { Mat4 } from 'wgpu-matrix';
 
 import type { OrbitCamera } from '../../camera/orbitCamera/OrbitCamera';
 import type { ViewFrustum } from '../../camera/projection/ViewFrustum';
-import type { Vec3 } from '../../math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import type { Size } from '../../rendering/Size';
 import type { BodyPoseProvider } from '../camera/BodyPoseProvider';
 import type { ReadyFrameContext } from './ReadyFrameContext';
@@ -28,10 +28,10 @@ export type FrameView = {
   cam: OrbitCamera;
   /** Combined view-projection matrix, computed once per view. */
   vp: Mat4;
-  /** Frames since this view id's `vp` or `canvasSize` last changed; 0 on the frame it changed and
-   *  on a view with no previous derivation (capture faces, pick). Compared exactly: rest is exact.
-   *  `vp` is f32 and includes the eye, so near-field motion below f32 resolution leaves it bitwise
-   *  unchanged: right for readers whose GPU input is `vp`, not for near-field ones. */
+  /** Frames since this view last visibly moved (`stillFramesOf`: a quarter pixel against the frame
+   *  its run began, eye travel priced as parallax at 1 pc); 0 on the frame it moved and on a view
+   *  with no previous derivation (capture faces, pick). A camera riding a moving body counts as
+   *  still, as does travel near it that does not turn the view: no use to near-field readers. */
   stillFrames: number;
   /** This view's slab table (`deriveSlabs`) — array position === `Slab.index`. */
   slabs: readonly Slab[];

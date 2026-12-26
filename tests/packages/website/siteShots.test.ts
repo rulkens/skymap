@@ -47,28 +47,37 @@ describe('shot manifest', () => {
   });
 });
 
-describe.each(SITE_SHOTS)('shot $id', (shot) => {
+describe('every shot', () => {
   it('the app parses its link as a place to go, with a pinned time where it names one', () => {
-    const intent = linkIntentFrom(shot.link);
-    expect(intent.view.kind).not.toBe('home');
-    const t = parseHashParams(shot.link).get('t');
-    if (t !== undefined) expect(intent.t).toBe(Date.parse(t));
+    const offenders = SITE_SHOTS.flatMap((shot) => {
+      const intent = linkIntentFrom(shot.link);
+      if (intent.view.kind === 'home') return [`${shot.id}: the app reads the link as home`];
+      const t = parseHashParams(shot.link).get('t');
+      return t !== undefined && intent.t !== Date.parse(t) ? [`${shot.id}: pinned time lost`] : [];
+    });
+    expect(offenders).toEqual([]);
   });
 
   it('is shown by a page or used by a tool', () => {
-    expect(consumers.includes(`'${shot.id}'`) || consumers.includes(`"${shot.id}"`), shot.id).toBe(
-      true,
-    );
+    const offenders = SITE_SHOTS.filter(
+      (shot) => !consumers.includes(`'${shot.id}'`) && !consumers.includes(`"${shot.id}"`),
+    ).map((shot) => `${shot.id}: no page or tool names it`);
+    expect(offenders).toEqual([]);
   });
 
   it('its settings turn into actions and its address opens the link and its layers, unless the runner starts a tour step itself', () => {
-    expect(siteShotActions(shot).length).toBeGreaterThan(0);
-    const url = siteShotUrl('http://localhost:1/', shot);
-    expect(url.startsWith('http://localhost:1/?cinema')).toBe(shot.settings?.ui !== true);
-    const params = new Map(parseHashParams(url.slice(url.indexOf('#') + 1)));
-    params.delete('layers');
-    expect(url.includes('#') ? composeHashParams(params) : '').toBe(
-      shot.settings?.tourStep === undefined ? shot.link : '',
-    );
+    const offenders = SITE_SHOTS.flatMap((shot) => {
+      if (siteShotActions(shot).length === 0) return [`${shot.id}: no actions`];
+      const url = siteShotUrl('http://localhost:1/', shot);
+      if (url.startsWith('http://localhost:1/?cinema') !== (shot.settings?.ui !== true))
+        return [`${shot.id}: address does not open the cinema view as its settings say`];
+      const params = new Map(parseHashParams(url.slice(url.indexOf('#') + 1)));
+      params.delete('layers');
+      const opened = url.includes('#') ? composeHashParams(params) : '';
+      return opened === (shot.settings?.tourStep === undefined ? shot.link : '')
+        ? []
+        : [`${shot.id}: address opens ${opened}, not its link`];
+    });
+    expect(offenders).toEqual([]);
   });
 });

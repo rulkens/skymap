@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * slabs — unit tests for `deriveSlabs`, `slabName`, `foregroundChainOrder`,
  * and `slabViewOf`.
@@ -43,8 +44,8 @@ import type { ReadyFrameContext } from '../../../../src/@types/engine/frame/Read
 import type { BodyPoseProvider } from '../../../../src/@types/engine/camera/BodyPoseProvider';
 import type { BodyRelativePose } from '../../../../src/@types/engine/camera/BodyRelativePose';
 import type { PlanetBody } from '../../../../src/@types/scene/PlanetBody';
-import type { Vec2 } from '../../../../src/@types/math/Vec2';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 import { symmetricFrustum } from '../../../../src/utils/camera/frustum/symmetricFrustum';
 import { frustumPerspectiveF64 } from '../../../../src/utils/camera/frustum/frustumPerspectiveF64';
 import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
@@ -636,14 +637,14 @@ describe('slabViewOf', () => {
     const cam = overrides.cam ?? makeCam(100);
     const cosmoVp = makeCosmoVp();
     const slabs = deriveSlabs(baseInput({ cam, cosmoVp }));
-    return {
+    return fake<FrameView>({
       snapshot: {
         isReady: true,
         nowMs: 0,
         simDays: 0,
         focusBlend: 0,
-        focus: { blend: 0 } as unknown as ReadyFrameContext['focus'],
-        renderTargets: {} as unknown as ReadyFrameContext['renderTargets'],
+        focus: { blend: 0 },
+        renderTargets: {},
         renderedTargets: new Set<string>(),
       },
       viewSlot: 0,
@@ -655,7 +656,7 @@ describe('slabViewOf', () => {
       drawPxPerRad: 1000,
       slabs,
       bodyPose: () => null,
-    } as unknown as FrameView;
+    });
   }
 
   it('slabViewOf(ctx, COSMO).vp is byte-equal to ctx.vp', () => {

@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * drawsAtmosphere — the one predicate every per-view atmosphere draw gates on and the
  * sky-view roster unions: an `ATMOSPHERE_PARAMS` row (data gate), a `body-m` slab in
@@ -20,7 +21,7 @@ import type { SlabRow } from '../../../../../src/@types/engine/frame/SlabRow';
 import { seededBodyStates } from '../../../../helpers/frame/seededBodyStates';
 import { bodySlabsOf } from '../../../../helpers/frame/bodySlabsOf';
 import type { SeededBody } from '../../../../helpers/frame/SeededBody';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 
 vi.mock('../../../../../src/services/engine/frame/sceneBodyStates', () => ({
@@ -43,14 +44,14 @@ function ctxAt(radii: number, rows: readonly SlabRow[] = BODY_SLAB_ROWS): FrameV
   const offsetMpc = radii * outerBoundRadiusM(SEEDED_EARTH.surface) * SCALE_UNITS.M_TO_MPC;
   const [x, y, z] = SEEDED_EARTH.positionMpc;
   const drawCamPos: Vec3 = [x + offsetMpc, y, z];
-  return {
+  return fake<FrameView>({
     drawCamPos,
     slabs: bodySlabsOf(rows),
     drawPxPerRad: FIXTURE_PX_PER_RAD,
-  } as unknown as FrameView;
+  });
 }
 
-const STATE = {} as unknown as EngineState;
+const STATE = fake<EngineState>({});
 const EARTH = SCENE_EARTH.id;
 
 describe('drawsAtmosphere', () => {

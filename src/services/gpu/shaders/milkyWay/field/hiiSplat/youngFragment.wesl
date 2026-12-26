@@ -8,9 +8,9 @@
 import package::milkyWay::field::hiiSplat::io::HiiSplatOut;
 import package::milkyWay::field::hiiSplat::shadeCommon::baseHiiShading;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiNearFade;
-import package::milkyWay::field::hiiSplat::shadeCommon::quadCapFeather;
 import package::milkyWay::field::hiiSplat::shadeCommon::hiiExposureMultiply;
 import package::milkyWay::field::hiiSplat::starGrain::starGrainTerm;
+import package::milkyWay::field::hiiSplat::starGrain::starGrainFootprint;
 import package::milkyWay::field::dustDetail::ismCartesianUv;
 import package::milkyWay::field::dustDetail::ismCartesianTex;
 import package::milkyWay::field::dustDetail::ismCartesianSmp;
@@ -19,21 +19,24 @@ import package::milkyWay::field::io::uniforms;
 @fragment
 fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
   let shading = baseHiiShading(input);
+  // The grain's sample point, up here because starGrainFootprint takes
+  // screen-space derivatives: no early return may come before it.
+  let quadraticCoeff = shading.coeffs.x;
+  let tPeak = max(-shading.coeffs.y / max(quadraticCoeff, 1e-12), 0.0);
+  let closestPoint = shading.rayOrigin + shading.rayDir * tPeak;
+  let grainFootprint = starGrainFootprint(closestPoint);
   if (shading.cut) {
     return vec4<f32>(0.0);
   }
 
-  let quadraticCoeff = shading.coeffs.x;
   var emission = shading.emission;
 
   // dustDetail.y (hiiTextureScale) is a live per-frame value, not a
   // pipeline discriminant — it can be 0 on a frame the user dials texture
   // scale down, so this gate stays (io.wesl's dustDetail doc).
   if (uniforms.dustDetail.y > 0.0 && shading.emissionColorTextureWeight.w != 0.0 && quadraticCoeff >= 1e-12) {
-    let tPeak = max(-shading.coeffs.y / quadraticCoeff, 0.0);
-    let closestPoint = shading.rayOrigin + shading.rayDir * tPeak;
     let weight = abs(shading.emissionColorTextureWeight.w);
-    var term = starGrainTerm(closestPoint, tPeak, uniforms.dustDetail.y, uniforms.dustDetail.z);
+    var term = starGrainTerm(closestPoint, grainFootprint, uniforms.dustDetail.y);
 
     // starsWeight (records.wesl's FieldComponentRec) layers the ISM 'stars'
     // tracer read on TOP of the grain term — a young component carries both
@@ -56,6 +59,5 @@ fn fs(input: HiiSplatOut) -> @location(0) vec4<f32> {
   }
 
   let fade = hiiNearFade(shading.originFromCenter, shading.boundRadius);
-  let feather = quadCapFeather(input.corner);
-  return vec4<f32>(hiiExposureMultiply(emission * fade * feather), 0.0);
+  return vec4<f32>(hiiExposureMultiply(emission * fade), 0.0);
 }

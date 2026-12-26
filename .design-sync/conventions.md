@@ -1,6 +1,6 @@
-# skymap UI — build conventions
+# CosmoMap UI — build conventions
 
-These are skymap's real HUD overlay components, rendered over a live WebGPU 3D
+These are CosmoMap's real HUD overlay components, rendered over a live WebGPU 3D
 scene (a black starfield). Two components ship: **InfoCard** (the object detail
 card) and **SettingsPanelPreview** (the renderer settings panel, wired for
 interaction). Build with them as follows.
@@ -25,7 +25,7 @@ interaction). Build with them as follows.
 
 ## Styling idiom: CSS custom properties (design tokens)
 
-skymap styles through a semantic **design-token** layer — CSS custom properties
+CosmoMap styles through a semantic **design-token** layer — CSS custom properties
 defined once in `:root` and referenced everywhere as `var(--token)`. Restyle by
 changing the tokens first; reach into component CSS only for structural changes.
 Real token families:
@@ -56,7 +56,7 @@ palette-wide look lives in the tokens, not those classes.
 ## One idiomatic snippet
 
 ```tsx
-import { InfoCard } from 'skymap';
+import { InfoCard } from 'cosmomap';
 
 <div style={{ position: 'relative', transform: 'translateZ(0)',
               background: '#04060d', padding: 'var(--space-6)' }}>

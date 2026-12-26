@@ -2,7 +2,7 @@ import StudioTip from '../../../primitives/components/StudioTip/StudioTip';
 import Glyph from '../../../primitives/components/Glyph/Glyph';
 import ClipPickerContainer from '../../../containers/shell/ClipPickerContainer';
 import ZoomControlsContainer from '../../../containers/timeline/ZoomControlsContainer';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import CloseIcon from '../../../../../../src/components/icons/CloseIcon/CloseIcon';
 import { compileErrorLine } from '../../utils/compileErrorLine';
 import type { ClipId } from '../../../../../../src/@types/animation/ClipId';

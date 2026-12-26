@@ -1,7 +1,7 @@
-job: "Can Skymap run in our dome or exhibit, and how do I ask for it?"
+job: "Can CosmoMap run in our dome or exhibit, and how do I ask for it?"
 sections:
   - heading: "Live, or in the can"
-    job: "In what formats does Skymap reach a dome, and what would be new work?"
+    job: "In what formats does CosmoMap reach a dome, and what would be new work?"
     parts:
       - heading: "Live in the dome"
         job: "What does the live fisheye deliver, and who steers it?"
@@ -19,7 +19,7 @@ sections:
       - heading: "Where it runs"
         job: "Where does the connection between phone and dome run?"
   - heading: "Exhibit A"
-    job: "What can Skymap do on a screen in a museum, and what would be new work?"
+    job: "What can CosmoMap do on a screen in a museum, and what would be new work?"
   - heading: "What your audience is looking at"
     job: "What is data and what is drawn on my dome, and under what terms?"
     parts:

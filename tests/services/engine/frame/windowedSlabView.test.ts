@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { PickWindow } from '../../../../src/@types/engine/frame/PickWindow';
 import type { Slab } from '../../../../src/@types/engine/frame/Slab';
 import type { SlabView } from '../../../../src/@types/engine/frame/SlabView';
-import type { Vec2 } from '../../../../src/@types/math/Vec2';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import { windowedSlabView } from '../../../../src/services/engine/frame/windowedSlabView';
 import { pickWindowCrop } from '../../../../src/utils/gpu/pickWindowCrop';
 import { narrowMat4 } from '../../../../src/utils/math/narrowMat4';
@@ -33,7 +33,6 @@ const VIEW: SlabView = {
   camPos: [1, 2, 3],
   viewportPx: [CANVAS[0], CANVAS[1]],
   window: { originPx: [0, 0], sizePx: CANVAS },
-  sampledDepth: { kind: 'test' } as unknown as SlabView['sampledDepth'],
 };
 
 describe('windowedSlabView', () => {
@@ -57,7 +56,6 @@ describe('windowedSlabView', () => {
   it('windowedSlabView keeps camPos and every other slab field', () => {
     const windowed = windowedSlabView(VIEW, CURSOR, CANVAS);
     expect(windowed.camPos).toBe(VIEW.camPos);
-    expect(windowed.sampledDepth).toBe(VIEW.sampledDepth);
     const { vp: _vp, ...rest } = windowed.slab;
     const { vp: _origVp, ...origRest } = SLAB;
     expect(rest).toEqual(origRest);

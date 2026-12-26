@@ -6,7 +6,7 @@
  *     AU                     (solar-system scale, 1 AU … 1 pc)
  *     km · m                 (planetary surface and ground level)
  *
- * Shared by `formatDistance` (with the light-year half) and the clip studio (without it).
+ * `formatDistance` adds the light-year half; a caller that wants the rung alone reads it here.
  */
 import { SCALE_UNITS } from '../../data/scaleUnits';
 import type { DistanceRung } from '../../@types/utils/DistanceRung';

@@ -33,7 +33,7 @@
  *    matches.
  *
  * The trade-off is licensing: Wikipedia images carry a mix of CC-BY-SA,
- * PD-NASA, PD-self, and ESO-attribution licences.  Skymap is a personal
+ * PD-NASA, PD-self, and ESO-attribution licences.  CosmoMap is a personal
  * project so this is fine, but a hypothetical commercial fork would need
  * to audit per-image attribution.  The cache JSON we write at
  * `data/raw/famous/wikipedia_famous_cache.json` carries the source URL for each

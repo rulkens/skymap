@@ -1,15 +1,8 @@
-/**
- * prefilterCubeGgx — fill a probe cube's mips 1..N-1 from mip 0 with the GGX
- * lobe of roughness mip / (N - 1) (split-sum, Karis 2013): the mesh fragment
- * reads specular by mip and diffuse from the coarsest, so the chain must run
- * to the roughness-1 level. One render pass per (mip, face) in one command
- * buffer. The per-pass parameters sit in ONE dynamic-offset uniform buffer,
- * written once before the submit — a buffer rewritten between passes of the
- * same submit hands every pass the last write (`docs/RENDERER.md`).
- */
-
-import prefilterCode from '../shaders/prefilterCube/prefilterCube.wesl?static';
-import { createShaderModuleWithDevLog } from '../shaderCompileLogger';
+import type { RenderPipelineSpec } from '../../../../packages/shared/src/@types/rendering/pipelines/RenderPipelineSpec';
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { sizedBufferBinding } from '../resources/sizedBufferBinding';
+import { pipeline } from '../../../../packages/shared/src/services/gpu/pipelines/pipeline';
+import { PREFILTER_CUBE_LAYOUT, PREFILTER_PARAMS_BYTES } from './prefilterCubeGgxPipelines';
 
 // Hammersley taps per texel. The source is 128 px faces, so the roughness-1
 // mip integrates a hemisphere of ~100k texels into one; fewer taps let a
@@ -18,14 +11,25 @@ const PREFILTER_SAMPLES = 512;
 // Dynamic uniform offsets must be multiples of the device's alignment limit,
 // which WebGPU caps at 256.
 const PARAMS_STRIDE_BYTES = 256;
-// `PrefilterParams` in the shader: face u32, roughness f32, sampleCount u32, pad.
-const PARAMS_BYTES = 16;
 const CUBE_FACES = 6;
 
-export function prefilterCubeGgx(device: GPUDevice, cube: GPUTexture): void {
+/**
+ * fill a probe cube's mips 1..N-1 from mip 0 with the GGX
+ * lobe of roughness mip / (N - 1) (split-sum, Karis 2013): the mesh fragment
+ * reads specular by mip and diffuse from the coarsest, so the chain must run
+ * to the roughness-1 level. One render pass per (mip, face) in one command
+ * buffer. The per-pass parameters sit in ONE dynamic-offset uniform buffer,
+ * written once before the submit — a buffer rewritten between passes of the
+ * same submit hands every pass the last write (`docs/RENDERER.md`).
+ *
+ * Throws unless `spec` is ready: the caller checks `pipelineReady` first.
+ */
+export function prefilterCubeGgx(
+  device: GPUDevice,
+  cube: GPUTexture,
+  spec: RenderPipelineSpec,
+): void {
   const levels = cube.mipLevelCount;
-
-  const module = createShaderModuleWithDevLog(device, prefilterCode, 'prefilterCube');
 
   // Filtering across the source's texels is what the taps rely on:
   // a nearest sampler would turn every lobe into a texel-shaped stipple.
@@ -36,34 +40,6 @@ export function prefilterCubeGgx(device: GPUDevice, cube: GPUTexture): void {
     addressModeU: 'clamp-to-edge',
     addressModeV: 'clamp-to-edge',
     addressModeW: 'clamp-to-edge',
-  });
-
-  const bindGroupLayout = device.createBindGroupLayout({
-    label: 'prefilterCube-bgl',
-    entries: [
-      {
-        binding: 0,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'float', viewDimension: 'cube' },
-      },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } },
-      {
-        binding: 2,
-        visibility: GPUShaderStage.FRAGMENT,
-        buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: PARAMS_BYTES },
-      },
-    ],
-  });
-
-  const pipeline = device.createRenderPipeline({
-    label: 'prefilterCube-pipeline',
-    layout: device.createPipelineLayout({
-      label: 'prefilterCube-pipeline-layout',
-      bindGroupLayouts: [bindGroupLayout],
-    }),
-    vertex: { module, entryPoint: 'vs' },
-    fragment: { module, entryPoint: 'fs', targets: [{ format: cube.format }] },
-    primitive: { topology: 'triangle-list' },
   });
 
   const passCount = (levels - 1) * CUBE_FACES;
@@ -85,22 +61,15 @@ export function prefilterCubeGgx(device: GPUDevice, cube: GPUTexture): void {
   });
   device.queue.writeBuffer(paramsBuffer, 0, params);
 
-  const bindGroup = device.createBindGroup({
-    label: 'prefilterCube-bg',
-    layout: bindGroupLayout,
-    entries: [
-      {
-        binding: 0,
-        resource: cube.createView({
-          label: 'prefilterCube-src',
-          dimension: 'cube',
-          baseMipLevel: 0,
-          mipLevelCount: 1,
-        }),
-      },
-      { binding: 1, resource: sampler },
-      { binding: 2, resource: { buffer: paramsBuffer, offset: 0, size: PARAMS_BYTES } },
-    ],
+  const group = bindGroup(device, PREFILTER_CUBE_LAYOUT, {
+    srcCube: cube.createView({
+      label: 'prefilterCube-src',
+      dimension: 'cube',
+      baseMipLevel: 0,
+      mipLevelCount: 1,
+    }),
+    srcSampler: sampler,
+    params: sizedBufferBinding(paramsBuffer, PREFILTER_PARAMS_BYTES),
   });
 
   const encoder = device.createCommandEncoder({ label: 'prefilterCube-encoder' });
@@ -124,8 +93,8 @@ export function prefilterCubeGgx(device: GPUDevice, cube: GPUTexture): void {
           },
         ],
       });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroup, [((mip - 1) * CUBE_FACES + face) * PARAMS_STRIDE_BYTES]);
+      pass.setPipeline(pipeline(device, spec));
+      pass.setBindGroup(0, group, [((mip - 1) * CUBE_FACES + face) * PARAMS_STRIDE_BYTES]);
       pass.draw(3, 1, 0, 0);
       pass.end();
     }

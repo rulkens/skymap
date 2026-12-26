@@ -1,6 +1,7 @@
 /**
  * composeOrbitConic — compose the `f64` inverse homography `Ginv` (pixel →
- * orbital-plane) for one screen-space conic orbit trail, narrowed once to f32.
+ * orbital-plane) for one screen-space conic orbit trail, narrowed once to f32 as it is
+ * written into row `row` of the trail columns (a steady frame allocates no result arrays).
  *
  * This is the CPU half of the conic-orbit-trail renderer (spec §3.2/§3.3).  A
  * Keplerian orbit is the affine image of the **unit circle**: in plane
@@ -21,11 +22,11 @@
  * assembling and inverting H, that near-cancellation would obliterate the
  * low-order bits that encode where the orbit actually sits, and the projected
  * conic would land visibly off its body.  So H, V, G and the inversion all run
- * in `f64` (`mat3d`); `narrowMat3` is applied exactly once, at return, when the
- * result is a well-conditioned pixel→plane map.
+ * in `f64` (`mat3d`); the narrowing to f32 happens exactly once, as the
+ * result is written out, when it is a well-conditioned pixel→plane map.
  *
  *     f64 slabVp × f64 columns → f64 H → V·H = G → G⁻¹ = Ginv → narrow → f32
- *                                                                   ↑ only here
+ *                                                                   ↑ only here, on write
  *
  * ### Why only the x, y, w clip rows
  *
@@ -56,7 +57,7 @@
  * ### Landmine
  *
  * `mat3d.create()` / `mat3d.multiply` / `mat3d.inverse` all operate on the
- * 12-element padded layout (three vec4-aligned columns; see `narrowMat3`).
+ * 12-element padded layout (three vec4-aligned columns).
  * `mat3d.create(...)` returns ZEROS for any omitted argument (the wgpu-matrix
  * zero-init trap), so V is built by passing all nine values explicitly.
  *
@@ -68,16 +69,29 @@
  * @param semiMinorMpc     Semi-minor world vector `B = b·Q̂w`.
  * @param viewportPx       Backing-store viewport `(Wpx, Hpx)` (`SlabView.viewportPx`).
  * @param renderOriginMpc  The render origin the slab VP is relative to.
- * @returns  `ginv` — `Ginv` (pixel → plane) as a 12-element padded
- *           `mat3x3<f32>` (`Float32Array`, column-major std140); `clipBasis` —
- *           `(Cc, Ac, Bc)`, each length-4 padded, for the ribbon vertex stage.
- *           Both composed in f64 and narrowed once at return.
+ * @param out              The trail columns; row `row` receives `ginv0..2` — `Ginv`
+ *                         (pixel → plane), one padded `mat3x3<f32>` column each — `cc`/`ac`/`bc` — `(Cc,
+ *                         Ac, Bc)`, each length-4 padded, for the ribbon vertex
+ *                         stage — and `arc` (below). All composed in f64,
+ *                         narrowed once as they are written.
+ *
+ * The arc is `[eStart, eSpan]` (radians) of the in-front-of-camera E-interval.
+ * Clip-w along the orbit is `w(E) = Cw + R·cos(E − φ)` — a pure sinusoid — so
+ * the visible part is EXACTLY one E-interval, computed here in closed form
+ * (f64). `eSpan` is `TAU` when the whole orbit is in front (also the
+ * fallthrough for a non-finite `Cw`/`R`, contained downstream: NaN vertices
+ * drop the primitive and the fragment's guards fail closed), `0` when none of
+ * it is (cull); the vertex stage samples only inside the interval, so geometry
+ * for the behind-camera arc never exists.
  */
 
 import { mat3d } from 'wgpu-matrix';
-import type { Vec2 } from '../../../@types/math/Vec2';
-import type { Vec3 } from '../../../@types/math/Vec3';
-import { narrowMat3 } from '../../math/narrowMat3';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
+import type { OrbitTrailColumns } from '../../../services/gpu/renderers/bodies/@types/OrbitTrailColumns';
+
+// Real entries of the padded 3×3: the pad lanes (3, 7, 11) are irrelevant.
+const REAL_INDICES = [0, 1, 2, 4, 5, 6, 8, 9, 10];
 
 export function composeOrbitConic(
   slabVpF64: Float64Array,
@@ -86,22 +100,9 @@ export function composeOrbitConic(
   semiMinorMpc: Readonly<Vec3>,
   viewportPx: Readonly<Vec2>,
   renderOriginMpc: Readonly<Vec3>,
-): {
-  ginv: Float32Array;
-  /** (Cc, Ac, Bc), each a length-4 padded (clip.x, clip.y, clip.w, 0) — see the record layout. */
-  clipBasis: readonly [Float32Array, Float32Array, Float32Array];
-  /**
-   * The in-front-of-camera arc as `[eStart, eSpan]` (radians). Clip-w along the
-   * orbit is `w(E) = Cw + R·cos(E − φ)` — a pure sinusoid — so the visible part
-   * is EXACTLY one E-interval, computed here in closed form (f64). `eSpan` is
-   * `TAU` when the whole orbit is in front (also the fallthrough for a
-   * non-finite `Cw`/`R`, contained downstream: NaN vertices drop the
-   * primitive and the fragment's guards fail closed), `0` when none of it is
-   * (cull); the vertex stage samples only inside the interval, so geometry
-   * for the behind-camera arc never exists.
-   */
-  arc: readonly [number, number];
-} {
+  out: Pick<OrbitTrailColumns, 'ginv0' | 'ginv1' | 'ginv2' | 'cc' | 'ac' | 'bc' | 'arc'>,
+  row: number,
+): void {
   // Origin-relative ellipse centre — the frame the slab VP was built for (same
   // subtraction composeBodyMvp performs). Done in f64 so the ~1e-12 Mpc
   // separation survives the large-VP-translation cancellation downstream.
@@ -111,32 +112,22 @@ export function composeOrbitConic(
 
   // Clip = VP · v, keeping only the x, y, w rows (z is unused — depthless
   // additive draw). VP is column-major length-16, so row r reads VP[r], VP[4+r],
-  // VP[8+r], VP[12+r]. Returns the [clip.x, clip.y, clip.w] triple for column v.
-  const clipXYW = (vx: number, vy: number, vz: number, vw: number): Vec3 => [
-    slabVpF64[0]! * vx + slabVpF64[4]! * vy + slabVpF64[8]! * vz + slabVpF64[12]! * vw,
-    slabVpF64[1]! * vx + slabVpF64[5]! * vy + slabVpF64[9]! * vz + slabVpF64[13]! * vw,
-    slabVpF64[3]! * vx + slabVpF64[7]! * vy + slabVpF64[11]! * vz + slabVpF64[15]! * vw,
-  ];
-
-  // The three homography columns: plane basis vectors carry w = 0 (directions),
-  // the centre carries w = 1 (a point).
-  const cS = clipXYW(semiMajorMpc[0], semiMajorMpc[1], semiMajorMpc[2], 0);
-  const cT = clipXYW(semiMinorMpc[0], semiMinorMpc[1], semiMinorMpc[2], 0);
-  const cC = clipXYW(cx, cy, cz, 1);
+  // VP[8+r], VP[12+r]. The two plane basis vectors carry w = 0 (directions), so
+  // no translation term; the centre carries w = 1 (a point).
+  const vp = slabVpF64;
+  const cSx = vp[0]! * semiMajorMpc[0] + vp[4]! * semiMajorMpc[1] + vp[8]! * semiMajorMpc[2];
+  const cSy = vp[1]! * semiMajorMpc[0] + vp[5]! * semiMajorMpc[1] + vp[9]! * semiMajorMpc[2];
+  const cSw = vp[3]! * semiMajorMpc[0] + vp[7]! * semiMajorMpc[1] + vp[11]! * semiMajorMpc[2];
+  const cTx = vp[0]! * semiMinorMpc[0] + vp[4]! * semiMinorMpc[1] + vp[8]! * semiMinorMpc[2];
+  const cTy = vp[1]! * semiMinorMpc[0] + vp[5]! * semiMinorMpc[1] + vp[9]! * semiMinorMpc[2];
+  const cTw = vp[3]! * semiMinorMpc[0] + vp[7]! * semiMinorMpc[1] + vp[11]! * semiMinorMpc[2];
+  const cCx = vp[0]! * cx + vp[4]! * cy + vp[8]! * cz + vp[12]!;
+  const cCy = vp[1]! * cx + vp[5]! * cy + vp[9]! * cz + vp[13]!;
+  const cCw = vp[3]! * cx + vp[7]! * cy + vp[11]! * cz + vp[15]!;
 
   // H = [ cS | cT | cC ] (3×3, column-major). create(v0..v8) fills the padded
   // layout column by column: col0 = cS, col1 = cT, col2 = cC.
-  const H = mat3d.create(
-    cS[0],
-    cS[1],
-    cS[2],
-    cT[0],
-    cT[1],
-    cT[2],
-    cC[0],
-    cC[1],
-    cC[2],
-  ) as Float64Array;
+  const H = mat3d.create(cSx, cSy, cSw, cTx, cTy, cTw, cCx, cCy, cCw) as Float64Array;
 
   // NDC→pixel viewport transform on the (x, y, w) sub-vector (spec §3.2):
   //     | 0.5·Wpx     0        0.5·Wpx |
@@ -164,18 +155,16 @@ export function composeOrbitConic(
   // additive colour instead of a thin ring (and a hair more degenerate,
   // q² overflows to Inf → NaN). Normalising to O(1) keeps every fragment
   // quantity in f32's precise range at every pose, so the stroke stays a ring.
-  // Real entries live at the padded-column indices 0,1,2 / 4,5,6 / 8,9,10 (see
-  // narrowMat3); the pad lanes are irrelevant. A singular G (exact edge-on)
+  // A singular G (exact edge-on)
   // gives a non-finite max — skip rather than divide by ∞, leaving the fragment
   // discard to swallow that measure-zero pose.
-  const realIndices = [0, 1, 2, 4, 5, 6, 8, 9, 10];
   let maxAbs = 0;
-  for (const i of realIndices) {
+  for (const i of REAL_INDICES) {
     const v = Math.abs(Ginv[i]!);
     if (v > maxAbs) maxAbs = v;
   }
   if (maxAbs > 0 && Number.isFinite(maxAbs)) {
-    for (const i of realIndices) Ginv[i]! /= maxAbs;
+    for (const i of REAL_INDICES) Ginv[i]! /= maxAbs;
   }
 
   // Visible arc in closed form, in f64. w(E) = Cw + Aw·cosE + Bw·sinE
@@ -190,9 +179,9 @@ export function composeOrbitConic(
   // ~1 ulp, NOT on WGSL's guaranteed-but-loose 2^-11 sin/cos floor, which
   // this epsW would not clear — at the cost of ≤1e-4 rad of arc that was
   // already >1e4 px off-screen.
-  const cw = cC[2];
-  const aw = cS[2];
-  const bw = cT[2];
+  const cw = cCw;
+  const aw = cSw;
+  const bw = cTw;
   const wAmp = Math.hypot(aw, bw);
   const epsW = 1e-4 * (Math.abs(cw) + wAmp);
   const TAU = 2 * Math.PI;
@@ -207,17 +196,27 @@ export function composeOrbitConic(
     eSpan = 2 * alpha;
   }
 
-  // Narrow once at the GPU-upload boundary. clipBasis carries (Cc, Ac, Bc)
-  // for the ribbon vertex stage — each padded to four lanes so it streams as
-  // a float32x4 instance attribute (the fourth lane is unused pad, like each
-  // Ginv column's).
-  return {
-    ginv: narrowMat3(Ginv),
-    clipBasis: [
-      new Float32Array([cC[0], cC[1], cC[2], 0]),
-      new Float32Array([cS[0], cS[1], cS[2], 0]),
-      new Float32Array([cT[0], cT[1], cT[2], 0]),
-    ],
-    arc: [eStart, eSpan],
-  };
+  // Narrow once, on write. cc/ac/bc carry (Cc, Ac, Bc) for the ribbon vertex
+  // stage, each padded to four lanes so it streams as a float32x4 instance
+  // attribute (the fourth lane is unused pad, like each Ginv column's).
+  const at = row * 4;
+  for (let i = 0; i < 4; i++) {
+    out.ginv0[at + i] = Ginv[i]!;
+    out.ginv1[at + i] = Ginv[4 + i]!;
+    out.ginv2[at + i] = Ginv[8 + i]!;
+  }
+  out.cc[at] = cCx;
+  out.cc[at + 1] = cCy;
+  out.cc[at + 2] = cCw;
+  out.cc[at + 3] = 0;
+  out.ac[at] = cSx;
+  out.ac[at + 1] = cSy;
+  out.ac[at + 2] = cSw;
+  out.ac[at + 3] = 0;
+  out.bc[at] = cTx;
+  out.bc[at + 1] = cTy;
+  out.bc[at + 2] = cTw;
+  out.bc[at + 3] = 0;
+  out.arc[row * 2] = eStart;
+  out.arc[row * 2 + 1] = eSpan;
 }

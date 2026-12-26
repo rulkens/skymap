@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * visitBeatSaga tests — integration tests over a real store + saga middleware,
  * following the reconcile saga harness pattern.
@@ -47,7 +48,7 @@ import { FAMOUS_GALAXY_NAMES } from '../../../src/layers/galaxyCatalog/famousGal
 import type { GalaxyRowFixture, StructureRowFixture } from '../../support/selectionResolverOver';
 import type { LiveCameraRuntime } from '../../../src/store/types';
 import type { ClipData } from '../../../src/@types/animation/ClipData';
-import type { GalaxyCatalog } from '../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import { flyAndFocusOnClip } from '../../../src/state/tour/flyAndFocusOnClip';
 import { dwellDrift } from '../../../src/state/tour/dwellDrift';
 import { focusId } from '../../../src/utils/animation/focusId';
@@ -209,11 +210,11 @@ describe('visitBeatSaga', () => {
 
     const lazyStructures: StructureRowFixture = { byId: () => null, byCategory: () => [] };
     // Read LIVE: the beat's readiness gate must clear only once the cloud lands.
-    const lazyGalaxies = {
+    const lazyGalaxies = fake<GalaxyRowFixture>({
       get catalogs() {
         return cloudLoaded ? new Map([['famousGalaxy', CLOUD]]) : new Map();
       },
-    } as unknown as GalaxyRowFixture;
+    });
 
     const famousBeat: BeatData = {
       enterClip: flyAndFocusOnClip(focusId(FAMOUS_ID)),

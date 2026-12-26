@@ -1,6 +1,7 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 import { satellitesSearch } from '../../../../src/layers/satellites/focus/present/satellitesSearch';
-import { createAssetSlot } from '../../../../src/services/loading/AssetSlot';
+import { createAssetSlot } from '../../../../packages/shared/src/services/loading/AssetSlot';
 import type { SatellitesRuntime } from '../../../../src/layers/satellites/@types/SatellitesRuntime';
 
 describe('satellitesSearch', () => {
@@ -9,7 +10,7 @@ describe('satellitesSearch', () => {
       name: 'satellites',
       fetch: () => new Promise<ArrayBuffer>(() => {}),
     });
-    const runtime = { slot, propagator: { catalog: () => null } } as unknown as SatellitesRuntime;
+    const runtime = fake<SatellitesRuntime>({ slot, propagator: { catalog: () => null } });
     void slot.load();
     const pending = satellitesSearch(runtime)[Symbol.asyncIterator]().next();
     slot.release();

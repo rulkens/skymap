@@ -1,9 +1,3 @@
-/**
- * The visible extent of a row's bar: where it stops being drawn, past the awaited end for effects
- * that run on their own. A fading cue lasts its `over`, a windowed osc its window, a perpetual osc
- * or a looping spin to the clip's end, a fork as long as its child. A rate keeps its speed after
- * the ramp, until the next rate on its channel or the clip's end. Null while the row has no span.
- */
 import { effectAt } from '../../draft/utils/effectAt';
 import { effectPaths } from '../../draft/utils/effectPaths';
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
@@ -11,6 +5,12 @@ import type { Effect } from '../../../../../src/@types/animation/Effect';
 import type { EffectPath } from '../../../../../src/@types/animation/EffectPath';
 import type { EffectSpan } from '../../../../../src/@types/animation/EffectSpan';
 
+/**
+ * The visible extent of a row's bar: where it stops being drawn, past the awaited end for effects
+ * that run on their own. A fading cue lasts its `over`, a windowed osc its window, a perpetual osc
+ * or a looping spin to the clip's end, a fork as long as its child. A rate keeps its speed after
+ * the ramp, until the next rate on its channel or the clip's end. Null while the row has no span.
+ */
 export function rowTailEndSec(
   effect: Effect,
   path: EffectPath,

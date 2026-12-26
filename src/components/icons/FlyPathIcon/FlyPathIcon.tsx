@@ -1,8 +1,7 @@
-/** FlyPathIcon: a curved flight path with an arrowhead. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** a curved flight path with an arrowhead. */
 function FlyPathIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

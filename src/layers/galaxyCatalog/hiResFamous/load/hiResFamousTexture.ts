@@ -1,3 +1,22 @@
+import type { HiResFamousTexture } from '../@types/HiResFamousTexture';
+import type { CreateHiResFamousTextureArgs } from '../@types/CreateHiResFamousTextureArgs';
+import { textureSpec } from '../../../../services/gpu/resources/textureSpec';
+import { createTextureResource } from '../../../../services/gpu/resources/createTextureResource';
+
+/**
+ * Per-layer bookkeeping. 'recentPx' drives eviction (see module header).
+ * 'loaded' and 'failed' are independent because a fetch can be pending,
+ * succeed, or fail permanently and the engine needs all three states
+ * distinct.
+ */
+type LayerEntry = {
+  key: string;
+  layerIdx: number;
+  recentPx: number;
+  loaded: boolean;
+  failed: boolean;
+};
+
 /**
  * Hi-res famous-galaxy texture-array resource.
  *
@@ -21,29 +40,9 @@
  * the camera oscillates between two large galaxies (both "recently seen",
  * the third much-smaller layer would survive).
  *
- * This file owns the GPUTexture + view + bookkeeping ONLY. It does NOT
- * own the bind-group layout — auto-derived BGLs are pipeline-specific
- * (see the 'feedback_webgpu_auto_layout_trap' memory); the BGL lives
- * in 'texturedDiskRenderer.ts'.
+ * This file owns the GPUTexture + view + bookkeeping ONLY; the bind-group
+ * layout lives in 'texturedDiskLayout.ts'.
  */
-
-import type { HiResFamousTexture } from '../@types/HiResFamousTexture';
-import type { CreateHiResFamousTextureArgs } from '../@types/CreateHiResFamousTextureArgs';
-
-/**
- * Per-layer bookkeeping. 'recentPx' drives eviction (see module header).
- * 'loaded' and 'failed' are independent because a fetch can be pending,
- * succeed, or fail permanently and the engine needs all three states
- * distinct.
- */
-type LayerEntry = {
-  key: string;
-  layerIdx: number;
-  recentPx: number;
-  loaded: boolean;
-  failed: boolean;
-};
-
 export function createHiResFamousTexture(args: CreateHiResFamousTextureArgs): HiResFamousTexture {
   const { device, layerSide, layerCount } = args;
 
@@ -66,24 +65,27 @@ export function createHiResFamousTexture(args: CreateHiResFamousTextureArgs): Hi
   function initTexture(): void {
     if (texture) return;
     if (destroyed) throw new Error('HiResFamousTexture: handle is destroyed.');
-    texture = device.createTexture({
-      label: 'hi-res-famous-array',
-      dimension: '2d',
-      size: [layerSide, layerSide, layerCount],
-      format: 'rgba8unorm-srgb',
-      // TEXTURE_BINDING   — fragment shader samples as 'texture_2d_array<f32>'.
-      // COPY_DST          — uploadBitmap writes layers in.
-      // RENDER_ATTACHMENT — required by 'copyExternalImageToTexture' even when
-      //                     we never draw into the texture; the implementation
-      //                     may use an internal render pass for sRGB encoding
-      //                     and unpremul-to-premul conversion when copying
-      //                     from an ImageBitmap source. Omitting this flag
-      //                     trips a WebGPU validation error at upload time.
-      usage:
-        GPUTextureUsage.TEXTURE_BINDING |
-        GPUTextureUsage.COPY_DST |
-        GPUTextureUsage.RENDER_ATTACHMENT,
-    });
+    texture = createTextureResource(
+      device,
+      textureSpec({
+        dimension: '2d',
+        size: [layerSide, layerSide, layerCount],
+        format: 'rgba8unorm-srgb',
+        // TEXTURE_BINDING   — fragment shader samples as 'texture_2d_array<f32>'.
+        // COPY_DST          — uploadBitmap writes layers in.
+        // RENDER_ATTACHMENT — required by 'copyExternalImageToTexture' even when
+        //                     we never draw into the texture; the implementation
+        //                     may use an internal render pass for sRGB encoding
+        //                     and unpremul-to-premul conversion when copying
+        //                     from an ImageBitmap source. Omitting this flag
+        //                     trips a WebGPU validation error at upload time.
+        usage:
+          GPUTextureUsage.TEXTURE_BINDING |
+          GPUTextureUsage.COPY_DST |
+          GPUTextureUsage.RENDER_ATTACHMENT,
+      }),
+      'hiResFamous.layers',
+    );
   }
 
   function uploadBitmap(layerIdx: number, bitmap: ImageBitmap): void {

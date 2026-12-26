@@ -2,7 +2,7 @@ import type { FocusableTargetBase } from '../../@types/engine/selection/Focusabl
 import type { DetailCardTable } from '../../@types/components/infoCard/DetailCardTable';
 import type { DetailCardEntry } from '../../@types/components/infoCard/DetailCardEntry';
 
-/** The table's card pair for `target`'s kind; `detailCardTable` refused a kind with none at boot. */
+/** The table's card pair for `target`'s kind; `detailCardTable` refused a kind with none on first render. */
 export function detailCardFor(
   table: DetailCardTable,
   target: FocusableTargetBase,

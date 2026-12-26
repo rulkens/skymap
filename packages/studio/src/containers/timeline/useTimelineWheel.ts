@@ -1,10 +1,3 @@
-/**
- * The wheel over the timeline. ⌘/ctrl+wheel, and a trackpad pinch (which the browser sends as
- * ctrl+wheel), zooms about the time under the pointer; that needs a non-passive native listener to
- * keep the browser from zooming the page, which React's onWheel cannot be. A sideways swipe, or
- * shift+wheel, pans a zoomed timeline; a plain vertical wheel keeps scrolling the rows. The store is
- * read when the event lands, so the listener never holds a stale window.
- */
 import { useEffect, type RefObject } from 'react';
 
 import { selectPlayheadSec, selectViewport } from '../../session/state/selectors';
@@ -16,6 +9,13 @@ import { zoomedViewport } from '../../timeline/utils/window/zoomedViewport';
 import { LINE_PX, WHEEL_PX_PER_ZOOM_STEP } from '../../timeline/data/zoom';
 import { useAppStore } from '../../../../../src/store/hooks';
 
+/**
+ * The wheel over the timeline. ⌘/ctrl+wheel, and a trackpad pinch (which the browser sends as
+ * ctrl+wheel), zooms about the time under the pointer; that needs a non-passive native listener to
+ * keep the browser from zooming the page, which React's onWheel cannot be. A sideways swipe, or
+ * shift+wheel, pans a zoomed timeline; a plain vertical wheel keeps scrolling the rows. The store is
+ * read when the event lands, so the listener never holds a stale window.
+ */
 export function useTimelineWheel(
   root: RefObject<HTMLElement | null>,
   track: RefObject<HTMLElement | null>,

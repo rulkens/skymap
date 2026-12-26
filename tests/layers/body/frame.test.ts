@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * surfaceTilePlanner — the body Layer's once-per-frame tile row: it writes the runtime's plan,
  * applies it, votes the loop awake through a fetch, and publishes the DebugPanel's tile readout.
@@ -12,6 +13,7 @@ import { createSurfaceTileStream } from '../../../src/layers/body/surfaceTiles/s
 import { IDLE_SURFACE_TILE_PLAN } from '../../../src/layers/body/surfaceTiles/plan/subsystems/idleSurfaceTilePlan';
 import { throttleWithTrailingCall } from '../../../src/utils/throttle/throttleWithTrailingCall';
 import { SCENE_EARTH } from '../../../src/data/bodies/sceneEarth';
+import type { SurfaceTileResidency } from '../../../src/layers/body/surfaceTiles/stream/@types/SurfaceTileResidency';
 import type { BodyRuntime } from '../../../src/layers/body/@types/BodyRuntime';
 import type { BodyFacts } from '../../../src/layers/body/@types/BodyFacts';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
@@ -31,13 +33,13 @@ vi.mock(
   },
 );
 
-const STATE = {
+const STATE = fake<PassState>({
   tier: 'medium',
   settings: { terrainPickMarker: { enabled: false } },
-} as unknown as PassState;
+});
 
 function snapshotAt(nowMs: number): ReadyFrameContext {
-  return { nowMs } as unknown as ReadyFrameContext;
+  return fake<ReadyFrameContext>({ nowMs });
 }
 
 describe('surfaceTilePlanner', () => {
@@ -48,7 +50,7 @@ describe('surfaceTilePlanner', () => {
     // A `settling` vote re-baked the solar-system sky cubemap every frame a tile was in
     // flight (+36 ms GPU), and tiles draw in no sky capture.
     const apply = vi.fn();
-    const residency = {
+    const residency = fake<SurfaceTileResidency>({
       manifest: () => ({ status: 'pending', value: null }),
       residentSlot: () => null,
       isInFlight: () => false,
@@ -56,22 +58,22 @@ describe('surfaceTilePlanner', () => {
       isEmpty: () => false,
       inFlightCount: () => 0,
       engagedBodyId: () => null,
-    };
-    const runtime = {
+    });
+    const runtime = fake<BodyRuntime>({
       surfaceTiles: { stream: { residency, apply }, plan: IDLE_SURFACE_TILE_PLAN },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
       publish: vi.fn(),
-    } as unknown as BodyRuntime;
+    });
     // Over Earth, 1 km up, but no body row is active, so no view shows it and no cut is walked.
-    const view = {
+    const view = fake<FrameView>({
       cam: {},
       snapshot: { bodyStates: new Map(), slabBodyCandidates: [], meshBodies: [] },
       drawPxPerRad: 1000,
       frustum: { tanLeft: -1, tanRight: 1, tanDown: -1, tanUp: 1 },
       bodyPose: (id: string) =>
         id === 'earth' ? { eyeRelBodyM: [SCENE_EARTH.surface.datumRadiusM + 1000, 0, 0] } : null,
-    } as unknown as FrameView;
+    });
 
     const result = surfaceTilePlanner(runtime).plan(snapshotAt(0), [view], STATE);
 
@@ -86,12 +88,12 @@ describe('surfaceTilePlanner', () => {
     // Bug caught: the loop slept, and `settled()` resolved, mid-crossfade, so the
     // frame froze half-blended and two shots of one link differed.
     const fadingTile = { albedo: { fallback: {}, readyAtMs: 1000 } };
-    const runtime = {
+    const runtime = fake<BodyRuntime>({
       surfaceTiles: { stream: { apply: vi.fn() }, plan: IDLE_SURFACE_TILE_PLAN },
       textureSlots: new Map(),
       debugPanelOpen: () => false,
-    } as unknown as BodyRuntime;
-    const plan = { ...IDLE_SURFACE_TILE_PLAN, cut: [fadingTile] } as unknown as SurfaceTilePlan;
+    });
+    const plan = fake<SurfaceTilePlan>({ ...IDLE_SURFACE_TILE_PLAN, cut: [fadingTile] });
     vi.mocked(planSurfaceTiles).mockReturnValueOnce(plan).mockReturnValueOnce(plan);
     const planner = surfaceTilePlanner(runtime);
 
@@ -105,7 +107,7 @@ describe('surfaceTilePlanner', () => {
     // Bug caught: a dispatch every frame, or one while no panel can read it.
     let open = false;
     const publish = vi.fn<(patch: Partial<BodyFacts>) => void>();
-    const runtime = {
+    const runtime = fake<BodyRuntime>({
       surfaceTiles: {
         stream: createSurfaceTileStream({ device: {} as GPUDevice, requestRender: () => {} }),
         plan: IDLE_SURFACE_TILE_PLAN,
@@ -114,7 +116,7 @@ describe('surfaceTilePlanner', () => {
       debugPanelOpen: () => open,
       publish,
       readoutGate: throttleWithTrailingCall(250, () => {}),
-    } as unknown as BodyRuntime;
+    });
     const planner = surfaceTilePlanner(runtime);
 
     for (let frame = 0; frame < 20; frame++) planner.plan(snapshotAt(frame * 16), [], STATE);

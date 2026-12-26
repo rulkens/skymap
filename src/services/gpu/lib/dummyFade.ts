@@ -1,3 +1,6 @@
+import { bindGroup } from '../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { FADE_UNIFORMS_LAYOUT } from '../bindGroupLayouts/fadeUniforms';
+
 /**
  * dummyFade — the inert 16-byte FadeUniforms buffer + bind group that a
  * pick-only pipeline binds at `@group(1)` so its layout stays compatible
@@ -11,7 +14,7 @@
  * shader — and therefore the same pipeline-layout slot for `@group(1)` — even
  * though the pick fragment never reads fade.  WebGPU still requires a
  * layout-compatible bind group at every declared group index before a draw,
- * so each picker binds this zeroed stand-in: same `FadeUniformsBgl`, a buffer
+ * so each picker binds this zeroed stand-in: same `FADE_UNIFORMS_LAYOUT`, a buffer
  * of the right size, contents that don't matter because nothing samples them.
  *
  * ## Why UNIFORM-only, no COPY_DST
@@ -41,12 +44,8 @@
  * like `lib/blendStates.ts` groups the two shared blend algebras.)
  *
  * @module
- */
-
-import type { FadeUniformsBgl } from '../../../@types/rendering/FadeUniformsBgl';
-
-/**
- * Allocate the zeroed 16-byte fade buffer + its bind group against `fadeBgl`
+ *
+ * Allocate the zeroed 16-byte fade buffer + its bind group against `FADE_UNIFORMS_LAYOUT`
  * at `binding: 0`.  `label` prefixes both resource labels
  * (`${label}-fade-dummy` for the buffer, `${label}-fade-bg-dummy` for the
  * group).  Returns both so the caller can `destroy()` the buffer in its
@@ -54,7 +53,6 @@ import type { FadeUniformsBgl } from '../../../@types/rendering/FadeUniformsBgl'
  */
 export function createDummyFadeBindGroup(
   device: GPUDevice,
-  fadeBgl: FadeUniformsBgl,
   label: string,
 ): { buffer: GPUBuffer; bindGroup: GPUBindGroup } {
   const buffer = device.createBuffer({
@@ -62,10 +60,6 @@ export function createDummyFadeBindGroup(
     size: 16,
     usage: GPUBufferUsage.UNIFORM,
   });
-  const bindGroup = device.createBindGroup({
-    label: `${label}-fade-bg-dummy`,
-    layout: fadeBgl,
-    entries: [{ binding: 0, resource: { buffer } }],
-  });
-  return { buffer, bindGroup };
+  const group = bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade: buffer });
+  return { buffer, bindGroup: group };
 }

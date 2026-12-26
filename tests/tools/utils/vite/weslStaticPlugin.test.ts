@@ -1,13 +1,13 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Plugin } from 'vite';
+import { createServer, type Plugin } from 'vite';
 import { weslStaticPlugin } from '../../../../tools/utils/vite/weslStaticPlugin';
 
 /** A project whose root sits below its toml, like the tools' cross-root setups. */
 function fixture(libBody: string) {
-  const dir = mkdtempSync(join(tmpdir(), 'wesl-static-'));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'wesl-static-'))); // vite resolves symlinks
   mkdirSync(join(dir, 'shaders/lib'), { recursive: true });
   writeFileSync(
     join(dir, 'wesl.toml'),
@@ -30,8 +30,9 @@ const load = (plugin: Plugin, id: string) =>
     ctx,
     id,
   );
-const wgslOf = (module: string) =>
-  JSON.parse(/^export const wgsl = (".*");$/m.exec(module)![1]!) as string;
+const exported = (module: string, name: 'label' | 'code') =>
+  JSON.parse(new RegExp(`^export const ${name} = (".*");$`, 'm').exec(module)![1]!) as string;
+const wgslOf = (module: string) => exported(module, 'code');
 
 describe('weslStaticPlugin', () => {
   it('links a ?static import with its package:: imports under the toml root', async () => {
@@ -41,6 +42,31 @@ describe('weslStaticPlugin', () => {
     expect(wgsl).toContain('fn twice');
     expect(wgsl).toContain('x * 2.0');
     expect(wgsl).not.toContain('import');
+  });
+
+  it('the same .wesl imported from two files yields one object', async () => {
+    const dir = fixture('x * 2.0');
+    for (const name of ['a', 'b'])
+      writeFileSync(
+        join(dir, `${name}.ts`),
+        "import shader from './shaders/main.wesl?static';\nexport default shader;\n",
+      );
+    const server = await createServer({
+      root: dir,
+      configFile: false,
+      logLevel: 'silent',
+      server: { middlewareMode: true, watch: null },
+      plugins: [weslStaticPlugin({ weslToml: join(dir, 'wesl.toml') })],
+    });
+    try {
+      const [a, b] = await Promise.all(
+        ['/a.ts', '/b.ts'].map((f) => server.ssrLoadModule(f).then((m) => m.default)),
+      );
+      expect(a).toBe(b);
+      expect(a).toMatchObject({ label: 'main.wesl', code: expect.stringContaining('fn twice') });
+    } finally {
+      await server.close();
+    }
   });
 
   it('leaves every other id to the rest of the pipeline', async () => {

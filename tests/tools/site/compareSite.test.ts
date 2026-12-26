@@ -30,9 +30,17 @@ describe('compareSite', () => {
     ]);
   });
 
-  it('reads pages from the files, leaving out the search index and the assets', () => {
+  it('reads pages from the files, leaving out the search index, the assets and the app beside the site', () => {
     const pages = listSitePages(
-      tree(['index.html', 'pagefind/fragment/index.html', '_astro/x.html', 'about/index.html']),
+      tree([
+        'index.html',
+        'pagefind/fragment/index.html',
+        '_astro/x.html',
+        'about/index.html',
+        'app/index.html',
+        'galaxy/index.html',
+        'remote.html',
+      ]),
     );
     expect(pages).toEqual(['/', '/about/']);
   });

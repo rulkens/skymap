@@ -74,7 +74,7 @@ export function uploadViaWrangler(
 }
 
 function writeTempGzip(localPath: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'skymap-r2-gzip-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cosmomap-r2-gzip-'));
   const dest = join(dir, basename(localPath));
   writeFileSync(dest, gzipSync(readFileSync(localPath)));
   return dest;

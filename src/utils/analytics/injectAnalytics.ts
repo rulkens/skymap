@@ -23,7 +23,7 @@ export function injectAnalytics(): void {
 
   const script = document.createElement('script');
   script.id = 'counterscale-script';
-  script.dataset.siteId = 'skymap';
+  script.dataset.siteId = 'cosmomap';
   script.src = `${String(origin).replace(/\/$/, '')}/tracker.js`;
   script.defer = true;
   document.head.appendChild(script);

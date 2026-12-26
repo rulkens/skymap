@@ -20,7 +20,7 @@ type Scope = {
 
 const SCOPES: readonly Scope[] = [
   { name: 'clip studio', roots: ['packages/studio/src'], allowed: [] },
-  { name: 'mcpm-workbench', roots: ['tools/mcpm-workbench/src/ui'], allowed: [] },
+  { name: 'mcpm-workbench', roots: ['packages/mcpm-workbench/src/ui'], allowed: [] },
   {
     name: 'app components and layers',
     roots: ['src/components', 'src/layers'],
@@ -30,6 +30,8 @@ const SCOPES: readonly Scope[] = [
       'src/components/containers/TourDebugPillContainer.tsx',
     ],
   },
+  { name: 'shared components', roots: ['packages/shared/src/components'], allowed: [] },
+  { name: 'famous-curator', roots: ['tools/famous-curator/ui'], allowed: [] },
 ];
 
 // `{ … }`, also inside `A & { … }` or `Readonly<{ … }>`: the props' shape written where it is used.

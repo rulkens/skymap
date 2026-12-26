@@ -1,6 +1,6 @@
 // mcpm/galaxyPoints.wesl — the catalog points as small additive dots, the workbench's
 // Galaxies layer: the fit and the data the sim traces, visible in one frame. A diagnostic
-// layer, NOT a port of skymap's runtime pointRenderer: no billboards, thumbnails or LOD.
+// layer, NOT a port of cosmomap's runtime pointRenderer: no billboards, thumbnails or LOD.
 //
 // The three lanes are declared here rather than imported from io.wesl because a VERTEX
 // stage cannot bind read_write storage, which is what io's contract makes them. Only the
