@@ -1,9 +1,6 @@
 //! The star colour and magnitude LUTs and the Morton grid — a port of
 //! `src/data/starCatalog/starPhotometryLut.ts`. The app decodes the baked columns against these
 //! constants, so they are copied, not chosen; `tests/fixtures/star-octree` proves them.
-//!
-//! The quantizers clamp to the bin range; a NaN falls through both comparisons and the
-//! `as i64` cast yields 0. The builder asserts finite input first, so that is a backstop only.
 
 pub const STAR_ABSMAG_LEVELS: i64 = 128;
 pub const STAR_ABSMAG_STEP: f64 = 0.19;
@@ -35,7 +32,7 @@ fn clamp_index(bin: f64, max: i64) -> u32 {
     } else if bin > max as f64 {
         max as u32
     } else {
-        bin as i64 as u32 // NaN → 0
+        bin as i64 as u32
     }
 }
 
@@ -54,7 +51,7 @@ pub fn bp_rp_to_color_idx(bp_rp: f64) -> u32 {
 /// Dequantize a 7-bit magnitude index to its bin centre. The octree flux merge
 /// seeds each leaf's flux from its *record* magnitude (this dequantized value),
 /// not the raw one, so an aggregate sums exactly the flux its refined leaves
-/// deposit — see `population::snap_abs_mag`.
+/// deposit — see `input::population::snap::snap_abs_mag`.
 #[inline]
 pub fn lut_index_to_abs_mag(i: u32) -> f64 {
     STAR_ABSMAG_MIN + (i as f64 + 0.5) * STAR_ABSMAG_STEP

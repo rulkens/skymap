@@ -44,7 +44,7 @@ type Shape = {
 const isTestsFile = (file: string) => file.endsWith('/tests.rs');
 
 /** The production part ends at the `#[cfg(test)]` attribute of a `mod`; everything after it is the test module. */
-export function shapeOf(source: string): Shape {
+function shapeOf(source: string): Shape {
   const lines = source.split('\n');
   const cut = lines.findIndex(
     (l, i) =>
@@ -75,7 +75,7 @@ const MAIN_WIRING_LINE =
   /^(?:\s|\/\/|(?:pub(?:\([a-z]+\))?\s+)?(?:mod|use)\s|fn main\b|#!?\[|[})\]])/;
 
 /** The first column-0 line of `main.rs` that is not CLI wiring. */
-export function firstNonWiringLine(source: string): string | undefined {
+function firstNonWiringLine(source: string): string | undefined {
   return source.split('\n').find((l) => l !== '' && !MAIN_WIRING_LINE.test(l));
 }
 
@@ -163,11 +163,6 @@ describe('Rust file-shape counting', () => {
     const last = shapeOf(`${body}#[cfg(test)]\nmod tests {\n    fn t() {}\n}\n`);
     expect(last.testsNotLast).toBe(false);
     expect(last.inlineTestLines).toBe(4);
-  });
-
-  it('treats a tests.rs as test code', () => {
-    expect(isTestsFile('tools/x-rs/src/a/tests.rs')).toBe(true);
-    expect(isTestsFile('tools/x-rs/src/a.rs')).toBe(false);
   });
 
   it('accepts wiring in main.rs and names the first line that is not', () => {

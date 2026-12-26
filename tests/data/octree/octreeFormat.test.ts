@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import type { ColumnId } from '../../../src/@types/octree/ColumnId';
 import type { ColumnSchema } from '../../../src/@types/octree/ColumnSchema';
-import type { OctreeChunkHeader } from '../../../src/@types/octree/OctreeChunkHeader';
 import type { OctreeIndexHeader } from '../../../src/@types/octree/OctreeIndexHeader';
 import type { OctreeNodeTable } from '../../../src/@types/octree/OctreeNodeTable';
 import type { OctreeRawColumn } from '../../helpers/octree/@types/OctreeRawColumn';
@@ -48,7 +47,7 @@ function nodeTable(): OctreeNodeTable {
   };
 }
 
-function indexHeader(columns: readonly ColumnSchema[], nodes = 3): OctreeIndexHeader {
+function indexHeader(columns: readonly ColumnSchema[]): OctreeIndexHeader {
   return {
     kind: 'index',
     family: 'star',
@@ -56,7 +55,7 @@ function indexHeader(columns: readonly ColumnSchema[], nodes = 3): OctreeIndexHe
     stratify: { thr: 0.16, mLim: 10, refUnit: 10 },
     chunkCapacity: 32_768,
     chunkNodeCap: 0,
-    nodes,
+    nodes: 3,
     records: RECORDS,
     columns,
     stats: { starCount: RECORDS },

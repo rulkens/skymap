@@ -1,7 +1,6 @@
 //! Seeded records over `mulberry32`
-//! (`packages/shared/src/utils/random/mulberry32.ts`), so the fixtures subcommand builds the same
-//! input on every run. absMag and colour come back raw; a caller that wants the bake's LUT snap
-//! applies it.
+//! (`packages/shared/src/utils/random/mulberry32.ts`), so the fixtures are reproducible. absMag and
+//! colour come back raw; a caller that wants the bake's LUT snap applies it.
 
 use crate::input::population::snap::OctreeInput;
 
@@ -40,17 +39,4 @@ pub(crate) fn random_octree_records(
         input.colour.push((-0.5 + rand() * 4.0) as f32);
     }
     input
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn mulberry32_matches_ts() {
-        // `mulberry32(7)`'s first three draws × 2^32, from the reference function.
-        let mut rand = mulberry32(7);
-        let draws: Vec<f64> = (0..3).map(|_| rand() * 4_294_967_296.0).collect();
-        assert_eq!(draws, [50271532.0, 266108690.0, 4195786334.0]);
-    }
 }

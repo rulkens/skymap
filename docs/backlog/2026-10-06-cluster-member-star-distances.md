@@ -120,7 +120,7 @@ Plummer sphere, density proportional to (1 + r^2/a^2)^(-5/2). The scale a equals
 - closed-form inverse for a uniform draw F in (0,1): u = 2 cos((arccos(1 - 2F) + 4 pi) / 3), then z = b u / sqrt(1 - u^2)
 - check values: F = 0.5 gives z = 0; F = 0.75 gives z = 0.370 b
 - truncation: redraw (or clamp) when R^2 + z^2 > r_t^2
-- determinism: F comes from a hash of `source_id`, as `supplementTaper.ts` already does for its keep decision
+- determinism: F comes from a hash of `source_id`, as `tools/stars-rs/src/input/taper.rs` already does for its keep decision
 
 (The derivation is mine, from the Plummer density; not taken from a paper.) For M13 at the centre, the spread is 3.47 / sqrt(2) = 2.5 pc.
 
@@ -160,14 +160,13 @@ Data
 Join
 
 - A `Map<bigint, {clusterId, memberprob}>` built from the member files, filtered to `memberprob` above a threshold (0.9 is the cut one recent study uses, per search snippet). About 10,000 entries at G<14, far below the 2^24 Map cap that the build comments warn about.
-- Looked up at `buildStars.ts:310`, before `resolveStarDistancePc`: a member gets D + z in place of the Bailer-Jones value. `absMag` at `:332` then follows from the new distance with no extra code.
+- Looked up in `tools/stars-rs/src/input/population/assemble.rs` (`build_population`), before the Bailer-Jones distance is taken: a member gets D + z in place of the Bailer-Jones value. `absMag` then follows from the new distance with no extra code.
 - Members with no Bailer-Jones row become placeable instead of counting as `noBailerJones`, and members currently lost to the 12 kpc cap come back. Clusters beyond 12 kpc stay excluded unless the cap is revisited.
-- Mirror in `tools/stars-rs/src/input/population/assemble.rs` (`build_population`). Two builders is the main maintenance cost.
 - New pure helper, e.g. `utils/.../plummerLineOfSightOffset.ts`, one function, one test.
 
 Re-bake
 
-- Full re-bake of all three star tiers: positions change, so Morton order, leaf records and interior flux aggregates change, and the content-hashed filenames (`stars-large.aa3f92db.bin` today) change with them. No Gaia re-fetch. The format and the runtime are untouched. Tier star counts may shift by a few stars because gzip size moves.
+- One tier-less bake: positions change, so Morton order, leaf records and interior flux aggregates change, and the content-hashed chunk filenames change with them. No Gaia re-fetch. The format and the runtime are untouched.
 - Grid bounds are set by the 12 kpc cap, not by cluster stars, so the grid is effectively unchanged.
 
 Tests that would pin it

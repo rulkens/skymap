@@ -144,7 +144,7 @@ function makeNear0View(camPos: Vec3): SlabView {
   };
 }
 
-// A v1 catalog has no chunks: its pool index is its ordinal.
+// A chunkless catalog: its pool index is its ordinal.
 vi.mock('../../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
   starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) => ordinal,
 }));

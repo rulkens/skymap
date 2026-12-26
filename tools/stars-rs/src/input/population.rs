@@ -36,13 +36,7 @@ pub struct Star {
     pub is_supplement: bool,
 }
 
-/// Source identifiers for one population star, parallel to `Population.stars`
-/// (`ids[i]` identifies `stars[i]`). This is the identity joint the
-/// constellation endpoint-resolver (a later PR) reads to map a rendered
-/// polyline vertex back to the exact star it drew: a Gaia-catalogued vertex
-/// carries a `gaia` source_id, a saturated bright vertex carries only its
-/// `hip`, and a crossmatched star carries both. Populated inline as each star
-/// is placed so it never has to be reconstructed from position later.
+/// Source ids parallel to `Population.stars`; see `Population.ids`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StarIds {
     pub gaia: Option<u64>,
@@ -56,9 +50,7 @@ fn absolute_magnitude(apparent: f64, dist_pc: f64) -> f64 {
 }
 
 /// RA/Dec/dist → heliocentric cartesian (equatorial J2000 frame), port of
-/// `raDecDistToCartesian`. libm sin/cos here vs V8's fdlibm port may differ
-/// by ulps — that is the one accepted source of rare quantization-bin flips
-/// the equivalence report tolerates.
+/// `raDecDistToCartesian`.
 #[inline]
 pub(crate) fn ra_dec_dist_to_cartesian(ra_deg: f64, dec_deg: f64, dist: f64) -> [f64; 3] {
     let ra = ra_deg * std::f64::consts::PI / 180.0;

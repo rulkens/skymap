@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::format::Grid;
 use crate::input::population::snap::{snap_abs_mag, snap_colour, OctreeInput};
 use crate::input::seeded_input::random_octree_records;
-use crate::octree::build::{build, BuildParams, PRODUCTION, STAR_CATALOG_PATH};
+use crate::octree::build::{build, BuildParams, PRODUCTION};
 use crate::octree::chunk::objects::{OctreeObject, OctreeObjects};
 use crate::octree::stratify::{stratify, GAIA_STRATIFY};
 use crate::octree::write_catalog::{write_catalog, CatalogMeta};
@@ -24,7 +24,6 @@ const GRID: Grid = Grid {
 const CHUNKED: BuildParams = BuildParams {
     chunk_capacity: 600,
     chunk_node_cap: 24,
-    stratify: GAIA_STRATIFY,
 };
 
 pub(crate) type FixtureSet = (&'static str, Vec<(String, Vec<u8>)>);
@@ -104,7 +103,7 @@ fn unchunked(pop: &OctreeInput) -> Vec<(String, Vec<u8>)> {
         stratify: &GAIA_STRATIFY,
         star_count: pop.abs_mag.len(),
     };
-    write_catalog(&objects, &meta, STAR_CATALOG_PATH)
+    write_catalog(&objects, &meta)
 }
 
 #[cfg(test)]

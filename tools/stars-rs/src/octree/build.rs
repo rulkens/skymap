@@ -4,37 +4,38 @@
 use crate::format::Grid;
 use crate::input::population::snap::OctreeInput;
 use crate::octree::chunk::chunk;
-use crate::octree::stratify::{stratify, Stratify, GAIA_STRATIFY};
+use crate::octree::stratify::{stratify, GAIA_STRATIFY};
 use crate::octree::write_catalog::{write_catalog, CatalogMeta};
-
-/// `STAR_OCTREE_FAMILY.dataPrefix` (starOctreeFamily.ts) + the star catalog name (octreeCatalogs.ts).
-pub(crate) const STAR_CATALOG_PATH: &str = "star-catalog/v2/stars";
 
 pub struct BuildParams {
     /// Max records in one chunk object.
     pub chunk_capacity: usize,
     /// Max node rows in one chunk object: the pool's per-slot row stride.
     pub chunk_node_cap: usize,
-    pub stratify: Stratify,
 }
 
 /// Production chunk bounds; the app's pool slots are sized from them (`octreeFormat.ts`).
 pub const PRODUCTION: BuildParams = BuildParams {
     chunk_capacity: 32_768,
     chunk_node_cap: 2_048,
-    stratify: GAIA_STRATIFY,
 };
 
 /// Every catalog file as `(path relative to --out, bytes)`, in write order.
 pub fn build(pop: &OctreeInput, grid: &Grid, p: &BuildParams) -> Vec<(String, Vec<u8>)> {
-    let tree = stratify(&pop.positions, &pop.abs_mag, &pop.colour, grid, &p.stratify);
+    let tree = stratify(
+        &pop.positions,
+        &pop.abs_mag,
+        &pop.colour,
+        grid,
+        &GAIA_STRATIFY,
+    );
     let objects = chunk(&tree, p.chunk_capacity, p.chunk_node_cap);
     let meta = CatalogMeta {
         grid,
-        stratify: &p.stratify,
+        stratify: &GAIA_STRATIFY,
         star_count: pop.abs_mag.len(),
     };
-    write_catalog(&objects, &meta, STAR_CATALOG_PATH)
+    write_catalog(&objects, &meta)
 }
 
 #[cfg(test)]
@@ -50,10 +51,9 @@ mod tests {
     const NESTED: BuildParams = BuildParams {
         chunk_capacity: 300,
         chunk_node_cap: 40,
-        stratify: GAIA_STRATIFY,
     };
 
-    /// `buildOctreeCatalog.test.ts`'s `nestedObjects(3)` input: chunks nest at least three deep.
+    /// Chunks nest at least three deep.
     fn nested_bake() -> Vec<(String, Vec<u8>)> {
         build(
             &random_octree_records(3000, 3, 640.0, (4.0, 14.0)),

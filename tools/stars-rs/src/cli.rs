@@ -1,9 +1,5 @@
 //! The command line: `stars-rs bake` (every input path and `--out` a required flag, `--pages <n>` the
 //! one optional) and `stars-rs fixtures --out <dir>`. A bad line exits 2, the launcher's contract.
-//! `npm run build-stars` fills the bake flags from the raw-data registry:
-//!   stars-rs bake --gaia-pages <dir> --gcns <f> --hip <f> --hip-xmatch <f> --famous-seed <f>
-//!                 --constellation-lines <f> --constellation-overrides <f> --out <dir> [--pages <n>]
-//!   stars-rs fixtures --out <dir>    # the committed test octrees (octree/fixtures.rs)
 
 use rustc_hash::FxHashMap;
 use std::path::PathBuf;

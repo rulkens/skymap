@@ -30,7 +30,7 @@
 //
 //   1. Flux is additive. flux = 10^(-0.4 * absMag) dequantizes the record's
 //      magnitude. An aggregate stores its subtree's MEAN star flux
-//      (mergeFluxAggregate stores -2.5*log10(sum/N)), because a summed
+//      (tools/stars-rs/src/octree/aggregate.rs stores -2.5*log10(sum/N)), because a summed
 //      magnitude of thousands of stars is 10+ mag past the LUT's single-star
 //      floor and would clamp (a box lattice, and a flux jump at refine).
 //      Multiplying by 'blobCount' (1.0 for an own record) recovers the summed

@@ -16,6 +16,9 @@ use crate::octree::wire::octree_format::{
     STAR_COLUMN_SCHEMA, U16X3_Y_BYTE_OFFSET, U16X3_Z_BYTE_OFFSET,
 };
 
+/// `STAR_OCTREE_FAMILY.dataPrefix` (starOctreeFamily.ts) + the star catalog name (octreeCatalogs.ts).
+const STAR_CATALOG_PATH: &str = "star-catalog/v2/stars";
+
 /// What the index header carries beyond the objects (`OctreeCatalogMeta`); the family is `star`.
 pub(crate) struct CatalogMeta<'a> {
     pub grid: &'a Grid,
@@ -23,13 +26,9 @@ pub(crate) struct CatalogMeta<'a> {
     pub star_count: usize,
 }
 
-/// Every object as `(path, bytes)` in write order: chunks `<name>/<level>-<morton>.<hash8>.bin`
-/// children first, then the index `<name>.bin`.
-pub(crate) fn write_catalog(
-    objects: &OctreeObjects,
-    meta: &CatalogMeta,
-    name: &str,
-) -> Vec<(String, Vec<u8>)> {
+/// Every object as `(path, bytes)` in write order: chunks `<star-catalog path>/<level>-<morton>.<hash8>.bin`
+/// children first, then the index `<star-catalog path>.bin`.
+pub(crate) fn write_catalog(objects: &OctreeObjects, meta: &CatalogMeta) -> Vec<(String, Vec<u8>)> {
     let mut kids: Vec<Vec<usize>> = vec![Vec::new(); objects.chunks.len() + 1];
     let slot = |parent: Option<usize>| parent.map_or(0, |p| p + 1);
     for (id, c) in objects.chunks.iter().enumerate() {
@@ -65,7 +64,10 @@ pub(crate) fn write_catalog(
             bytes.len(),
             c.record_base
         );
-        files.push((format!("{name}/{}-{}.{hash}.bin", c.level, c.morton), bytes));
+        files.push((
+            format!("{STAR_CATALOG_PATH}/{}-{}.{hash}.bin", c.level, c.morton),
+            bytes,
+        ));
     }
 
     let (g, s) = (meta.grid, meta.stratify);
@@ -106,7 +108,7 @@ pub(crate) fn write_catalog(
         refs_under(&refs, None)
     );
     files.push((
-        format!("{name}.bin"),
+        format!("{STAR_CATALOG_PATH}.bin"),
         encode(OCTREE_INDEX_MAGIC, &header, &objects.index),
     ));
     files

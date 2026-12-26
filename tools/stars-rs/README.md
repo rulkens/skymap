@@ -6,10 +6,6 @@ Hipparcos-2 bright-star patch, and writes the v2 octree the browser loads: the i
 (`constellations.json` writes straight to the `--out` dir, unversioned). One bake serves every data
 size; a tier picks its pool size at runtime.
 
-It started as a speed-and-memory rewrite of a TypeScript builder, which has been retired (see git
-history before the v2 port). Its far lower memory ceiling is why it is the builder: the TS build
-needed ~16 GB to hold the full Gaia superset in a Node heap.
-
 ## Prerequisites
 
 A Rust toolchain (stable, edition 2021). Install via [rustup](https://rustup.rs):
