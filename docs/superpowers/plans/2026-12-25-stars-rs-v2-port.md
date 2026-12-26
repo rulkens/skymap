@@ -340,16 +340,16 @@ The rules (exact values):
 
 ### Task 13: `cargo fmt` and `clippy -D warnings` clean, enforced in CI
 
-- [ ] `cargo fmt` over both crates, as its own commit (formatting only).
-- [ ] Fix every `cargo clippy --release --all-targets -- -D warnings` finding in both crates. The V8/fdlibm constants in `js_math.rs` are byte-identity load-bearing: allow `clippy::excessive_precision` and `clippy::approx_constant` on them, never rewrite them.
-- [ ] Both CI jobs gain `cargo fmt --check` and `cargo clippy --release --all-targets -- -D warnings` before `cargo test` (toolchain `components: rustfmt, clippy`).
-- [ ] stars-rs `cargo test --release` passes, the fixtures golden test and the seeded digest `74b2a69f` included. cloud-bake-rs `cargo test --release` passes.
+- [x] `cargo fmt` over both crates, as its own commit (formatting only).
+- [x] Fix every `cargo clippy --release --all-targets -- -D warnings` finding in both crates. The V8/fdlibm constants in `js_math.rs` are byte-identity load-bearing: allow `clippy::excessive_precision` and `clippy::approx_constant` on them, never rewrite them.
+- [x] Both CI jobs gain `cargo fmt --check` and `cargo clippy --release --all-targets -- -D warnings` before `cargo test` (toolchain `components: rustfmt, clippy`).
+- [x] stars-rs `cargo test --release` passes, the fixtures golden test and the seeded digest `74b2a69f` included. cloud-bake-rs `cargo test --release` passes.
 
 ### Task 14: the Rust conventions rule and its ratchet test
 
-- [ ] `.claude/rules/rust-file-shape.md` (`paths: tools/*-rs/**/*.rs`) states R1–R5, each with its why in one line.
-- [ ] `tests/conventions/rustFileShape.test.ts` checks R1–R5 over every `tools/*-rs/src/**/*.rs`, in the ratchet idiom of `componentFolder.test.ts`: per rule, an `allowed` debt list in `tests/helpers/conventions/rustFileShapeDebt.ts`. A listed file must still break its rule, or the test fails and asks for the row's removal.
-- [ ] The debt list starts with today's offenders; Tasks 15 and 16 shrink it to empty.
+- [x] `.claude/rules/rust-file-shape.md` (`paths: tools/*-rs/**/*.rs`) states R1–R5, each with its why in one line.
+- [x] `tests/conventions/rustFileShape.test.ts` checks R1–R5 over every `tools/*-rs/src/**/*.rs`, in the ratchet idiom of `componentFolder.test.ts`: per rule, an `allowed` debt list in `tests/helpers/conventions/rustFileShapeDebt.ts`. A listed file must still break its rule, or the test fails and asks for the row's removal.
+- [x] The debt list starts with today's offenders; Tasks 15 and 16 shrink it to empty.
 
 ### Task 15: stars-rs in stage folders
 
