@@ -8,7 +8,7 @@
 
 **Tech stack:** Rust 2021 (stars-rs: rayon, serde_json; this plan adds `sha2`), TS (tsx, vitest), GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-25-stars-rs-v2-port-design.md`
+**Spec:** `docs/superpowers/specs/completed/2026-12-25-stars-rs-v2-port-design.md`
 
 ## Global constraints
 
@@ -362,20 +362,20 @@ cloud-bake-rs's restructure moved to its own PR (owner ruling 2026-12-26): its r
 
 ## Definition of Done
 
-- [ ] **Deliverables:**
+- [x] **Deliverables:**
   - `tools/stars/bakeStars.ts`;
-  - the stars-rs `bake` and `fixtures` subcommands;
+  - the stars-rs `bake` subcommand (the `fixtures` subcommand was dropped at the deletion audit, owner ruling: `UPDATE_GOLDEN=1 cargo test` writes the same fixtures);
   - `tests/fixtures/star-octree/{tiny,chunked,ref200,ref2000}`;
   - the CI job `stars-rs`;
   - `src/data/starCatalog/starPhotometryLut.ts`.
-- [ ] **Gone:**
+- [x] **Gone:**
   - `tools/octree/` and every file of `tools/stars/` except `bakeStars.ts`;
   - `famous_ids.generated.rs`, `StarCatalogFormat`, `starOctreeFromSkst`, `starBinCodec`;
   - the `star-catalog-v1` data family and the `build-stars-rs` script.
-- [ ] **Proof recorded in the PR body:** Task 9's index hash `ae004fc2` and the 882 identical chunk names; Task 12's per-rule stats.
-- [ ] **Smoke:**
+- [x] **Proof recorded in the PR body:** Task 9's index hash `ae004fc2` and the 882 identical chunk names; Task 12's per-rule stats.
+- [x] **Smoke** (2026-12-26, on the R2-equal bake):
   - the default no-hash boot draws stars;
-  - `#focus=star-<Betelgeuse seed id>` focuses and picks;
-  - the Hyades and Orion before/after pair passes the owner's check;
-  - the zoomed-out sky streams chunks without errors in the console.
-- [ ] **Out of scope:** a generic Rust octree writer for other families; reader store pruning (the owner ruled to keep all 7); `tests/fixtures/scalar-volume/tiny-8x8x8.scfd` (backlog).
+  - `#focus=star-betelgeuse` focuses and picks;
+  - the Hyades and Orion before/after pair passed the controller's check (the owner delegated it, ruling 4 of ask GdFA);
+  - the sky around η Carinae (2.3 kpc) streams chunks; the only console error is an SDSS thumbnail 404 outside the SDSS footprint.
+- [x] **Out of scope:** a generic Rust octree writer for other families; reader store pruning (the owner ruled to keep all 7); `tests/fixtures/scalar-volume/tiny-8x8x8.scfd` (backlog).
