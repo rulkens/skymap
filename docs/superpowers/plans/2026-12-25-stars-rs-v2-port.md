@@ -326,6 +326,44 @@ No new tests.
 - [x] Controller: from the worktree, `tsx tools/stars/bakeStars.ts --out <main checkout>/public/data`, then `npm run build-data-manifest` in the main checkout. Then do a visual check: before/after shots at the Hyades and Orion, as a dash check. The owner keeps the verdict.
 - [x] On a pass: `npm run sync-r2-secure` from the main checkout (it uploads chunks before the index). Verify one chunk and the index with curl. List any `star-catalog/v1/` objects still on R2 for the owner to delete.
 
+## Rust conventions (owner ruling 2026-12-26, ask uVgG)
+
+Both crates, `tools/stars-rs` and `tools/cloud-bake-rs`, follow one set of file-shape rules, enforced by a ratchet test. Each task is its own commit or commits. Every move keeps behaviour: no logic edits ride a move.
+
+The rules (exact values):
+
+- **R1:** at most **250 code lines** per `.rs` file, outside its `#[cfg(test)]` module. A code line is non-blank and not a `//` comment.
+- **R2:** an inline `#[cfg(test)] mod tests { … }` holds at most **150** non-blank lines. A bigger one moves to `<module>/tests.rs`, declared as `#[cfg(test)] mod tests;`. The test module comes last in its file.
+- **R3:** the comment budget from `docs/superpowers/conventions/comments.md`: the module header is at most **10** lines, and comment lines (`//`, `///`, `//!`) are at most half the code lines.
+- **R4:** a folder holds at most **8** `.rs` files, `tests.rs` not counted. Stages get folders (`<stage>.rs` beside `<stage>/`; no `mod.rs`).
+- **R5:** `main.rs` is CLI wiring only: `mod`, `use` and `fn main`. Flag parsing lives in `cli.rs`.
+
+### Task 13: `cargo fmt` and `clippy -D warnings` clean, enforced in CI
+
+- [ ] `cargo fmt` over both crates, as its own commit (formatting only).
+- [ ] Fix every `cargo clippy --release --all-targets -- -D warnings` finding in both crates. The V8/fdlibm constants in `js_math.rs` are byte-identity load-bearing: allow `clippy::excessive_precision` and `clippy::approx_constant` on them, never rewrite them.
+- [ ] Both CI jobs gain `cargo fmt --check` and `cargo clippy --release --all-targets -- -D warnings` before `cargo test` (toolchain `components: rustfmt, clippy`).
+- [ ] stars-rs `cargo test --release` passes, the fixtures golden test and the seeded digest `74b2a69f` included. cloud-bake-rs `cargo test --release` passes.
+
+### Task 14: the Rust conventions rule and its ratchet test
+
+- [ ] `.claude/rules/rust-file-shape.md` (`paths: tools/*-rs/**/*.rs`) states R1–R5, each with its why in one line.
+- [ ] `tests/conventions/rustFileShape.test.ts` checks R1–R5 over every `tools/*-rs/src/**/*.rs`, in the ratchet idiom of `componentFolder.test.ts`: per rule, an `allowed` debt list in `tests/helpers/conventions/rustFileShapeDebt.ts`. A listed file must still break its rule, or the test fails and asks for the row's removal.
+- [ ] The debt list starts with today's offenders; Tasks 15 and 16 shrink it to empty.
+
+### Task 15: stars-rs in stage folders
+
+- [ ] Stage folders: `input/` (parse, population, dust, seeded_input, taper), `octree/` (stratify, aggregate, chunk, write_catalog, octree_format, encode_object, content_hash, morton, build), `js/` (js_math, js_json), `constellations/`. Where a file belongs is the implementer's call when this list leaves it open.
+- [ ] Split `constellations.rs`, `population.rs` and `chunk.rs` along their concerns until R1 holds; tests over 150 lines move to `<module>/tests.rs`.
+- [ ] `main.rs` keeps only CLI wiring (R5).
+- [ ] stars-rs `cargo test --release`, fmt and clippy pass; the fixtures golden test and seeded digest `74b2a69f` prove the bytes. Every stars-rs row leaves the debt list.
+
+### Task 16: cloud-bake-rs in stage folders
+
+- [ ] Group its 22 flat files into stage folders, split `geofill.rs`, `fetch.rs`, `sources.rs`, `maxflow.rs` and `composite.rs` until R1 holds, and fix the comment budget in `verdict.rs`.
+- [ ] `cargo test --release`, fmt and clippy pass. If the README documents a run on cached local inputs, its output bytes are equal before and after.
+- [ ] The debt list is empty.
+
 ## Definition of Done
 
 - [ ] **Deliverables:**
