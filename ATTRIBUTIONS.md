@@ -427,7 +427,7 @@ unclear, and no entry here reads them as a licence.
   Collaboration, Prusti et al. 2016, A&A 595, A1, and Gaia Collaboration,
   Brown et al. 2021, A&A 649, A1.
 - **Upstream:** <https://gea.esac.esa.int/tap-server/tap/sync>
-- **Enters skymap:** the same `fetch-gaia` query; `tools/stars-rs/src/population.rs`.
+- **Enters skymap:** the same `fetch-gaia` query; `tools/stars-rs/src/input/population/assemble.rs`.
 - **Modified:** Yes. One distance per star is chosen and sets its position.
 - **Checked:** 2026-10-07: <https://www.cosmos.esa.int/web/gaia-users/license>,
   <https://gea.esac.esa.int/archive/documentation/GEDR3/Miscellaneous/sec_credit_and_citation_instructions/>

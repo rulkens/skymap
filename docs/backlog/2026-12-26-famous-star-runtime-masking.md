@@ -1,7 +1,7 @@
 # Hiding "Famous Star" also hides the 85 brightest stars
 
 **Problem.** The star bake subtracts every famous star from the catalog, by Gaia id
-and by HIP (`tools/stars-rs/src/population.rs`, `famous_gaia_subtraction`), so
+and by HIP (`tools/stars-rs/src/input/population/dedup.rs`, `famous_gaia_subtraction`), so
 each of the 85 famous stars is baked once, as the famous body. Before, the catalog
 copy stayed and the body drew over it. Now:
 

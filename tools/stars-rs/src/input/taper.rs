@@ -1,17 +1,12 @@
-//! taper: thins the GCNS supplement's outer edge so the local star map fades into the
-//! survey background instead of ending at a hard shell at 100 pc (the uncorrected
-//! flux density steps down 2.2x there, which draws as a bright ball around the Sun).
-//! Everything inside 70 pc is kept, then the keep probability falls linearly to zero
-//! at 100 pc. Main-catalog stars are never touched.
-//!
-//! The coin is a pure hash of the Gaia `source_id` (`splitmix64`, top 53 bits as a
-//! float in [0,1)), not a stateful PRNG, so a rebuild drops the same stars in any
-//! iteration order. Those stars are in the shipped chunk hashes.
+//! Thins the GCNS supplement's outer edge so the local star map fades out instead of ending in a
+//! hard shell at 100 pc (the flux density steps down 2.2x there, a bright ball around the Sun):
+//! kept inside 70 pc, linear to zero at 100 pc. The coin is a pure hash of `source_id`, not a
+//! stateful PRNG, so any iteration order drops the same stars; they are in the shipped chunk hashes.
 
-/// Inside this heliocentric radius (parsecs) every supplement star is kept.
+/// Inside this radius (pc) every supplement star is kept.
 pub const SUPPLEMENT_TAPER_START_PC: f64 = 70.0;
 
-/// At and beyond this heliocentric radius (parsecs) every supplement star is dropped.
+/// At and beyond this radius (pc) every supplement star is dropped.
 pub const SUPPLEMENT_TAPER_END_PC: f64 = 100.0;
 
 /// Reference splitmix64 (Steele, Lea & Flood, 2014). Known answer:
@@ -23,14 +18,11 @@ fn splitmix64(x: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// Map `source_id` to a uniform in [0,1) via splitmix64, taking the top 53 bits
-/// (`>> 11`) so the value lands exactly on an f64 mantissa.
+/// Uniform in [0,1) from the top 53 bits (`>> 11`), so it lands exactly on an f64 mantissa.
 fn hash01(source_id: u64) -> f64 {
     (splitmix64(source_id) >> 11) as f64 / (1u64 << 53) as f64
 }
 
-/// Inclusion probability p(d) for a supplement star at heliocentric distance
-/// `dist_pc`: 1 inside the taper start, 0 at/after the taper end, linear between.
 fn inclusion_probability(dist_pc: f64) -> f64 {
     if dist_pc <= SUPPLEMENT_TAPER_START_PC {
         1.0
@@ -41,10 +33,7 @@ fn inclusion_probability(dist_pc: f64) -> f64 {
     }
 }
 
-/// Keep decision for a candidate population star. Main-catalog rows are always
-/// kept — the taper only thins the GCNS supplement's outer shell. A supplement
-/// star is kept iff its identity hash falls under the distance-dependent
-/// inclusion probability (see the module header on determinism).
+/// Main-catalog rows are always kept; a supplement star is kept iff its hash is under p(d).
 pub fn keep_star(source_id: u64, dist_pc: f64, is_supplement: bool) -> bool {
     if !is_supplement {
         return true;

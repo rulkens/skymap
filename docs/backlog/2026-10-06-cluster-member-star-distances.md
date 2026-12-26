@@ -18,8 +18,8 @@ Sourcing: every catalogue or paper figure below carries the URL it was read from
 
 - Fetch: `tools/fetch/fetchGaia.ts:104` sets `G_MAG_LIMIT = 14.0`; the query at `:126-130` selects `source_id, ra, dec, phot_g_mean_mag, bp_rp, r_med_geo, r_med_photogeo` from `gaiadr3.gaia_source_lite` with a `LEFT OUTER JOIN external.gaiaedr3_distance USING (source_id)`. 16,844,156 rows (`fetchGaia.ts:305`; `data/raw/gaia/README.md`). 99.24 % have a Bailer-Jones row.
 - Parallax and its error are not fetched. Only the two posterior medians are; the 16th/84th percentile columns are not.
-- Distance choice: `tools/stars-rs/src/population.rs` (the `r_med_photogeo` / `r_med_geo` chain), photogeo, then geo, then GCNS, else `null`.
-- `source_id` survives to the resolve step in `tools/stars-rs/src/population.rs` (`build_population`): the distance is resolved per Gaia row there, then turned into a position and an absolute magnitude. A join by `source_id` fits at the distance resolve; the Hipparcos and famous subtractions run after it, so the join cannot go later.
+- Distance choice: `tools/stars-rs/src/input/population/assemble.rs` (the `r_med_photogeo` / `r_med_geo` chain), photogeo, then geo, then GCNS, else `null`.
+- `source_id` survives to the resolve step in `tools/stars-rs/src/input/population/assemble.rs` (`build_population`): the distance is resolved per Gaia row there, then turned into a position and an absolute magnitude. A join by `source_id` fits at the distance resolve; the Hipparcos and famous subtractions run after it, so the join cannot go later.
 - No distance: the row is dropped and counted as `no_bailer_jones`. A missing G magnitude is also a drop (`no_phot`).
 - Outliers: `MAX_STAR_DISTANCE_PC = 12_000` (`population.rs`). p50 is about 1 kpc, p99 about 7.3 kpc, and a few LMC/SMC and bad-parallax stars stretch the box to ~98 kpc. Stars past 12 kpc are dropped, not clamped, before the grid is derived. So a cluster member whose noisy distance lands past 12 kpc disappears today, and globulars beyond 12 kpc have no stars at all.
 - Order is single pass in `build_population`: resolve distance -> position -> dedup subtractions -> 12 kpc cap -> `derive_grid` -> `snap_population` -> octree. Positions are final before the grid and octree exist, so moving stars at the resolve step needs no octree change.
@@ -162,7 +162,7 @@ Join
 - A `Map<bigint, {clusterId, memberprob}>` built from the member files, filtered to `memberprob` above a threshold (0.9 is the cut one recent study uses, per search snippet). About 10,000 entries at G<14, far below the 2^24 Map cap that the build comments warn about.
 - Looked up at `buildStars.ts:310`, before `resolveStarDistancePc`: a member gets D + z in place of the Bailer-Jones value. `absMag` at `:332` then follows from the new distance with no extra code.
 - Members with no Bailer-Jones row become placeable instead of counting as `noBailerJones`, and members currently lost to the 12 kpc cap come back. Clusters beyond 12 kpc stay excluded unless the cap is revisited.
-- Mirror in `tools/stars-rs/src/population.rs:317`. Two builders is the main maintenance cost.
+- Mirror in `tools/stars-rs/src/input/population/assemble.rs:317`. Two builders is the main maintenance cost.
 - New pure helper, e.g. `utils/.../plummerLineOfSightOffset.ts`, one function, one test.
 
 Re-bake

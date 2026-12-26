@@ -1,23 +1,15 @@
-//! Morton (Z-order) encode/decode for ≤10-bit grid coordinates — a port of
-//! `src/utils/math/mortonEncode3.ts` / `mortonDecode3.ts`.
-//!
-//! The bit-dilation ("part1by2") magic-mask sequence is copied verbatim from
-//! the TS implementation rather than re-derived, because the on-disk octree's
-//! node `mortonIndex` values must be bit-identical to what the TS decoder in
-//! the browser reconstructs cells from. The alternative — a lookup-table or
-//! PDEP-based encode — would be marginally faster but would decouple this
-//! file from its spec for no measurable gain: Morton encoding is nowhere near
-//! the pipeline's hot path (it runs once per star at quantization, next to
-//! two `sin`/`cos` calls that dwarf it).
+//! Morton (Z-order) encode/decode for ≤10-bit grid coordinates, a port of
+//! `src/utils/math/mortonEncode3.ts` / `mortonDecode3.ts`. The magic-mask sequence is copied
+//! verbatim, not re-derived: on-disk `mortonIndex` values must be bit-identical to what the TS
+//! decoder reconstructs cells from. A LUT or PDEP encode would decouple the file from its spec for
+//! no gain: encoding runs once per star, next to two `sin`/`cos` calls that dwarf it.
 
-/// Interleave three ≤10-bit coordinates: bit i of x → code bit 3i, y → 3i+1,
-/// z → 3i+2. Result is ≤30 bits, so it always fits a u32.
+/// Interleave three ≤10-bit coordinates: bit i of x → code bit 3i, y → 3i+1, z → 3i+2 (≤30 bits).
 pub fn morton_encode3(x: u32, y: u32, z: u32) -> u32 {
     part1by2(x) | (part1by2(y) << 1) | (part1by2(z) << 2)
 }
 
-/// Recover `[x, y, z]` from a 30-bit Morton code — exact inverse of
-/// `morton_encode3`.
+/// Recover `[x, y, z]` from a 30-bit Morton code.
 pub fn morton_decode3(code: u32) -> [u32; 3] {
     [
         compact1by2(code),
@@ -26,8 +18,7 @@ pub fn morton_decode3(code: u32) -> [u32; 3] {
     ]
 }
 
-/// Spread the low 10 bits of `n` so bit i lands on bit 3i (two zero bits
-/// between consecutive source bits). Classic log-step dilation.
+/// Spread the low 10 bits of `n` so bit i lands on bit 3i.
 fn part1by2(mut n: u32) -> u32 {
     n &= 0x3ff;
     n = (n ^ (n << 16)) & 0xff0000ff;
@@ -37,8 +28,7 @@ fn part1by2(mut n: u32) -> u32 {
     n
 }
 
-/// Gather bits 0, 3, 6, … 27 of `n` back into a dense 10-bit integer —
-/// inverse of `part1by2`.
+/// Inverse of `part1by2`.
 fn compact1by2(mut n: u32) -> u32 {
     n &= 0x09249249;
     n = (n ^ (n >> 2)) & 0x030c30c3;

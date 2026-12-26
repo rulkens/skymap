@@ -1,7 +1,6 @@
-//! JS-exact numeric primitives. Stratify and aggregate feed these into hashed bytes: they keep
-//! the chunk hashes equal to the shipped bake, and make `js_log2`/`js_log10` platform-independent
-//! so the committed fixtures check the same on Linux CI as on macOS. Each returns V8's bits
-//! (Node 24, V8 13.6.233.17), not whatever the platform libm returns:
+//! JS-exact numeric primitives, fed into hashed bytes by stratify and aggregate: they keep the chunk
+//! hashes equal to the shipped bake and the committed fixtures platform-independent (Linux CI ==
+//! macOS). Each returns V8's bits (Node 24, V8 13.6.233.17), not the platform libm's:
 //! - `js_round` is `Math.round`.
 //! - `js_pow` is V8's `math::pow` (`src/numbers/ieee754.cc`): by default (`--use-std-math-pow`)
 //!   the platform `std::pow` plus two shortcuts, so it is platform-dependent.

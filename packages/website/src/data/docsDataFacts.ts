@@ -30,7 +30,7 @@ export const DOCS_DATA_FACTS: readonly Fact[] = [
   {
     id: 'pipe-star-budgets',
     text: 'One star file serves every data size, and the size picks how much of it is read. The faint stars that come only from the Gaia Catalogue of Nearby Stars are kept however faint. They are thinned from 70 parsecs outwards, more of them the farther out, and gone at 100, so that the neighbourhood of the Sun fades out gradually. Which ones go is fixed by each star’s Gaia number, so every build drops the same stars.',
-    source: `${REPO_BLOB}/tools/stars-rs/src/taper.rs`,
+    source: `${REPO_BLOB}/tools/stars-rs/src/input/taper.rs`,
     sourceLabel: `the star build, ${IN_REPO}`,
     checked: CHECKED,
   },

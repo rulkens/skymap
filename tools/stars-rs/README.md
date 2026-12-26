@@ -47,21 +47,21 @@ chunk that is not on disk.
 
 1. **Mean-flux aggregate.** Every octree row carries its subtree's summed linear flux; a blob record
    stores the subtree's **mean** star flux (`-2.5·log10(total_flux / star_count)`), so the 7-bit
-   magnitude LUT sized for one star never clamps and flux is conserved across LOD. (`aggregate.rs`)
-2. **10-bit Morton grid.** `DEFAULT_MORTON_BITS = 10` → a 1024³ leaf grid. (`population.rs`, `morton.rs`)
+   magnitude LUT sized for one star never clamps and flux is conserved across LOD. (`octree/aggregate.rs`)
+2. **10-bit Morton grid.** `DEFAULT_MORTON_BITS = 10` → a 1024³ leaf grid. (`input/population/grid.rs`, `octree/morton.rs`)
 3. **12 kpc distance cap.** `MAX_STAR_DISTANCE_PC = 12_000` drops far LMC/SMC and bad-parallax outliers
-   before the grid is derived. (`population.rs`)
+   before the grid is derived. (`input/population/assemble.rs`)
 4. **GCNS supplement taper.** The faint nearby-dwarf supplement's outer shell is thinned from a
    keep-probability of 1 at 70 pc to 0 at 100 pc, with the coin a pure `splitmix64` hash of the star's
    Gaia DR3 `source_id`, so the decision is order-free. Known answer:
-   `splitmix64(0) = 0xE220A8397B1DCDAF`, matching `tools/utils/random/splitmix64.ts`. (`taper.rs`)
+   `splitmix64(0) = 0xE220A8397B1DCDAF`, matching `tools/utils/random/splitmix64.ts`. (`input/taper.rs`)
 5. **Build-time dereddening.** Every Gaia, GCNS and bright Hipparcos star sheds the Edenhofer dust
    column from the Sun before its absolute magnitude: G and BP−RP by the Babusiaux et al. 2018
-   coefficients, Hp by k_Hp and B−V by 1/R_V (all in `dust.rs`). The column is `dustColumnTau.ts`
+   coefficients, Hp by k_Hp and B−V by 1/R_V (all in `input/dust.rs`). The column is `dustColumnTau.ts`
    step for step (1 pc midpoint rule, trilinear over the r8 L0 codes), pinned by the checked-in fixture
    `tests/fixtures/dust-column/`, which `dustColumnTau.rustFixture.test.ts` writes.
 6. **Stratify, chunk, quantise.** Rows get a level by brightness, chunks are cut to the capacity
-   bounds, columns quantise to the schema in `octree_format.rs`. The app's `octreeFormat.ts` owns the
+   bounds, columns quantise to the schema in `octree/wire/octree_format.rs`. The app's `octreeFormat.ts` owns the
    reader's constants; the committed fixtures prove this crate writes bytes it decodes.
 
 ### Duplicate-star rules
@@ -71,13 +71,21 @@ chunk that is not on disk.
    seeded by HIP with no Gaia id. The subtraction set is the union: the curated Gaia ids, the Gaia twin
    each famous HIP resolves to through the crossmatch, and the famous HIP companions subtracted directly
    in the bright-Hipparcos patch. A famous body never also appears as an ordinary catalog point.
-   (`population.rs`: `famous_gaia_subtraction`; the ids come from the seed at bake time)
+   (`input/population/dedup.rs`: `famous_gaia_subtraction`; the ids come from the seed at bake time)
 2. **Positional crossmatch-gap fallback.** A bright Hipparcos star missing from
    `hip2_best_neighbour`, or crossmatched to a source more than 1.5 mag fainter than Hp (a
    neighbour, as for β Lep), has no usable Gaia id, so its Gaia twin would survive as a duplicate
    next to the bright patch's HIP copy. The nearest bright Gaia source within 40 arcsec and 1.2 mag
-   of Hp is taken as the twin and subtracted positionally. (`population.rs`:
+   of Hp is taken as the twin and subtracted positionally. (`input/population/dedup.rs`:
    `positional_gap_subtraction`)
+
+## Source layout
+
+`main.rs` wires `cli.rs` (flags) to `bake.rs` (the pipeline). One folder per stage, each with its
+`<stage>.rs` beside it (no `mod.rs`): `input/` (parse, dust, taper, `population/`), `octree/` (stratify,
+aggregate, chunk, build, write_catalog, fixtures; `wire/` holds the byte layout and encoding),
+`constellations/`, and `js/` (V8-exact math and JSON number formatting). `format.rs` is the LUT and grid
+constants. File-shape rules: `.claude/rules/rust-file-shape.md`.
 
 ## Fixtures and tests
 
@@ -85,10 +93,10 @@ chunk that is not on disk.
 cargo test --release
 ```
 
-The committed octrees in `tests/fixtures/star-octree/` (sets in `fixtures.rs`) are baked from seeded
+The committed octrees in `tests/fixtures/star-octree/` (sets in `octree/fixtures.rs`) are baked from seeded
 inputs; `fixtures_match_committed_files` re-bakes them in memory and byte-compares, and
 `UPDATE_GOLDEN=1` rewrites them. The app's TS tests (`octreeFormat`, the chunk stream, `referenceStarCut`,
 the fetch and deploy listers) decode the same files, so a writer change that the reader cannot take
-fails on both sides. The other tests cover the JS-exact math (`js_math.rs`), Morton round-trips,
+fails on both sides. The other tests cover the JS-exact math (`js/math.rs`), Morton round-trips,
 stratify and chunk invariants, the GCNS distance-unit boundary, the splitmix64 taper known-answer, and
 the dust column against the TS fixture.
