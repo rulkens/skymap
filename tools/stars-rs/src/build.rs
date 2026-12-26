@@ -3,7 +3,7 @@
 
 use crate::chunk::chunk;
 use crate::format::Grid;
-use crate::population::SnappedPopulation;
+use crate::population::OctreeInput;
 use crate::stratify::{stratify, Stratify, GAIA_STRATIFY};
 use crate::write_catalog::{write_catalog, CatalogMeta};
 
@@ -26,7 +26,7 @@ pub const PRODUCTION: BuildParams = BuildParams {
 };
 
 /// Every catalog file as `(path relative to --out, bytes)`, in write order.
-pub fn build(pop: &SnappedPopulation, grid: &Grid, p: &BuildParams) -> Vec<(String, Vec<u8>)> {
+pub fn build(pop: &OctreeInput, grid: &Grid, p: &BuildParams) -> Vec<(String, Vec<u8>)> {
     let tree = stratify(&pop.positions, &pop.abs_mag, &pop.colour, grid, &p.stratify);
     let objects = chunk(&tree, p.chunk_capacity, p.chunk_node_cap);
     let meta = CatalogMeta {

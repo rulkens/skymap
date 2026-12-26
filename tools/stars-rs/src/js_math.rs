@@ -19,7 +19,8 @@ pub(crate) fn js_round(x: f64) -> f64 {
     }
 }
 
-/// `x ** y` as V8 computes it.
+/// `10 ** y` as V8 computes it for the exponents the bake uses. Not general: V8's NaN cases
+/// (`y` NaN, `±1 ** ±∞`) are not guarded, since the base is always 10.
 pub(crate) fn js_pow(x: f64, y: f64) -> f64 {
     // V8 mirrors its optimizing compilers, which never call pow for these two exponents.
     if y == 2.0 {

@@ -545,7 +545,8 @@ pub fn derive_grid(stars: &[Star], morton_bits_per_axis: u32) -> Grid {
 }
 
 /// The octree bake's input: 3·n positions relative to the grid origin, absMag and colour per star.
-pub struct SnappedPopulation {
+/// `snap_population` snaps the two columns to their LUT bins; the seeded test input leaves them raw.
+pub struct OctreeInput {
     pub positions: Vec<f64>,
     pub abs_mag: Vec<f32>,
     pub colour: Vec<f32>,
@@ -561,8 +562,17 @@ pub(crate) fn snap_colour(bp_rp: f64) -> f32 {
     color_idx_to_bp_rp(bp_rp_to_color_idx(bp_rp)) as f32
 }
 
-pub fn snap_population(stars: &[Star], grid: &Grid) -> SnappedPopulation {
-    SnappedPopulation {
+pub fn snap_population(stars: &[Star], grid: &Grid) -> OctreeInput {
+    // TS would carry a NaN into every ancestor blob; a NaN here is a parse bug, so stop.
+    for (i, s) in stars.iter().enumerate() {
+        assert!(
+            s.abs_mag.is_finite() && s.bp_rp.is_finite(),
+            "star {i}: non-finite absMag {} or colour {}",
+            s.abs_mag,
+            s.bp_rp
+        );
+    }
+    OctreeInput {
         positions: stars
             .iter()
             .flat_map(|s| (0..3).map(move |a| s.position[a] - grid.origin[a]))

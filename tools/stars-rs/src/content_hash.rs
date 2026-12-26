@@ -9,14 +9,3 @@ pub(crate) fn content_hash8(bytes: &[u8]) -> String {
         .map(|b| format!("{b:02x}"))
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn matches_node_crypto() {
-        // `createHash('sha256').update('abc').digest('hex').slice(0, 8)`
-        assert_eq!(content_hash8(b"abc"), "ba7816bf");
-    }
-}

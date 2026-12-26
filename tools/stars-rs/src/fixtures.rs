@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::build::{build, BuildParams, PRODUCTION, STAR_CATALOG_PATH};
 use crate::chunk::{OctreeObject, OctreeObjects};
 use crate::format::Grid;
-use crate::population::{snap_abs_mag, snap_colour, SnappedPopulation};
+use crate::population::{snap_abs_mag, snap_colour, OctreeInput};
 use crate::seeded_input::random_octree_records;
 use crate::stratify::{stratify, GAIA_STRATIFY};
 use crate::write_catalog::{write_catalog, CatalogMeta};
@@ -30,7 +30,7 @@ const CHUNKED: BuildParams = BuildParams {
 pub(crate) type FixtureSet = (&'static str, Vec<(String, Vec<u8>)>);
 
 pub(crate) fn fixture_sets() -> Vec<FixtureSet> {
-    let tiny = SnappedPopulation {
+    let tiny = OctreeInput {
         positions: vec![5.0, 5.0, 5.0, 325.0, 5.0, 5.0, 5.0, 325.0, 325.0],
         abs_mag: vec![10.0, 12.0, 4.5],
         colour: vec![0.0, 1.0, 2.5],
@@ -61,14 +61,14 @@ pub(crate) fn write_fixtures(out: &Path) {
     }
 }
 
-fn seeded(n: usize, seed: u32, extent: f64, abs_mag_range: (f64, f64)) -> SnappedPopulation {
+fn seeded(n: usize, seed: u32, extent: f64, abs_mag_range: (f64, f64)) -> OctreeInput {
     snapped(random_octree_records(n, seed, extent, abs_mag_range))
 }
 
 /// The bake's LUT snap. `js_pow` is the platform libm, and glibc (CI) and Apple's (where these
 /// bake) can round 1 ulp apart; snapped magnitudes give it only 128 distinct inputs.
-fn snapped(pop: SnappedPopulation) -> SnappedPopulation {
-    SnappedPopulation {
+fn snapped(pop: OctreeInput) -> OctreeInput {
+    OctreeInput {
         abs_mag: pop
             .abs_mag
             .iter()
@@ -81,7 +81,7 @@ fn snapped(pop: SnappedPopulation) -> SnappedPopulation {
 
 /// The whole stratified tree as one index with no chunks: `referenceStarCut` reads its node
 /// table as stratify left it. (Huge capacities would not do: the root would still root a chunk.)
-fn unchunked(pop: &SnappedPopulation) -> Vec<(String, Vec<u8>)> {
+fn unchunked(pop: &OctreeInput) -> Vec<(String, Vec<u8>)> {
     let tree = stratify(
         &pop.positions,
         &pop.abs_mag,

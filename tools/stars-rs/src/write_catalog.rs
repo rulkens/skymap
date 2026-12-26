@@ -112,12 +112,34 @@ pub(crate) fn write_catalog(
     files
 }
 
-/// Quantises the star columns (`quantiseColumn`) and frames the object.
+/// Quantises the star columns (`quantiseColumn`) and frames the object. Each column's store comes
+/// from `STAR_COLUMN_SCHEMA`, the same source as the header text.
 fn encode(magic: &[u8; 4], header: &str, object: &OctreeObject) -> Vec<u8> {
-    let [offset_schema, abs_mag_schema, colour_schema] = &STAR_COLUMN_SCHEMA;
-    debug_assert_eq!(offset_schema.store, ColumnStore::U16x3);
-    let mut offset = vec![0u8; object.columns.abs_mag.len() * ColumnStore::U16x3.bytes()];
-    for (r, xyz) in object.columns.offset.chunks_exact(3).enumerate() {
+    let c = &object.columns;
+    let sources: [&[f32]; 3] = [&c.offset, &c.abs_mag, &c.colour];
+    let quantised: Vec<(ColumnStore, Vec<u8>)> = STAR_COLUMN_SCHEMA
+        .iter()
+        .zip(sources)
+        .map(|(col, values)| {
+            let bytes = match col.store {
+                ColumnStore::U16x3 => quantise_offsets(values),
+                ColumnStore::U8 => values
+                    .iter()
+                    .map(|&v| {
+                        js_round((v as f64 - col.q0) / col.q1).clamp(0.0, u8::MAX as f64) as u8
+                    })
+                    .collect(),
+            };
+            (col.store, bytes)
+        })
+        .collect();
+    let columns: Vec<(ColumnStore, &[u8])> = quantised.iter().map(|(s, b)| (*s, &b[..])).collect();
+    encode_octree_object(magic, header, &object.nodes, &columns)
+}
+
+fn quantise_offsets(values: &[f32]) -> Vec<u8> {
+    let mut out = vec![0u8; values.len() / 3 * ColumnStore::U16x3.bytes()];
+    for (r, xyz) in values.chunks_exact(3).enumerate() {
         let b = r * ColumnStore::U16x3.bytes();
         for (f, at) in xyz
             .iter()
@@ -125,29 +147,8 @@ fn encode(magic: &[u8; 4], header: &str, object: &OctreeObject) -> Vec<u8> {
         {
             let raw = js_round(*f as f64 * OFFSET_FRACTION_LEVELS)
                 .clamp(0.0, OFFSET_FRACTION_LEVELS - 1.0);
-            offset[b + at..b + at + 2].copy_from_slice(&(raw as u16).to_le_bytes());
+            out[b + at..b + at + 2].copy_from_slice(&(raw as u16).to_le_bytes());
         }
     }
-    let bin = |values: &[f32], q0: f64, q1: f64| -> Vec<u8> {
-        values
-            .iter()
-            .map(|&v| js_round((v as f64 - q0) / q1).clamp(0.0, u8::MAX as f64) as u8)
-            .collect()
-    };
-    let abs_mag = bin(
-        &object.columns.abs_mag,
-        abs_mag_schema.q0,
-        abs_mag_schema.q1,
-    );
-    let colour = bin(&object.columns.colour, colour_schema.q0, colour_schema.q1);
-    encode_octree_object(
-        magic,
-        header,
-        &object.nodes,
-        &[
-            (ColumnStore::U16x3, &offset),
-            (ColumnStore::U8, &abs_mag),
-            (ColumnStore::U8, &colour),
-        ],
-    )
+    out
 }

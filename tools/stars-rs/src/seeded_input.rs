@@ -3,7 +3,7 @@
 //! or fixture builds the same input as its TS twin. absMag and colour come back raw (as the TS
 //! `Float32Array`s hold them); a caller that wants the bake's LUT snap applies it.
 
-use crate::population::SnappedPopulation;
+use crate::population::OctreeInput;
 
 /// The TS PRNG: u32 state, a uniform f64 in [0, 1) per call.
 pub(crate) fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
@@ -24,10 +24,10 @@ pub(crate) fn random_octree_records(
     seed: u32,
     extent: f64,
     abs_mag_range: (f64, f64),
-) -> SnappedPopulation {
+) -> OctreeInput {
     let mut rand = mulberry32(seed);
     let (lo, hi) = abs_mag_range;
-    let mut input = SnappedPopulation {
+    let mut input = OctreeInput {
         positions: Vec::new(),
         abs_mag: Vec::new(),
         colour: Vec::new(),
