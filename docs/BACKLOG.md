@@ -119,6 +119,7 @@ Items with a **→ details** link have a full write-up in [`backlog/`](backlog/)
 
 ## Rendering
 
+- [ ] **Heliospheric current sheet Layer ("ballerina skirt")** `needs-design` — TimeBar-driven surface of the Sun's magnetic polarity boundary from WSO maps; look and data path proven by a render spike, live meshing and WSO permission open. → [details](backlog/2026-10-05-heliospheric-current-sheet-layer.md)
 - [ ] **Cloud bake: date-line join against the swaths** `needs-design` — the 24 h join is cut between the two mosaics only; a swath beside it ghosts (6 Nov) and mid-latitude paths stay straight. → [details](backlog/2026-11-13-cloud-dateline-join.md)
 - [ ] **Cloud bake: fixed transfer curve** `needs-design` — the per-day quantile match forces the same total cloud amount every day. → [details](backlog/2026-11-10-cloud-fixed-transfer-curve.md)
 - [ ] **Cloud shell borrows the globe's cloud texture** `ready` — the cloud map is uploaded twice (globe + shell); use `earthRenderer.getMapView('clouds')` as `surfaceTilesPass.ts` does. → [details](backlog/2026-11-16-cloud-shell-shares-globe-texture.md)

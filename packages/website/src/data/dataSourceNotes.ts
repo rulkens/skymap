@@ -727,6 +727,10 @@ export const DATA_SOURCE_NOTES: Readonly<Record<string, DataSourceNote>> = {
     description:
       'Models of how stars age, which give the colours of a stream’s giants, turnoff stars and horizontal-branch stars at its metal content.',
   },
+  wso: {
+    description:
+      'Maps of the Sun’s magnetic field from the Wilcox Solar Observatory, used in a study and not shipped.',
+  },
   vizier: {
     description:
       'The catalogue service of CDS in Strasbourg, through which six of our tables were fetched.',

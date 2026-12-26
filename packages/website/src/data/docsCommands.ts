@@ -73,6 +73,7 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
           'fetch-textures',
           'fetch-vasiliev2021',
           'fetch-voyager-windows',
+          'fetch-wso',
         ],
         family: 'fetch-<source>',
         does: 'One for each source, downloading its raw files into data/raw/: <sources>. The one for structures fetches both cluster catalogues; those for dhm and skraafoto need an API key.',
@@ -108,6 +109,11 @@ export const DOCS_COMMANDS: readonly DocsCommandGroup[] = [
         ],
         does: 'Write the two density fields of the cosmic web (SDSS and 2MRS), the dust around the Sun, the CF4++ velocity field and the shell of the Local Bubble.',
         manual: DATA,
+      },
+      {
+        scripts: ['build-current-sheet-maps'],
+        does: 'Pack the Wilcox Solar Observatory maps for the study of the Sun’s current sheet. The app does not read them.',
+        manual: 'docs/research/heliospheric-current-sheet/README.md',
       },
       {
         scripts: ['build-mcpm-bricks', 'build-2mrs-bricks', 'build-dust-bricks'],

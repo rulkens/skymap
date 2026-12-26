@@ -1244,6 +1244,32 @@ unclear, and no entry here reads them as a licence.
 - **Modified:** Not applicable: the output is our own derived product.
 - **Checked:** 2026-10-07: <https://api.github.com/repos/thierry-sousbie/DisPerSE/license>
 
+### Wilcox Solar Observatory source-surface maps (tool input, not shipped)
+
+<!-- attribution: id=wso; keys=wso.* -->
+
+- **What:** Carrington-rotation synoptic maps of the Sun's source-surface
+  magnetic field (CR 1642–2302) and the heliospheric current sheet tilt table.
+- **By:** Wilcox Solar Observatory, Stanford University. Reference for the maps:
+  Hoeksema et al. 1983, J. Geophys. Res. 88, 9910.
+- **Licence:** No formal licence. The WSO Data Use Policy asks users to notify
+  WSO, acknowledge the source and send a copy of resulting reports or papers; it
+  is written for research use and says nothing about redistribution. Ask J. T.
+  Hoeksema before WSO-derived data ships in the public app.
+- **Use:** No licence stated
+- **Attribution:** "Wilcox Solar Observatory data used in this study was obtained
+  via the web site http://wso.stanford.edu at 2026:10:05_07:51:58 PDT courtesy of
+  J.T. Hoeksema."
+- **Upstream:** <http://wso.stanford.edu/synsourcel.html>,
+  <http://wso.stanford.edu/Tilts.html>
+- **Enters CosmoMap:** `npm run fetch-wso` → `data/raw/wso/` →
+  `npm run build-current-sheet-maps`, which feeds the render spike in
+  `docs/research/heliospheric-current-sheet/`. Nothing ships in the app.
+- **Modified:** Yes. Values rounded to 0.1 µT, gaps filled from the classic
+  model or the previous rotation.
+- **Checked:** 2026-10-05: <http://wso.stanford.edu/DataPolicy.html>,
+  <http://wso.stanford.edu/src/ack.html>
+
 ## Galaxy imagery
 
 ### Curated galaxy photographs (78 images)
