@@ -16,7 +16,7 @@ doi: 10.5281/zenodo.20037028
 # the one below, and the DOI above otherwise.
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.22209203
-    description: 'The Zenodo DOI of version 0.5.0'
-version: 0.6.0
-date-released: '2026-11-21'
+    value: 10.5281/zenodo.24429604
+    description: 'The Zenodo DOI of version 0.6.0'
+version: 0.7.0
+date-released: '2026-12-26'
