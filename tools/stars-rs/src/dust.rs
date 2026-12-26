@@ -61,10 +61,13 @@ struct DataBox {
 
 /// `resolveDataFile`: the manifest's hashed name where it names one, else the logical path.
 fn resolve_data_file(data_dir: &Path, logical: &str) -> std::path::PathBuf {
-    let hashed = std::fs::read(data_dir.join("manifest.json")).ok().and_then(|bytes| {
-        let manifest: serde_json::Value = serde_json::from_slice(&bytes).expect("manifest.json");
-        manifest.get(logical)?.as_str().map(str::to_owned)
-    });
+    let hashed = std::fs::read(data_dir.join("manifest.json"))
+        .ok()
+        .and_then(|bytes| {
+            let manifest: serde_json::Value =
+                serde_json::from_slice(&bytes).expect("manifest.json");
+            manifest.get(logical)?.as_str().map(str::to_owned)
+        });
     data_dir.join(hashed.as_deref().unwrap_or(logical))
 }
 
@@ -79,7 +82,11 @@ pub fn read_dust_bricks(data_dir: &Path, id: &str) -> DustBricks {
     // The TS reader scales any VolumeUnit; the dust bakes in pc, so only pc is ported.
     assert_eq!(sidecar.unit, "pc", "{id}: unit {}", sidecar.unit);
     // `DUST_CODE_CURVE`: the bake and the TS readers decode cube-root codes only.
-    assert_eq!(sidecar.code_curve, "cbrt", "{id}: codes on '{}'", sidecar.code_curve);
+    assert_eq!(
+        sidecar.code_curve, "cbrt",
+        "{id}: codes on '{}'",
+        sidecar.code_curve
+    );
     let dims = sidecar.data_box.dims;
 
     // Archive index (src/data/archive/archiveFormat.ts): 16 B header, then 16 B entries
@@ -92,11 +99,17 @@ pub fn read_dust_bricks(data_dir: &Path, id: &str) -> DustBricks {
     let entries: Vec<[usize; 4]> = (0..u32_at(8))
         .map(|i| 16 + i * 16)
         .map(|at| {
-            [u32_at(at) + (u16_at(at + 4) << 32), u16_at(at + 6), u32_at(at + 8), u32_at(at + 12)]
+            [
+                u32_at(at) + (u16_at(at + 4) << 32),
+                u16_at(at + 6),
+                u32_at(at + 8),
+                u32_at(at + 12),
+            ]
         })
         .collect();
-    let parts: Vec<Vec<u8>> =
-        (0..u16_at(6)).map(|p| read(&format!("{base}.r8.L0.p{p}.pack"))).collect();
+    let parts: Vec<Vec<u8>> = (0..u16_at(6))
+        .map(|p| read(&format!("{base}.r8.L0.p{p}.pack")))
+        .collect();
 
     let e3 = BRICK_EDGE.pow(3);
     let grid = dims.map(|d| d.div_ceil(BRICK_EDGE));
@@ -120,7 +133,11 @@ pub fn read_dust_bricks(data_dir: &Path, id: &str) -> DustBricks {
         .collect();
 
     // `dustAxisParts`: per axis, a voxel's brick-id and in-brick offset contributions.
-    let strides = [[1, 1], [grid[0], BRICK_EDGE], [grid[0] * grid[1], BRICK_EDGE * BRICK_EDGE]];
+    let strides = [
+        [1, 1],
+        [grid[0], BRICK_EDGE],
+        [grid[0] * grid[1], BRICK_EDGE * BRICK_EDGE],
+    ];
     let part = |pick: fn(usize, [usize; 2]) -> usize| {
         std::array::from_fn(|a| (0..dims[a]).map(|v| pick(v, strides[a])).collect())
     };
@@ -140,14 +157,24 @@ pub fn read_dust_bricks(data_dir: &Path, id: &str) -> DustBricks {
 /// τ_V (= A_V, mag) from the Sun to `pos_gal_pc`, or to the box exit: `dustColumnTau`, step for
 /// step (midpoint rule, trilinear over the r8 codes with clamp-to-edge, cube-root codes cubed after filtering).
 pub fn dust_column_tau(dust: &DustBricks, pos_gal_pc: [f64; 3]) -> f64 {
-    let DustBricks { box_lo_pc, voxel_pc, dims, bricks, .. } = dust;
+    let DustBricks {
+        box_lo_pc,
+        voxel_pc,
+        dims,
+        bricks,
+        ..
+    } = dust;
     let [bx, by, bz] = &dust.brick_part;
     let [ox, oy, oz] = &dust.offset_part;
     let length = pos_gal_pc.iter().map(|p| p * p).sum::<f64>().sqrt();
     let mut end = length;
     for a in 0..3 {
         let d = pos_gal_pc[a] / length;
-        let face = if d > 0.0 { box_lo_pc[a] + dims[a] as f64 * voxel_pc } else { box_lo_pc[a] };
+        let face = if d > 0.0 {
+            box_lo_pc[a] + dims[a] as f64 * voxel_pc
+        } else {
+            box_lo_pc[a]
+        };
         if d != 0.0 {
             end = end.min(face / d);
         }
@@ -175,8 +202,12 @@ pub fn dust_column_tau(dust: &DustBricks, pos_gal_pc: [f64; 3]) -> f64 {
             let a = code(b0 + b, p0 + o);
             a + (code(b1 + b, p1 + o) - a) * fx
         };
-        let (c00, c10, c01, c11) =
-            (lerp_x(y, z), lerp_x(y + 1, z), lerp_x(y, z + 1), lerp_x(y + 1, z + 1));
+        let (c00, c10, c01, c11) = (
+            lerp_x(y, z),
+            lerp_x(y + 1, z),
+            lerp_x(y, z + 1),
+            lerp_x(y + 1, z + 1),
+        );
         let c0 = c00 + (c10 - c00) * fy;
         let c = c0 + (c01 + (c11 - c01) * fy - c0) * fz;
         column += c * c * c;

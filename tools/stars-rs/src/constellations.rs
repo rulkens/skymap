@@ -77,8 +77,8 @@ fn norm_ra(ra_deg: f64) -> f64 {
 /// order. The feature `id` (a 3-letter IAU abbreviation) is expanded to the full
 /// Latin name for the artifact.
 pub fn parse_lines(path: &Path) -> Vec<ConstellationLine> {
-    let text = std::fs::read_to_string(path)
-        .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let text =
+        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     parse_lines_str(&text)
 }
 
@@ -90,8 +90,14 @@ pub fn parse_lines_str(text: &str) -> Vec<ConstellationLine> {
     for f in gj.features {
         let name = latin_name(&f.id).to_string();
         for polyline in f.geometry.coordinates {
-            let vertices = polyline.into_iter().map(|c| [norm_ra(c[0]), c[1]]).collect();
-            out.push(ConstellationLine { name: name.clone(), vertices });
+            let vertices = polyline
+                .into_iter()
+                .map(|c| [norm_ra(c[0]), c[1]])
+                .collect();
+            out.push(ConstellationLine {
+                name: name.clone(),
+                vertices,
+            });
         }
     }
     out
@@ -128,8 +134,8 @@ pub struct FamousSeed {
 }
 
 pub fn load_famous_seed(path: &Path) -> FamousSeed {
-    let text = std::fs::read_to_string(path)
-        .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let text =
+        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     let entries: Vec<FamousSeedEntry> =
         serde_json::from_str(&text).expect("famous_stars.seed.json parse");
     FamousSeed { entries }
@@ -143,7 +149,10 @@ pub fn famous_dedup_ids(seed: &FamousSeed) -> (FxHashSet<u64>, FxHashSet<u32>) {
         .entries
         .iter()
         .filter_map(|e| e.gaia_dr3.as_deref())
-        .map(|id| id.parse().unwrap_or_else(|_| panic!("famous seed: gaiaDr3 {id} is not a u64")))
+        .map(|id| {
+            id.parse()
+                .unwrap_or_else(|_| panic!("famous seed: gaiaDr3 {id} is not a u64"))
+        })
         .collect();
     let hip = seed
         .entries
@@ -180,8 +189,8 @@ pub struct Overrides {
 }
 
 pub fn load_overrides(path: &Path) -> Overrides {
-    let text = std::fs::read_to_string(path)
-        .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let text =
+        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     serde_json::from_str(&text).expect("constellation_overrides.seed.json parse")
 }
 
@@ -202,7 +211,9 @@ pub struct OverrideUsage {
 
 impl OverrideUsage {
     fn new(len: usize) -> Self {
-        OverrideUsage { used: vec![false; len] }
+        OverrideUsage {
+            used: vec![false; len],
+        }
     }
 
     fn mark(&mut self, index: usize) {
@@ -349,7 +360,10 @@ pub fn resolve_vertex(
     if let Some((_, i)) = best_pop {
         let s = &pop.stars[i];
         return Ok(Resolution {
-            vertex: ResolvedVertex { pos_pc: to_f32(s.position), app_mag: s.app_mag as f32 },
+            vertex: ResolvedVertex {
+                pos_pc: to_f32(s.position),
+                app_mag: s.app_mag as f32,
+            },
             override_index: None,
         });
     }
@@ -364,7 +378,10 @@ pub fn resolve_vertex(
         }
         if let Some(hip) = ov.hip {
             if let Some(rv) = resolve_hip(hip, pop) {
-                return Ok(Resolution { vertex: rv, override_index: Some(ov_index) });
+                return Ok(Resolution {
+                    vertex: rv,
+                    override_index: Some(ov_index),
+                });
             }
         }
         if let (Some(pos_pc), Some(app_mag)) = (ov.position_pc, ov.app_mag) {
@@ -450,7 +467,11 @@ pub fn constellation_label_anchor(vertices: &[ResolvedVertex]) -> [f32; 3] {
         }
     }
     let mag = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
-    let unit = if mag > 0.0 { [dir[0] / mag, dir[1] / mag, dir[2] / mag] } else { [0.0; 3] };
+    let unit = if mag > 0.0 {
+        [dir[0] / mag, dir[1] / mag, dir[2] / mag]
+    } else {
+        [0.0; 3]
+    };
 
     dists.sort_by(|a, b| a.partial_cmp(b).expect("no NaN distances"));
     let n = dists.len();
@@ -460,7 +481,11 @@ pub fn constellation_label_anchor(vertices: &[ResolvedVertex]) -> [f32; 3] {
         (dists[n / 2 - 1] + dists[n / 2]) / 2.0
     };
 
-    [(unit[0] * median) as f32, (unit[1] * median) as f32, (unit[2] * median) as f32]
+    [
+        (unit[0] * median) as f32,
+        (unit[1] * median) as f32,
+        (unit[2] * median) as f32,
+    ]
 }
 
 /// Copy the population down to just its bright stars (`app_mag <= MATCH_MAX_APP_MAG`),
@@ -483,7 +508,12 @@ pub fn bright_population(pop: &Population) -> Population {
             ids.push(*id);
         }
     }
-    Population { stars, ids, drops: DropCounts::default(), clamps: ClampCounts::default() }
+    Population {
+        stars,
+        ids,
+        drops: DropCounts::default(),
+        clamps: ClampCounts::default(),
+    }
 }
 
 /// Assemble the full artifact: resolve every figure's vertices, build its
@@ -531,7 +561,14 @@ pub fn build_artifact(
                 // miss — see the doc comment for why the whole artifact still
                 // gets scanned before reporting.
                 match resolve_vertex(
-                    name, vertex_index, ra, dec, famous, pop, overrides, DEFAULT_TOL_ARCMIN,
+                    name,
+                    vertex_index,
+                    ra,
+                    dec,
+                    famous,
+                    pop,
+                    overrides,
+                    DEFAULT_TOL_ARCMIN,
                 ) {
                     Ok(res) => {
                         if let Some(i) = res.override_index {
@@ -563,16 +600,28 @@ pub fn build_artifact(
     if !errors.is_empty() {
         return Err(errors);
     }
-    Ok((ConstellationsArtifact { version: ARTIFACT_VERSION, constellations }, usage))
+    Ok((
+        ConstellationsArtifact {
+            version: ARTIFACT_VERSION,
+            constellations,
+        },
+        usage,
+    ))
 }
 
 /// Resolve a HIP number through the population's id sidecar to that star's
 /// resolved vertex. Linear scan — overrides are a handful, called rarely.
 fn resolve_hip(hip: u32, pop: &Population) -> Option<ResolvedVertex> {
-    pop.ids.iter().position(|ids| ids.hip == Some(hip)).map(|i| {
-        let s = &pop.stars[i];
-        ResolvedVertex { pos_pc: to_f32(s.position), app_mag: s.app_mag as f32 }
-    })
+    pop.ids
+        .iter()
+        .position(|ids| ids.hip == Some(hip))
+        .map(|i| {
+            let s = &pop.stars[i];
+            ResolvedVertex {
+                pos_pc: to_f32(s.position),
+                app_mag: s.app_mag as f32,
+            }
+        })
 }
 
 /// Expand a 3-letter IAU abbreviation (the d3-celestial feature `id`) to the
@@ -688,13 +737,18 @@ fn latin_name_in_table(abbr: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::population::{DropCounts, ClampCounts, Star, StarIds};
+    use crate::population::{ClampCounts, DropCounts, Star, StarIds};
 
     // Build a minimal Population from (position, app_mag, ids) triples. drops /
     // clamps are irrelevant to the resolver, so they default.
     fn pop_from(rows: Vec<(Star, StarIds)>) -> Population {
         let (stars, ids): (Vec<Star>, Vec<StarIds>) = rows.into_iter().unzip();
-        Population { stars, ids, drops: DropCounts::default(), clamps: ClampCounts::default() }
+        Population {
+            stars,
+            ids,
+            drops: DropCounts::default(),
+            clamps: ClampCounts::default(),
+        }
     }
 
     fn star_at(ra: f64, dec: f64, dist_pc: f64, app_mag: f64) -> Star {
@@ -749,12 +803,22 @@ mod tests {
         // Rigel — a bright population star (dec < 0), absent from the seed.
         let pop = pop_from(vec![(
             star_at(78.6345, -8.2016, 264.0, 0.13),
-            StarIds { gaia: Some(1), hip: Some(24436) },
+            StarIds {
+                gaia: Some(1),
+                hip: Some(24436),
+            },
         )]);
         let overrides = Overrides::default();
 
         let vb = resolve_vertex(
-            "Orion", 0, 88.7929, 7.4071, &fam, &pop, &overrides, DEFAULT_TOL_ARCMIN,
+            "Orion",
+            0,
+            88.7929,
+            7.4071,
+            &fam,
+            &pop,
+            &overrides,
+            DEFAULT_TOL_ARCMIN,
         )
         .expect("Betelgeuse resolves from the seed")
         .vertex;
@@ -764,11 +828,21 @@ mod tests {
         assert!(vb.pos_pc[2] > 0.0, "north-declination star has +z");
 
         let vr = resolve_vertex(
-            "Orion", 1, 78.6345, -8.2016, &fam, &pop, &overrides, DEFAULT_TOL_ARCMIN,
+            "Orion",
+            1,
+            78.6345,
+            -8.2016,
+            &fam,
+            &pop,
+            &overrides,
+            DEFAULT_TOL_ARCMIN,
         )
         .expect("Rigel resolves from the population")
         .vertex;
-        assert!((vr.app_mag - 0.13).abs() < 1e-4, "population magnitude used");
+        assert!(
+            (vr.app_mag - 0.13).abs() < 1e-4,
+            "population magnitude used"
+        );
         let rr = (vr.pos_pc[0].powi(2) + vr.pos_pc[1].powi(2) + vr.pos_pc[2].powi(2)).sqrt();
         assert!((rr - 264.0).abs() < 0.5, "population distance, got {rr}");
         assert!(vr.pos_pc[2] < 0.0, "south-declination star has -z");
@@ -785,18 +859,33 @@ mod tests {
         // Decoy: bright, angularly on top of Dubhe, but at 500 pc / mag 2.0.
         let pop = pop_from(vec![(
             star_at(165.94, 61.75, 500.0, 2.0),
-            StarIds { gaia: Some(2), hip: None },
+            StarIds {
+                gaia: Some(2),
+                hip: None,
+            },
         )]);
 
         let v = resolve_vertex(
-            "Ursa Major", 0, 165.9319, 61.7510, &fam, &pop, &Overrides::default(),
+            "Ursa Major",
+            0,
+            165.9319,
+            61.7510,
+            &fam,
+            &pop,
+            &Overrides::default(),
             DEFAULT_TOL_ARCMIN,
         )
         .expect("resolves from the seed")
         .vertex;
-        assert!((v.app_mag - 1.79).abs() < 1e-4, "seed magnitude, not decoy 2.0");
+        assert!(
+            (v.app_mag - 1.79).abs() < 1e-4,
+            "seed magnitude, not decoy 2.0"
+        );
         let r = (v.pos_pc[0].powi(2) + v.pos_pc[1].powi(2) + v.pos_pc[2].powi(2)).sqrt();
-        assert!((r - 37.7).abs() < 0.5, "seed distance ~37.7 pc, not decoy 500, got {r}");
+        assert!(
+            (r - 37.7).abs() < 0.5,
+            "seed distance ~37.7 pc, not decoy 500, got {r}"
+        );
     }
 
     // An override carrying a `hip` (instead of a literal `position_pc`) resolves
@@ -821,17 +910,33 @@ mod tests {
         // 2 does not match it; only the hip lookup can place this vertex.
         let pop = pop_from(vec![(
             star_at(200.0, -30.0, 50.0, 3.3),
-            StarIds { gaia: Some(7), hip: Some(99) },
+            StarIds {
+                gaia: Some(7),
+                hip: Some(99),
+            },
         )]);
 
         let v = resolve_vertex(
-            "Orion", 5, 100.0, 20.0, &famous(vec![]), &pop, &overrides, DEFAULT_TOL_ARCMIN,
+            "Orion",
+            5,
+            100.0,
+            20.0,
+            &famous(vec![]),
+            &pop,
+            &overrides,
+            DEFAULT_TOL_ARCMIN,
         )
         .expect("resolves via the override's hip lookup")
         .vertex;
-        assert!((v.app_mag - 3.3).abs() < 1e-4, "population star's own magnitude used");
+        assert!(
+            (v.app_mag - 3.3).abs() < 1e-4,
+            "population star's own magnitude used"
+        );
         let r = (v.pos_pc[0].powi(2) + v.pos_pc[1].powi(2) + v.pos_pc[2].powi(2)).sqrt();
-        assert!((r - 50.0).abs() < 0.5, "population star's own distance ~50 pc, got {r}");
+        assert!(
+            (r - 50.0).abs() < 0.5,
+            "population star's own distance ~50 pc, got {r}"
+        );
     }
 
     // A vertex with no famous / population match, but a seeded position override
@@ -849,7 +954,13 @@ mod tests {
             }],
         };
         let v = resolve_vertex(
-            "Orion", 3, 90.0, 10.0, &famous(vec![]), &pop_from(vec![]), &overrides,
+            "Orion",
+            3,
+            90.0,
+            10.0,
+            &famous(vec![]),
+            &pop_from(vec![]),
+            &overrides,
             DEFAULT_TOL_ARCMIN,
         )
         .expect("resolves via the override")
@@ -878,11 +989,17 @@ mod tests {
         let anchor = constellation_label_anchor(&verts);
         let radial = (anchor[0].powi(2) + anchor[1].powi(2) + anchor[2].powi(2)).sqrt();
         // Median ~100, decisively not the mean ~280.
-        assert!((radial - 100.0).abs() < 2.0, "radial should be the median ~100, got {radial}");
+        assert!(
+            (radial - 100.0).abs() < 2.0,
+            "radial should be the median ~100, got {radial}"
+        );
         // Direction inside the figure's span: all vertices cluster around +x.
         assert!(anchor[0] > 0.0, "anchor points toward the figure (+x)");
         let dot_x = anchor[0] as f64 / radial as f64;
-        assert!(dot_x > 0.999, "anchor direction ~+x (within the vertex cone), dot {dot_x}");
+        assert!(
+            dot_x > 0.999,
+            "anchor direction ~+x (within the vertex cone), dot {dot_x}"
+        );
     }
 
     // No seed, no population, no override → hard error carrying the nearest miss.
@@ -892,13 +1009,22 @@ mod tests {
     fn unresolvable_vertex_is_a_hard_error_naming_the_nearest_miss() {
         let fam = famous(vec![famous_entry(90.0, 10.0 + 100.0 / 60.0, 100.0, 3.0)]);
         let err = resolve_vertex(
-            "Lyra", 7, 90.0, 10.0, &fam, &pop_from(vec![]), &Overrides::default(),
+            "Lyra",
+            7,
+            90.0,
+            10.0,
+            &fam,
+            &pop_from(vec![]),
+            &Overrides::default(),
             DEFAULT_TOL_ARCMIN,
         )
         .expect_err("no candidate within tolerance");
         match err {
             ResolveError::Unresolvable {
-                constellation, vertex_index, nearest_miss_arcmin, ..
+                constellation,
+                vertex_index,
+                nearest_miss_arcmin,
+                ..
             } => {
                 assert_eq!(constellation, "Lyra");
                 assert_eq!(vertex_index, 7);
@@ -934,12 +1060,20 @@ mod tests {
         let errors = build_artifact(&lines, &fam, &pop, &overrides)
             .expect_err("no candidates anywhere, every vertex is unresolvable");
 
-        assert_eq!(errors.len(), 4, "one error per unresolvable vertex, got {errors:?}");
+        assert_eq!(
+            errors.len(),
+            4,
+            "one error per unresolvable vertex, got {errors:?}"
+        );
 
         let names_and_indices: Vec<(String, usize)> = errors
             .iter()
             .map(|e| {
-                let ResolveError::Unresolvable { constellation, vertex_index, .. } = e;
+                let ResolveError::Unresolvable {
+                    constellation,
+                    vertex_index,
+                    ..
+                } = e;
                 (constellation.clone(), *vertex_index)
             })
             .collect();
@@ -951,8 +1085,14 @@ mod tests {
             names_and_indices.contains(&("Andromeda".to_string(), 1)),
             "{names_and_indices:?}"
         );
-        assert!(names_and_indices.contains(&("Lyra".to_string(), 0)), "{names_and_indices:?}");
-        assert!(names_and_indices.contains(&("Lyra".to_string(), 1)), "{names_and_indices:?}");
+        assert!(
+            names_and_indices.contains(&("Lyra".to_string(), 0)),
+            "{names_and_indices:?}"
+        );
+        assert!(
+            names_and_indices.contains(&("Lyra".to_string(), 1)),
+            "{names_and_indices:?}"
+        );
     }
 
     // Override entries rot silently as Gaia coverage improves: an entry no vertex
@@ -972,7 +1112,10 @@ mod tests {
         // via step 2 and never consults an override.
         let pop = pop_from(vec![(
             star_at(80.0, -5.0, 100.0, 2.0),
-            StarIds { gaia: Some(1), hip: None },
+            StarIds {
+                gaia: Some(1),
+                hip: None,
+            },
         )]);
         let overrides = Overrides {
             overrides: vec![
@@ -1001,7 +1144,11 @@ mod tests {
             build_artifact(&lines, &fam, &pop, &overrides).expect("every vertex resolves");
 
         assert_eq!(usage.total(), 2);
-        assert_eq!(usage.used_count(), 1, "only the first override was consumed");
+        assert_eq!(
+            usage.used_count(),
+            1,
+            "only the first override was consumed"
+        );
         assert_eq!(
             usage.unused_indices(),
             vec![1],

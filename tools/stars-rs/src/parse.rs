@@ -84,7 +84,9 @@ pub fn parse_gaia_pages(dir: &Path, max_pages: Option<usize>) -> Vec<GaiaMainRow
         .filter(|n| {
             n.starts_with("gaia_page_")
                 && n.ends_with(".csv")
-                && n["gaia_page_".len()..n.len() - 4].bytes().all(|b| b.is_ascii_digit())
+                && n["gaia_page_".len()..n.len() - 4]
+                    .bytes()
+                    .all(|b| b.is_ascii_digit())
         })
         .collect();
     pages.sort();
@@ -102,7 +104,9 @@ pub fn parse_gaia_pages(dir: &Path, max_pages: Option<usize>) -> Vec<GaiaMainRow
                     continue;
                 }
                 let f: [&str; 7] = fields(line);
-                let Ok(source_id) = f[0].trim().parse::<u64>() else { continue };
+                let Ok(source_id) = f[0].trim().parse::<u64>() else {
+                    continue;
+                };
                 rows.push(GaiaMainRow {
                     source_id,
                     ra_deg: parse_f64(f[1]),
@@ -141,7 +145,9 @@ fn parse_gcns_text(text: &str) -> Vec<GcnsRow> {
             continue;
         }
         let f: [&str; 8] = fields(line);
-        let Ok(source_id) = f[0].trim().parse::<u64>() else { continue };
+        let Ok(source_id) = f[0].trim().parse::<u64>() else {
+            continue;
+        };
         let bp = num_or_null(f[6]);
         let rp = num_or_null(f[7]);
         rows.push(GcnsRow {
@@ -171,7 +177,9 @@ pub fn parse_hip_xmatch(path: &Path) -> FxHashMap<u32, u64> {
             continue;
         }
         let f: [&str; 2] = fields(line);
-        let Ok(source_id) = f[0].trim().parse::<u64>() else { continue };
+        let Ok(source_id) = f[0].trim().parse::<u64>() else {
+            continue;
+        };
         if let Ok(hip) = f[1].trim().parse::<u32>() {
             map.insert(hip, source_id);
         }
@@ -187,7 +195,9 @@ fn slot(line: &str, start: usize, end: usize) -> &str {
         return "";
     }
     let hi = end.min(bytes.len());
-    std::str::from_utf8(&bytes[start - 1..hi]).unwrap_or("").trim()
+    std::str::from_utf8(&bytes[start - 1..hi])
+        .unwrap_or("")
+        .trim()
 }
 
 /// Parse `hip2.dat` — port of `parseHipparcos2`. Returns accepted rows plus
@@ -209,7 +219,11 @@ pub fn parse_hipparcos2(path: &Path) -> (Vec<Hip2Row>, u64) {
         let plx_mas = slot(line, 44, 50).parse::<f64>();
         let hp_mag = slot(line, 130, 136).parse::<f64>();
         let bv_str = slot(line, 153, 158);
-        let bv = if bv_str.is_empty() { f64::NAN } else { bv_str.parse::<f64>().unwrap_or(f64::NAN) };
+        let bv = if bv_str.is_empty() {
+            f64::NAN
+        } else {
+            bv_str.parse::<f64>().unwrap_or(f64::NAN)
+        };
 
         let (Ok(hip), Ok(ra_rad), Ok(de_rad), Ok(plx_mas), Ok(hp_mag)) =
             (hip, ra_rad, de_rad, plx_mas, hp_mag)

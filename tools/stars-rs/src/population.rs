@@ -8,11 +8,11 @@
 //! stable sort breaks ties by it, so it is in the shipped chunk hashes. GCNS `dist_50`
 //! is kiloparsecs; the ×1000 happens once at the parse boundary (`GcnsRow::dist_pc`).
 
-use crate::format::{
-    abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, color_idx_to_bp_rp, lut_index_to_abs_mag,
-    Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
-};
 use crate::dust::{EXTINCTION_BUILD_RV, GAIA_BP_RP_PER_AV, GAIA_G_PER_AV, HIPPARCOS_HP_PER_AV};
+use crate::format::{
+    abs_mag_bin, abs_mag_to_lut_index, bp_rp_bin, bp_rp_to_color_idx, color_idx_to_bp_rp,
+    lut_index_to_abs_mag, Grid, STAR_ABSMAG_LEVELS, STAR_COLORIDX_LEVELS,
+};
 use crate::parse::{GaiaMainRow, GcnsRow, Hip2Row};
 use crate::taper::keep_star;
 use rayon::prelude::*;
@@ -119,7 +119,11 @@ pub(crate) fn ra_dec_dist_to_cartesian(ra_deg: f64, dec_deg: f64, dist: f64) -> 
     let ra = ra_deg * std::f64::consts::PI / 180.0;
     let dec = dec_deg * std::f64::consts::PI / 180.0;
     let cos_dec = dec.cos();
-    [dist * cos_dec * ra.cos(), dist * cos_dec * ra.sin(), dist * dec.sin()]
+    [
+        dist * cos_dec * ra.cos(),
+        dist * cos_dec * ra.sin(),
+        dist * dec.sin(),
+    ]
 }
 
 pub struct Population {
@@ -236,13 +240,20 @@ pub fn build_population(
     // arbitrary winner (last insertion wins), which is acceptable because this
     // reverse id is a display/identity hint, not a dedup key — the dedup keys
     // all flow the forward HIP→source_id direction.
-    let source_id_to_hip: FxHashMap<u64, u32> =
-        hip_to_source_id.iter().map(|(&hip, &sid)| (sid, hip)).collect();
+    let source_id_to_hip: FxHashMap<u64, u32> = hip_to_source_id
+        .iter()
+        .map(|(&hip, &sid)| (sid, hip))
+        .collect();
 
     // hipMatched: Gaia ids that a PRESENT bright Hipparcos row resolves to.
-    let hip_bright: Vec<&Hip2Row> = hip_rows.iter().filter(|r| r.hp_mag < HP_BRIGHT_CUT).collect();
-    let hip_matched: FxHashSet<u64> =
-        hip_bright.iter().filter_map(|r| hip_to_source_id.get(&r.hip).copied()).collect();
+    let hip_bright: Vec<&Hip2Row> = hip_rows
+        .iter()
+        .filter(|r| r.hp_mag < HP_BRIGHT_CUT)
+        .collect();
+    let hip_matched: FxHashSet<u64> = hip_bright
+        .iter()
+        .filter_map(|r| hip_to_source_id.get(&r.hip).copied())
+        .collect();
 
     // Crossmatch-gap fallback: bright Hipparcos stars the crossmatch never maps,
     // or maps to a much fainter neighbour or a missing row, leave their Gaia twin uncontested by hipMatched. Pair each such unmatched
@@ -264,9 +275,9 @@ pub fn build_population(
         .copied()
         .filter(|r| match hip_to_source_id.get(&r.hip) {
             None => true,
-            Some(sid) => {
-                matched_g_mag.get(sid).is_none_or(|g| g - r.hp_mag > SUSPECT_XMATCH_MAG_GAP)
-            }
+            Some(sid) => matched_g_mag
+                .get(sid)
+                .is_none_or(|g| g - r.hp_mag > SUSPECT_XMATCH_MAG_GAP),
         })
         .collect();
     let gap_subtracted = positional_gap_subtraction(
@@ -276,8 +287,7 @@ pub fn build_population(
         GAP_MATCH_MAG_WINDOW,
     );
 
-    let gcns_dist: FxHashMap<u64, f64> =
-        gcns.iter().map(|r| (r.source_id, r.dist_pc)).collect();
+    let gcns_dist: FxHashMap<u64, f64> = gcns.iter().map(|r| (r.source_id, r.dist_pc)).collect();
 
     // Every Gaia main id — including rows later dropped for lacking a
     // distance — so a Gaia main later dropped is still not GCNS-only.
@@ -287,7 +297,10 @@ pub fn build_population(
         main_source_ids.insert(row.source_id);
     }
 
-    let mut drops = DropCounts { hip_non_positive_plx: hip_skipped, ..Default::default() };
+    let mut drops = DropCounts {
+        hip_non_positive_plx: hip_skipped,
+        ..Default::default()
+    };
     let mut stars: Vec<Star> = Vec::with_capacity(gaia.len() + gcns.len() + hip_bright.len());
     // Parallel to `stars`: every push into one pushes into the other in the
     // same iteration, and the distance cap below drops from both in lockstep.
@@ -424,7 +437,9 @@ pub fn build_population(
         // itself is a curated famous HIP (the saturated bright stars, which
         // often have no Gaia row at all — only this direct HIP test catches
         // them, since there is no source_id to look up).
-        let gaia_famous = hip_to_source_id.get(&row.hip).is_some_and(|sid| famous_gaia.contains(sid));
+        let gaia_famous = hip_to_source_id
+            .get(&row.hip)
+            .is_some_and(|sid| famous_gaia.contains(sid));
         if gaia_famous || famous_hip.contains(&row.hip) {
             drops.famous_subtracted += 1;
             continue;
@@ -440,7 +455,10 @@ pub fn build_population(
         });
         // The bright patch is HIP-native; its Gaia twin (if the crossmatch has
         // one) rides along as the reverse identity.
-        ids.push(StarIds { gaia: hip_to_source_id.get(&row.hip).copied(), hip: Some(row.hip) });
+        ids.push(StarIds {
+            gaia: hip_to_source_id.get(&row.hip).copied(),
+            hip: Some(row.hip),
+        });
     }
 
     // ── Distance cap: drop far outliers before the grid is derived ────────
@@ -486,7 +504,12 @@ pub fn build_population(
             color_idx: a.color_idx + b.color_idx,
         });
 
-    Population { stars, ids, drops, clamps }
+    Population {
+        stars,
+        ids,
+        drops,
+        clamps,
+    }
 }
 
 /// Gaia DR3 Table 5.9: G_BP − G_RP = f(B−V), Horner form — port of
@@ -500,32 +523,41 @@ fn bv_to_bp_rp(bv: f64) -> f64 {
 /// port of `deriveGrid` (min corner origin, largest span + 1e-9 headroom).
 pub fn derive_grid(stars: &[Star], morton_bits_per_axis: u32) -> Grid {
     if stars.is_empty() {
-        return Grid { morton_bits_per_axis, cell_edge_pc: 1.0, origin: [0.0; 3] };
+        return Grid {
+            morton_bits_per_axis,
+            cell_edge_pc: 1.0,
+            origin: [0.0; 3],
+        };
     }
     // min/max are associative + commutative over f64 (no NaNs reach here in
     // practice; a NaN would poison the box), so the parallel
     // reduction is order-independent and thread-count-deterministic.
-    let (min, max) = stars
-        .par_iter()
-        .map(|s| (s.position, s.position))
-        .reduce(
-            || ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]),
-            |(mut lo, mut hi), (a, b)| {
-                for k in 0..3 {
-                    if a[k] < lo[k] {
-                        lo[k] = a[k];
-                    }
-                    if b[k] > hi[k] {
-                        hi[k] = b[k];
-                    }
+    let (min, max) = stars.par_iter().map(|s| (s.position, s.position)).reduce(
+        || ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]),
+        |(mut lo, mut hi), (a, b)| {
+            for k in 0..3 {
+                if a[k] < lo[k] {
+                    lo[k] = a[k];
                 }
-                (lo, hi)
-            },
-        );
+                if b[k] > hi[k] {
+                    hi[k] = b[k];
+                }
+            }
+            (lo, hi)
+        },
+    );
     let extent = (max[0] - min[0]).max(max[1] - min[1]).max(max[2] - min[2]);
     let cells = (1u64 << morton_bits_per_axis) as f64;
-    let cell_edge_pc = if extent > 0.0 { extent * (1.0 + 1e-9) / cells } else { 1.0 };
-    Grid { morton_bits_per_axis, cell_edge_pc, origin: min }
+    let cell_edge_pc = if extent > 0.0 {
+        extent * (1.0 + 1e-9) / cells
+    } else {
+        1.0
+    };
+    Grid {
+        morton_bits_per_axis,
+        cell_edge_pc,
+        origin: min,
+    }
 }
 
 /// The octree bake's input: 3·n positions relative to the grid origin, absMag and colour per star.
@@ -588,11 +620,25 @@ mod tests {
     }
 
     fn gcns_row(source_id: u64, ra: f64, dec: f64, dist_pc: f64, g_mag: f64) -> GcnsRow {
-        GcnsRow { source_id, ra_deg: ra, dec_deg: dec, dist_pc, g_mag, bp_rp: 0.5 }
+        GcnsRow {
+            source_id,
+            ra_deg: ra,
+            dec_deg: dec,
+            dist_pc,
+            g_mag,
+            bp_rp: 0.5,
+        }
     }
 
     fn hip_row(hip: u32, ra: f64, dec: f64, dist_pc: f64, hp_mag: f64) -> Hip2Row {
-        Hip2Row { hip, ra_deg: ra, dec_deg: dec, dist_pc, hp_mag, bv: 0.5 }
+        Hip2Row {
+            hip,
+            ra_deg: ra,
+            dec_deg: dec,
+            dist_pc,
+            hp_mag,
+            bv: 0.5,
+        }
     }
 
     fn xmatch(pairs: &[(u32, u64)]) -> FxHashMap<u32, u64> {
@@ -604,8 +650,26 @@ mod tests {
         let gaia = vec![gaia_row(1001, 10.0, 20.0, 50.0, 9.0)];
         let gcns = vec![gcns_row(2002, 30.0, 40.0, 50.0, 12.0)];
         let hip = vec![hip_row(900_001, 50.0, 60.0, 50.0, 3.0)];
-        let clear = build_population(&gaia, &gcns, &hip, 0, &FxHashMap::default(), &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
-        let dusty = build_population(&gaia, &gcns, &hip, 0, &FxHashMap::default(), &FxHashSet::default(), &FxHashSet::default(), &|_| 2.0);
+        let clear = build_population(
+            &gaia,
+            &gcns,
+            &hip,
+            0,
+            &FxHashMap::default(),
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
+        let dusty = build_population(
+            &gaia,
+            &gcns,
+            &hip,
+            0,
+            &FxHashMap::default(),
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 2.0,
+        );
 
         let shed = |i: usize| {
             let (c, d) = (&clear.stars[i], &dusty.stars[i]);
@@ -617,7 +681,10 @@ mod tests {
             assert!((colour - 2.0 * GAIA_BP_RP_PER_AV).abs() < 1e-12);
         }
         assert!((shed(2).0 - 2.0 * HIPPARCOS_HP_PER_AV).abs() < 1e-12);
-        assert_eq!(dusty.stars[2].bp_rp, bv_to_bp_rp(0.5 - 2.0 / EXTINCTION_BUILD_RV));
+        assert_eq!(
+            dusty.stars[2].bp_rp,
+            bv_to_bp_rp(0.5 - 2.0 / EXTINCTION_BUILD_RV)
+        );
         assert_eq!(dusty.stars[0].app_mag, 9.0);
     }
 
@@ -634,16 +701,43 @@ mod tests {
         let hip = vec![hip_row(900_001, 50.0, 60.0, 50.0, 3.0)];
         let xm = xmatch(&[(900_001, 3003)]);
 
-        let pop = build_population(&gaia, &gcns, &hip, 0, &xm, &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        let pop = build_population(
+            &gaia,
+            &gcns,
+            &hip,
+            0,
+            &xm,
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
 
         assert_eq!(pop.stars.len(), 3);
         assert_eq!(pop.ids.len(), pop.stars.len());
         // Gaia main: its own source_id, no reverse HIP.
-        assert_eq!(pop.ids[0], StarIds { gaia: Some(1001), hip: None });
+        assert_eq!(
+            pop.ids[0],
+            StarIds {
+                gaia: Some(1001),
+                hip: None
+            }
+        );
         // GCNS-only supplement: its own source_id, no reverse HIP.
-        assert_eq!(pop.ids[1], StarIds { gaia: Some(2002), hip: None });
+        assert_eq!(
+            pop.ids[1],
+            StarIds {
+                gaia: Some(2002),
+                hip: None
+            }
+        );
         // Hipparcos bright: its own HIP, plus the crossmatched Gaia id.
-        assert_eq!(pop.ids[2], StarIds { gaia: Some(3003), hip: Some(900_001) });
+        assert_eq!(
+            pop.ids[2],
+            StarIds {
+                gaia: Some(3003),
+                hip: Some(900_001)
+            }
+        );
     }
 
     #[test]
@@ -654,13 +748,28 @@ mod tests {
             gaia_row(1001, 0.0, 0.0, 50.0, 9.0),
             gaia_row(1002, 0.0, 0.0, MAX_STAR_DISTANCE_PC + 1000.0, 9.0),
         ];
-        let pop = build_population(&gaia, &[], &[], 0, &FxHashMap::default(), &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        let pop = build_population(
+            &gaia,
+            &[],
+            &[],
+            0,
+            &FxHashMap::default(),
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
 
         assert_eq!(pop.stars.len(), 1);
         assert_eq!(pop.ids.len(), 1);
         assert_eq!(pop.drops.far_distance, 1);
         // The surviving row is the near one, and its ids rode along.
-        assert_eq!(pop.ids[0], StarIds { gaia: Some(1001), hip: None });
+        assert_eq!(
+            pop.ids[0],
+            StarIds {
+                gaia: Some(1001),
+                hip: None
+            }
+        );
     }
 
     // ── Task 4: famous subtraction = Gaia ∪ HIP ───────────────────────────
@@ -688,7 +797,16 @@ mod tests {
         // Gaia saturates on it — so no crossmatch entry exists. Only the direct
         // row.hip ∈ famous_hip check can subtract it from the bright patch.
         let hip = vec![hip_row(32349, 101.3, -16.7, 2.64, -1.46)];
-        let pop = build_population(&[], &[], &hip, 0, &FxHashMap::default(), &FxHashSet::default(), &[32349u32].into_iter().collect(), &|_| 0.0);
+        let pop = build_population(
+            &[],
+            &[],
+            &hip,
+            0,
+            &FxHashMap::default(),
+            &FxHashSet::default(),
+            &[32349u32].into_iter().collect(),
+            &|_| 0.0,
+        );
 
         assert!(pop.stars.is_empty());
         assert_eq!(pop.drops.famous_subtracted, 1);
@@ -753,7 +871,16 @@ mod tests {
             gaia_row(77_777, 100.0 + arcsec(0.6), 0.0, 100.0, 7.5),
             gaia_row(88_888, 100.0 + arcsec(2.0), 0.0, 100.0, 3.1),
         ];
-        let pop = build_population(&gaia, &[], &hip, 0, &xmatch(&[(500_001, 77_777)]), &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        let pop = build_population(
+            &gaia,
+            &[],
+            &hip,
+            0,
+            &xmatch(&[(500_001, 77_777)]),
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
         assert_eq!(pop.drops.positional_gap_subtracted, 1);
         assert!(!pop.ids.iter().any(|i| i.gaia == Some(88_888)));
     }
@@ -766,14 +893,29 @@ mod tests {
         // can dedupe the pair.
         let hip = vec![hip_row(500_001, 100.0, 0.0, 100.0, 3.0)];
         let gaia = vec![gaia_row(88_888, 100.0 + arcsec(8.0), 0.0, 100.0, 3.1)];
-        let pop = build_population(&gaia, &[], &hip, 0, &FxHashMap::default(), &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        let pop = build_population(
+            &gaia,
+            &[],
+            &hip,
+            0,
+            &FxHashMap::default(),
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
 
         // The Gaia twin is gone; the star appears exactly once, as the
         // Hipparcos version, counted against the gap counter (not famous).
         assert_eq!(pop.stars.len(), 1);
         assert_eq!(pop.drops.positional_gap_subtracted, 1);
         assert_eq!(pop.drops.famous_subtracted, 0);
-        assert_eq!(pop.ids[0], StarIds { gaia: None, hip: Some(500_001) });
+        assert_eq!(
+            pop.ids[0],
+            StarIds {
+                gaia: None,
+                hip: Some(500_001)
+            }
+        );
     }
 
     // ── Missing-photometry drop (Gaia + GCNS loops) ───────────────────────
@@ -797,7 +939,16 @@ mod tests {
             r_med_photogeo: Some(20.0),
         }];
         let (hip_rows, hip_to_source_id) = no_hip();
-        let pop = build_population(&gaia, &[], &hip_rows, 0, &hip_to_source_id, &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        let pop = build_population(
+            &gaia,
+            &[],
+            &hip_rows,
+            0,
+            &hip_to_source_id,
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
 
         assert_eq!(pop.stars.len(), 0);
         assert_eq!(pop.drops.no_photometry, 1);
@@ -817,7 +968,16 @@ mod tests {
             bp_rp: 1.0,
         }];
         let (hip_rows, hip_to_source_id) = no_hip();
-        let pop = build_population(&[], &gcns, &hip_rows, 0, &hip_to_source_id, &FxHashSet::default(), &FxHashSet::default(), &|_| 0.0);
+        let pop = build_population(
+            &[],
+            &gcns,
+            &hip_rows,
+            0,
+            &hip_to_source_id,
+            &FxHashSet::default(),
+            &FxHashSet::default(),
+            &|_| 0.0,
+        );
 
         assert_eq!(pop.stars.len(), 0);
         assert_eq!(pop.drops.no_photometry, 1);

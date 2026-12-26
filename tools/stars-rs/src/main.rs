@@ -31,9 +31,10 @@ mod write_catalog;
 
 use build::{build, PRODUCTION};
 use constellations::{
-    build_artifact, bright_population, famous_dedup_ids, load_famous_seed, FamousSeed, load_overrides, parse_lines, ResolveError,
+    bright_population, build_artifact, famous_dedup_ids, load_famous_seed, load_overrides,
+    parse_lines, FamousSeed, ResolveError,
 };
-use population::{build_population, derive_grid, snap_population, DEFAULT_MORTON_BITS, Population};
+use population::{build_population, derive_grid, snap_population, Population, DEFAULT_MORTON_BITS};
 use rustc_hash::FxHashMap;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -66,13 +67,23 @@ fn parse_args() -> Args {
     let mut i = 1;
     while i < argv.len() {
         let flag = argv[i].as_str();
-        let value = argv.get(i + 1).unwrap_or_else(|| usage_error(format!("missing value for {flag}")));
+        let value = argv
+            .get(i + 1)
+            .unwrap_or_else(|| usage_error(format!("missing value for {flag}")));
         match flag {
             "--pages" => {
-                max_pages = Some(value.parse().unwrap_or_else(|_| usage_error(format!("--pages needs a number, got {value}"))))
+                max_pages = Some(value.parse().unwrap_or_else(|_| {
+                    usage_error(format!("--pages needs a number, got {value}"))
+                }))
             }
-            "--gaia-pages" | "--gcns" | "--hip" | "--hip-xmatch" | "--famous-seed"
-            | "--constellation-lines" | "--constellation-overrides" | "--out" => {
+            "--gaia-pages"
+            | "--gcns"
+            | "--hip"
+            | "--hip-xmatch"
+            | "--famous-seed"
+            | "--constellation-lines"
+            | "--constellation-overrides"
+            | "--out" => {
                 paths.insert(flag, PathBuf::from(value));
             }
             other => usage_error(format!("unknown flag {other}")),
@@ -80,7 +91,9 @@ fn parse_args() -> Args {
         i += 2;
     }
     let mut take = |flag: &str| {
-        paths.remove(flag).unwrap_or_else(|| usage_error(format!("missing required flag {flag}")))
+        paths
+            .remove(flag)
+            .unwrap_or_else(|| usage_error(format!("missing required flag {flag}")))
     };
     Args {
         gaia_pages: take("--gaia-pages"),
@@ -138,7 +151,16 @@ fn main() {
     let tau_v = |eq_pc| dust::dust_column_tau(&dust, dust::eq_to_gal(eq_pc));
     let famous = load_famous_seed(&args.famous_seed);
     let (famous_gaia, famous_hip) = famous_dedup_ids(&famous);
-    let pop = build_population(&gaia, &gcns, &hip_rows, hip_skipped, &hip_xmatch, &famous_gaia, &famous_hip, &tau_v);
+    let pop = build_population(
+        &gaia,
+        &gcns,
+        &hip_rows,
+        hip_skipped,
+        &hip_xmatch,
+        &famous_gaia,
+        &famous_hip,
+        &tau_v,
+    );
     drop(dust);
     drop(gaia);
     eprintln!(
@@ -169,23 +191,36 @@ fn main() {
     let grid = derive_grid(&pop.stars, DEFAULT_MORTON_BITS);
     eprintln!(
         "grid: origin ({:.3}, {:.3}, {:.3}) pc, cellEdge {:.6} pc, {} bits/axis",
-        grid.origin[0], grid.origin[1], grid.origin[2], grid.cell_edge_pc, grid.morton_bits_per_axis
+        grid.origin[0],
+        grid.origin[1],
+        grid.origin[2],
+        grid.cell_edge_pc,
+        grid.morton_bits_per_axis
     );
     let snapped = snap_population(&pop.stars, &grid);
     drop(pop);
     let catalog = build(&snapped, &grid, &PRODUCTION);
-    eprintln!("built {} octree objects  [{:.1}s]", catalog.len(), t0.elapsed().as_secs_f64());
+    eprintln!(
+        "built {} octree objects  [{:.1}s]",
+        catalog.len(),
+        t0.elapsed().as_secs_f64()
+    );
 
     // In `build`'s order, chunks first and the index last, so an interrupted bake never leaves an
     // index naming a chunk that is not on disk.
     let mut files: Vec<String> = vec!["constellations.json".into()];
     for (path, bytes) in &catalog {
         let out = args.out_dir.join(path);
-        std::fs::create_dir_all(out.parent().expect("a catalog path has a parent")).expect("create out dir");
+        std::fs::create_dir_all(out.parent().expect("a catalog path has a parent"))
+            .expect("create out dir");
         std::fs::write(&out, bytes).expect("write octree object");
         files.push(path.clone());
     }
-    let index_bytes = catalog.last().expect("build always returns the index").1.len();
+    let index_bytes = catalog
+        .last()
+        .expect("build always returns the index")
+        .1
+        .len();
     eprintln!(
         "wrote {} chunks + the index ({index_bytes} B) under {}; build complete in {:.1}s",
         catalog.len() - 1,
@@ -249,7 +284,11 @@ fn emit_constellations(args: &Args, famous: &FamousSeed, pop: &Population, elaps
     let json = serde_json::to_string(&artifact).expect("serialize constellations artifact");
     std::fs::write(&out, json).expect("write constellations.json");
 
-    let segments: usize = artifact.constellations.iter().map(|c| c.segments.len()).sum();
+    let segments: usize = artifact
+        .constellations
+        .iter()
+        .map(|c| c.segments.len())
+        .sum();
     eprintln!(
         "constellations: {} figures, {} segments (overrides {}/{} used, bright pop {})  [{:.1}s]",
         artifact.constellations.len(),

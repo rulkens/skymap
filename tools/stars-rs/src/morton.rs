@@ -19,7 +19,11 @@ pub fn morton_encode3(x: u32, y: u32, z: u32) -> u32 {
 /// Recover `[x, y, z]` from a 30-bit Morton code — exact inverse of
 /// `morton_encode3`.
 pub fn morton_decode3(code: u32) -> [u32; 3] {
-    [compact1by2(code), compact1by2(code >> 1), compact1by2(code >> 2)]
+    [
+        compact1by2(code),
+        compact1by2(code >> 1),
+        compact1by2(code >> 2),
+    ]
 }
 
 /// Spread the low 10 bits of `n` so bit i lands on bit 3i (two zero bits
@@ -70,7 +74,10 @@ mod tests {
             }
         }
         for c in [0u32, 1, 511, 512, 777, 1023] {
-            assert_eq!(morton_decode3(morton_encode3(c, 1023 - c, c / 2)), [c, 1023 - c, c / 2]);
+            assert_eq!(
+                morton_decode3(morton_encode3(c, 1023 - c, c / 2)),
+                [c, 1023 - c, c / 2]
+            );
         }
     }
 
