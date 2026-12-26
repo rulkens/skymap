@@ -1,5 +1,5 @@
 /**
- * AboutView — a title card: the app's icon, the wordmark, what Skymap is, the surveys it is built
+ * AboutView — a title card: the app's icon, the wordmark, what CosmoMap is, the surveys it is built
  * from (the Splash's credit groups) and, small at the foot, version, data date, licence and site as
  * text. The control window shows it as a view; the shell can show it alone (AboutWindow), without Back.
  */
@@ -31,14 +31,14 @@ function AboutView({ about, back }: AboutViewProps): ReactNode {
     ? new Date(about.builtAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
     : '';
   return (
-    <main className={styles.root} aria-label="About Skymap">
+    <main className={styles.root} aria-label="About CosmoMap">
       {back && (
         <button type="button" className={`${chrome.link} ${styles.back}`} onClick={back.onBack}>
           {back.label}
         </button>
       )}
       <img className={styles.icon} src={ICON_SRC} alt="" />
-      <h1 ref={title} tabIndex={-1} className={styles.mark} aria-label="About Skymap">
+      <h1 ref={title} tabIndex={-1} className={styles.mark} aria-label="About CosmoMap">
         <Wordmark />
       </h1>
       <p className={styles.summary}>{APP_SUMMARY}</p>

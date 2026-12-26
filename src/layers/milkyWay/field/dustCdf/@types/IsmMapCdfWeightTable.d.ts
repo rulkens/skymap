@@ -1,5 +1,5 @@
 import type { IsmMapCdfChannelWeights } from './IsmMapCdfChannelWeights';
-import type { IsmMapCdfArmEnvelopeEntry } from './IsmMapCdfArmEnvelopeEntry';
+import type { IsmMapCdfArmEnvelope } from './IsmMapCdfArmEnvelope';
 
 /**
  * 'channel': dust density for `placeDust` — the per-texel channel
@@ -7,11 +7,10 @@ import type { IsmMapCdfArmEnvelopeEntry } from './IsmMapCdfArmEnvelopeEntry';
  * (`dustParticleCloud.ts`'s `density()` closure, :208-218 — `cloud.
  * dustPlacementCap`, `<=0`/omitted is that field's own "uncapped"
  * convention). 'armBiased': `placeDigVeil` — the bare channel dot
- * (no ring normalisation), reweighted toward `entries`' packed ridge
+ * (no ring normalisation), reweighted toward `envelope`'s ridge
  * envelope (`buildArmProximityEnvelope`/`armBiasedDensity`,
  * `buildDigVeil.ts`). `entries` is ring-major, length `rings *
- * armCount` — see `packIsmMapCdfArmEnvelope.ts`'s own doc for how a caller
- * fills it (one `refresh(radius)` per ring, not per texel).
+ * armCount` — a caller fills it with one `refresh(radius)` per ring, not per texel.
  */
 export type IsmMapCdfWeightTable =
   | {
@@ -24,5 +23,5 @@ export type IsmMapCdfWeightTable =
       readonly channelWeights: IsmMapCdfChannelWeights;
       readonly armBias: number;
       readonly armCount: number;
-      readonly entries: readonly IsmMapCdfArmEnvelopeEntry[];
+      readonly envelope: IsmMapCdfArmEnvelope;
     };

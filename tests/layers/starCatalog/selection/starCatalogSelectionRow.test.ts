@@ -1,9 +1,10 @@
+import { fake } from '../../../helpers/fake';
 /**
  * A survey pick crosses the pool: the pick draw stamps a pool-absolute index,
  * the ref carries the catalog ordinal, and the renderer maps between them only
  * while the chunk holds its slot.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 import { starCatalogSelectionRow } from '../../../../src/layers/starCatalog/selection/starCatalogSelectionRow';
 import { unpackPick } from '../../../../src/data/selectionEncoding';
@@ -13,19 +14,27 @@ import { SEEDED_STAR_CATALOGS_BY_SOURCE } from '../../../../src/layers/starCatal
 import { relErr } from '../../../support/relErr';
 import type { PlacedRow } from '../../../../src/@types/engine/selection/PlacedRow';
 
+// The pool's slot bookkeeping is the renderer's (`starRecordOrdinal` / `starPoolRecordIndex`);
+// this row only calls it, so the mapping is stood in for.
+const residency = vi.hoisted(() => ({ resident: true }));
+vi.mock('../../../../src/layers/starCatalog/survey/utils/starRecordOrdinal', () => ({
+  starRecordOrdinal: (_renderer: unknown, _source: unknown, poolIndex: number) =>
+    residency.resident && poolIndex === 7 ? 1007 : null,
+}));
+vi.mock('../../../../src/layers/starCatalog/survey/utils/starPoolRecordIndex', () => ({
+  starPoolRecordIndex: (_renderer: unknown, _source: unknown, ordinal: number) =>
+    residency.resident && ordinal === 1007 ? 7 : null,
+}));
+
 /**
  * Pool index 7 maps to ordinal 1007 while its chunk is resident; nothing else maps.
  */
 function runtime(resident: boolean) {
-  const stars = {
-    renderer: {
-      recordOrdinal: (_source: unknown, poolIndex: number) =>
-        resident && poolIndex === 7 ? 1007 : null,
-      poolRecordIndex: (_source: unknown, ordinal: number) =>
-        resident && ordinal === 1007 ? 7 : null,
-    },
+  const stars = fake<StarRowFixture>({
+    surveys: new Map(),
     chunkStreams: new Map(),
-  } as unknown as StarRowFixture;
+  });
+  residency.resident = resident;
   return starRowRuntime(stars);
 }
 
@@ -60,7 +69,7 @@ describe('starCatalogSelectionRow', () => {
     const stars = SEEDED_STAR_CATALOGS_BY_SOURCE.get('famousStar')!.stars;
     const index = stars.findIndex((star) => star.id === 'alpha-centauri');
     const row = starCatalogSelectionRow(
-      starRowRuntime({ renderer: null as never, chunkStreams: new Map() }),
+      starRowRuntime({ surveys: new Map(), chunkStreams: new Map() }),
     ).extractRow({ type: 'starCatalog', source: 'famousStar', index }, 0) as PlacedRow;
     expect(relErr(row.radiusMpc, 2.7531547855022603e-14)).toBeLessThan(1e-12);
   });

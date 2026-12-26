@@ -1,12 +1,11 @@
+import type { FactorSegment } from '../../../@types/animation/compiledClip/FactorSegment';
+import { smoothstep } from '../../../utils/math/smoothstep';
+
 /**
  * The clip factor of one address at clip time `t`: 1 before its first segment (or with none),
  * otherwise the segment that started last at or before `t` (it supersedes the earlier ones) on
  * the fade controller's smoothstep curve, holding its `to` once it ends.
  */
-
-import type { FactorSegment } from '../../../@types/animation/compiledClip/FactorSegment';
-import { smoothstep } from '../../../utils/math/smoothstep';
-
 export function clipFactorAt(segments: readonly FactorSegment[] | undefined, t: number): number {
   if (segments === undefined) return 1;
   let i = segments.length - 1;

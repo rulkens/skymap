@@ -3,7 +3,7 @@ import Glyph from '../../../primitives/components/Glyph/Glyph';
 import ClipPickerContainer from '../../../containers/shell/ClipPickerContainer';
 import TransportControlsContainer from '../../../containers/shell/TransportControlsContainer';
 import ZoomControlsContainer from '../../../containers/timeline/ZoomControlsContainer';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import CloseIcon from '../../../../../../src/components/icons/CloseIcon/CloseIcon';
 import type { ClipId } from '../../../../../../src/@types/animation/ClipId';
 import type { StudioResolution } from '../../../@types/session/StudioResolution';

@@ -7,7 +7,7 @@
  * Do not tidy them into project style and do not "fix" them to match the
  * implementation — the two restructurings the implementation carries are exactly
  * what they exist to cross-check. PAPER_EQ9 is only sound at the paper's own
- * scale; at skymap's it returns −Infinity / 0, which IS what the property tests
+ * scale; at cosmomap's it returns −Infinity / 0, which IS what the property tests
  * below pin.
  */
 

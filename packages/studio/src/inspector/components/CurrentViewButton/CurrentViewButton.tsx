@@ -1,6 +1,6 @@
 import InspectorRow from '../../../primitives/components/InspectorRow/InspectorRow';
 import StudioTip from '../../../primitives/components/StudioTip/StudioTip';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import CameraIcon from '../../../../../../src/components/icons/CameraIcon/CameraIcon';
 import type { ClipTransport } from '../../../../../../src/@types/animation/ClipTransport';
 

@@ -1,8 +1,7 @@
-/** ParallelIcon: bars starting together. */
-
 import type { ReactNode } from 'react';
-import Icon, { type IconProps } from '../../Icon/Icon';
+import Icon, { type IconProps } from '../../../../packages/shared/src/components/Icon/Icon';
 
+/** bars starting together. */
 function ParallelIcon({ size }: Pick<IconProps, 'size'>): ReactNode {
   return (
     <Icon size={size}>

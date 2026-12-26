@@ -34,11 +34,10 @@
  * attachment — so a row that declares depth gets a second texture allocated
  * and resized in lockstep with its colour texture. The depth texture is also
  * `TEXTURE_BINDING`, so any `{ sample }` step (`executeFrame`) can bind it as
- * a texture and hand it to its passes as `view.sampledDepth` — today that is
- * the missions Layer's `contactShadowsPass` alone, reading its OWN row's depth (it compares
- * `sampledDepth.row` against its slab before drawing): each painter-chain row
- * clears its own depth (spec §7.3), so the buffer never holds more than the
- * last-cleared row and can't back a cross-row occlusion test. The caption
+ * a texture and hand it to its passes as their `sampledDepth` prop. Each
+ * painter-chain row clears its own depth (spec §7.3), so the buffer holds only
+ * the last-cleared row and can't back a cross-row occlusion test.
+ * The caption
  * occlusion pass
  * (the `labels-near` pass and the other overlay layers, via
  * `lib/sceneDepth.wesl`) instead reads the COLOUR texture's alpha, which
@@ -164,7 +163,7 @@ export function renderTargetRows(swapFormat: GPUTextureFormat): readonly RenderT
       }),
     ),
     // The film look's streak (quarter-res, beside bloom1, its source) and veil
-    // (1/32-res, beside bloom4) ping-pongs. `runBloom` gates its passes on the
+    // (1/32-res, beside bloom4) ping-pongs. `encodeBloom` gates its passes on the
     // SAME predicates, so no pass reads a released row.
     ...(['streak0', 'streak1'] as const).map(
       (id): RenderTargetSpec => ({

@@ -30,4 +30,4 @@ const bridge: ControlBridge = {
   quit: command(C.quit),
 };
 
-contextBridge.exposeInMainWorld('skymapControl', bridge);
+contextBridge.exposeInMainWorld('cosmomapControl', bridge);

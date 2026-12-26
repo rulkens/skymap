@@ -1,23 +1,10 @@
+import type { Renderer } from '../../../../@types/rendering/Renderer';
+import type { LocalBubbleDef } from './LocalBubbleDef';
+
 /**
- * Public surface of the Local Bubble shell renderer: buffers + pipeline for
- * the baked cavity-wall mesh, drawn as an additive Fresnel shell.
+ * The Local Bubble cavity-wall shell, an additive Fresnel `drawIndexed` over the baked mesh. It
+ * draws with `drawLocalBubble` and takes its mesh through `uploadLocalBubbleMesh` /
+ * `clearLocalBubbleMesh`. No depth: the NEAR0 hdr target carries none, and neither wall of the
+ * shell should occlude the other.
  */
-
-import type { ShellMesh } from '../../@types/ShellMesh';
-import type { Vec3 } from '../../../../@types/math/Vec3';
-
-export type LocalBubbleRenderer = {
-  readonly label: string;
-  upload(mesh: ShellMesh): void;
-  /** True once a drawable mesh is committed; `localBubblePass` draws nothing before. */
-  hasMesh(): boolean;
-  /** Frees the GPU vertex/index buffers uploaded by `upload`; `hasMesh()` is false after. */
-  clearMesh(): void;
-  draw(
-    pass: GPURenderPassEncoder,
-    viewProj: Float32Array,
-    eyeMpc: Readonly<Vec3>,
-    opacity: number,
-  ): void;
-  destroy(): void;
-};
+export type LocalBubbleRenderer = Renderer<LocalBubbleDef>;

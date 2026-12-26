@@ -17,7 +17,7 @@ export async function serveCommand(args: PhoneArgs): Promise<void> {
   const ip = lanIp();
   const cert = ensureLanCert(PHONE_PATHS.certs, ip);
   if (!args.build) {
-    console.log('dev server for the phone:  SKYMAP_HTTPS=1 npm run dev');
+    console.log('dev server for the phone:  COSMOMAP_HTTPS=1 npm run dev');
     console.log(`then pass its Network: line, e.g.  --url https://${ip}:5173`);
     console.log('or serve a production build:  npm run phone -- serve --build');
     return;

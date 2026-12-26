@@ -17,7 +17,12 @@ export type AboutPillProps = {
 
 function AboutPill({ onClick, hidden = false }: AboutPillProps): ReactNode {
   return (
-    <PillButton onClick={onClick} hidden={hidden} aria-label="About skymap" tooltip="About skymap">
+    <PillButton
+      onClick={onClick}
+      hidden={hidden}
+      aria-label="About CosmoMap"
+      tooltip="About CosmoMap"
+    >
       <InfoIcon size={14} />
     </PillButton>
   );

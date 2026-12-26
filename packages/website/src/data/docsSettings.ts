@@ -314,7 +314,7 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         firstValue: true,
       },
       {
-        name: 'MCPM Cosmic Web',
+        name: 'Cosmic Web (SDSS)',
         control: 'switch',
         does: 'Shows the density field computed from SDSS galaxies, inside the two SDSS fans.',
         values: SWITCH,
@@ -323,12 +323,12 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         firstValue: true,
       },
       {
-        name: 'Polyphorm (2MRS)',
+        name: 'Cosmic Web (2MRS)',
         control: 'switch',
         does: 'Shows a second density field, computed by the same method from the 2MRS galaxies, which fills the sky round the SDSS fans. Its file is fetched the first time the switch goes on.',
         values: SWITCH,
         first: OFF,
-        state: 'cosmicWebDensity.items.polyphorm-2mrs.enabled',
+        state: 'cosmicWebDensity.items.mcpm-2mrs.enabled',
         firstValue: false,
       },
       {
@@ -497,6 +497,31 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
     ],
   },
   {
+    id: 'interstellar-dust',
+    title: 'Interstellar dust',
+    file: 'src/layers/interstellarDust/controls/ui/InterstellarDustSection.tsx',
+    rows: [
+      {
+        name: 'Interstellar dust',
+        control: 'switch',
+        does: 'Loads the 3D map of the dust within 1,250 parsecs of the Sun, measured by Edenhofer and colleagues in 2024. Its files are fetched once the switch is on and the camera is near the Sun.',
+        values: SWITCH,
+        first: OFF,
+        state: 'interstellarDust.enabled',
+        firstValue: false,
+      },
+      {
+        name: 'View',
+        control: 'list',
+        does: 'Chooses what the dust shows. Extinction dims and reddens the stars behind it; Glow and Density draw the dust itself, in warm light or in the colours of the cosmic web, and leave the stars undimmed.',
+        values: 'Extinction, Glow, Density',
+        first: 'Extinction',
+        state: 'interstellarDust.view',
+        firstValue: 'extinction',
+      },
+    ],
+  },
+  {
     id: 'structures',
     title: 'Structures',
     file: STRUCTURES,
@@ -620,7 +645,7 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
       label(
         'Small bodies',
         'bodies.items.small-body.labelEnabled',
-        'the asteroids Vesta, Bennu and 2026 QQ8 and the dwarf planet Ceres',
+        'the asteroids Vesta and Bennu and the dwarf planet Ceres',
       ),
       label(
         'Spacecraft',
@@ -730,7 +755,7 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
       {
         name: 'Orbit trails',
         control: 'switch',
-        does: 'Shows the orbit of each planet, moon and small body as a line, and the path of the asteroid 2026 QQ8.',
+        does: 'Shows the orbit of each planet, moon and small body as a line.',
         values: SWITCH,
         first: ON,
         state: 'orbitTrails.enabled',
@@ -869,10 +894,10 @@ export const DOCS_SETTINGS: readonly DocsSettingGroup[] = [
         name: 'Scheme',
         control: 'list',
         does: 'Chooses how the mouse moves the camera. In OpenSpace a drag sets the camera moving and it slows to a stop after you let go, as in the OpenSpace planetarium software. Shift+C switches between the two.',
-        values: 'Skymap, OpenSpace',
-        first: 'Skymap',
+        values: 'CosmoMap, OpenSpace',
+        first: 'CosmoMap',
         state: 'cameraControls.scheme',
-        firstValue: 'skymap',
+        firstValue: 'cosmomap',
       },
       {
         name: 'Focus moves',

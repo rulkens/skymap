@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * The NEAR0 overlay's clip `w` band: perspective-correct interpolation is
  * faithful only within a magnitude band (SwiftShader ~1e-12 … 1e11; hardware
@@ -40,12 +41,12 @@ function ctxAt(camDistanceMpc: number): { ctx: FrameView; near: number; far: num
     vp,
     frame: { kind: 'world-mpc', originRelative: true },
   } as Slab;
-  const ctx = {
+  const ctx = fake<FrameView>({
     slabs: [slab],
     drawCamPos: EYE,
     canvasSize: { width: 1280, height: 720 },
     drawPxPerRad: 900,
-  } as unknown as FrameView;
+  });
   return { ctx, near, far };
 }
 

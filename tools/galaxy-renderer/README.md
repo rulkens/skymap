@@ -10,7 +10,7 @@ per-galaxy point billboard on close approach.
 
 This is a sibling dev tool, like `tools/flow-workbench/` and
 `tools/famous-curator/` — its own self-contained Vite + React + TS app, not
-part of the skymap runtime bundle.
+part of the CosmoMap runtime bundle.
 
 ## Launch
 
@@ -60,7 +60,7 @@ one dispatch of this pair (`createGalaxyModel`'s `setParams`), not a
 per-frame step: the CPU side carves _layouts_ — for every star and dust
 population, a `(start, iterations, stride, populationId)` range — with cheap
 pure arithmetic (`carveStarLayout` / `carveDustLayout`), packs one
-`GENERATION_UBO`-shaped uniform buffer (`packGenerationUniforms`), and
+`GENERATION_UNIFORMS`-shaped uniform buffer (`generationUniformValues`), and
 dispatches `ceil(capacity / 256)` workgroups per pass. Every invocation reads
 its own `(populationId, iteration)` out of the carved ranges and writes
 exactly one star or dust record — no serial hand-off between invocations, no
@@ -156,10 +156,10 @@ in the spiral's own rotational sense. Both are live-tuned knobs at the top of
 useful if a look tuned here transfers, so nothing about the image is
 hand-matched: the shaders are the runtime's `shaders/milkyWay/sprites/`,
 `shaders/milkyWay/{sprites,field,ismMap}/`, `shaders/additiveUpsample/`,
-`shaders/bloom/` and `shaders/compositor/` trees, symlinked into this tool's
-WESL root (see `wesl.toml`), and the post passes that drive them are the
-runtime's `createAdditiveUpsample`, `createBloomPyramid` and
-`createCompositor`. Editing any of those shaders changes both apps.
+`shaders/bloom/` and `shaders/compositor/` trees, linked through
+this tool's `wesl.toml` root, and the post passes that drive them are the
+runtime's `createAdditiveUpsampleRenderer`, `createBloomRenderer` and
+`createCompositorRenderer`. Editing any of those shaders changes both apps.
 
 `src/engine/`'s own [README](src/engine/README.md) maps that tree: which folders
 are the sprite tier (v1), which the analytic field (v2), and which are neither.
@@ -196,7 +196,7 @@ a non-sRGB swap chain with no gamma encode. Every app-side default (exposure,
 bloom strength, bloom threshold, tone curve) is imported from
 `src/data/defaults.ts` rather than restated.
 
-One post pass is deliberately tool-only: `grade.wesl` (saturation, vignette,
+One post pass is deliberately tool-only: `grade/` (saturation, vignette,
 optional `pow(1/2.2)` encode), under the collapsed **TOOL-ONLY GRADE** panel
 section. It is SKIPPED entirely at its identity defaults, so out of the box
 this tool's pass chain is the app's pass chain exactly; moving one of those
@@ -240,6 +240,18 @@ line-cited port map
 The spike's draw shaders came over as a local `star.wesl` / `dust.wesl` pair
 and have since been deleted, superseded by the runtime's `milkyWay/sprites/`
 shaders that grew out of them.
+
+**Field perf driver.** `npm run galaxy-renderer:perf -- --url http://localhost:5400 [--pose <name>] [--json]`
+prints wall-clock ms per frame at seven poses (total, the drop per tier knocked to divisor
+64, the drop with the young stars' grain off, field off), measuring "all" first and last
+and warning on drift over 0.3 ms. Poses are
+deep links, `?view=az,el,dist[,tx,ty,tz]` (auto-rotate off):
+
+- [overview](http://localhost:5400/?view=0.5,1.05,31) · [edge-on](http://localhost:5400/?view=0.5,0.06,30) · [close](http://localhost:5400/?view=0.5,0.5,14) · [in-disc](http://localhost:5400/?view=0.5,0.03,8) · [core](http://localhost:5400/?view=0.5,0.3,2)
+- [sun-centre](http://localhost:5400/?view=0.5,0.03,4.9068,0,0,0) · [sun-anticentre](http://localhost:5400/?view=3.6416,-0.03,4,7.8129,0.2672,4.2682)
+
+The field census (where the splat quads go, per pose and tier) and the pass-ablation driver
+live on branch `parked/mw-perf-census`.
 
 ## Status
 

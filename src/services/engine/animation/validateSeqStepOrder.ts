@@ -1,15 +1,15 @@
-/**
- * validateSeqStepOrder — rule 6 of seq overlap: an overlap may reorder scene steps
- * in time, but the tour rebuilds scenes by folding them in WRITTEN (tree) order, so
- * a later-written step that applies earlier than an earlier-written one setting the
- * same thing would play one way and rebuild the other. `steps` must be in push
- * order (`acc.steps`), never the time-sorted copy.
- */
 import type { SeqSteps } from '../../../@types/animation/SeqSteps';
 import type { SceneStep } from '../../../@types/animation/compiledClip/SceneStep';
 import { stepOrderKeys } from './stepOrderKeys';
 import { CompileFault } from './CompileFault';
 
+/**
+ * rule 6 of seq overlap: an overlap may reorder scene steps
+ * in time, but the tour rebuilds scenes by folding them in WRITTEN (tree) order, so
+ * a later-written step that applies earlier than an earlier-written one setting the
+ * same thing would play one way and rebuild the other. `steps` must be in push
+ * order (`acc.steps`), never the time-sorted copy.
+ */
 export function validateSeqStepOrder(seqs: readonly SeqSteps[], steps: readonly SceneStep[]): void {
   for (const { startSec, steps: spans } of seqs) {
     for (let k = 0; k + 1 < spans.length; k++) {

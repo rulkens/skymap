@@ -1,5 +1,5 @@
 import StudioTip from '../../../primitives/components/StudioTip/StudioTip';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import PlayIcon from '../../../../../../src/components/icons/PlayIcon/PlayIcon';
 import PauseIcon from '../../../../../../src/components/icons/PauseIcon/PauseIcon';
 

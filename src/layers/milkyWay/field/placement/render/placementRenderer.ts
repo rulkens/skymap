@@ -1,0 +1,83 @@
+import type { PlacementRenderer } from '../@types/PlacementRenderer';
+import type { PlacementStagingName } from '../@types/PlacementStagingName';
+import { createRenderer } from '../../../../../services/gpu/createRenderer';
+import { rendererDef } from '../../../../../services/gpu/rendererDef';
+import { keyed } from '../../../../../services/gpu/resources/keyed';
+import { readbackBuffer } from '../../../../../services/gpu/resources/readbackBuffer';
+import { storageBuffer } from '../../../../../services/gpu/resources/storageBuffer';
+import { uniformBuffer } from '../../../../../services/gpu/resources/uniformBuffer';
+import { ISM_MAP_AZ } from '../../ismMap/data/ismMapAz';
+import { ISM_MAP_RINGS } from '../../ismMap/data/ismMapRings';
+import { ARM_CLOUD_MAX_COUNT } from '../../armClouds/data/armCloudMaxCount';
+import { SPUR_CLOUD_MAX_COUNT } from '../../armClouds/data/spurCloudMaxCount';
+import { MAX_PARTICLE_COUNT } from '../../dust/utils/dustParticleCloud';
+import { ISM_MAP_CDF_ARM_ENVELOPE_ENTRY } from '../data/ismMapCdfArmEnvelopeEntry.constants';
+import { CDF_MAX_ARM_COUNT } from '../data/cdfMaxArmCount.constants';
+import { PLACEMENT_STAGING_BYTES } from '../data/placementStagingBytes.constants';
+import { ARM_CLOUD_ARM_RECORD } from '../data/armCloudArmRecord.constants';
+import { ARM_SPUR_CLOUD_RECORD } from '../data/armSpurCloudRecord.constants';
+import { ISM_MAP_CDF_UNIFORMS } from './uniforms/ismMapCdfUniforms';
+import { PLACE_DUST_UNIFORMS } from './uniforms/placeDustUniforms';
+import { PLACE_DIG_VEIL_UNIFORMS } from './uniforms/placeDigVeilUniforms';
+import { PLACE_ARM_CLOUD_UNIFORMS } from './uniforms/placeArmCloudUniforms';
+import { PLACE_ARM_SPUR_CLOUD_UNIFORMS } from './uniforms/placeArmSpurCloudUniforms';
+import { applyPipeline } from './pipelines/applyPipeline';
+import { foldPipeline } from './pipelines/foldPipeline';
+import { placeArmCloudPipeline } from './pipelines/placeArmCloudPipeline';
+import { placeDigVeilPipeline } from './pipelines/placeDigVeilPipeline';
+import { placeDustPipeline } from './pipelines/placeDustPipeline';
+import { placeSpurCloudPipeline } from './pipelines/placeSpurCloudPipeline';
+import { ringScanPipeline } from './pipelines/ringScanPipeline';
+
+/**
+ * placementRenderer: the GPU placement of the field's dust, arm-cloud, spur-cloud and DIG tiers.
+ * The CDF scan tables are keyed by tier (`dust`, `dig`) and each tier's params sit in their own
+ * uniform, so one tier's dispatch never overwrites another's inputs.
+ */
+export function createPlacementRenderer(device: GPUDevice): PlacementRenderer {
+  return createRenderer(
+    device,
+    rendererDef({
+      label: 'placement',
+      pipelines: {
+        ringScan: ringScanPipeline(),
+        fold: foldPipeline(),
+        apply: applyPipeline(),
+        placeDust: placeDustPipeline(),
+        placeSpurCloud: placeSpurCloudPipeline(),
+        placeArmCloud: placeArmCloudPipeline(),
+        placeDigVeil: placeDigVeilPipeline(),
+      },
+      resources: {
+        dustParams: uniformBuffer(PLACE_DUST_UNIFORMS.size),
+        spurParams: uniformBuffer(PLACE_ARM_SPUR_CLOUD_UNIFORMS.size),
+        armParams: uniformBuffer(PLACE_ARM_CLOUD_UNIFORMS.size),
+        digParams: uniformBuffer(PLACE_DIG_VEIL_UNIFORMS.size),
+        dustMass: storageBuffer(MAX_PARTICLE_COUNT * 4, { copySource: true }),
+        armFlux: storageBuffer(ARM_CLOUD_MAX_COUNT * 4, { copySource: true }),
+        spurFlux: storageBuffer(SPUR_CLOUD_MAX_COUNT * 4, { copySource: true }),
+        armRecords: storageBuffer({
+          resizable: true,
+          initialBytes: ARM_CLOUD_ARM_RECORD.size,
+        }),
+        spurRecords: storageBuffer({
+          resizable: true,
+          initialBytes: ARM_SPUR_CLOUD_RECORD.size,
+        }),
+        scans: keyed((_key: string) => ({
+          params: uniformBuffer(ISM_MAP_CDF_UNIFORMS.size),
+          prefix: storageBuffer(ISM_MAP_RINGS * ISM_MAP_AZ * 4, { copySource: true }),
+          ringTotals: storageBuffer(ISM_MAP_RINGS * 4),
+          armEnvelope: storageBuffer(
+            ISM_MAP_RINGS * CDF_MAX_ARM_COUNT * ISM_MAP_CDF_ARM_ENVELOPE_ENTRY.size,
+          ),
+          // 'channel' mode never reads the envelope, but the layout has the binding.
+          dummyArmEnvelope: storageBuffer(ISM_MAP_CDF_ARM_ENVELOPE_ENTRY.size),
+        })),
+        staging: keyed((name: string) => ({
+          buffer: readbackBuffer(PLACEMENT_STAGING_BYTES[name as PlacementStagingName]),
+        })),
+      },
+    }),
+  );
+}

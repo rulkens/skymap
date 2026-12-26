@@ -1,5 +1,5 @@
 /**
- * Playwright config for visual / end-to-end verification of the Skymap
+ * Playwright config for visual / end-to-end verification of the CosmoMap
  * renderer.  Sits alongside the vitest unit-test suite (vitest.config.ts);
  * the two don't share files — vitest covers pure logic + WebGPU-mocked
  * units, Playwright covers real-browser scenes that require a running

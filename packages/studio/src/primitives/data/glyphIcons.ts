@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { IconProps } from '../../../../../src/components/Icon/Icon';
+import type { IconProps } from '../../../../shared/src/components/Icon/Icon';
 import type { GlyphId } from '../../@types/kinds/GlyphId';
 import AimAlongIcon from '../../../../../src/components/icons/AimAlongIcon/AimAlongIcon';
 import AimIcon from '../../../../../src/components/icons/AimIcon/AimIcon';
@@ -8,7 +8,7 @@ import CameraIcon from '../../../../../src/components/icons/CameraIcon/CameraIco
 import CubeIcon from '../../../../../src/components/icons/CubeIcon/CubeIcon';
 import DistanceIcon from '../../../../../src/components/icons/DistanceIcon/DistanceIcon';
 import EndFlagIcon from '../../../../../src/components/icons/EndFlagIcon/EndFlagIcon';
-import EyeIcon from '../../../../../src/components/icons/EyeIcon/EyeIcon';
+import EyeIcon from '../../../../shared/src/components/icons/EyeIcon/EyeIcon';
 import EyeOffIcon from '../../../../../src/components/icons/EyeOffIcon/EyeOffIcon';
 import FadeIcon from '../../../../../src/components/icons/FadeIcon/FadeIcon';
 import FlyPathIcon from '../../../../../src/components/icons/FlyPathIcon/FlyPathIcon';

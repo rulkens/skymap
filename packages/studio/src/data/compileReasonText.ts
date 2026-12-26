@@ -1,7 +1,7 @@
-/** Each compile refusal in words, one entry per reason so a new reason fails to compile here. */
 import type { ClipCompileReason } from '../../../../src/@types/animation/ClipCompileReason';
 import type { ReasonText } from '../@types/rows/ReasonText';
 
+/** Each compile refusal in words, one entry per reason so a new reason fails to compile here. */
 export const COMPILE_REASON_TEXT: Record<ClipCompileReason, ReasonText> = {
   twoWriters: { short: '2 writers', long: 'Two steps move the same channel at once' },
   threeWriters: { short: '3 writers', long: 'Three steps move the same channel at once' },

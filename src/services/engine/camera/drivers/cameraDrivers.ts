@@ -21,8 +21,8 @@ import type { TerrainHeightAtLookup } from '../../../../@types/camera/terrain/Te
 import type { RootState } from '../../../../store/types';
 import type { CameraEpochs } from '../../../../@types/engine/camera/CameraEpochs';
 import type { FollowMemory } from '../../../../@types/engine/camera/FollowMemory';
-import type { Vec2 } from '../../../../@types/math/Vec2';
-import type { Vec3 } from '../../../../@types/math/Vec3';
+import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { CameraPose } from '../../../../@types/camera/pose/CameraPose';
 import { absoluteArm } from '../../../../utils/camera/arms/absoluteArm';
 import { clipOwnsCamera } from '../../../../utils/camera/clipOwnsCamera';
@@ -41,7 +41,7 @@ import { ORIENTATION_FRAMES } from '../../../../data/orientation/orientationFram
 import { liveBodyPosition } from '../bodyFrame/liveBodyPosition';
 import { bodyMovesThisFrame } from '../../../../utils/scene/bodyMovesThisFrame';
 import { EASED_FOCUS_EASE } from '../../../../data/camera/focusMoveDefaults';
-import { lerp } from '../../../../utils/math/lerp';
+import { lerp } from '../../../../../packages/shared/src/utils/math/lerp';
 import { isWorldArm } from '../arms/world/isWorldArm';
 import { rowFor } from '../arms/rowFor';
 import { selectGestureHeld } from '../../../../state/input/selectors';
@@ -412,7 +412,7 @@ const NAVIGATOR_ROW = {
  * The openspace table: `CAMERA_DRIVERS` with `orbitDrag` swapped for the
  * navigator's rows. The coast sits at 50, under tween (60) and the follow
  * approach (55), so a focus change preempts it; the held row keeps the drag's
- * 80. An exhibit row claims the drag in this scheme as in skymap's.
+ * 80. An exhibit row claims the drag in this scheme as in cosmomap's.
  */
 export const OPENSPACE_DRIVERS: readonly CameraDriver[] = CAMERA_DRIVERS.flatMap((d) =>
   d.id !== 'orbitDrag'
@@ -422,7 +422,7 @@ export const OPENSPACE_DRIVERS: readonly CameraDriver[] = CAMERA_DRIVERS.flatMap
           ...NAVIGATOR_ROW,
           id: 'openSpaceHeld',
           priority: 80,
-          // Any open gesture, as `orbitDrag`: a pinch, or a drag latched under skymap
+          // Any open gesture, as `orbitDrag`: a pinch, or a drag latched under cosmomap
           // before a toggle, moves the register with no navigator input at all.
           isActive: (s: RootState, a: DriverActivity) => selectGestureHeld(s) && !a.dragClaimed,
         },

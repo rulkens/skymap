@@ -1,0 +1,26 @@
+.root {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Amber and dashed: an annotation, apart from the blue crop accent. */
+.ellipse {
+  fill: none;
+  stroke: var(--tool-disk);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+
+.axis {
+  stroke: color-mix(in srgb, var(--tool-disk) 50%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: none;
+}
+
+.handle {
+  fill: var(--tool-disk);
+  stroke: var(--color-bg);
+  stroke-width: 1.5;
+}

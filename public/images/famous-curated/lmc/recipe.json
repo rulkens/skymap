@@ -2,11 +2,11 @@
   "version": 1,
   "id": "lmc",
   "crop": {
-    "x": 537.3592070822235,
-    "y": 764.9136497355039,
-    "width": 3124.168304585553,
-    "height": 2659.098481778992,
-    "rotationDeg": 77.87024990134472
+    "x": 484.7,
+    "y": 741.5,
+    "width": 3209.8,
+    "height": 2732,
+    "rotationDeg": 100
   },
   "starnet": {
     "stride": 256,
@@ -22,18 +22,18 @@
     "license": "CC BY-SA 4.0",
     "author": "Kevinmloch"
   },
-  "processedAt": "2026-06-09T21:38:12.402Z",
+  "processedAt": "2026-12-25T12:19:05.515Z",
   "source": {
     "width": 3840,
     "height": 3840
   },
   "disk": {
     "centerPx": [
-      2099.443359375,
-      2094.462890625
+      2089.6,
+      2107.5
     ],
-    "radiusPx": 1249.6673218342212,
-    "paDeg": 77.87024990134472,
+    "radiusPx": 1283.9,
+    "paDeg": 100,
     "axisRatio": 0.8511380382023764,
     "deproject": true
   }

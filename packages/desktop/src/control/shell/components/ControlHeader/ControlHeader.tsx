@@ -24,7 +24,7 @@ function ControlHeader({ view, showMark, onToggle, linkRef }: ControlHeaderProps
       <span className={showMark ? styles.mark : styles.markHidden} aria-hidden={!showMark}>
         <Wordmark />
       </span>
-      <nav className={styles.nav} aria-label="Skymap">
+      <nav className={styles.nav} aria-label="CosmoMap">
         {(['help', 'about'] as const).map((target) => (
           <button
             key={target}

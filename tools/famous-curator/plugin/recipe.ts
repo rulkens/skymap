@@ -11,7 +11,7 @@
  * `version` and add a migration in `parseRecipe` when the schema changes.
  */
 
-import type { Vec2 } from '../../../src/@types/math/Vec2';
+import type { Vec2 } from '../../../packages/shared/src/@types/math/Vec2';
 
 /**
  * Disk-overlay geometry annotation, drawn by the curator UI to let the
@@ -31,7 +31,10 @@ export type RecipeDisk = {
   centerPx: Vec2;
   /** Disk radius in SOURCE pixels (major-axis edge drag length). */
   radiusPx: number;
-  /** Major-axis position angle in the SOURCE image, degrees [0,180). */
+  /**
+   * Major-axis angle in the SOURCE image, degrees clockwise from +x. It points
+   * at the end lying at the catalog PA, so may exceed 180.
+   */
   paDeg: number;
   /** Minor-axis handle b/a; falls back to catalog axisRatio when absent. */
   axisRatio?: number;
@@ -42,6 +45,16 @@ export type RecipeDisk = {
    * Optional; absent ⇒ DEFAULT_DISK_MARGIN. Validated >= 0.
    */
   margin?: number;
+  /** Companions and star rings to paint out of the starless picture. */
+  erase?: RecipeErase[];
+};
+
+/** An ellipse in source pixels; `paDeg` is its major axis, clockwise from +x. */
+export type RecipeErase = {
+  centerPx: [number, number];
+  radiusPx: number;
+  axisRatio: number;
+  paDeg: number;
 };
 
 export type RecipeCrop = {
@@ -163,6 +176,9 @@ export function validateRecipeDisk(raw: unknown): RecipeDisk {
   if (typeof d.deproject !== 'boolean') {
     throw new Error('recipe: disk.deproject must be a boolean');
   }
+  if (d.erase !== undefined && !(Array.isArray(d.erase) && d.erase.every(isRecipeErase))) {
+    throw new Error('recipe: disk.erase must be a list of {centerPx, radiusPx, axisRatio, paDeg}');
+  }
   return {
     centerPx: [d.centerPx[0], d.centerPx[1]],
     radiusPx: d.radiusPx,
@@ -170,7 +186,14 @@ export function validateRecipeDisk(raw: unknown): RecipeDisk {
     ...(d.axisRatio !== undefined ? { axisRatio: d.axisRatio as number } : {}),
     ...(d.margin !== undefined ? { margin: d.margin as number } : {}),
     deproject: d.deproject,
+    ...(d.erase !== undefined ? { erase: d.erase as RecipeErase[] } : {}),
   };
+}
+
+function isRecipeErase(raw: unknown): boolean {
+  const e = raw as Partial<RecipeErase> | null;
+  const numbers = [e?.centerPx?.[0], e?.centerPx?.[1], e?.radiusPx, e?.axisRatio, e?.paDeg];
+  return numbers.every((n) => Number.isFinite(n)) && e!.radiusPx! > 0 && e!.axisRatio! > 0;
 }
 
 /**

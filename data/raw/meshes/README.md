@@ -12,7 +12,7 @@ download or the Blender edits:
 
 ```sh
 while IFS= read -r line; do f="${line#*  }"
-  curl --fail --create-dirs -o "$f" "https://skymap-data.rulkens.com/data/raw/meshes/${f// /%20}"
+  curl --fail --create-dirs -o "$f" "https://data.cosmomap.org/data/raw/meshes/${f// /%20}"
 done < meshes.sha256 && shasum -a 256 -c meshes.sha256
 ```
 

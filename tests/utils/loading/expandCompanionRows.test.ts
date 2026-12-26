@@ -10,11 +10,12 @@ import { describe, it, expect } from 'vitest';
 import { expandCompanionRows } from '../../../src/utils/loading/expandCompanionRows';
 import type { AssetWiringRow } from '../../../src/@types/loading/AssetWiringRow';
 import type { CompanionAssetRow } from '../../../src/@types/loading/CompanionAssetRow';
+import { reqCtxAt } from '../../helpers/loading/reqCtxAt';
 
 const parent: AssetWiringRow = {
   key: 'filaments',
   slot: {} as never,
-  req: (t) => ({ small: t === 'small' }),
+  req: ({ tier }) => ({ small: tier === 'small' }),
   demand: 'always',
   priority: 20,
 };
@@ -29,7 +30,7 @@ describe('expandCompanionRows', () => {
   it('a companion derives req, demand and priority from its parent', () => {
     const [, expanded] = expandCompanionRows([parent, companion]);
 
-    expect(expanded!.req('small')).toEqual({ small: true });
+    expect(expanded!.req(reqCtxAt('small'))).toEqual({ small: true });
     // The parent's function is reused, not re-derived — same behaviour by construction.
     expect(expanded!.req).toBe(parent.req);
     expect(expanded!.demand).toEqual({ companionOf: 'filaments' });

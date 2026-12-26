@@ -1,0 +1,12 @@
+.root {
+  --control-height: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.root hr {
+  border: none;
+  border-top: 1px solid var(--border-control);
+  margin: var(--space-4) 0;
+}

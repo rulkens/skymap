@@ -4,7 +4,7 @@
  * so nothing is lost). xyWord = x | y << 16; zMagColourWord = z | absMagIdx << 16 | colorIdx << 23.
  */
 import type { StarColumns } from '../@types/StarColumns';
-import { absMagToLutIndex, bpRpToColorIdx } from '../../../../data/starCatalog/starCatalogFormat';
+import { absMagToLutIndex, bpRpToColorIdx } from '../../../../data/starCatalog/starPhotometryLut';
 
 export const GPU_RECORD_WORDS = 2;
 export const GPU_ABSMAG_SHIFT = 16;

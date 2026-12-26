@@ -15,7 +15,7 @@ import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import { renderPatched } from '../../state/slices/renderSlice';
 import { sectionToggled } from '../../state/slices/uiSlice';
 import CollapsibleSection from '../../../../../src/components/common/CollapsibleSection/CollapsibleSection';
-import ParamSlider from '../../../../../src/components/common/ParamSlider/ParamSlider';
+import ParamSlider from '../../../../../packages/shared/src/components/common/ParamSlider/ParamSlider';
 import styles from './FadeSection.module.css';
 
 export type FadeSectionProps = {
@@ -24,9 +24,9 @@ export type FadeSectionProps = {
 };
 
 const ANCHOR_OPTIONS: readonly { readonly value: FadeAnchor; readonly label: string }[] = [
-  { value: 'sun', label: 'Sun — what the app does' },
-  { value: 'galacticCentre', label: 'Galactic centre — what a fix does' },
-  { value: 'none', label: 'None — no fade' },
+  { value: 'sun', label: 'Sun' },
+  { value: 'galacticCentre', label: 'Galactic centre' },
+  { value: 'none', label: 'None' },
 ];
 
 /** Fixed decimals would print either `5000.00` or `0.00`; the range is 5 decades. */

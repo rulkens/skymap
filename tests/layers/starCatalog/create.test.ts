@@ -18,8 +18,8 @@ vi.mock('../../../src/layers/starCatalog/seededStars/data/seededStarCatalogs', (
 import { create } from '../../../src/layers/starCatalog/create';
 
 describe('starCatalog create', () => {
-  it('throws on a seed id a star- link would read as a survey index', () => {
+  it('rejects a seed id a star- link would read as a survey index', async () => {
     // The assert runs before the first device touch, so a bare stub suffices.
-    expect(() => create({} as never)).toThrow('"12"');
+    await expect(create({} as never)).rejects.toThrow('"12"');
   });
 });

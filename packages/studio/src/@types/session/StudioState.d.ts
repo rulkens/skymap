@@ -1,7 +1,3 @@
-/**
- * The injected `studio` slice (ADR 0017). The app's `RootState` does not know it; it is read
- * through the slice's own selectors. Kept after Close, so reopening the same clip keeps the draft.
- */
 import type { ClipData } from '../../../../../src/@types/animation/ClipData';
 import type { ClipId } from '../../../../../src/@types/animation/ClipId';
 import type { ClipTransport } from '../../../../../src/@types/animation/ClipTransport';
@@ -12,6 +8,10 @@ import type { PreviewPins } from './PreviewPins';
 import type { StudioResolution } from './StudioResolution';
 import type { TimeWindow } from './TimeWindow';
 
+/**
+ * The injected `studio` slice (ADR 0017). The app's `RootState` does not know it; it is read
+ * through the slice's own selectors. Kept after Close, so reopening the same clip keeps the draft.
+ */
 export type StudioState = {
   readonly clipId: ClipId | null;
   /** As opened; dirty = draft !== baseline. */

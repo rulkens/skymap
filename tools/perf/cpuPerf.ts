@@ -11,13 +11,15 @@
  */
 
 import { launchChromium } from '../utils/browser/launchChromium';
+import { bootPerfScenario } from './bootPerfScenario';
+import { appUrl } from '../utils/browser/appUrl';
 import { bootHookedPage } from '../utils/browser/bootHookedPage';
 import { warnIfWrongCheckout } from '../utils/browser/warnIfWrongCheckout';
 import { argValue } from '../utils/cli/argValue';
 import type { PerfWindow } from '../../src/state/perf/@types/PerfWindow';
 import type { ClipId } from '../../src/@types/animation/ClipId';
 import type { PerfPose } from '../../src/@types/perf/PerfPose';
-import { PERF_SCENARIOS } from './perfScenarios';
+import { PERF_SCENARIOS, type PerfScenario } from './perfScenarios';
 
 const VIEWPORT = { width: 1400, height: 900 };
 
@@ -33,10 +35,10 @@ async function main(): Promise<void> {
     names.length === 0 ? PERF_SCENARIOS : PERF_SCENARIOS.filter((s) => names.includes(s.name));
   if (selected.length === 0) throw new Error('--scenario matched nothing');
   // A scrub runs from the boot pose: the clip's pinned start is wherever the camera opens.
-  const runs: { name: string; pose: PerfPose | null; scrub: ClipId | null }[] =
+  const runs: { name: string; scenario: PerfScenario | null; scrub: ClipId | null }[] =
     scrubs.length > 0
-      ? scrubs.map((scrub) => ({ name: `scrub ${scrub}`, pose: null, scrub }))
-      : selected.map((s) => ({ name: s.name, pose: s.pose, scrub: null }));
+      ? scrubs.map((scrub) => ({ name: `scrub ${scrub}`, scenario: null, scrub }))
+      : selected.map((s) => ({ name: s.name, scenario: s, scrub: null }));
 
   const browser = await launchChromium();
   try {
@@ -44,16 +46,18 @@ async function main(): Promise<void> {
       const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 });
       try {
         const page = await context.newPage();
-        await bootHookedPage(page, `${url}/?perf`);
+        if (run.scenario === null)
+          await bootHookedPage(page, appUrl(url, { search: 'perf', hash: '' }));
+        else await bootPerfScenario(page, url, run.scenario);
         await warnIfWrongCheckout(page);
         const rows = await page.evaluate(
           async (args) => {
-            const hook = (window as PerfWindow).__skymapPerf!;
+            const hook = (window as PerfWindow).__cosmomapPerf!;
             if (args.scrub !== null) return hook.scrubClip(args.scrub, args.frames);
             await hook.setPose(args.pose!);
             return hook.collectCpu(args.frames);
           },
-          { pose: run.pose, scrub: run.scrub, frames },
+          { pose: run.scenario?.pose ?? null, scrub: run.scrub, frames },
         );
 
         const byName = new Map<string, number[]>();

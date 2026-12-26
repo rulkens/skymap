@@ -48,16 +48,18 @@
  * @module
  */
 
+import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
 import type { PickProgram } from '../../../@types/engine/frame/PickProgram';
 import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { SlabView } from '../../../@types/engine/frame/SlabView';
 import type { PickWindow } from '../../../@types/engine/frame/PickWindow';
-import type { Vec2 } from '../../../@types/math/Vec2';
+import type { Vec2 } from '../../../../packages/shared/src/@types/math/Vec2';
 import type { PickResult } from '../../../@types/data/PickResult';
 import { pickFrameContext } from '../helpers/pickFrameContext';
 import { slabViewOf, foregroundChainOrder, isBodySlabIndex, COSMO, NEAR0 } from './slabs';
+import { compilePipeline } from '../../../../packages/shared/src/services/gpu/pipelines/compilePipeline';
 import { passSlabOf } from './passSlabOf';
 import { windowedSlabView } from './windowedSlabView';
 import { OVERLAY_PICK_SLAB } from './overlayPickSlab';
@@ -274,7 +276,10 @@ export function createPickProgram(deps: {
     });
 
     for (const contentPass of slabPickables) {
-      contentPass.drawPick!(pass, view, ctx, state);
+      // Ready already: `pickGated` admitted only rows whose renderers are, and the record is cached.
+      const renderers = readyRecord(device, contentPass.pickRenderers!(state), contentPass, 'pick');
+      if (renderers === NOT_BUILT || renderers === LOADING) continue;
+      contentPass.drawPick!({ pass, view, ctx, state, renderers });
     }
 
     pass.end();
@@ -295,6 +300,7 @@ export function createPickProgram(deps: {
   // and even let COSMO(1) beat a body row(2+).
   function pickablesBySlab(
     ctx: FrameView,
+    compiling: Promise<unknown>[],
   ): { slabIndex: number; view: SlabView; passes: ContentPass[] }[] {
     // A pass with no FRAME_ORDER line draws nowhere, so it picks nowhere —
     // `checkFrameOrder` is what makes that unreachable for a real registry.
@@ -330,8 +336,22 @@ export function createPickProgram(deps: {
     // the caption stamps, the Milky Way's narrower close-range gate), else
     // `enabled` (pick set == draw set, the common case). See
     // `ContentPass.pickEnabled`.
-    const pickGated = (pass: ContentPass, view: SlabView): boolean =>
-      (pass.pickEnabled ?? pass.enabled)(state, ctx, view);
+    // A pass whose `pickRenderers` are not built (or failed) is skipped: a click on it misses. One
+    // still compiling is skipped too, but its compiles go to `compiling` so `pick` can hold.
+    const pickGated = (pass: ContentPass, view: SlabView): boolean => {
+      if (!(pass.pickEnabled ?? pass.enabled)({ state, ctx, view, sampledDepth: null }))
+        return false;
+      const declared = pass.pickRenderers!(state);
+      const renderers = readyRecord(device, declared, pass, 'pick');
+      if (renderers === LOADING) {
+        for (const renderer of Object.values(declared)) {
+          for (const spec of Object.values(renderer?.pipelines ?? {})) {
+            if (spec !== undefined) compiling.push(compilePipeline(device, spec).promise);
+          }
+        }
+      }
+      return renderers !== NOT_BUILT && renderers !== LOADING;
+    };
     // The overlay group borrows NEAR0's view for its depth clear (the
     // convention its pipelines are built from), never its vp — an overlay
     // stamp is screen-space geometry.
@@ -361,7 +381,16 @@ export function createPickProgram(deps: {
     const ctx = pickFrameContext(state, canvas);
     if (ctx === null) return null;
 
-    const groups = pickablesBySlab(ctx);
+    const compiling: Promise<unknown>[] = [];
+    const groups = pickablesBySlab(ctx, compiling);
+    // An enabled row whose pick pipelines are still compiling holds the pick, so a first touch
+    // tap is not answered with a miss (which would deselect). The caller (`createPickDriver`)
+    // keeps one pick in flight and coalesces newer requests, so there is one pending pick, the
+    // newest once this one resolves. A failed compile settles too and then counts as a miss.
+    if (compiling.length > 0) {
+      await Promise.allSettled(compiling);
+      return destroyed ? null : pick(pickXPx, pickYPx);
+    }
     if (groups.length === 0) return null; // no pickable layer → no GPU work
 
     const canvasPx: Vec2 = [canvas.width, canvas.height];
@@ -376,11 +405,6 @@ export function createPickProgram(deps: {
     };
 
     const encoder = device.createCommandEncoder({ label: 'pick-program-encoder' });
-    // One submit can now span MULTIPLE passes (one per body-m slab row plus
-    // NEAR0), so `bodyPickRenderer`'s slot cursors must reset ONCE here, before
-    // any pass is recorded — never per pass (see its module header's
-    // writeBuffer-vs-submit note).
-    state.gpu.bodyPickRenderer?.beginSubmit();
 
     // Record every slab's pass + texel copy on ONE encoder; the staging
     // buffers are collected in slab order (near→far) so the readback fold is a
@@ -433,7 +457,7 @@ export function createPickProgram(deps: {
     // not just the cosmological slab. Reuse the same slab enumeration the real
     // `pick()` path uses (`pickablesBySlab`, near→far) so star / Milky-Way picks
     // on NEAR0 show up in the overlay too.
-    const groups = pickablesBySlab(ctx);
+    const groups = pickablesBySlab(ctx, []);
     if (groups.length === 0) return [];
 
     const w = canvas.width;
@@ -447,8 +471,6 @@ export function createPickProgram(deps: {
     // consuming the shared query-set slot here would double-book it against a
     // real pick.
     const encoder = device.createCommandEncoder({ label: 'pick-program-debug-encoder' });
-    // Same per-submit reset as `pick()` — this encoder also spans multiple passes.
-    state.gpu.bodyPickRenderer?.beginSubmit();
     const touched = new Set<number>();
     const texturesNearToFar: GPUTexture[] = [];
     for (const { slabIndex, view, passes: slabPickables } of groups) {

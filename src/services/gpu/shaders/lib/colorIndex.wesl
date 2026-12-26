@@ -11,7 +11,7 @@
 // 'lib/math.wesl' is for context-free numeric primitives (saturate,
 // rot2, sabs, polar conversions) — things any renderer might want.
 // The colour ramp encodes a domain-specific decision: "this is how
-// skymap converts catalogue colour-index to display RGB". That's a
+// cosmomap converts catalogue colour-index to display RGB". That's a
 // rendering-policy choice, not a math primitive. Splitting it into its
 // own file keeps the import sites self-documenting ('colorIndex::ramp'
 // reads as "the colour-index ramp", not "some math helper") and gives

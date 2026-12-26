@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * diskPlannerWalk.integration — the two disk-planner bodies driven by ONE walk.
  *
@@ -34,7 +35,7 @@ import {
   PROCEDURAL_DISK_FADE_START_PX,
   APPARENT_SIZE_THRESHOLD_PX,
 } from '../../../../../src/layers/galaxyCatalog/lod/data/galaxyLodBands';
-import type { GalaxyCatalog } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { OrbitCamera } from '../../../../../src/@types/camera/orbitCamera/OrbitCamera';
 import { makeGalaxyCatalog } from '../../../../fixtures/makeGalaxyCatalog';
 import { galaxyRecordsOver } from '../../../../support/galaxyRecordsOver';
@@ -105,8 +106,8 @@ function makeSingletonCloud(x: number, diameterKpc: number): GalaxyCatalog {
 }
 
 function makeCam(): OrbitCamera {
-  return {
-    target: [10, 0, 0] as unknown as Float32Array,
+  return fake<OrbitCamera>({
+    target: [10, 0, 0],
     distance: 0.05,
     yaw: 0,
     pitch: 0,
@@ -114,8 +115,8 @@ function makeCam(): OrbitCamera {
     aspect: 16 / 9,
     near: 0.001,
     far: 10000,
-    position: new Float32Array([9.95, 0, 0]),
-  } as unknown as OrbitCamera;
+    position: [9.95, 0, 0],
+  });
 }
 
 function pxPerRadFor(cam: OrbitCamera): number {

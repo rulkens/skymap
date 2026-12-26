@@ -20,9 +20,9 @@ let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'manifest-round-trip-'));
   mkdirSync(join(dir, 'galaxy-catalog/v9'), { recursive: true });
-  mkdirSync(join(dir, 'star-catalog/v1'), { recursive: true });
+  mkdirSync(join(dir, 'star-catalog/v2'), { recursive: true });
   writeFileSync(join(dir, 'galaxy-catalog/v9/2mrs.bin'), 'two-mrs-bytes');
-  writeFileSync(join(dir, 'star-catalog/v1/stars-small.bin'), 'stars-small-bytes');
+  writeFileSync(join(dir, 'star-catalog/v2/stars.bin'), 'stars-small-bytes');
   writeFileSync(join(dir, 'constellations.json'), '{"constellations":true}');
 });
 
@@ -35,11 +35,7 @@ describe('manifest writer -> readers round trip', () => {
     const manifest = buildDataManifest(dir);
     const logicalKeys = Object.keys(manifest).sort();
     expect(logicalKeys).toEqual(
-      [
-        'constellations.json',
-        'galaxy-catalog/v9/2mrs.bin',
-        'star-catalog/v1/stars-small.bin',
-      ].sort(),
+      ['constellations.json', 'galaxy-catalog/v9/2mrs.bin', 'star-catalog/v2/stars.bin'].sort(),
     );
 
     const uploads = collectDataFiles(dir);

@@ -10,6 +10,8 @@ export type DebugSelectRowProps<V extends string> = {
   readonly label: string;
   readonly value: V;
   readonly options: readonly V[];
+  /** Shown instead of the option's value, as the shared `Select`'s. */
+  readonly labels?: Readonly<Record<V, string>>;
   readonly title?: string;
   readonly onChange: (value: V) => void;
 };
@@ -18,6 +20,7 @@ function DebugSelectRow<V extends string>({
   label,
   value,
   options,
+  labels,
   title,
   onChange,
 }: DebugSelectRowProps<V>): ReactNode {
@@ -27,7 +30,7 @@ function DebugSelectRow<V extends string>({
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as V)}>
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {labels?.[option] ?? option}
           </option>
         ))}
       </select>

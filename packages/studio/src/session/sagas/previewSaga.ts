@@ -1,11 +1,3 @@
-/**
- * previewSaga — the one writer of `camera.clip` while the studio is open. Once the draft first
- * compiles it plays it paused, then after every action copies the studio's transport to the camera
- * when its identity changes and swaps in each newly compiled revision; a draft that does not
- * compile sends nothing, so the view keeps the last good one. While running it follows the t the
- * engine drew. A sky drag over a following camera frees it (free look, Q-A). Cancelling the session
- * cancels the play, whose end reverts the scene.
- */
 import { call, cancel, fork, getContext, put, select, take, takeEvery } from 'typed-redux-saga';
 import type { Task } from 'redux-saga';
 
@@ -19,6 +11,14 @@ import {
 import { inputMoved } from '../../../../../src/state/input/inputSlice';
 import type { SagaContext } from '../../../../../src/store/types';
 
+/**
+ * the one writer of `camera.clip` while the studio is open. Once the draft first
+ * compiles it plays it paused, then after every action copies the studio's transport to the camera
+ * when its identity changes and swaps in each newly compiled revision; a draft that does not
+ * compile sends nothing, so the view keeps the last good one. While running it follows the t the
+ * engine drew. A sky drag over a following camera frees it (free look, Q-A). Cancelling the session
+ * cancels the play, whose end reverts the scene.
+ */
 export function* previewSaga(): Generator {
   const playClip = yield* getContext<SagaContext['playClip']>('playClip');
   let data = yield* select(selectPlayableData);

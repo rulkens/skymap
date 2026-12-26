@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 import { describe, expect, it } from 'vitest';
 
 import { bandValueOf } from '../../../../src/services/engine/presentation/bandValueOf';
@@ -7,7 +8,7 @@ import { asSceneBodyId } from '../../../../src/utils/scene/asSceneBodyId';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
 import type { EntryBand } from '../../../../src/@types/engine/layer/EntryBand';
 import type { ShowEntry } from '../../../../src/@types/engine/layer/ShowEntry';
-import type { Vec3 } from '../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../packages/shared/src/@types/math/Vec3';
 
 const GC_ANCHOR: Vec3 = [-0.0004, -0.007, -0.004];
 
@@ -15,10 +16,7 @@ function viewAt(drawCamPos: Vec3): Pick<FrameView, 'drawCamPos' | 'snapshot'> {
   const bodyStates = new Map([
     [regionById('galactic-centre').anchorId, { positionMpc: GC_ANCHOR }],
   ]);
-  return { drawCamPos, snapshot: { bodyStates } } as unknown as Pick<
-    FrameView,
-    'drawCamPos' | 'snapshot'
-  >;
+  return fake<Pick<FrameView, 'drawCamPos' | 'snapshot'>>({ drawCamPos, snapshot: { bodyStates } });
 }
 
 const entry = (bands: Record<string, EntryBand>, items?: readonly string[]): ShowEntry => ({

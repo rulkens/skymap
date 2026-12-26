@@ -11,54 +11,7 @@
 
 import package::milkyWay::ismMap::ismMapShear::ismMapRingRadius;
 import package::milkyWay::ismMap::ismMapOrientationLib::wrapIndex;
-
-struct IsmMapFluidConstants {
-  rMin: f32,
-  rMax: f32,
-  corotationRadius: f32,
-  shearStrength: f32,
-  gasRegen: f32,
-  emaRate: f32,
-  curlStrength: f32,
-  curlScale: f32,
-  impulseDuration: f32,
-  armGather: f32,
-  // Explicit diffusion coefficient (texel^2/step) for gas/dust, this pass's
-  // own consumer — see diffusionLaplacian below. Explicit 2D diffusion is
-  // stable only for coefficient <= 0.25; the slider range enforces it.
-  diffusion: f32,
-  // Pass-A-consumed only (ismMapFluidVelocity.wesl's composedVelocity) — kept
-  // here for byte-identical layout, same discipline as diffusion above.
-  armDrag: f32,
-  // gasProfile's exponential decline length, grid-radius units (same as
-  // rMin/rMax/corotationRadius) — see gasProfile below.
-  gasScaleLength: f32,
-  // gasProfile's r->infinity floor fraction [0,1] (the flat HI component);
-  // 1 makes the profile identically 1.0, the pre-profile calibration.
-  gasFloor: f32,
-  // Pass-A-consumed only (ismMapFluidVelocity.wesl's composedVelocity) — kept
-  // here for byte-identical layout, same discipline as armDrag above.
-  laneBias: f32,
-  // Pass-A-consumed only (ismMapFluidVelocity.wesl's composedVelocity) — kept
-  // here for byte-identical layout, same discipline as laneBias above.
-  gatherOffset: f32,
-  // Tracer mass added per step at stamped texels, times local gas — see the
-  // TS param's own doc (GalaxyIsmMapFluidParams.starsDeposit) for the
-  // calibration story.
-  starsDeposit: f32,
-  // Per-step retention of the advected stars tracer — see the TS param's own
-  // doc (GalaxyIsmMapFluidParams.starsDecay) for the tau mapping.
-  starsDecay: f32,
-}
-
-// Same layout as ismMapFluidVelocity.wesl's own copy (packIsmMapFluidStepIndex.ts
-// is the offset authority) — Pass A reads all three fields, this pass reads
-// only 'step' (activeStart/activeEnd are Pass A's event-window concern).
-struct IsmMapFluidStepIndex {
-  step: f32,
-  activeStart: f32,
-  activeEnd: f32,
-}
+import package::milkyWay::ismMap::ismMapFluidTypes::{IsmMapFluidConstants, IsmMapFluidStepIndex};
 
 const PI: f32 = 3.14159265358979;
 const ISM_MAP_AMBIENT_DUST: f32 = 1.0;

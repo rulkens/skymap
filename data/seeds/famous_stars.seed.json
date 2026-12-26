@@ -2516,9 +2516,9 @@
       "type": "Semiregular variable",
       "magRange": [6.5, 9.6]
     },
-    "gaiaDr3": null,
+    "gaiaDr3": "5616197646838713728",
     "hip": 35793,
-    "gaiaDr3Note": "SIMBAD lists no Gaia DR3 source for VY Canis Majoris; the deeply embedded hypergiant yields no clean DR3 astrometry.",
+    "gaiaDr3Note": "G 7.35, 0.2 arcsec from the seed position; its astrometry is poor (deeply embedded hypergiant), but the id is what the bake subtracts so the star is not drawn twice.",
     "description": "VY Canis Majoris is a red hypergiant in Canis Major and a perennial contender for the largest known star, swollen to roughly 1,400 times the Sun's radius — big enough that, set in the Sun's place, its surface would reach past the orbit of Jupiter. It is shedding matter at a prodigious rate, wrapping itself in a lopsided, glowing nebula of ejected gas and dust that partly hides the star from view. Around 3,800 light-years away, it is deeply unstable and sits near the theoretical size limit for a cool supergiant. It will likely end its short life as a supernova, or perhaps collapse directly into a black hole."
   },
   {

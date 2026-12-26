@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * mergeSettingsSnapshot — unit tests for the pure cluster-merge reducer that
  * backs the tour's `restoreSceneSaga` settings write.
@@ -18,9 +19,9 @@ import type { StructureId } from '../../../src/@types/data/structure/StructureId
 describe('mergeSettingsSnapshot', () => {
   it('replaces a present cluster with a detached deep clone (copy-on-write)', () => {
     const state = makeSettingsFixture();
-    const patch = {
+    const patch = fake<Partial<SettingsSnapshot>>({
       flow: { ...state.flow, flowSpeed: 42 },
-    } as unknown as Partial<SettingsSnapshot>;
+    });
 
     const next = mergeSettingsSnapshot(state, patch);
 
@@ -34,9 +35,12 @@ describe('mergeSettingsSnapshot', () => {
   it('leaves untouched clusters at their original reference', () => {
     const state = makeSettingsFixture();
 
-    const next = mergeSettingsSnapshot(state, {
-      flow: { ...state.flow },
-    } as unknown as Partial<SettingsSnapshot>);
+    const next = mergeSettingsSnapshot(
+      state,
+      fake<Partial<SettingsSnapshot>>({
+        flow: { ...state.flow },
+      }),
+    );
 
     // Other snapshot clusters untouched...
     expect(next.galaxyCatalogs).toBe(state.galaxyCatalogs);
@@ -49,9 +53,9 @@ describe('mergeSettingsSnapshot', () => {
 
   it('detaches the clone from the patch (a later patch mutation cannot bleed in)', () => {
     const state = makeSettingsFixture();
-    const patch = {
+    const patch = fake<Partial<SettingsSnapshot>>({
       flow: { ...state.flow, flowSpeed: 1 },
-    } as unknown as Partial<SettingsSnapshot>;
+    });
 
     const next = mergeSettingsSnapshot(state, patch);
     (patch.flow as { flowSpeed: number }).flowSpeed = 999;

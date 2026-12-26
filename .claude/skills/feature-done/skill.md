@@ -96,7 +96,7 @@ Run `grep -rEn '\b(TODO|FIXME|HACK|XXX)\b' <modified files>`.
 
 ### 5. Comment-style smell scan
 
-Skymap uses didactic comments — "why and what was the alternative"
+CosmoMap uses didactic comments — "why and what was the alternative"
 not "what." Quickly scan the diff for:
 
 - Comments that only restate what the code does (`// increment i by 1`).

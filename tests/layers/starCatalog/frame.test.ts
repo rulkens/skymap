@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * `starCatalogPlanner` — the once-scope row: reduce the frame to the GPU cut's
  * inputs and vote awake for `NODE_FADE_MS` after they last changed.
@@ -8,13 +9,12 @@ import { ZERO_FOCUS } from '../../../src/services/engine/subsystems/recedingFocu
 import { planOctreeChunks } from '../../../src/utils/octree/planOctreeChunks';
 import { starCatalogPlanner } from '../../../src/layers/starCatalog/frame';
 import type { StarCatalogRuntime } from '../../../src/layers/starCatalog/@types/StarCatalogRuntime';
-import type { StarCutInputs } from '../../../src/layers/starCatalog/octreeCut/@types/StarCutInputs';
 import type { OctreeChunkStream } from '../../../src/@types/octree/OctreeChunkStream';
 import type { PassState } from '../../../src/@types/engine/frame/PassState';
 import type { FrameView } from '../../../src/@types/engine/frame/FrameView';
 import type { ReadyFrameContext } from '../../../src/@types/engine/frame/ReadyFrameContext';
 import type { Octree } from '../../../src/@types/octree/Octree';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { SCALE_UNITS } from '../../../src/data/scaleUnits';
 import { mat4d } from 'wgpu-matrix';
 import { makeSlab } from '../../fixtures/makeSlab';
@@ -41,44 +41,37 @@ function camAtPc(x: number): Vec3 {
 }
 
 function makeView(camPos: Vec3, nowMs: number): FrameView {
-  return {
+  return fake<FrameView>({
     snapshot: { nowMs, focus: ZERO_FOCUS, bodyStates: BODY_STATES, sceneBodies: [] },
     drawCamPos: camPos,
     drawPxPerRad: 600,
     viewSlot: 0,
     viewKind: 'frame',
     slabs: [makeSlab()],
-  } as unknown as FrameView;
+  });
 }
 
 function makeRuntime(loaded: boolean, stream?: OctreeChunkStream<StarColumns>): StarCatalogRuntime {
   // An empty index: the chunk planner walks nothing, so a stubbed stream's counters drive the vote.
-  const catalog = {
-    starCount: 0,
+  const catalog = fake<Octree<StarColumns>>({
     family: 'star',
     grid: { bits: 10, origin: [0, 0, 0], cellEdge: 1 },
     nodes: { count: 0 },
     chunks: [],
     chunkCount: 0,
-  } as unknown as Octree<StarColumns>;
-  let cut: StarCutInputs | null = null;
-  return {
+  });
+  return fake<StarCatalogRuntime>({
     chunkStreams: new Map(stream ? [['gaiaStars', stream]] : []),
-    renderer: {
-      loadedCatalogs: () =>
-        (loaded ? [{ source: 'gaiaStars', octree: catalog }] : [])[Symbol.iterator](),
-      setFrameCut: vi.fn((c: StarCutInputs | null) => {
-        cut = c;
-      }),
-      getFrameCut: () => cut,
-    },
+    renderer: {},
+    surveys: new Map(loaded ? [['gaiaStars', { octree: catalog }]] : []),
+    frameCut: { inputs: null, recut: true, captured: false },
     catalogs: new Map([
       ['gaiaStars', { committed: () => ({ req: { source: 'gaiaStars', tier: 'medium' } }) }],
     ]),
-  } as unknown as StarCatalogRuntime;
+  });
 }
 
-const STATE = {
+const STATE = fake<PassState>({
   settings: {
     starCatalogs: {
       sizePx: 2.5,
@@ -89,11 +82,11 @@ const STATE = {
       chunkSlotsOverride: null,
     },
   },
-} as unknown as PassState;
+});
 // The engine adds 1 to `frameIndex` per rendered frame; each `plan` call is one frame.
 let frames = 0;
 const frameState = (state: PassState = STATE): PassState => ({ ...state, frameIndex: ++frames });
-const SNAPSHOT = {} as unknown as ReadyFrameContext;
+const SNAPSHOT = fake<ReadyFrameContext>({});
 
 describe('starCatalogPlanner', () => {
   beforeEach(() => {
@@ -104,7 +97,7 @@ describe('starCatalogPlanner', () => {
     const runtime = makeRuntime(true);
     const planner = starCatalogPlanner(runtime);
     planner.plan(SNAPSHOT, [makeView(camAtPc(MID_BAND_PC), 0)], frameState(), ALL_ON);
-    expect(runtime.renderer.getFrameCut()?.cut.sources).toHaveLength(1);
+    expect(runtime.frameCut.inputs?.cut.sources).toHaveLength(1);
 
     const empty = makeRuntime(false);
     const vote = starCatalogPlanner(empty).plan(
@@ -113,7 +106,7 @@ describe('starCatalogPlanner', () => {
       frameState(),
       ALL_ON,
     );
-    expect(empty.renderer.getFrameCut()).toBeNull();
+    expect(empty.frameCut.inputs).toBeNull();
     expect(vote.awake).toBe(false);
   });
 
@@ -130,18 +123,18 @@ describe('starCatalogPlanner', () => {
 
   it('re-cuts every other frame while the cut moves, every frame at rest, and at once on a landing', () => {
     const counters = { epoch: 0 };
-    const stream = {
+    const stream = fake<OctreeChunkStream<StarColumns>>({
       update: vi.fn(),
       resident: () => null,
       hasFailed: () => false,
       inFlightCount: () => 0,
       epoch: () => counters.epoch,
-    } as unknown as OctreeChunkStream<StarColumns>;
+    });
     const runtime = makeRuntime(true, stream);
     const planner = starCatalogPlanner(runtime);
     const recut = (x: number, t: number) => {
       planner.plan(SNAPSHOT, [makeView(camAtPc(x), t)], frameState(), ALL_ON);
-      return vi.mocked(runtime.renderer.setFrameCut).mock.calls.at(-1)![1];
+      return runtime.frameCut.recut;
     };
 
     expect(recut(MID_BAND_PC, 0)).toBe(true);
@@ -160,13 +153,13 @@ describe('starCatalogPlanner', () => {
   describe('chunk residency', () => {
     function stubStream() {
       const counters = { inFlight: 0, epoch: 0 };
-      const stream = {
+      const stream = fake<OctreeChunkStream<StarColumns>>({
         update: vi.fn(),
         resident: () => null,
         hasFailed: () => false,
         inFlightCount: () => counters.inFlight,
         epoch: () => counters.epoch,
-      } as unknown as OctreeChunkStream<StarColumns>;
+      });
       return { stream, counters };
     }
 
@@ -241,7 +234,7 @@ describe('starCatalogPlanner', () => {
         mat4d.perspective(1, 1, 0.1, 100),
         mat4d.rotationY(yawRad),
       ) as Float64Array;
-      return { ...makeView(camAtPc(xPc), nowMs), slabs: [{ vp }] } as unknown as FrameView;
+      return fake<FrameView>({ ...makeView(camAtPc(xPc), nowMs), slabs: [{ vp }] });
     }
 
     /** Votes for frames 8 ms apart; `pose(i)` gives each frame's eye (pc) and yaw (rad). */
@@ -304,9 +297,11 @@ describe('starCatalogPlanner', () => {
       planner.plan(
         SNAPSHOT,
         [makeView(camAtPc(MID_BAND_PC), 0)],
-        frameState({
-          settings: { starCatalogs: { ...STATE.settings.starCatalogs, chunkSlotsOverride } },
-        } as unknown as PassState),
+        frameState(
+          fake<PassState>({
+            settings: { starCatalogs: { ...STATE.settings.starCatalogs, chunkSlotsOverride } },
+          }),
+        ),
         ALL_ON,
       );
 

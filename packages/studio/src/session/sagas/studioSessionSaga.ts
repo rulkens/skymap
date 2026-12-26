@@ -1,9 +1,3 @@
-/**
- * studioSessionSaga — the studio takeover's body inside the chunk: inject the slice, freeze the
- * clock, pin the preview (Q7: start pose, lens, sim instant and orientation frame as the clip
- * opens), open the clip's draft, and keep it resolved, previewed in the 3D view and its picks
- * answered until the takeover ends. Nothing is cleared on exit: the draft stays in the slice for a reopen (A4, Q28).
- */
 import { call, fork, getContext, put, select } from 'typed-redux-saga';
 
 import { pickObjectSaga } from './pickObjectSaga';
@@ -18,6 +12,12 @@ import { APP_CLIP_FACTORIES } from '../../../../../src/compositions/appClips';
 import type { ClipId } from '../../../../../src/@types/animation/ClipId';
 import type { SagaContext } from '../../../../../src/store/types';
 
+/**
+ * the studio takeover's body inside the chunk: inject the slice, freeze the
+ * clock, pin the preview (Q7: start pose, lens, sim instant and orientation frame as the clip
+ * opens), open the clip's draft, and keep it resolved, previewed in the 3D view and its picks
+ * answered until the takeover ends. Nothing is cleared on exit: the draft stays in the slice for a reopen (A4, Q28).
+ */
 export function* studioSessionSaga(id: ClipId): Generator {
   const cameraRuntime = yield* getContext<SagaContext['cameraRuntime']>('cameraRuntime');
   yield* withFrozenClockSaga(function* (simDays) {

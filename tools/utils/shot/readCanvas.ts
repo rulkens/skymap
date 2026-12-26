@@ -13,7 +13,7 @@ import type { ShotFormat } from '../../shot/@types/ShotFormat';
 export async function readCanvas(page: Page, format: ShotFormat): Promise<Buffer> {
   const mime = format === 'png' ? 'image/png' : 'image/jpeg';
   const b64 = await page.evaluate<string | null>(`(async () => {
-    await window.__skymap.nextFrame();
+    await window.__cosmomap.nextFrame();
     await window.__softwareCanvasGrab?.();
     const canvas = document.querySelector('canvas[data-software-canvas]') ?? document.querySelector('canvas');
     if (!canvas) return null;

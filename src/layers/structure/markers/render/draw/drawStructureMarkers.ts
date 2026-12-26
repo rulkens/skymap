@@ -1,0 +1,67 @@
+import type { DrawFn } from '../../../../../@types/rendering/DrawFn';
+import type { Vec2 } from '../../../../../../packages/shared/src/@types/math/Vec2';
+import type { StructureMarkerBatch } from '../../@types/StructureMarkerBatch';
+import type { StructureMarkerDescriptor } from '../../@types/StructureMarkerDescriptor';
+import type { StructureMarkersDef } from '../../@types/StructureMarkersDef';
+import { bindGroup } from '../../../../../../packages/shared/src/services/gpu/pipelines/bindGroup';
+import { ensureBufferBytes } from '../../../../../services/gpu/resources/ensureBufferBytes';
+import { FADE_UNIFORMS_LAYOUT } from '../../../../../services/gpu/bindGroupLayouts/fadeUniforms';
+import { writeUniformBuffer } from '../../../../../utils/gpu/writeUniformBuffer';
+import { MARKER_CAMERA_UNIFORMS } from '../uniforms/structureMarkerCameraUniforms';
+import { narrowMat4 } from '../../../../../utils/math/narrowMat4';
+import { rebaseViewProj } from '../../../../../utils/camera/projection/rebaseViewProj';
+import type { Vec3 } from '../../../../../../packages/shared/src/@types/math/Vec3';
+import { uploadVertices } from '../../../../../utils/gpu/uploadVertices';
+import { packStructureMarkers } from '../../utils/packStructureMarkers';
+import { MARKER_CAMERA_LAYOUT } from '../layouts/structureMarkerCameraLayout';
+import { MARKER_SOURCE_LAYOUT } from '../layouts/structureMarkerSourceLayout';
+import { MARKER_VERTEX_BUFFERS } from '../layouts/structureMarkerVertexLayout';
+
+const LAYOUT = MARKER_VERTEX_BUFFERS[0];
+
+/**
+ * Pack `descriptors` against `camPos`, upload them, and draw halos then rings, one draw per
+ * category. Each category's run is bound by vertex-buffer offset (not firstInstance), so the
+ * shader's instance_index runs 0..count-1 per category: load-bearing for the pick path.
+ * Voids skip the halo (a halo implies matter where the structure is an absence).
+ */
+export const drawStructureMarkers: DrawFn<
+  StructureMarkersDef,
+  [
+    batch: StructureMarkerBatch,
+    descriptors: readonly StructureMarkerDescriptor[],
+    camPos: Readonly<Vec3>,
+    viewProj: Float64Array,
+    viewportPx: Vec2,
+    pxPerRad: number,
+  ]
+> = (pass, markers, batch, descriptors, camPos, viewProj, viewportPx, pxPerRad) => {
+  const { device, pipelines, resources } = markers;
+  const { instances, camera, fade, columns } = resources;
+  const staging = packStructureMarkers(device, columns, batch, descriptors, camPos);
+  if (batch.total === 0) return;
+
+  const buffer = ensureBufferBytes(device, instances, batch.total * LAYOUT.arrayStride);
+  uploadVertices(device, buffer, LAYOUT, staging, batch.total);
+
+  writeUniformBuffer(device, camera, MARKER_CAMERA_UNIFORMS, {
+    viewProj: narrowMat4(rebaseViewProj(viewProj, batch.eye)),
+    viewportPx,
+    pxPerRad,
+  });
+  pass.setBindGroup(0, bindGroup(device, MARKER_CAMERA_LAYOUT, { camera }));
+  pass.setBindGroup(1, bindGroup(device, FADE_UNIFORMS_LAYOUT, { fade }));
+
+  const run = (cat: (typeof batch.categories)[number]) => {
+    pass.setBindGroup(
+      2,
+      bindGroup(device, MARKER_SOURCE_LAYOUT, { source: resources[`source-${cat}`] }),
+    );
+    pass.setVertexBuffer(0, buffer, batch.offsets[cat] * LAYOUT.arrayStride);
+    pass.draw(6, batch.counts[cat], 0, 0);
+  };
+  pass.setPipeline(pipelines.halo);
+  for (const cat of batch.categories) if (cat !== 'void' && batch.counts[cat] > 0) run(cat);
+  pass.setPipeline(pipelines.ring);
+  for (const cat of batch.categories) if (batch.counts[cat] > 0) run(cat);
+};

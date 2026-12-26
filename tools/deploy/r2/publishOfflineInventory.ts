@@ -19,7 +19,7 @@ export function publishOfflineInventory(
   } catch (err) {
     return err instanceof Error ? err.message : String(err);
   }
-  const dir = mkdtempSync(join(tmpdir(), 'skymap-offline-inventory-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cosmomap-offline-inventory-'));
   try {
     const localPath = join(dir, 'offline-inventory.json');
     writeFileSync(localPath, JSON.stringify(inventory));

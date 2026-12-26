@@ -19,14 +19,14 @@ import { SCALE_UNITS } from '../../../../src/data/scaleUnits';
 import { bodyArrivalDistanceMpc } from '../../../support/bodyArrivalDistanceMpc';
 
 /**
- * The galaxy-focus tween's minimum end distance (0.15 Mpc) is the lowest
+ * The galaxy-focus tween's minimum end distance (0.0375 Mpc) is the lowest
  * distance a galaxy arrival can land at — the galaxyCatalog kind's
  * `focus.minDistanceMpc` (`src/layers/galaxyCatalog/selection/kinds.ts`).
  * A sub-floor wheel-zoom input must not ratchet that distance outward;
  * `clampDistance(GALAXY_FOCUS_MIN_MPC, MIN_DISTANCE_MPC)` must return the
  * value unchanged.
  */
-const GALAXY_FOCUS_MIN_MPC = 0.15;
+const GALAXY_FOCUS_MIN_MPC = 0.0375;
 
 /** Earth's mean radius (km → Mpc) — spelled out so the test owns its subject. */
 const EARTH_RADIUS_MPC = 6371 * SCALE_UNITS.KM_TO_MPC;
@@ -37,7 +37,7 @@ const EARTH_FLOOR_MPC = EARTH_RADIUS_MPC * SURFACE_STANDOFF_RADII;
 describe('clampDistance — floor at the absolute minimum (no pivot: empty space, galaxy, structure)', () => {
   it('does not ratchet the galaxy focus-on end distance', () => {
     // The floor must never reach up into galaxy-focus territory: a focus
-    // tween that ends at 0.15 Mpc has to pass through untouched, or every
+    // tween that ends at 0.0375 Mpc has to pass through untouched, or every
     // galaxy focus would be pushed back out again.
     expect(clampDistance(GALAXY_FOCUS_MIN_MPC, MIN_DISTANCE_MPC)).toBe(GALAXY_FOCUS_MIN_MPC);
   });

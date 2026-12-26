@@ -1,0 +1,76 @@
+/*
+ * shared.module.css — the Galaxy Renderer's composable HUD classes (form
+ * controls, section headers, the block-width button modifier). Buttons and
+ * sliders render through the app's own `Button`/`Slider` primitives; this
+ * file no longer owns their chrome. Design tokens live in the main app's
+ * `packages/shared/src/styles/global.css`, imported once from the tool's `main.tsx`, so a
+ * look tuned here transfers directly to the app's own UI. This file owns
+ * only the three tool-local status colours with no app equivalent.
+ *
+ * The `:root` block below is CSS custom properties, not class names — CSS
+ * Modules only renames class/id selectors, so these tokens stay as-written.
+ */
+
+:root {
+  /* Status colours for the perf badge and the auto-fit score/stop affordance.
+     No app equivalent — the app has no good/warn/bad semantic, so these stay
+     tool-local rather than being forced onto a palette token that means
+     something else. */
+  --tool-status-good: #5fe0a8;
+  --tool-status-warn: #e6c766;
+  --tool-status-bad: #e08a6a;
+}
+
+/* Full width is layout, not chrome — composed alongside the app's `Button`
+   (which owns the chrome) rather than folded into a color variant. */
+.blockButton {
+  width: 100%;
+}
+
+/* Form controls — the surface/border/text treatment selects and inputs share. */
+.control {
+  background: var(--surface-control);
+  color: var(--color-fg-base);
+  border: 1px solid var(--border-control);
+  font-family: var(--font-family-mono);
+  cursor: pointer;
+}
+
+/* ── Checkbox rows — a label that fills the row with its control right-aligned.
+   The ⓘ affordance sits OUTSIDE `.toggleLabel` at every call site: a label
+   forwards clicks to its control, which would fire on the info button too. ── */
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.toggleLabel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xl);
+  color: var(--color-fg-base);
+  cursor: pointer;
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ── Section headers — uppercase, letter-spaced ──────────────────────────── */
+
+.sectionHeader {
+  font-size: var(--font-size-md);
+  letter-spacing: var(--letter-spacing-widest);
+  color: var(--color-fg-dim);
+  font-weight: 600;
+  text-transform: uppercase;
+}

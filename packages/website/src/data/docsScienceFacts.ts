@@ -1,8 +1,8 @@
 import type { Fact } from '../@types/Fact';
 import { REPO_BLOB } from './siteIdentity';
 
-const CHECKED = '2026-10-07';
-const IN_REPO = 'in the Skymap repository';
+const CHECKED = '2026-12-26';
+const IN_REPO = 'in the CosmoMap repository';
 
 /**
  * What the two Science pages of the docs add to scienceFacts.ts, spread into
@@ -18,7 +18,7 @@ export const DOCS_SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'method-comoving',
     text: 'The integral has no closed form, so we integrate it by Simpson’s rule in 64 steps. The constant in front, c/H₀, is 4,283 megaparsecs. The straight-line rule, distance = cz/H₀, would put a redshift of 0.1 at 428 megaparsecs and a redshift of 1 at 4,283: 2.5 per cent and 31 per cent too far.',
-    source: `${REPO_BLOB}/src/utils/math/redshiftToDistanceMpc.ts`,
+    source: `${REPO_BLOB}/packages/shared/src/utils/math/redshiftToDistanceMpc.ts`,
     sourceLabel: `the redshift-to-distance function, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -63,8 +63,8 @@ export const DOCS_SCIENCE_FACTS: readonly Fact[] = [
   // Stars
   {
     id: 'method-star-magnitude',
-    text: 'A star’s absolute magnitude M comes from its apparent magnitude m in Gaia’s G band and the distance d we adopted. For the stars taken from Hipparcos, m is the Hipparcos magnitude and the colour is its B − V turned into BP − RP. Dust between the star and us is left uncorrected.',
-    source: `${REPO_BLOB}/tools/stars/buildStars.ts`,
+    text: 'A star’s absolute magnitude M comes from its apparent magnitude m in Gaia’s G band and the distance d we adopted. For the stars taken from Hipparcos, m is the Hipparcos magnitude and the colour is its B − V turned into BP − RP. Before M is worked out, the dust between the star and us is taken off: its amount along the line of sight comes from the Edenhofer dust map, and the star’s brightness and colour are corrected for it with the coefficients of Babusiaux and colleagues (2018) for Gaia, and with values we derived for Hipparcos. On screen the same dust is put back, so a star behind dust looks as dim and red as it would.',
+    source: `${REPO_BLOB}/tools/stars-rs/src/input/population.rs`,
     sourceLabel: `the star build, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -150,7 +150,7 @@ export const DOCS_SCIENCE_FACTS: readonly Fact[] = [
   {
     id: 'depart-snapshot',
     text: 'The map mixes times. A galaxy stands at the distance it has today, yet its light, and so its redshift, left it long ago. Inside the Solar System bodies are placed where they are at the clock’s instant, with no delay for the travel of light.',
-    source: `${REPO_BLOB}/src/utils/math/redshiftToDistanceMpc.ts`,
+    source: `${REPO_BLOB}/packages/shared/src/utils/math/redshiftToDistanceMpc.ts`,
     sourceLabel: `the redshift-to-distance function, ${IN_REPO}`,
     checked: CHECKED,
   },
@@ -219,16 +219,16 @@ export const DOCS_SCIENCE_FACTS: readonly Fact[] = [
   },
   {
     id: 'depart-star-dust',
-    text: 'Stars are drawn as catalogued, with no correction for dust: a star behind dust is dimmer and redder than it is, and reads cooler on its card.',
-    source: `${REPO_BLOB}/src/layers/starCatalog/card/utils/starLuminositySolar.ts`,
-    sourceLabel: `the star luminosity estimate, ${IN_REPO}`,
+    text: 'The dust correction of a star is as good as the dust map, which is a smooth three-dimensional estimate and not a measurement of each star: where the map misses a dense cloud, the star stays dimmer and redder than it is. The Hipparcos coefficient is our own derivation, good to about 0.01.',
+    source: `${REPO_BLOB}/tools/stars-rs/src/input/dust.rs`,
+    sourceLabel: `the dust correction, ${IN_REPO}`,
     checked: CHECKED,
   },
   {
     id: 'depart-star-steps',
     text: 'A star’s absolute magnitude is stored in 128 steps of 0.19 magnitudes from −6.0 and its colour in 64 steps of 0.08 from −0.6. Anything outside those ranges is stored at the end of the range.',
-    source: `${REPO_BLOB}/src/data/starCatalog/starCatalogFormat.ts`,
-    sourceLabel: `the star file format, ${IN_REPO}`,
+    source: `${REPO_BLOB}/src/data/starCatalog/starPhotometryLut.ts`,
+    sourceLabel: `the star magnitude and colour steps, ${IN_REPO}`,
     checked: CHECKED,
   },
   {

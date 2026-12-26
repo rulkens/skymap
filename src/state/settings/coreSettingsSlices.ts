@@ -3,6 +3,7 @@
 import { bloomSlice } from './core/bloomSlice';
 import { cameraControlsSlice } from './core/cameraControlsSlice';
 import { debugSlice } from './core/debugSlice';
+import { extinctionSlice } from './core/extinctionSlice';
 import { filmSlice } from './core/filmSlice';
 import { focusMovesSlice } from './core/focusMovesSlice';
 import { hdrSlice } from './core/hdrSlice';
@@ -20,6 +21,7 @@ export const CORE_SETTINGS_SLICES = [
   hdrSlice,
   bloomSlice,
   filmSlice,
+  extinctionSlice,
   labelsSlice,
   pickingSlice,
   debugSlice,

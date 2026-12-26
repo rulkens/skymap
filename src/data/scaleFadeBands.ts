@@ -11,7 +11,6 @@
  */
 
 import type { FadeBand } from '../@types/math/FadeBand';
-import { BODY_GLINT_MAX_PX } from './bodies/bodyGlintMaxPx';
 import { backdropBand } from '../utils/math/backdropBand';
 import { regionById } from '../utils/regions/regionById';
 import { SCALE_UNITS } from './scaleUnits';
@@ -27,13 +26,6 @@ export const SCALE_FADE_BANDS = {
   // 0 ⇒ no render"), so this far-dissolve is the binding smooth gate; the 2×/10×
   // multiples are an eye-tuning starting point.
   bodyGlintBackdrop: backdropBand(SOLAR_SYSTEM_EXTENT_MPC),
-
-  // Keyed on: a scene BODY's apparent diameter, px — a recede fade, glint full
-  // at/below 1 px. Over the BODY_GLINT_MAX_PX→1 px band the glint fades in
-  // while the mesh still draws: a popless handoff, BY CONSTRUCTION only while
-  // `goneAt` IS the partition-boundary symbol `BODY_GLINT_MAX_PX` — one
-  // source, cannot drift.
-  bodyGlint: { fullAt: 1, goneAt: BODY_GLINT_MAX_PX },
 
   // Keyed on: CAMERA distance from the `solar-system` region's anchor (the
   // Sun), Mpc. Holds the sky bake a reflection probe is captured over, so the

@@ -17,7 +17,7 @@ export function openAboutWindow(parent: BrowserWindow): BrowserWindow {
       minimizable: false,
       maximizable: false,
       fullscreenable: false,
-      title: 'About Skymap',
+      title: 'About CosmoMap',
       backgroundColor: '#000000',
       ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
     },

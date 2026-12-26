@@ -25,7 +25,7 @@ const CONTROL =
 // presses: the band is read from where a press lands. Not -webkit-app-region: once the loading
 // curtain's view has been laid over the window and lifted, the region stops taking presses.
 const DRAG_EDGE_CSS = `
-#skymap-drag-edge {
+#cosmomap-drag-edge {
   position: fixed;
   inset: 0 0 auto;
   z-index: 2147483647;
@@ -34,13 +34,13 @@ const DRAG_EDGE_CSS = `
   background: linear-gradient(90deg, transparent, rgba(120, 180, 255, 0.45) 30%,
     rgba(180, 220, 255, 0.7) 50%, rgba(120, 180, 255, 0.45) 70%, transparent);
 }
-#skymap-drag-edge[hidden] { display: none; }
-html.skymap-grab, html.skymap-grab * { cursor: grab !important; }
-html.skymap-grabbing, html.skymap-grabbing * { cursor: grabbing !important; }
+#cosmomap-drag-edge[hidden] { display: none; }
+html.cosmomap-grab, html.cosmomap-grab * { cursor: grab !important; }
+html.cosmomap-grabbing, html.cosmomap-grabbing * { cursor: grabbing !important; }
 `;
 
 const edge = document.createElement('div');
-edge.id = 'skymap-drag-edge';
+edge.id = 'cosmomap-drag-edge';
 edge.hidden = true;
 let dragging = false;
 const inBand = (event: MouseEvent): boolean =>
@@ -53,7 +53,7 @@ const end = (): void => {
   moved = true;
   // Only the click this press makes; a later one is the sky's again.
   setTimeout(() => (moved = false), 300);
-  document.documentElement.classList.remove('skymap-grabbing');
+  document.documentElement.classList.remove('cosmomap-grabbing');
   ipcRenderer.send(SKY_DRAG_CHANNEL, false);
 };
 
@@ -66,7 +66,7 @@ window.addEventListener(
     event.stopImmediatePropagation();
     event.preventDefault();
     document.documentElement.setPointerCapture(event.pointerId);
-    document.documentElement.classList.add('skymap-grabbing');
+    document.documentElement.classList.add('cosmomap-grabbing');
     dragging = true;
     ipcRenderer.send(SKY_DRAG_CHANNEL, true);
   },
@@ -76,7 +76,7 @@ window.addEventListener(
   'pointermove',
   (event) => {
     if (dragging) return event.stopImmediatePropagation();
-    document.documentElement.classList.toggle('skymap-grab', inBand(event));
+    document.documentElement.classList.toggle('cosmomap-grab', inBand(event));
   },
   true,
 );
@@ -114,7 +114,7 @@ ipcRenderer.on(SKY_WINDOWED_CHANNEL, (_event, windowed: unknown) => {
   edge.hidden = windowed !== true;
   if (edge.hidden) {
     end();
-    document.documentElement.classList.remove('skymap-grab');
+    document.documentElement.classList.remove('cosmomap-grab');
   }
 });
 

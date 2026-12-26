@@ -1,8 +1,8 @@
-/** The element's width in px, kept current while it resizes; a fixed fallback until it is measured. */
 import { useLayoutEffect, useState, type RefObject } from 'react';
 
 import { FALLBACK_TRACK_PX } from './Ruler.constants';
 
+/** The element's width in px, kept current while it resizes; a fixed fallback until it is measured. */
 export function useTrackWidth(ref: RefObject<HTMLElement | null>): number {
   const [width, setWidth] = useState(FALLBACK_TRACK_PX);
   useLayoutEffect(() => {

@@ -1,12 +1,3 @@
-/**
- * encodeLabelSource — one source's labels into `into` from record `start`: calls `items`, then
- * `describe` per item, lays out each text (memoised by `textLayoutOf`) into the glyph buffer and
- * writes the record. Returns the record count. Skipped, with the remembered count, while the
- * source's `changes` value and both start offsets are what the last encode saw: a source after
- * one whose count changed moves, and is written again. Records past `capacity` are dropped, and
- * so is a label whose glyphs do not all fit: whole, never cut off mid-word.
- */
-
 import { packPickWord } from '../../data/selectionEncoding';
 import type { EngineState } from '../../@types/engine/state/EngineState';
 import type { LabelSource } from '../../@types/engine/layer/LabelSource';
@@ -19,6 +10,14 @@ import { writeGlyphInstances } from '../../services/gpu/labelLayout/writeGlyphIn
 import { markRecordsDirty } from './markRecordsDirty';
 import { writeLabelRecord } from './writeLabelRecord';
 
+/**
+ * one source's labels into `into` from record `start`: calls `items`, then
+ * `describe` per item, lays out each text (memoised by `textLayoutOf`) into the glyph buffer and
+ * writes the record. Returns the record count. Skipped, with the remembered count, while the
+ * source's `changes` value and both start offsets are what the last encode saw: a source after
+ * one whose count changed moves, and is written again. Records past `capacity` are dropped, and
+ * so is a label whose glyphs do not all fit: whole, never cut off mid-word.
+ */
 export function encodeLabelSource<Item>(
   source: LabelSource<Item>,
   state: EngineState,
@@ -57,7 +56,7 @@ export function encodeLabelSource<Item>(
       alignY: row.placement === 'above' ? 'bottom' : 'center',
     });
     if (glyph + quads.length > into.glyphCapacity) continue;
-    writeGlyphInstances(quads, at, FONT_IDS.indexOf(row.font), into, glyph);
+    writeGlyphInstances(quads, at, FONT_IDS.indexOf(row.font), into.glyphs, glyph);
     writeLabelRecord(into, at, description, style, glyph, quads.length);
 
     const { position, pick } = description;

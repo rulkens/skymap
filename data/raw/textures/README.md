@@ -68,7 +68,7 @@ cloud-screened composite of many MODIS Terra passes over that month. Which month
 you pull is therefore a visible choice, not a version number. August was picked
 for a green northern hemisphere.
 
-Every month is published twice over, and skymap uses both publications:
+Every month is published twice over, and CosmoMap uses both publications:
 
 - the **21600×10800 whole-globe equirect**, which `build-textures` tiers into
   Earth's `surface` map (the whole-globe base texture), and
@@ -93,7 +93,7 @@ URL and attribution string reads it from there.
 
 `npm run fetch-cloud-inputs -- --confirm` also pulls the other eleven 21600×10800 equirects
 (`world.topo.bathy.2004MM.3x21600x10800.jpg`, about 30 MB each, 360 MB for all twelve). It pulls
-them and the clouds TIFF below from Skymap's R2 mirror (`data/raw/textures/<file>`, see
+them and the clouds TIFF below from CosmoMap's R2 mirror (`data/raw/textures/<file>`, see
 `docs/DEPLOY.md`), not NASA, and refuses any file `textures.sha256` does not pin. The cloud bake cuts its ice mask from the month matching the bake date. The app never reads them: it
 uses only the vintage month above. One table (`tools/utils/io/BMNG_MONTHS.ts`) describes the
 twelve; same NASA media guidelines and credit.

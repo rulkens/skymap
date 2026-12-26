@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 import { describe, it, expect, vi } from 'vitest';
 import { clipPathDebugPass } from '../../../../../src/services/engine/frame/passes/clipPathDebugPass';
 import { NEAR0, slabViewOf } from '../../../../../src/services/engine/frame/slabs';
@@ -8,9 +9,21 @@ import type { EngineState } from '../../../../../src/@types/engine/state/EngineS
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { Slab } from '../../../../../src/@types/engine/frame/Slab';
 import type { ClipPathSnapshot } from '../../../../../src/@types/engine/debug/ClipPathSnapshot';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import type { Mat4 } from 'wgpu-matrix';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
+
+vi.mock('../../../../../src/services/gpu/renderers/devTools/render/draw/drawDebugLines', () => ({
+  drawDebugLines: (
+    pass: unknown,
+    r: { setLines: (l: unknown) => void; draw: (...a: unknown[]) => void },
+    lines: unknown,
+    ...rest: unknown[]
+  ) => {
+    r.setLines(lines);
+    r.draw(pass, ...rest);
+  },
+}));
 
 /**
  * The clip-path overlay projects through NEAR0 (see the layer header): a
@@ -46,7 +59,7 @@ function makeCtx(): FrameView {
     precision: 'f64',
     reversedZ: true,
   };
-  return {
+  return fake<FrameView>({
     snapshot: {
       isReady: true,
       nowMs: 0,
@@ -73,7 +86,7 @@ function makeCtx(): FrameView {
     drawCamPos: CAM_POS as Readonly<[number, number, number]>,
     drawPxPerRad: 720,
     frustum: symmetricFrustum((60 * Math.PI) / 180, 1280 / 720),
-  } as unknown as FrameView;
+  });
 }
 
 function makeRendererSpy() {
@@ -91,7 +104,7 @@ function makeRendererSpy() {
 const EYE_A: Vec3 = [1e-7, 0, 0];
 const EYE_B: Vec3 = [4e-7, 1e-7, -2e-7];
 const SNAPSHOT: ClipPathSnapshot = {
-  clipId: 'demo' as ClipPathSnapshot['clipId'],
+  clipId: 'flowOrbit' as ClipPathSnapshot['clipId'],
   durationSec: 10,
   samples: [
     { t: 0, eye: EYE_A, target: [1.1e-7, 0, 0], distance: 2e-7, speed01: 0 },
@@ -104,11 +117,11 @@ function makeState(opts: {
   snapshot: ClipPathSnapshot | null;
   scrub01?: number;
 }): EngineState {
-  return {
+  return fake<EngineState>({
     gpu: { debugLineRenderer: opts.renderer },
     subsystems: { clipPathInspector: { current: () => opts.snapshot } },
-    settings: { debug: { clipPathInspect: { clipId: 'demo', scrub01: opts.scrub01 ?? 0 } } },
-  } as unknown as EngineState;
+    settings: { debug: { clipPathInspect: { clipId: 'flowOrbit', scrub01: opts.scrub01 ?? 0 } } },
+  });
 }
 
 const PASS_STUB = { draw: vi.fn() } as unknown as GPURenderPassEncoder;
@@ -117,13 +130,17 @@ describe('clipPathDebugPass.enabled', () => {
   it('is false when there is no snapshot', () => {
     const state = makeState({ renderer: makeRendererSpy(), snapshot: null });
     const ctx = makeCtx();
-    expect(clipPathDebugPass.enabled(state, ctx, slabViewOf(ctx, NEAR0))).toBe(false);
+    expect(
+      clipPathDebugPass.enabled({ state, ctx, view: slabViewOf(ctx, NEAR0), sampledDepth: null }),
+    ).toBe(false);
   });
 
   it('is true when renderer + snapshot both present', () => {
     const state = makeState({ renderer: makeRendererSpy(), snapshot: SNAPSHOT });
     const ctx = makeCtx();
-    expect(clipPathDebugPass.enabled(state, ctx, slabViewOf(ctx, NEAR0))).toBe(true);
+    expect(
+      clipPathDebugPass.enabled({ state, ctx, view: slabViewOf(ctx, NEAR0), sampledDepth: null }),
+    ).toBe(true);
   });
 });
 
@@ -132,7 +149,17 @@ describe('clipPathDebugPass.draw', () => {
     const renderer = makeRendererSpy();
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
-    clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state);
+    clipPathDebugPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, NEAR0),
+      ctx,
+      state,
+      renderers: {
+        debugLineRenderer: state.gpu.debugLineRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
 
     expect(renderer.setLines).toHaveBeenCalledOnce();
     const lines = renderer.setLines.mock.calls[0]![0]!;
@@ -154,7 +181,17 @@ describe('clipPathDebugPass.draw', () => {
     const renderer = makeRendererSpy();
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
-    clipPathDebugPass.draw(PASS_STUB, slabViewOf(ctx, NEAR0), ctx, state);
+    clipPathDebugPass.draw({
+      pass: PASS_STUB,
+      view: slabViewOf(ctx, NEAR0),
+      ctx,
+      state,
+      renderers: {
+        debugLineRenderer: state.gpu.debugLineRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const routeSeg = renderer.setLines.mock.calls[0]![0]![0]!;
     const relA: Vec3 = [EYE_A[0] - CAM_POS[0], EYE_A[1] - CAM_POS[1], EYE_A[2] - CAM_POS[2]];
@@ -172,7 +209,17 @@ describe('clipPathDebugPass.draw', () => {
     const state = makeState({ renderer, snapshot: SNAPSHOT, scrub01: 0 });
     const ctx = makeCtx();
     const view = slabViewOf(ctx, NEAR0);
-    clipPathDebugPass.draw(PASS_STUB, view, ctx, state);
+    clipPathDebugPass.draw({
+      pass: PASS_STUB,
+      view,
+      ctx,
+      state,
+      renderers: {
+        debugLineRenderer: state.gpu.debugLineRenderer! as never,
+      },
+      sampled: {},
+      sampledDepth: null,
+    });
 
     const usedVp = renderer.draw.mock.calls[0]![1]! as Float32Array;
     expect(Array.from(usedVp)).not.toEqual(Array.from(view.vp));

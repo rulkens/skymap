@@ -7,8 +7,8 @@ import { isFeedbackNote } from '../../../tools/site/utils/isFeedbackNote';
 
 describe('feedbackNoteStem', () => {
   it('has no colons or milliseconds and names the page', () => {
-    expect(feedbackNoteStem('2026-10-06T14:03:22.123Z', '/home/classroom/', 2)).toBe(
-      '2026-10-06T14-03-22Z-home-classroom-2',
+    expect(feedbackNoteStem('2026-10-06T14:03:22.123Z', '/classroom/', 2)).toBe(
+      '2026-10-06T14-03-22Z-classroom-2',
     );
   });
 
@@ -23,7 +23,7 @@ describe('feedbackIndexLine', () => {
   const note = {
     text: 'Too dark\nsecond line',
     timestamp: '2026-10-06T14:03:22.123Z',
-    page: { path: '/home/' },
+    page: { path: '/' },
     element: {
       selector: 'section.hero > h1',
       source: {
@@ -38,7 +38,7 @@ describe('feedbackIndexLine', () => {
     const line = feedbackIndexLine(note, 'stem');
     expect(line).not.toContain('\n');
     expect(line).toBe(
-      '- 2026-10-06 14:03:22Z · /home/ · `section.hero > h1` · packages/website/src/components/pages/home/Flight/Flight.tsx:65:9 (ancestor) · Too dark · stem.json',
+      '- 2026-10-06 14:03:22Z · / · `section.hero > h1` · packages/website/src/components/pages/home/Flight/Flight.tsx:65:9 (ancestor) · Too dark · stem.json',
     );
   });
 

@@ -13,7 +13,7 @@
 #
 # The package prefix used in WESL `import` paths (e.g.
 # `import package::lib::math::saturate;`) is the literal token `package`
-# — verified empirically. The npm package.json `name` ("skymap") does
+# — verified empirically. The npm package.json `name` ("cosmomap") does
 # NOT resolve as the prefix; only `package::` does.
 #
 # Why we picked `?static` over `?link`:

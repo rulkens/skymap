@@ -1,10 +1,10 @@
+import { useEffect, type RefObject } from 'react';
+
 /**
  * A focused button that turns disabled (Undo after the last undo, Zoom out at Fit) drops focus to
  * the page, where the dock's keys no longer land. This moves it to the dock root instead. A
  * MutationObserver fires before the browser's focus fix-up, while the button still holds focus.
  */
-import { useEffect, type RefObject } from 'react';
-
 export function useFocusRescue(root: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const dock = root.current;

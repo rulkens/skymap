@@ -1,8 +1,8 @@
-/** A channel set aimed at the drawn camera's value on its channel, keeping its timing and space. */
 import type { Effect } from '../../../../../../src/@types/animation/Effect';
 import type { CapturedView } from '../../../@types/kinds/CapturedView';
 import type { RowSubjects } from '../../../@types/rows/RowSubjects';
 
+/** A channel set aimed at the drawn camera's value on its channel, keeping its timing and space. */
 export function setFromView(step: RowSubjects['set'], { pose, fovYRad }: CapturedView): Effect {
   const drawn = {
     distance: pose.distance,

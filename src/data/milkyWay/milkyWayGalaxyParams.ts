@@ -10,7 +10,7 @@ import type { GalaxyParams } from '../../@types/galaxy/GalaxyParams';
 import { MILKY_WAY_DISC_RADIUS_KPC } from './galacticCenter';
 
 /**
- * Fixed generation seed. `packGenerationUniforms.ts` derives an undefined
+ * Fixed generation seed. `generationUniformValues.ts` derives an undefined
  * `params.seed` as `((seed ?? 0) | 0 || 1)`, so leaving `seed` unset was
  * already, implicitly, seed 1 — pinning it makes that explicit rather than
  * changing what gets drawn.
@@ -51,7 +51,9 @@ export const MILKY_WAY_GALAXY_PARAMS: GalaxyParams = {
     // the boxy bulge alone. Pinned rather than drawn because the draw landed at
     // 2.6°, all but along our line of sight — the one orientation the real bar
     // is known not to have. `barStrength` still sets the LENGTH (4.41 kpc here).
-    barAngleDeg: 27,
+    // Negative: the model's +z is l=90 (`milkyWayModelMatrix`), and the near end,
+    // on -x, lies at positive longitude.
+    barAngleDeg: -27,
     // Old-star (K-band) light traces only TWO arms — Scutum-Centaurus and
     // Perseus — while young tracers (HII/CO/masers) ride all four (Drimmel &
     // Spergel 2001). armCount is 4 for the young structure, and armTable's
@@ -63,7 +65,7 @@ export const MILKY_WAY_GALAXY_PARAMS: GalaxyParams = {
     youngStars: 0.56,
     metallicity: 0.56,
     // F98's vertical profile is sech²(Z / 0.346 kpc); the Gaussian of equal
-    // variance (π²h²/12) has σ = 0.314 kpc, and `packGenerationUniforms` builds
+    // variance (π²h²/12) has σ = 0.314 kpc, and `generationUniformValues` builds
     // the disc at diskHeight = 0.055 * outerRadius * this — 0.188 units here.
     diskThickness: 0.33,
     // A fraction of `outerRadius`, which `milkyWayCalibration.ts` maps onto

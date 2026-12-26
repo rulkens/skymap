@@ -83,8 +83,8 @@ well-exposed for whatever you are near — that is what makes multi-scale naviga
   visual system, which SpaceEngine deliberately declined to do.
 
 Common recipe: (1) real apparent magnitude → flux, (2) **scene-adaptive exposure** ← the
-keystone skymap lacks, (3) manual brightness + magnitude-limit override, (4) bloom/glow for
-bright sources, (5) a **realism toggle** (enhanced/compressed ↔ physical). Skymap has (3) and
+keystone CosmoMap lacks, (3) manual brightness + magnitude-limit override, (4) bloom/glow for
+bright sources, (5) a **realism toggle** (enhanced/compressed ↔ physical). CosmoMap has (3) and
 (4), a _static_ exposure, and the six currencies above.
 
 Sources: [Gaia Sky star rendering](https://gaia.ari.uni-heidelberg.de/gaiasky/docs/3.4.0/Star-rendering.html),

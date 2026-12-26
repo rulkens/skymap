@@ -1,7 +1,7 @@
 /**
- * The Skymap mark, "Void": one cell of the cosmic web, an empty void walled by filaments that thin
+ * The CosmoMap mark, "Void": one cell of the cosmic web, an empty void walled by filaments that thin
  * between the clusters at its corners and run on out of the tile. SVG markup in a 0..100 square, for
- * skymapIcon to set on a tile. Colours are SVG 1.1 hex and opacity so sharp's librsvg draws it as
+ * cosmoMapIcon to set on a tile. Colours are SVG 1.1 hex and opacity so sharp's librsvg draws it as
  * Chromium does.
  */
 import type { MarkDrawing } from '../@types/MarkDrawing';

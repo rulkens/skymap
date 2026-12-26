@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import cx from 'classnames';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import s from './InspectorRow.module.css';
 
 type InspectorRowProps = {

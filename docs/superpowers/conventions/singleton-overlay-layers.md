@@ -4,7 +4,7 @@
 > global layer_ the user toggles on and off — filaments, the Milky-Way
 > impostor, the flow field — not a per-point survey and not a per-field volume.
 >
-> **Status.** Skymap convention. It names the pattern those layers already
+> **Status.** CosmoMap convention. It names the pattern those layers already
 > follow so the next one slots in the same way instead of inventing a fourth
 > mechanism.
 

@@ -1,3 +1,19 @@
+import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
+import { passDef } from '../../../../services/engine/frame/passDef';
+import { drawStar } from '../render/draw/drawStar';
+import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
+import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
+import { SCALE_UNITS } from '../../../../data/scaleUnits';
+import { composeBodyMvp } from '../../../../utils/camera/bodyCompose/composeBodyMvp';
+import { IDENTITY_MAT3 } from '../../../../utils/math/identityMat3';
+import { narrowMat4 } from '../../../../utils/math/narrowMat4';
+import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
+import { positionedSeededStars } from '../../seededStars/present/positionedSeededStars';
+import { SEEDED_STAR_REFS } from '../../seededStars/present/seededStarRefs';
+import { seededStarsHandedZero } from '../../seededStars/present/seededStarsHandedZero';
+import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
+import { packPickWord } from '../../../../data/selectionEncoding';
+
 /**
  * starSpheresPass — the resolved seeded stars as true-scale, flat-emissive
  * spheres in the depth-bearing `foreground:0` target.
@@ -54,33 +70,22 @@
  * through ctx state) — the render origin is fixed at the Sun for the
  * zoom-to-earth fold.
  */
-
-import type { ContentPass } from '../../../../@types/engine/frame/ContentPass';
-import type { StarCatalogRuntime } from '../../@types/StarCatalogRuntime';
-import { RENDER_ORIGIN_MPC } from '../../../../data/renderOrigin';
-import { SCALE_UNITS } from '../../../../data/scaleUnits';
-import { composeBodyMvp } from '../../../../utils/camera/bodyCompose/composeBodyMvp';
-import { IDENTITY_MAT3 } from '../../../../utils/math/identityMat3';
-import { narrowMat4 } from '../../../../utils/math/narrowMat4';
-import { sceneBodyPresentation } from '../../../../services/engine/frame/sceneBodyPresentation';
-import { positionedSeededStars } from '../../seededStars/present/positionedSeededStars';
-import { SEEDED_STAR_REFS } from '../../seededStars/present/seededStarRefs';
-import { seededStarsHandedZero } from '../../seededStars/present/seededStarsHandedZero';
-import { drawFlooredSpherePick } from '../render/drawFlooredSpherePick';
-import { packPickWord } from '../../../../data/selectionEncoding';
-
 export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starCatalog'> {
-  return {
+  return passDef({
     name: 'star-spheres',
     fade: 'starCatalog',
 
-    enabled(_state, ctx, _view, fade) {
+    drawRenderers: () => ({ starRenderer: runtime.starRenderer }),
+
+    pickRenderers: (state) => ({ picks: state.gpu.bodyPickRenderer }),
+
+    enabled({ ctx, fade }) {
       // Fade first, sort last — see the module header's gate note.
       if (seededStarsHandedZero(fade)) return false;
       return sceneBodyPresentation(ctx).resolved.some(({ body }) => SEEDED_STAR_REFS.has(body.id));
     },
 
-    draw(pass, view, ctx, _state, fade) {
+    draw({ pass, view, ctx, renderers: { starRenderer }, fade }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
 
       // Compose each resolved star's MVP from the slab's f64 vp — see the
@@ -89,7 +94,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
       // star is a flat-emissive sphere — rotation-invariant — so it carries the
       // identity orientation rather than a baked facing; `oblateness` (absent ⇒
       // 0 ⇒ sphere) flattens the polar axis in the compose.
-      for (const star of spheres) {
+      for (const [i, star] of spheres.entries()) {
         const mvp = composeBodyMvp(
           view.slab.vp,
           star.positionMpc,
@@ -101,7 +106,7 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
         // Narrow here, at the GPU draw call — composeBodyMvp returns f64. The sphere
         // blends at its catalog's value; core admits it only while that is above 0.
         const opacity = fade[SEEDED_STAR_REFS.get(star.id)!.item];
-        runtime.starRenderer.draw(pass, narrowMat4(mvp), star.color, opacity);
+        drawStar(pass, starRenderer, narrowMat4(mvp), star.color, opacity);
       }
     },
 
@@ -121,12 +126,9 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
     //
     // This row self-binds its own @group(0) pick camera inside `drawSphere` (the
     // sphere pick's per-draw uniform), like every other pickable row.
-    drawPick(pass, view, ctx, state) {
-      const pickRenderer = state.gpu.bodyPickRenderer;
-      if (pickRenderer === null) return;
-
+    drawPick({ pass, view, ctx, renderers: { picks: pickRenderer } }) {
       const spheres = positionedSeededStars(sceneBodyPresentation(ctx).resolved);
-      for (const star of spheres) {
+      for (const [i, star] of spheres.entries()) {
         const packedId = packPickWord(runtime.pickCodes.pickCodeOf(star.source), star.seedIndex);
         // Floor the PICK radius to the shared min footprint (visual sphere
         // untouched) via the shared `drawFlooredSpherePick` recipe: a just-resolved
@@ -142,8 +144,9 @@ export function starSpheresPass(runtime: StarCatalogRuntime): ContentPass<'starC
           orientation: IDENTITY_MAT3,
           oblateness: star.oblateness,
           packedId,
+          callKey: `star-${view.slab.index}-${i}`,
         });
       }
     },
-  };
+  });
 }

@@ -1,7 +1,7 @@
 /**
  * VolumeIcon — the mounted dmg's icon: an external drive in the icon's navy, seen a little from above,
  * with the Void mark on its top face. Drawn on Apple's 1024 grid; the drop shadow is its own shape
- * under the body, never a filter on it (that bands the navy, see website utils/skymapIcon).
+ * under the body, never a filter on it (that bands the navy, see website utils/cosmoMapIcon).
  */
 
 import type { ReactNode } from 'react';

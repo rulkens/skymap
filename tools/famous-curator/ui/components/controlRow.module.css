@@ -1,0 +1,20 @@
+/* A labelled control in the right panel. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-tertiary);
+}
+
+.check {
+  composes: row;
+}
+
+.check input[type='checkbox'] {
+  accent-color: var(--color-accent);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}

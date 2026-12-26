@@ -30,13 +30,11 @@ fn median3(red: f32, green: f32, blue: f32) -> f32 {
 //
 //   fill   : smoothstep(-aa, +aa, sdf)
 //             — one-pixel AA band straddling the contour.
-//   outline: smoothstep(-aa - outlineSdf, -aa, sdf) * (1 - fill)
-//             — covers sdf in [-outlineSdf, 0]; the (1 - fill) factor masks the
-//               inside half so the outline doesn't bleed into the glyph body.
+//   outline: an even band over sdf in [-outlineSdf, 0], anti-aliased at its outer
+//             limit; the (1 - fill) factor keeps it out of the glyph body.
 //
-// 'outlineSdf' is in SDF units (the same units 'sdf' lives in); the vertex
-// stage converts from em-fraction via
-//   widthInSdfUnits = (outlineEmFrac * ATLAS_EM_PX) / DISTANCE_RANGE_PX
+// 'outlineSdf' is in SDF units (atlas px / DISTANCE_RANGE_PX, the units 'sdf'
+// lives in). Zero width goes with a zero outline colour (labels3d).
 //
 // Composite is over(outline, fill): result = top + bottom * (1 - top.a).
 fn shadeMsdf(
@@ -56,12 +54,13 @@ fn shadeMsdf(
   // Fill mask (1 inside the glyph, 0 outside, smoothed at the edge).
   let fillMask = smoothstep(-antialiasWidth, antialiasWidth, sdf);
 
-  // Outline mask covers sdf in [-outlineSdf, 0] but is masked OUT inside the
-  // glyph.  When outlineSdf == 0 the smoothstep collapses to a single-point
-  // step at sdf=0 — the mask is then identically zero outside the glyph (no
-  // contribution) and cancelled by (1 - fillMask) inside.  So a zero outline
-  // width contributes nothing.
-  let outlineBand = smoothstep(-antialiasWidth - outlineSdf, -antialiasWidth, sdf);
+  // The lower edge stays above -0.5, where the field saturates: at the widest
+  // outline a band reaching it would tint the whole quad.
+  let outlineBand = smoothstep(
+    max(-outlineSdf - antialiasWidth, antialiasWidth * 0.5 - 0.5),
+    -outlineSdf + antialiasWidth,
+    sdf,
+  );
   let outlineMask = outlineBand * (1.0 - fillMask);
 
   let fillPM    = color        * fillMask;

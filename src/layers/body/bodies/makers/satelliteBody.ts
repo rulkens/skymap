@@ -14,6 +14,7 @@ export function satelliteBody(spec: BodySpec): PlanetBody {
     label: spec.label,
     surface: { datumRadiusM: spec.datumRadiusM, reliefM: spec.reliefM ?? [0, 0] },
     albedo: spec.albedo,
+    geometricAlbedo: spec.geometricAlbedo,
     resolvePx: BODY_GLINT_MAX_PX,
     captionKind: 'planet',
   };

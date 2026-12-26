@@ -38,7 +38,7 @@ import type { UnitPoint } from '../../@types/input/UnitPoint';
 export function* inputSourceSaga(source: InputSourceId, channel: EventChannel<DeviceEvent>) {
   // Latched at each press: a `shift+c` mid-gesture must not change the running gesture's intent,
   // nor the table its tap is judged by. The next press reads the new scheme.
-  let bindings: BindingTable = CONTROL_BINDINGS.skymap;
+  let bindings: BindingTable = CONTROL_BINDINGS.cosmomap;
   let recognizer = initialRecognizerState();
   let held: HeldIntent | null = null;
   let motion: Motion[] = [];

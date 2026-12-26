@@ -80,7 +80,7 @@ src/@types/camera/orbitCamera/CameraState.d.ts, src/state/camera/cameraSlice.ts,
 src/services/engine/subsystems/clipPlayer.ts, src/@types/engine/subsystems/ClipPlayer.d.ts   1.3
 src/state/camera/selectors.ts, src/services/engine/engine.ts, tests that build a LiveCameraRuntime   1.4
 src/services/engine/frame/runFrame.ts, src/state/perf/installPerfHook.ts,
-  src/state/perf/@types/SkymapPerfHook.d.ts, tools/perf/cpuPerf.ts, tools/perf/README.md     1.5
+  src/state/perf/@types/CosmoMapPerfHook.d.ts, tools/perf/cpuPerf.ts, tools/perf/README.md     1.5
 packages/studio/src/@types/session/StudioState.d.ts, session/state/{studioSlice,initialState,selectors}.ts   2.1
 packages/studio/src/session/sagas/studioSessionSaga.ts                             2.2, 2.3
 packages/studio/src/@types/kinds/RowKindSpec.d.ts, kinds/data/{cameraKinds,subjectKinds,sceneKinds,
@@ -302,7 +302,7 @@ As built: Q-F ruled A (owner, 2026-11-11). The sim test lives in `tests/services
 ### Task 1.5: a scrub can be priced
 
 **Files:** `src/services/engine/frame/runFrame.ts` (`:73`), `src/state/perf/installPerfHook.ts`,
-`src/state/perf/@types/SkymapPerfHook.d.ts`, `tools/perf/cpuPerf.ts`, `tools/perf/README.md`
+`src/state/perf/@types/CosmoMapPerfHook.d.ts`, `tools/perf/cpuPerf.ts`, `tools/perf/README.md`
 
 - A `clip:tick` CPU span around `clipPlayer.tick` (`cpuSpans.on ? performance.now() : 0`, as `runFrame.ts:234-239`
   does for labels).

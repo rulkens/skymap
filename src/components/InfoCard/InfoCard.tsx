@@ -9,21 +9,20 @@
  * Detail body for the MobileSheet to wrap.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import cx from 'classnames';
 import { targetEq } from '../../services/engine/helpers/targetEq';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { APP_COMPOSITION } from '../../compositions/app';
 import { detailCardTable } from './detailCardTable';
 import { detailCardFor } from '../../utils/infoCard/detailCardFor';
 import styles from './InfoCard.module.css';
+import type { Layer } from '../../@types/engine/layer/Layer';
 import type { FocusableTargetBase } from '../../@types/engine/selection/FocusableTargetBase';
 
-// Folded at module load so a missing arm throws at boot, not on the first hover.
-const DETAIL_CARD = detailCardTable(APP_COMPOSITION.layers);
-
 export type InfoCardProps = {
+  /** The composed Layers whose selection kinds supply the detail-card arms. */
+  layers: readonly Layer<string, unknown>[];
   /** The target under the cursor, or null on empty sky. */
   hovered: FocusableTargetBase | null;
   /** The pinned target, or null. Owns the detail slot; a different hovered target previews beneath. */
@@ -34,8 +33,10 @@ export type InfoCardProps = {
   onClose?: () => void;
 };
 
-function InfoCard({ hovered, selected, onFocus, onClose }: InfoCardProps): ReactNode {
+function InfoCard({ layers, hovered, selected, onFocus, onClose }: InfoCardProps): ReactNode {
   const isMobile = useIsMobile();
+  // A missing arm throws on first render, not on the first hover.
+  const DETAIL_CARD = useMemo(() => detailCardTable(layers), [layers]);
   // Bound here so a card never rebuilds its target's identity; stable across hover changes.
   const focusSelected = useCallback(() => {
     if (selected !== null) onFocus?.(selected);

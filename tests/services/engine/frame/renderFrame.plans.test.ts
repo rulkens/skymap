@@ -1,8 +1,10 @@
+import { fake } from '../../../helpers/fake';
 /**
  * renderFrame — plan-row wiring. A `once`-scope section's plan rows run
  * before `scheduleCubemapCaptures` (it reads the settling vote) and before
  * any encoder exists; a `perView` section's own plan rows run once per view,
- * before that view's own encoder opens.
+ * before that view's own encoder opens. Each view's written rows follow it across
+ * the batches its steps are split into.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -24,16 +26,20 @@ import { VIEW_RIGS } from '../../../../src/data/rendering/viewRigs';
 import { createDisabledGpuTimingService } from '../../../../src/services/gpu/timing/gpuTimingService';
 import type { FrameContentPlanner } from '../../../../src/@types/engine/frame/FrameContentPlanner';
 import type { FrameView } from '../../../../src/@types/engine/frame/FrameView';
+import type { DeepPartial } from '../../../helpers/@types/DeepPartial';
+import type { ViewRigKey } from '../../../../src/@types/engine/frame/ViewRigKey';
+import type { ReadyFrameContext } from '../../../../src/@types/engine/frame/ReadyFrameContext';
 import type { EngineState } from '../../../../src/@types/engine/state/EngineState';
 
-const VIEW_RIG_KEY = '__plansTest';
+// Not a real `ViewRigKey`: each test registers a rig under it in `VIEW_RIGS`.
+const VIEW_RIG_KEY = '__plansTest' as ViewRigKey;
 
 /** The state `renderFrame` reads on the `VIEW_RIG_KEY` rig, with these rows registered. */
 function makeState(
   planners: readonly FrameContentPlanner<unknown>[],
-  passes: readonly unknown[] = [],
+  passes: DeepPartial<EngineState>['passes'] = [],
 ): EngineState {
-  return {
+  return fake<EngineState>({
     viewRig: VIEW_RIG_KEY,
     frameIndex: 0,
     perViewPlanMemory: new Map(),
@@ -47,7 +53,7 @@ function makeState(
     },
     passes,
     planners,
-  } as unknown as EngineState;
+  });
 }
 
 /** One `renderFrame` over a mock device and swap chain. */
@@ -83,7 +89,7 @@ describe('renderFrame — plan rows', () => {
   });
 
   it('runs a once-section plan before scheduleCubemapCaptures, and a perView-section plan per view before that view opens its own encoder', () => {
-    const snapshot = {
+    const snapshot = fake<ReadyFrameContext>({
       isReady: true,
       slabBodyCandidates: [],
       nowMs: 0,
@@ -92,9 +98,9 @@ describe('renderFrame — plan rows', () => {
       renderTargets: { viewOf: () => ({}), specOf: () => ({ format: 'bgra8unorm' }) },
       renderedTargets: new Set<string>(),
       plans: createFramePlannerResultStore(),
-    };
+    });
     const makeView = (viewSlot: number): FrameView =>
-      ({
+      fake<FrameView>({
         snapshot,
         vp: new Float32Array(16),
         slabs: [],
@@ -104,7 +110,7 @@ describe('renderFrame — plan rows', () => {
         viewSlot,
         viewKind: 'frame',
         bodyPose: () => null,
-      }) as unknown as FrameView;
+      });
     const canvas = makeView(0);
     const view1 = makeView(1);
     const view2 = makeView(2);
@@ -191,12 +197,12 @@ describe('renderFrame — plan rows', () => {
 
     /** One frame over views with these ids, each frame on a fresh store; returns each id's value. */
     const frame = (ids: readonly string[]): Record<string, number> => {
-      const snapshot = {
+      const snapshot = fake<ReadyFrameContext>({
         renderTargets: { viewOf: () => ({}), specOf: () => ({ format: 'bgra8unorm' }) },
         focus: {},
         plans: createFramePlannerResultStore(),
-      };
-      const views = ids.map((id) => ({ id, snapshot, slabs: [] }) as unknown as FrameView);
+      });
+      const views = ids.map((id) => fake<FrameView>({ id, snapshot, slabs: [] }));
       render(state, views[0]!, views);
       return Object.fromEntries(views.map((view) => [view.id, snapshot.plans.get(counter, view)]));
     };
@@ -208,5 +214,42 @@ describe('renderFrame — plan rows', () => {
     } finally {
       delete (VIEW_RIGS as Record<string, unknown>)[VIEW_RIG_KEY];
     }
+  });
+
+  it('a sampled colour sees a row its own view wrote in an earlier batch', () => {
+    const stubPass = { name: 'stub-pass', enabled: () => true, draw: vi.fn() };
+    const section = {
+      scope: 'perView',
+      steps: [{ kind: 'render', target: 'hdr', slab: 0, passes: ['stub-pass'] }],
+    };
+    // Two perView sections over two views: batches a, b, a, b.
+    (VIEW_RIGS as Record<string, unknown>)[VIEW_RIG_KEY] = {
+      views: () => [],
+      program: [section, section],
+    };
+    const seen: [string, boolean][] = [];
+    executeFrameMock.mockImplementation((args: { ctx: FrameView; writtenInView: Set<string> }) => {
+      seen.push([args.ctx.id, args.writtenInView.has('x')]);
+      if (args.ctx.id === 'a') args.writtenInView.add('x');
+    });
+    const snapshot = fake<ReadyFrameContext>({
+      renderTargets: { viewOf: () => ({}), specOf: () => ({ format: 'bgra8unorm' }) },
+      focus: {},
+      plans: createFramePlannerResultStore(),
+    });
+    const views = ['a', 'b'].map((id) => fake<FrameView>({ id, snapshot, slabs: [] }));
+
+    try {
+      render(makeState([], [stubPass]), views[0]!, views);
+    } finally {
+      delete (VIEW_RIGS as Record<string, unknown>)[VIEW_RIG_KEY];
+    }
+
+    expect(seen).toEqual([
+      ['a', false],
+      ['b', false],
+      ['a', true],
+      ['b', false],
+    ]);
   });
 });

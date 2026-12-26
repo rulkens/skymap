@@ -43,7 +43,7 @@ export function composeControlSchemes(
   }
   const lifted = [...byDriver].map(([driver, dataById]) => liftExhibitDriver(driver, dataById));
   return {
-    skymap: { drivers: [...CAMERA_DRIVERS, ...lifted] },
+    cosmomap: { drivers: [...CAMERA_DRIVERS, ...lifted] },
     openspace: { drivers: [...OPENSPACE_DRIVERS, ...lifted] },
   };
 }

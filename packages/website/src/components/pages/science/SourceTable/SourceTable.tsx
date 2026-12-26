@@ -26,7 +26,7 @@ function SourceTable({ children, figure }: SourceTableProps) {
     <>
       <table role="table" className={styles.table}>
         <caption className={styles.unseen}>
-          Data sources in Skymap, as the code read them on 6 October 2026
+          Data sources in CosmoMap, as the code read them on 6 October 2026
         </caption>
         <thead role="rowgroup">
           <tr role="row">

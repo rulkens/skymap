@@ -1,3 +1,4 @@
+import { fake } from '../../../helpers/fake';
 /**
  * clipPlayer against a real store, real compile and the real epoch primitives. Only the engine
  * hooks are fakes: `syncVisibility` and `fades` record what reached the fade registry (the seed
@@ -94,7 +95,7 @@ function makePlayer(store: TestStore) {
   const extractFocusRow = vi.fn((ref: SelectionRefBase | null) =>
     ref === null ? { row: null, id: null } : VIRGO_ROW,
   );
-  const runtime = { outputs: { upBasis: IDENTITY_MAT3 } } as unknown as CameraRuntime;
+  const runtime = fake<CameraRuntime>({ outputs: { upBasis: [...IDENTITY_MAT3] } });
   const player = createClipPlayer({
     store,
     getCameraRuntime: () => runtime,

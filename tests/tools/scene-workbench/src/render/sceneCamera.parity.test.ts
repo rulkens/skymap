@@ -6,7 +6,7 @@
  * them with a distinct sentinel per field — a literal-vs-literal test would stay
  * green while the two halves drifted apart, and a drifted offset is invisible
  * until the frame stops presenting.
- * Mirrors `tests/tools/mcpm-workbench/src/render/mcpmCamera.parity.test.ts`.
+ * Mirrors `packages/mcpm-workbench/tests/src/render/mcpmCamera.parity.test.ts`.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +17,7 @@ import {
   SCENE_CAMERA_BYTES,
   writeSceneCamera,
 } from '../../../../../tools/scene-workbench/src/render/writeSceneCamera';
-import { weslStructLayout } from '../../../../helpers/wesl/weslStructLayout';
+import { weslStructLayout } from '../../../../../tools/utils/wesl/weslStructLayout';
 
 // One distinct value per field, so a field written to a neighbour's slot shows up
 // as a wrong number rather than a coincidence. `upM` doubles as `lookAt`'s up and

@@ -2,11 +2,11 @@
 // passes the source through untouched (display-ready, or additive HDR above 1.0);
 // toneEnabled 1 applies exposure, one of five curves (uniforms.curve: 0 Linear, 1
 // Reinhard-extended, 2 Asinh, 3 Gamma 2.0, 4 ACES; maths in 'lib/tonemap.wesl',
-// JS-mirrored in 'compositor.ts') and the HDR spill. The FILM pipeline variant
+// JS-mirrored in 'tests/helpers/tonemap/jsToneCurves.ts') and the HDR spill. The FILM pipeline variant
 // adds the film look around the curve; the plain variant compiles none of it.
 
 import package::compositor::io::CompositorUniforms;
-import package::compositor::io::VSOut;
+import package::lib::fullscreenTri::FullscreenOut;
 import package::lib::tonemap::applyLinear;
 import package::lib::tonemap::applyReinhard;
 import package::lib::tonemap::applyAsinh;
@@ -16,7 +16,7 @@ import package::lib::film::filmGrain;
 import package::lib::film::caSpectrum;
 import package::lib::film::cellNoise;
 
-// Set to true by the compositor for a draw whose tone carries a film look.
+// Set to true by the film variant's pipeline for a draw whose tone carries a film look.
 override FILM: bool = false;
 
 @group(0) @binding(0) var srcTex: texture_2d<f32>;
@@ -79,7 +79,7 @@ fn filmGrade(colour: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
 }
 
 @fragment
-fn fs(in: VSOut) -> @location(0) vec4<f32> {
+fn fs(in: FullscreenOut) -> @location(0) vec4<f32> {
   // 'textureSample' takes implicit derivatives, so it stays out of any branch
   // that could vary across a quad; the film taps use 'textureSampleLevel'.
   var sample = textureSample(srcTex, srcSamp, in.uv);

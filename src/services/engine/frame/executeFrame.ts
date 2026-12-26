@@ -1,85 +1,9 @@
-/**
- * executeFrame — the single imperative site that walks one `FrameStep[]`
- * program into one GPU command encoder. This is the heart of the renderer
- * unification: pre-unification the frame's order lived as an implicit call
- * chain spread across `renderFrame` and a hand-wired HDR-encode + tone-map +
- * UI-overlay sequence. `FRAME_ORDER` holds that order as data; this executor is
- * the one loop that consumes its expansion.
- *
- * ### The step-kind switch is the frame's only switch
- *
- * A render step arrives carrying the passes it draws, so nothing here selects:
- * the executor opens one pass and draws that list, gated only by each pass's own
- * `enabled` and the DebugPanel override. There are no pass-identity branches, no
- * per-pass slab lookups (exactly one `slabViewOf` per render step), and no
- * membership-implies-blend logic. Adding a near-field slab or a new composite is
- * a new *line* in `FRAME_ORDER`, not a new code path here.
- *
- * ### Tile-local mega-pass vs. per-layer timed passes (the strategy fork)
- *
- * On tile-based GPUs (Apple Silicon M1/M2, Adreno, Mali) the render target
- * lives in tile-local memory for the duration of one open render pass — no DRAM
- * round-trip between draws. Premultiplied-OVER layers (labels)
- * read `dst.color` from the same tile their predecessor wrote into, so the OVER
- * blend is computed against fully-coherent state. The `'merged'` strategy keeps
- * a target's whole group in one `beginRenderPass`, preserving that coherency —
- * this is the production path.
- *
- * The `'perLayerTimed'` strategy instead opens one pass per layer so each can
- * carry its own `timestampWrites` (WebGPU attaches timestamps at pass
- * BOUNDARIES, not to individual draws — per-pass timing has no other shape).
- * Every `pass.end` / `beginRenderPass(loadOp: 'load')` boundary stores and
- * reloads the target through DRAM; on M1 the OVER overlays reading `dst.color`
- * between boundaries see stale or partially-coherent data and render at the
- * wrong alpha. Additive layers tolerate this invisibly (their blend factor
- * `srcFactor: 'one', dstFactor: 'one'` doesn't read `dst.color`). That's why
- * `'perLayerTimed'` is the developer-only (`?gpuTimings`) path — the M1
- * coherency cost is paid only to obtain per-pass GPU timing.
- *
- * ### First-touch clear
- *
- * A `touched` set, private to one `executeFrame` call, tracks which render
- * targets have been drawn into by THIS program run. The first pass opened
- * against a target uses `loadOp: 'clear'` with that target's clear value;
- * later passes use `'load'`. A render step with a non-empty group marks its
- * target touched; a composite marks its dest touched. Unlike the old split
- * path's dedicated no-draw clear pass, folding the clear into the first
- * enabled layer's pass is safe here because the group is already filtered to
- * enabled layers — a non-empty group always has a first layer to carry the
- * clear. A `retained` row keeps its contents across frames, so its first touch
- * loads unless the step's `restartPlanner` value says `restart`. A SEPARATE,
- * frame-wide fact — which targets hold this FRAME's content, for the overlay
- * passes that sample `foreground:0` — lives on `ctx.snapshot.renderedTargets`
- * instead; see that field's own doc for why it is not the same set as `touched`.
- *
- * A capture render step (`step.capture !== undefined`) is the one exception: it
- * names a capture ROW, whose six faces are LAYERS of one texture, but `touched`
- * tracks by target id alone — so it can't distinguish "this face's first pass
- * this run" from "a DIFFERENT face already rendered this run". Capture
- * steps therefore take their first-touch fact from a private
- * `<capture key>:<face>`-keyed set instead, rather than growing `touched` to
- * that granularity. That granularity is load-bearing in BOTH directions: the
- * roster spans two slabs, so the capture line expands to TWO steps per face
- * (COSMO then NEAR0) — a blanket always-clear made the NEAR0 step wipe the
- * COSMO step's galaxy points and textured disks off the face it had just
- * drawn them into.
- *
- * The same `touched` fact drives depth: a render step whose target row declares
- * `depth` (only `foreground:0` today) attaches a depth texture whose load-op is
- * `'clear'` (to this slab's far-plane depth via `depthClearValueFor` — `0.0` under
- * the NEAR0 `foreground:0` row's reversed-Z convention) on first touch and `'load'` after — one
- * first-touch fact, two attachments — so a second render step or a
- * `perLayerTimed` pass reloads the depth already written and inter-layer
- * occlusion is preserved. Composite steps never attach depth (their destination
- * rows are depthless); a capture step attaches its ROW's depth only on a
- * body-slab step — the probe's host body — never on its COSMO/NEAR0 pair.
- */
-
 import type { ExecuteFrameArgs } from '../../../@types/engine/frame/ExecuteFrameArgs';
 import type { FrameView } from '../../../@types/engine/frame/FrameView';
 import type { EngineState } from '../../../@types/engine/state/EngineState';
-import type { ContentPass } from '../../../@types/engine/frame/ContentPass';
+import type { PassDrawProps } from '../../../@types/engine/frame/PassDrawProps';
 import type { RenderStrategy } from '../../../@types/engine/frame/RenderStrategy';
+import type { GroupedPass } from '../../../@types/engine/frame/GroupedPass';
 import type { SlabView } from '../../../@types/engine/frame/SlabView';
 import type { GpuTimingService } from '../../../@types/gpu/timing/GpuTimingService';
 import type { DepthSampleSource } from '../../../@types/engine/frame/DepthSampleSource';
@@ -96,8 +20,13 @@ import { captureTimingSlotName } from './timing/captureTimingSlotName';
 import { captureFaceAttachment } from './captureFaceAttachment';
 import { layerViewFor } from './layerViewFor';
 import { runBloom } from './runBloom';
+import { readyBloom } from './readyBloom';
+import { compositorFor } from './compositorFor';
+import { ready } from '../../gpu/ready';
+import { drawComposite } from '../../gpu/renderers/compositor/render/draw/drawComposite';
+import { LOADING, NOT_BUILT, readyRecord } from '../../gpu/readyRecord';
 import { sampledDepthFor } from './sampledDepthFor';
-import { sampledMaskFor } from './sampledMaskFor';
+import { sampledColoursOf } from './sampledColoursOf';
 import { restartRequested } from './restartRequested';
 import { depthClearValueFor } from '../../../utils/gpu/depthClearValueFor';
 import { clearValueOf } from '../../../utils/gpu/clearValueOf';
@@ -177,8 +106,87 @@ type Destination = {
   readonly alreadyTouched: boolean;
 };
 
-export function executeFrame(args: ExecuteFrameArgs): void {
+/**
+ * the single imperative site that walks one `FrameStep[]`
+ * program into one GPU command encoder. This is the heart of the renderer
+ * unification: pre-unification the frame's order lived as an implicit call
+ * chain spread across `renderFrame` and a hand-wired HDR-encode + tone-map +
+ * UI-overlay sequence. `FRAME_ORDER` holds that order as data; this executor is
+ * the one loop that consumes its expansion.
+ *
+ * ### The step-kind switch is the frame's only switch
+ *
+ * A render step arrives carrying the passes it draws, so nothing here selects:
+ * the executor opens one pass and draws that list, gated only by each pass's own
+ * `enabled` and the DebugPanel override. There are no pass-identity branches, no
+ * per-pass slab lookups (exactly one `slabViewOf` per render step), and no
+ * membership-implies-blend logic. Adding a near-field slab or a new composite is
+ * a new *line* in `FRAME_ORDER`, not a new code path here.
+ *
+ * ### Tile-local mega-pass vs. per-layer timed passes (the strategy fork)
+ *
+ * On tile-based GPUs (Apple Silicon M1/M2, Adreno, Mali) the render target
+ * lives in tile-local memory for the duration of one open render pass — no DRAM
+ * round-trip between draws. Premultiplied-OVER layers (labels)
+ * read `dst.color` from the same tile their predecessor wrote into, so the OVER
+ * blend is computed against fully-coherent state. The `'merged'` strategy keeps
+ * a target's whole group in one `beginRenderPass`, preserving that coherency —
+ * this is the production path.
+ *
+ * The `'perLayerTimed'` strategy instead opens one pass per layer so each can
+ * carry its own `timestampWrites` (WebGPU attaches timestamps at pass
+ * BOUNDARIES, not to individual draws — per-pass timing has no other shape).
+ * Every `pass.end` / `beginRenderPass(loadOp: 'load')` boundary stores and
+ * reloads the target through DRAM; on M1 the OVER overlays reading `dst.color`
+ * between boundaries see stale or partially-coherent data and render at the
+ * wrong alpha. Additive layers tolerate this invisibly (their blend factor
+ * `srcFactor: 'one', dstFactor: 'one'` doesn't read `dst.color`). That's why
+ * `'perLayerTimed'` is the developer-only (`?gpuTimings`) path — the M1
+ * coherency cost is paid only to obtain per-pass GPU timing.
+ *
+ * ### First-touch clear
+ *
+ * A `touched` set, private to one `executeFrame` call, tracks which render
+ * targets have been drawn into by THIS program run. The first pass opened
+ * against a target uses `loadOp: 'clear'` with that target's clear value;
+ * later passes use `'load'`. A render step with a non-empty group marks its
+ * target touched; a composite marks its dest touched. Unlike the old split
+ * path's dedicated no-draw clear pass, folding the clear into the first
+ * enabled layer's pass is safe here because the group is already filtered to
+ * enabled layers — a non-empty group always has a first layer to carry the
+ * clear. A `retained` row keeps its contents across frames, so its first touch
+ * loads unless the step's `restartPlanner` value says `restart`. A SEPARATE,
+ * frame-wide fact — which targets hold this FRAME's content, for the overlay
+ * passes that sample `foreground:0` — lives on `ctx.snapshot.renderedTargets`
+ * instead; see that field's own doc for why it is not the same set as `touched`.
+ *
+ * A capture render step (`step.capture !== undefined`) is the one exception: it
+ * names a capture ROW, whose six faces are LAYERS of one texture, but `touched`
+ * tracks by target id alone — so it can't distinguish "this face's first pass
+ * this run" from "a DIFFERENT face already rendered this run". Capture
+ * steps therefore take their first-touch fact from a private
+ * `<capture key>:<face>`-keyed set instead, rather than growing `touched` to
+ * that granularity. That granularity is load-bearing in BOTH directions: the
+ * roster spans two slabs, so the capture line expands to TWO steps per face
+ * (COSMO then NEAR0) — a blanket always-clear made the NEAR0 step wipe the
+ * COSMO step's galaxy points and textured disks off the face it had just
+ * drawn them into.
+ *
+ * The same `touched` fact drives depth: a render step whose target row declares
+ * `depth` (only `foreground:0` today) attaches a depth texture whose load-op is
+ * `'clear'` (to this slab's far-plane depth via `depthClearValueFor` — `0.0` under
+ * the NEAR0 `foreground:0` row's reversed-Z convention) on first touch and `'load'` after — one
+ * first-touch fact, two attachments — so a second render step or a
+ * `perLayerTimed` pass reloads the depth already written and inter-layer
+ * occlusion is preserved. Composite steps never attach depth (their destination
+ * rows are depthless); a capture step attaches its ROW's depth only on a
+ * body-slab step — the probe's host body — never on its COSMO/NEAR0 pair.
+ *
+ * Returns whether any row, composite or bloom step was skipped for a pipeline still compiling: the frame's `pipelinesPending` vote.
+ */
+export function executeFrame(args: ExecuteFrameArgs): boolean {
   const {
+    device,
     encoder,
     ctx,
     state,
@@ -188,13 +196,16 @@ export function executeFrame(args: ExecuteFrameArgs): void {
     swapView,
     captureContexts,
     renderedTargets: frameRendered,
+    writtenInView,
   } = args;
 
   // Per-`executeFrame` first-touch bookkeeping: a target id enters this set the
   // first time a pass is opened against it THIS PROGRAM RUN, flipping
-  // subsequent passes from 'clear' to 'load'. Private to this call — mono's
-  // one call spans the whole frame; a future rig whose program for one view
-  // splits across several `executeFrame` calls is out of scope here.
+  // subsequent passes from 'clear' to 'load'. Private to this call, though a
+  // view's steps can span several calls (one per contiguous batch): what a
+  // `samples` step may read is `writtenInView`, which `renderFrame` keeps per view.
+  // First touch stays per call: a view split across calls re-clears a row it draws again.
+  let pipelinesPending = false;
   const touched = new Set<string>();
   // Capture steps' own first-touch bookkeeping, keyed `<capture key>:<face>` —
   // see the module header. The key is what keeps two capture rows' face 0
@@ -235,8 +246,14 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // this frame, and these rows carry their own gates (an empty atmosphere
         // roster, flow switched off) — claiming up front would leave a row
         // reporting the query set's stale ticks from when it last ran.
+        const renderers = readyRecord(device, compute.encodeRenderers(state), compute, 'draw');
+        if (renderers === NOT_BUILT) break;
+        if (renderers === LOADING) {
+          pipelinesPending = true;
+          break;
+        }
         const startMs = cpuSpans.on ? performance.now() : 0;
-        compute.encode(encoder, ctx, state, () => timestampSpread(timing, slot));
+        compute.encode(encoder, ctx, state, () => timestampSpread(timing, slot), renderers);
         if (cpuSpans.on) cpuSpans.add(`compute:${step.name}`, startMs);
         break;
       }
@@ -259,40 +276,34 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // one whose gate returned false — hence the check follows the gate.
         // Empty in production, so the membership lookup is in the noise.
         const disabledPasses = state.settings.debug.disabledPasses;
-        // The frame's ONLY slab resolution — one SlabView per render step,
-        // threaded into every pass in the group. Resolved BEFORE the gate: a
-        // body-row pass's `enabled` reads `view.slab.frame.hostId` off it, and
-        // a `{ sample }` step's `sampledDepth` must be on `view` before the
-        // gate too — missions' `contactShadowsPass.enabled` reads it to tell "my row"
-        // from some other row sampling the same texture. Capture rosters
-        // carry no sample marker (`bodyRowSteps`'s module header), so a
-        // capture step never takes this branch.
-        const slab = slabViewOf(stepCtx, step.slab);
-        const sampled: SlabView =
+        // The frame's ONLY slab resolution — one SlabView per render step, threaded into
+        // every pass in the group. Resolved BEFORE the gate: a body-row pass's `enabled`
+        // reads `view.slab.frame.hostId` off it, and missions' `contactShadowsPass.enabled`
+        // reads `sampledDepth` to tell "my row" from another row sampling the same texture.
+        // Capture rosters carry no sample marker (`bodyRowSteps`'s module header).
+        const view = slabViewOf(stepCtx, step.slab);
+        const sampledDepth =
           step.capture === undefined && typeof step.depth === 'object'
-            ? {
-                ...slab,
-                sampledDepth: sampledDepthFor(
-                  step.depth.sample,
-                  lastDepthClear,
-                  ctx.snapshot.renderTargets,
-                ),
-              }
-            : slab;
-        const view: SlabView =
-          step.mask === undefined
-            ? sampled
-            : {
-                ...sampled,
-                sampledMask: sampledMaskFor(
-                  step.mask.sample,
-                  frameRendered,
-                  ctx.snapshot.renderTargets,
-                ),
-              };
-        const group = step.passes.filter(
-          (l) => l.enabled(state, stepCtx, view) && disabledPasses[l.name] !== true,
-        );
+            ? sampledDepthFor(step.depth.sample, lastDepthClear, ctx.snapshot.renderTargets)
+            : null;
+        // Declared pipelines are asked only of a row that would draw, so a pipeline compiles on
+        // the first frame its row is wanted; a row still compiling is skipped and votes.
+        const group: GroupedPass[] = [];
+        for (const l of step.passes) {
+          if (
+            !l.enabled({ state, ctx: stepCtx, view, sampledDepth }) ||
+            disabledPasses[l.name] === true
+          )
+            continue;
+          const renderers = readyRecord(device, l.drawRenderers(state), l, 'draw');
+          if (renderers === NOT_BUILT) continue;
+          if (renderers === LOADING) pipelinesPending = true;
+          else {
+            // `sampled` is resolved before this step's target counts as written.
+            const sampled = sampledColoursOf(l.samples, writtenInView, ctx.snapshot.renderTargets);
+            group.push({ contentPass: l, renderers, sampled });
+          }
+        }
         if (group.length === 0) break;
         // The merged pass bills its whole group against this one slot. The key
         // comes from the shared `groupKeyOf` helper (slabs.ts) — the same
@@ -379,6 +390,7 @@ export function executeFrame(args: ExecuteFrameArgs): void {
           depth: destination.depth,
           group,
           view,
+          sampledDepth,
           groupKey,
           captureSlot,
           alreadyTouched: destination.alreadyTouched,
@@ -387,7 +399,10 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // Frame-wide content fact: only an ordinary (non-capture) target — a
         // capture row's touch key is `<key>:<face>`, which no overlay read or
         // composite ever names (see the comment above `destination`'s branch).
-        if (step.capture === undefined) frameRendered.add(destination.touchKey);
+        if (step.capture === undefined) {
+          frameRendered.add(destination.touchKey);
+          writtenInView.add(destination.touchKey);
+        }
         break;
       }
       case 'composite': {
@@ -396,6 +411,21 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // compositing an untouched (uncleared, undefined) source is a no-op at
         // best and reads garbage at worst.
         if (!touched.has(source)) break;
+
+        // The compositor variants are minted in the same bootstrap phase as the render
+        // targets, and the executor only runs past the ready-context gate, so a null here
+        // is a wiring bug, not a frame-skippable condition. Fail loudly rather than
+        // silently dropping the composite (which would present an unmerged frame).
+        const renderer = compositorFor(state.gpu, blend, tone);
+        if (!renderer) {
+          throw new Error('executeFrame: compositor missing for composite step');
+        }
+        // Not ready ⇒ no composite and no present: the frame that lands it draws it.
+        const compositor = ready(device, renderer);
+        if (compositor === null) {
+          pipelinesPending = true;
+          break;
+        }
 
         const pass = encoder.beginRenderPass({
           label: `composite-${source}->${dest}`,
@@ -408,23 +438,7 @@ export function executeFrame(args: ExecuteFrameArgs): void {
           ],
           ...timestampSpread(timing, `${source}→${dest}`),
         });
-        // The compositor is minted in the same bootstrap phase as the render
-        // targets, and the executor only runs past the ready-context gate —
-        // so a null here is a wiring bug, not a frame-skippable condition.
-        // Fail loudly rather than silently dropping the composite (which
-        // would present an unmerged frame).
-        const compositor = state.gpu.compositor;
-        if (!compositor) {
-          throw new Error('executeFrame: compositor missing for composite step');
-        }
-        // The compositor's pipeline bakes its colour-attachment format, so it
-        // needs the dest's format up front (a pass encoder can't be queried for
-        // its own target). Unlike the VIEW — where `swap` is executor-resolved
-        // from the acquired frame texture, not the target table — the FORMAT is
-        // a spec-table fact for every row including `swap` (whose spec carries
-        // the swap-chain format), so it resolves uniformly with no swap branch.
-        const dstFormat = ctx.snapshot.renderTargets.specOf(dest).format;
-        compositor.draw(pass, viewFor(source, ctx, swapView), blend, tone, dstFormat);
+        drawComposite(pass, compositor, viewFor(source, ctx, swapView), blend, tone);
         pass.end();
         touched.add(dest);
         break;
@@ -435,6 +449,18 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // wiring bug, not a frame-skippable condition.
         if (ctx.output === undefined) {
           throw new Error('executeFrame: copy step has no view output');
+        }
+        const renderer = state.gpu.compositorCopy;
+        if (!renderer) {
+          throw new Error('executeFrame: compositor missing for copy step');
+        }
+        // Not ready ⇒ the whole step waits and the face keeps its last image; a face
+        // whose source is untouched has no draw to wait for.
+        const sourceTouched = touched.has(step.source);
+        const compositor = sourceTouched ? ready(device, renderer) : null;
+        if (sourceTouched && compositor === null) {
+          pipelinesPending = true;
+          break;
         }
         const pass = encoder.beginRenderPass({
           label: `copy-${step.source}`,
@@ -450,19 +476,11 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // A source untouched this frame skips the draw but keeps the clear
         // above, so the face holds black rather than its own stale image
         // from the previous frame.
-        if (!touched.has(step.source)) {
+        if (compositor === null) {
           pass.end();
           break;
         }
-        const compositor = state.gpu.compositor;
-        if (!compositor) {
-          throw new Error('executeFrame: compositor missing for copy step');
-        }
-        // A view output has no target-row id to look up its own format, so
-        // this reads the source row's on the invariant that a view output's
-        // row must share the source's format.
-        const outputFormat = ctx.snapshot.renderTargets.specOf(step.source).format;
-        compositor.draw(pass, viewFor(step.source, ctx, swapView), 'replace', null, outputFormat);
+        drawComposite(pass, compositor, viewFor(step.source, ctx, swapView), 'replace', null);
         pass.end();
         break;
       }
@@ -473,11 +491,16 @@ export function executeFrame(args: ExecuteFrameArgs): void {
         // pyramid reuses targets, which that grouping cannot express without
         // stale re-fires. `hdr` is already touched here (the program places
         // bloom after the body composite), so the fold loads it.
-        runBloom(encoder, ctx, state, timing);
+        // `settings.bloom.enabled` already gated this step out of the program; a null
+        // only means a pre-bootstrap or torn-down pyramid.
+        const bloom = readyBloom(device, state.gpu, state.settings.film);
+        if (bloom === LOADING) pipelinesPending = true;
+        else if (bloom !== null) runBloom(encoder, ctx, state, timing, bloom);
         break;
       }
     }
   }
+  return pipelinesPending;
 }
 
 /** One render step's group → GPU passes, per the active strategy. */
@@ -494,8 +517,9 @@ function renderGroup(
     dest: { readonly view: GPUTextureView; readonly clearValue: GPUColor };
     /** The destination's depth view and its load-op; absent for a depthless destination. */
     depth?: { readonly view: GPUTextureView; readonly loadOp: GPULoadOp };
-    group: readonly ContentPass[];
+    group: readonly GroupedPass[];
     view: SlabView;
+    sampledDepth: PassDrawProps['sampledDepth'];
     groupKey: string;
     /** A capture step's one bake-wide slot; overrides both strategies' own slots. */
     captureSlot?: string;
@@ -512,10 +536,18 @@ function renderGroup(
     depth,
     group,
     view,
+    sampledDepth,
     groupKey,
     captureSlot,
     alreadyTouched,
   } = p;
+
+  const drawInto = (pass: GPURenderPassEncoder, grouped: GroupedPass): void => {
+    const { contentPass, renderers, sampled } = grouped;
+    const startMs = cpuSpans.on ? performance.now() : 0;
+    contentPass.draw({ pass, view, sampledDepth, ctx, state, renderers, sampled });
+    if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
+  };
 
   if (strategy === 'merged') {
     // Tile-local: one pass holds the whole group, so OVER blends read coherent
@@ -532,11 +564,7 @@ function renderGroup(
       // so this spreads to nothing in production merged frames.
       ...timestampSpread(timing, captureSlot ?? groupKey),
     });
-    for (const contentPass of group) {
-      const startMs = cpuSpans.on ? performance.now() : 0;
-      contentPass.draw(pass, view, ctx, state);
-      if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
-    }
+    for (const grouped of group) drawInto(pass, grouped);
     pass.end();
     return;
   }
@@ -551,7 +579,8 @@ function renderGroup(
   // encoder, and without the row in the name every row's pass would attach
   // the SAME two query indices — the last one to run silently overwrites the
   // others' timestamps (see `passTimingSlotName`'s doc, slabs.ts).
-  group.forEach((contentPass, i) => {
+  group.forEach((grouped, i) => {
+    const { contentPass } = grouped;
     const touchedBefore = alreadyTouched || i > 0;
     const slot = captureSlot ?? passTimingSlotName(contentPass.name, view.slab.index, ctx.id);
     const pass = encoder.beginRenderPass({
@@ -568,9 +597,7 @@ function renderGroup(
         : {}),
       ...timestampSpread(timing, slot),
     });
-    const startMs = cpuSpans.on ? performance.now() : 0;
-    contentPass.draw(pass, view, ctx, state);
-    if (cpuSpans.on) cpuSpans.add(`draw:${contentPass.name}`, startMs);
+    drawInto(pass, grouped);
     pass.end();
   });
 }

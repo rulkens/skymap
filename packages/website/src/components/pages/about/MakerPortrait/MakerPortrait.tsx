@@ -1,5 +1,5 @@
 /*
- * MakerPortrait — the words about who makes Skymap (the children) on the left half of the page grid, and beside
+ * MakerPortrait — the words about who makes CosmoMap (the children) on the left half of the page grid, and beside
  * them his photograph, run out to the window's right edge, its dark wall feathered into the page's sky. Narrow,
  * the photograph comes first.
  */

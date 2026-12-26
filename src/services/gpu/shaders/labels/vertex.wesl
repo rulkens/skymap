@@ -38,6 +38,8 @@ const LEADER_MIN_QUAD_PX: f32 = 2.0;
 const HIDDEN_POS: vec4<f32> = vec4<f32>(0.0, 0.0, -1.0, 1.0);
 
 @group(0) @binding(0) var<uniform> recordUniforms: RecordUniforms;
+// Helpers take a record's index and read it here themselves: passed by value, a
+// LabelRecord reaches the callee with alpha 0 on Adreno (Android), hiding every label.
 @group(0) @binding(1) var<storage, read> records: array<LabelRecord>;
 @group(0) @binding(4) var<storage, read> styles: array<LabelStyle>;
 
@@ -52,14 +54,18 @@ struct PlacedRecord {
   drawn: bool,
 };
 
-fn styleOf(record: LabelRecord) -> LabelStyle {
+fn styleOf(recordIndex: u32) -> LabelStyle {
+  let record = records[recordIndex];
   return styles[record.style & STYLE_INDEX_MASK];
 }
 
-fn placeRecord(record: LabelRecord, style: LabelStyle) -> PlacedRecord {
+fn placeRecord(recordIndex: u32, style: LabelStyle) -> PlacedRecord {
+  let record = records[recordIndex];
   let projection = recordUniforms.out;
-  let viewVec = projection.viewFromWorld
-    * ((record.atHi - projection.camHi) + (record.atLo - projection.camLo));
+  // A local, not inline: naga's MSL keeps these struct vec3s packed_float3, and
+  // Metal rejects mat3x3 * packed_float3 (black canvas in Firefox on macOS).
+  let fromCamera = (record.atHi - projection.camHi) + (record.atLo - projection.camLo);
+  let viewVec = projection.viewFromWorld * fromCamera;
   let subject = projectLabel(viewVec, projection);
   var anchor = subject;
   if ((style.flags & STYLE_ABOVE) != 0u) {
@@ -114,7 +120,8 @@ fn leaderDirection(placed: PlacedRecord) -> vec2<f32> {
   return select(placed.subject.up, toAnchor / lengthPx, lengthPx > 0.0);
 }
 
-fn expandRecordLeader(corner: vec2<f32>, record: LabelRecord, style: LabelStyle, placed: PlacedRecord, occludeWeight: f32) -> LeaderVsOut {
+fn expandRecordLeader(corner: vec2<f32>, recordIndex: u32, style: LabelStyle, placed: PlacedRecord, occludeWeight: f32) -> LeaderVsOut {
+  let record = records[recordIndex];
   let span = leaderSpanPx(style, placed);
   let drawn = placed.drawn && style.leaderWidthPx > 0.0 && span.y > span.x;
   let along = leaderDirection(placed);
@@ -133,10 +140,16 @@ fn expandRecordLeader(corner: vec2<f32>, record: LabelRecord, style: LabelStyle,
 
 // One glyph corner, grown outward by the outline fringe so the outline doesn't clip
 // at the glyph's box; the UV extrapolates past the atlas rect into the SDF tail.
-fn expandRecordGlyph(input: VsIn, record: LabelRecord, style: LabelStyle, placed: PlacedRecord, occludeWeight: f32) -> VsOut {
+fn expandRecordGlyph(input: VsIn, recordIndex: u32, style: LabelStyle, placed: PlacedRecord, occludeWeight: f32) -> VsOut {
+  let record = records[recordIndex];
   let anchor = placed.anchor;
   let atlasToPx = placed.textPx / ATLAS_EM_PX;
-  let fringeAtlasPx = style.outlineEmFrac * ATLAS_EM_PX;
+  // A fixed width on screen, so more atlas px the smaller the text. The field ends
+  // DISTANCE_RANGE_PX / 2 outside a letter, which cuts in only under 10.5 CSS px of text.
+  let fringeAtlasPx = min(
+    style.outlineWidthCssPx * recordUniforms.out.pxScale / atlasToPx,
+    DISTANCE_RANGE_PX * 0.5,
+  );
   let outward = input.corner * 2.0 - vec2<f32>(1.0, 1.0);
   let cornerAtlasPx = input.localOffset + input.corner * input.localSize + outward * fringeAtlasPx;
   // Atlas +y runs down the glyph, the opposite of the label's up.
@@ -147,28 +160,29 @@ fn expandRecordGlyph(input: VsIn, record: LabelRecord, style: LabelStyle, placed
   let uvBase = mix(input.uvRect.xy, input.uvRect.zw, input.corner);
   let uvFringe = outward * fringeAtlasPx * uvSpan / max(input.localSize, vec2<f32>(0.0001));
 
+  let edgePass = input.vertexIndex < 4u;
+
   return VsOut(
     select(HIDDEN_POS, ndcOf(cornerPx), placed.drawn),
     uvBase + uvFringe,
-    premultiplied(placed.color, record.alpha),
+    select(premultiplied(placed.color, record.alpha), vec4<f32>(0.0), edgePass),
     input.fontIndex,
-    premultiplied(style.outlineColor, record.alpha),
-    style.outlineEmFrac * ATLAS_EM_PX / DISTANCE_RANGE_PX,
+    select(vec4<f32>(0.0), premultiplied(style.outlineColor, record.alpha), edgePass),
+    fringeAtlasPx / DISTANCE_RANGE_PX,
     occludeWeight,
   );
 }
 
 @vertex
 fn vs(input: VsIn) -> VsOut {
-  let record = records[input.labelIndex];
-  let style = styleOf(record);
-  return expandRecordGlyph(input, record, style, placeRecord(record, style), 0.0);
+  let recordIndex = input.labelIndex;
+  let style = styleOf(recordIndex);
+  return expandRecordGlyph(input, recordIndex, style, placeRecord(recordIndex, style), 0.0);
 }
 
 // One leader per record, instanced over the record buffer.
 @vertex
 fn vsLeader(@location(0) corner: vec2<f32>, @builtin(instance_index) recordIndex: u32) -> LeaderVsOut {
-  let record = records[recordIndex];
-  let style = styleOf(record);
-  return expandRecordLeader(corner, record, style, placeRecord(record, style), 0.0);
+  let style = styleOf(recordIndex);
+  return expandRecordLeader(corner, recordIndex, style, placeRecord(recordIndex, style), 0.0);
 }

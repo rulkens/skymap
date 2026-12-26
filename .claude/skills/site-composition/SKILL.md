@@ -1,12 +1,12 @@
 ---
 name: site-composition
-description: The visual grammar for composing a section of the Skymap website, in the site's own tokens - choosing a direction, hierarchy and emphasis, the type roles, the twelve-column grid, spacing, order in a row, text over renders, the page's arc. Use in site-restyle's plan step beside frontend-design, and whenever you lay out or restyle a site section.
+description: The visual grammar for composing a section of the CosmoMap website, in the site's own tokens - choosing a direction, hierarchy and emphasis, the type roles, the twelve-column grid, spacing, order in a row, text over renders, the page's arc. Use in site-restyle's plan step beside frontend-design, and whenever you lay out or restyle a site section.
 ---
 
 # Site composition
 
 How a section of the companion website is put together. The tokens are in
-`packages/website/src/styles/site.css` (plus the app's `src/styles/tokens.css`); the grid and
+`packages/website/src/styles/site.css` (plus the app's `packages/shared/src/styles/tokens.css`); the grid and
 rhythm classes are in `packages/website/src/styles/layout.module.css`. Where `ui-ux.md` already
 states a rule, it is not repeated here.
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EngineState } from '../../../src/@types/engine/state/EngineState';
 import type { LabelDescription } from '../../../src/@types/rendering/LabelDescription';
-import type { Vec3 } from '../../../src/@types/math/Vec3';
+import type { Vec3 } from '../../../packages/shared/src/@types/math/Vec3';
 import { encodeLabelSource } from '../../../src/utils/labels/encodeLabelSource';
 import { createLabelRecords } from '../../../src/utils/labels/createLabelRecords';
 import { labelSource } from '../../../src/utils/labels/labelSource';
@@ -63,7 +63,7 @@ describe('encodeLabelSource', () => {
     expect(into.f32[LABEL_RECORD_WORDS + 15]).toBe(Infinity);
     expect(into.anchorIds.slice(0, 2)).toEqual([null, 'earth']);
     expect(into.fadeKeys.slice(0, 2)).toEqual([null, 'planets']);
-    expect(into.glyphU32[10 * 2 + 8]).toBe(1);
+    expect(into.glyphs.labelIndex[2]).toBe(1);
   });
 
   it('a source is described again only when its change value differs', () => {

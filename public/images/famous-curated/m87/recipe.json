@@ -6,7 +6,7 @@
     "y": 329.53790631387574,
     "width": 1372.276831997435,
     "height": 1287,
-    "rotationDeg": 167.46791855242424
+    "rotationDeg": 118.7
   },
   "starnet": {
     "stride": 256,
@@ -22,7 +22,7 @@
     "license": "Public domain",
     "author": "en:NASA, en:STScI, en:WikiSky"
   },
-  "processedAt": "2026-06-03T22:54:34.455Z",
+  "processedAt": "2026-12-25T13:19:07.092Z",
   "source": {
     "width": 2160,
     "height": 2160
@@ -33,7 +33,7 @@
       974.3170166015625
     ],
     "radiusPx": 344.116663987916,
-    "paDeg": 167.46791855242424,
+    "paDeg": 118.7,
     "axisRatio": 0.9375620069258802,
     "deproject": true
   }

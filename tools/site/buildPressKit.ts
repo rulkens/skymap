@@ -1,5 +1,5 @@
 /**
- * Build the press kit the About page offers: `public/data/site/skymap-press-kit.zip` (gitignored; it ships to
+ * Build the press kit the About page offers: `public/data/site/cosmomap-press-kit.zip` (gitignored; it ships to
  * R2, see docs/DEPLOY.md "Site media") and `packages/website/src/data/pressKit.json`, its name and size for the
  * page (committed). The pictures come from the shot masters (`data/shots/site/`), the film from the owner's
  * hero recording, which lives only in the main checkout: a worktree run passes its absolute path.
@@ -24,7 +24,7 @@ import sharp from 'sharp';
 
 import { PRESS_PICTURES } from '../../packages/website/src/data/pressPictures';
 import { siteShot } from '../../packages/website/src/data/siteShot';
-import { skymapIcon } from '../../packages/website/src/utils/skymapIcon';
+import { cosmoMapIcon } from '../../packages/website/src/utils/cosmoMapIcon';
 import { PRESS_KIT } from './pressKitPlan';
 import { SITE_SHOTS_DIR } from './SITE_SHOTS_DIR';
 import { pressCredits } from './utils/pressCredits';
@@ -55,7 +55,7 @@ if (!existsSync(values.recording)) {
   process.exit(1);
 }
 
-const kit = mkdtempSync(join(tmpdir(), 'skymap-press-kit-'));
+const kit = mkdtempSync(join(tmpdir(), 'cosmomap-press-kit-'));
 const put = (path: string, data: string | Buffer) => {
   mkdirSync(dirname(join(kit, path)), { recursive: true });
   writeFileSync(join(kit, path), data);
@@ -69,16 +69,16 @@ try {
     (typeof PRESS_KIT.inks)['light'],
   ][]) {
     const svg = wordmarkSvg(font, ink);
-    put(`logo/skymap-wordmark-${name}.svg`, svg);
+    put(`logo/cosmomap-wordmark-${name}.svg`, svg);
     // Rasterised well above the target width, then brought down, so the trail's thin stroke stays smooth.
     const png = await sharp(Buffer.from(svg), { density: 600 })
       .resize({ width: PRESS_KIT.logoWidth })
       .png()
       .toBuffer();
-    put(`logo/skymap-wordmark-${name}.png`, png);
+    put(`logo/cosmomap-wordmark-${name}.png`, png);
     const margin = Math.round(PRESS_KIT.logoWidth * 0.15);
     put(
-      `logo/skymap-wordmark-${name}-on-${name === 'light' ? 'black' : 'white'}.png`,
+      `logo/cosmomap-wordmark-${name}-on-${name === 'light' ? 'black' : 'white'}.png`,
       await sharp(png)
         .extend({
           top: margin,
@@ -94,11 +94,11 @@ try {
   }
 
   // The app icon as macOS draws it, on Apple's 1024 grid with its shadow.
-  const icon = Buffer.from(skymapIcon('mac', 'large'));
-  put('icon/skymap-icon.svg', icon);
+  const icon = Buffer.from(cosmoMapIcon('mac', 'large'));
+  put('icon/cosmomap-icon.svg', icon);
   for (const size of PRESS_KIT.iconSizes) {
     put(
-      `icon/skymap-icon-${size}.png`,
+      `icon/cosmomap-icon-${size}.png`,
       await sharp(icon, { density: (72 * size) / 1024 })
         .resize(size, size)
         .png()

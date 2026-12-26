@@ -27,7 +27,7 @@ describe('electron-builder.yml', () => {
   });
 
   // The installer name and About read this package's version; /release bumps the root's.
-  it('ships under the version Skymap is released as', () => {
+  it('ships under the version CosmoMap is released as', () => {
     const released = JSON.parse(readFileSync(join(root, '../../package.json'), 'utf8')).version;
     expect(pkg.version).toBe(released);
   });

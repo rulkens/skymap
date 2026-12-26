@@ -1,6 +1,6 @@
 ---
-title: 'The science behind Skymap: data, methods, limits'
-description: Where Skymap’s numbers come from, how we turn catalogues into pixels, and where we simplify. Each claim links to its source.
+title: 'The science behind CosmoMap: data, methods, limits'
+description: Where CosmoMap’s numbers come from, how we turn catalogues into pixels, and where we simplify. Each claim links to its source.
 ---
 
 import AcrossFigure from '../../../components/pages/science/AcrossFigure/AcrossFigure.tsx';
@@ -34,8 +34,8 @@ import { sitePath } from '../../../utils/sitePath';
 import { count, DERIVED, DRAWN, factIds, MEASURED, SIMPLIFIED } from './science.data';
 
 <PictureBand id="science-wedges">
-  <h1>The science behind Skymap</h1>
-  <p className={text.say}>Skymap places catalogued stars, galaxies and quasars in three dimensions. This page names the sources, says what is measured, what is derived and what is drawn, and lists where we simplify.</p>
+  <h1>The science behind CosmoMap</h1>
+  <p className={text.say}>CosmoMap places catalogued stars, galaxies and quasars in three dimensions. This page names the sources, says what is measured, what is derived and what is drawn, and lists where we simplify.</p>
   <ShotCaption id="science-wedges" />
 </PictureBand>
 
@@ -50,7 +50,7 @@ import { count, DERIVED, DRAWN, factIds, MEASURED, SIMPLIFIED } from './science.
 
 <Section id="sources">
   <SectionHead title="The sources">
-    <p>This is every dataset Skymap is built from: the catalogues of stars and galaxies, the orbits, the named structures and the imagery. We list them so that anything you see in the app can be traced to who measured it. Each name opens a page with its licence and the files we use.</p>
+    <p>This is every dataset CosmoMap is built from: the catalogues of stars and galaxies, the orbits, the named structures and the imagery. We list them so that anything you see in the app can be traced to who measured it. Each name opens a page with its licence and the files we use.</p>
   </SectionHead>
   <SourceTable figure="science-hubble">
     <p>{fact('sci-built-counts').text}{' '}<a href={fact('sci-built-counts').source}>{fact('sci-built-counts').sourceLabel}</a></p>
@@ -111,11 +111,11 @@ import { count, DERIVED, DRAWN, factIds, MEASURED, SIMPLIFIED } from './science.
 
 <Section id="cite">
   <SectionHead title="How to cite">
-    <p><a href={sitePath('/docs/cite/')}>Cite Skymap</a> for the pictures, and the catalogues for the data in them.</p>
+    <p><a href={sitePath('/docs/cite/')}>Cite CosmoMap</a> for the pictures, and the catalogues for the data in them.</p>
   </SectionHead>
   <Columns count={2}>
     <div>
-      <h3>skymap</h3>
+      <h3>CosmoMap</h3>
       <Citation />
     </div>
     <div>
@@ -131,8 +131,8 @@ import { count, DERIVED, DRAWN, factIds, MEASURED, SIMPLIFIED } from './science.
     <ObjLink href={sitePath('/docs/data/')}>Data sources, one page each</ObjLink>
     <ObjLink href={sitePath('/docs/science/')}>The methods in full</ObjLink>
     <ObjLink href={sitePath('/docs/simplifications/')}>Known simplifications, in full</ObjLink>
-    <ObjLink href={sitePath('/docs/cite/')}>Cite Skymap</ObjLink>
-    <ObjLink href={sitePath('/classroom/')}>Use Skymap in the classroom</ObjLink>
+    <ObjLink href={sitePath('/docs/cite/')}>Cite CosmoMap</ObjLink>
+    <ObjLink href={sitePath('/classroom/')}>Use CosmoMap in the classroom</ObjLink>
     <ObjLink href={sitePath('/domes/')}>Domes and museums</ObjLink>
   </ReadingIndex>
 </Section>

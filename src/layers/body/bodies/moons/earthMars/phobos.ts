@@ -12,6 +12,8 @@ export const PHOBOS: LayerBody = {
     datumRadiusM: 11000,
     reliefM: [-2901, 2942],
     albedo: [0.3, 0.29, 0.28],
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.07,
   }),
   // Mars' moons. JPL sats/elem (Laplace frame, epoch 2000-01-01.5 TDB). Columns
   // transcribed verbatim: a(km) e ω° M° i° node° P(d) Papsis(yr) Pnode(yr),

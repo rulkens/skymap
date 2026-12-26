@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * galaxyCatalogAssetRows — the Layer's demand + request cases. The registry is
  * pure data, so each row's declared demand is evaluated against a stub `DemandCtx`
@@ -15,13 +16,14 @@ import { CONST_J2000 } from '../../../../../src/data/time/constJ2000';
 import type { AssetKey } from '../../../../../src/@types/loading/AssetKey';
 import type { DemandCtx } from '../../../../../src/@types/loading/DemandCtx';
 import type { EngineSettingsState } from '../../../../../src/@types/settings/EngineSettingsState';
-import type { Tier } from '../../../../../src/@types/data/Tier';
+import type { Tier } from '../../../../../packages/shared/src/@types/data/Tier';
 import type { UiState } from '../../../../../src/@types/ui/UiState';
 import type { GalaxyCatalogRuntime } from '../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogRuntime';
+import { reqCtxAt } from '../../../../helpers/loading/reqCtxAt';
 
 // The rows as the demand loop sees them — `createLayers` folds companions over
 // core's authored table plus every Layer's, and the fold is per-key local.
-const RUNTIME = { points: new Map() } as unknown as GalaxyCatalogRuntime;
+const RUNTIME = fake<GalaxyCatalogRuntime>({ points: new Map() });
 const EXPANDED_ROWS = expandCompanionRows(galaxyCatalogAssetRows(RUNTIME));
 
 function rowFor(key: AssetKey) {
@@ -71,14 +73,17 @@ describe('galaxyCatalogAssetRows demand', () => {
 
 describe('galaxyCatalogAssetRows req builders', () => {
   it('a tiered row carries its tier; an untiered one carries only its source', () => {
-    expect(rowFor('sdss').req('medium')).toEqual({ source: 'sdss', tier: 'medium' });
-    expect(rowFor('2mrs').req('large')).toEqual({ source: '2mrs' });
+    expect(rowFor('sdss').req(reqCtxAt('medium'))).toEqual({ source: 'sdss', tier: 'medium' });
+    expect(rowFor('2mrs').req(reqCtxAt('large'))).toEqual({ source: '2mrs' });
   });
 
   it("an untiered point source's request is identical across tiers", () => {
     for (const source of ['2mrs', 'famousGalaxy']) {
       const row = rowFor(source);
-      expect(sameRequest(row.req('small'), row.req('large')), `${source} drifted`).toBe(true);
+      expect(
+        sameRequest(row.req(reqCtxAt('small')), row.req(reqCtxAt('large'))),
+        `${source} drifted`,
+      ).toBe(true);
     }
   });
 
@@ -86,7 +91,10 @@ describe('galaxyCatalogAssetRows req builders', () => {
     const meta = rowFor('famousGalaxiesMeta');
     const point = rowFor('famousGalaxy');
     for (const tier of ['small', 'medium', 'large'] as const) {
-      expect(sameRequest(meta.req(tier), point.req(tier)), `drifted at ${tier}`).toBe(true);
+      expect(
+        sameRequest(meta.req(reqCtxAt(tier)), point.req(reqCtxAt(tier))),
+        `drifted at ${tier}`,
+      ).toBe(true);
     }
   });
 });

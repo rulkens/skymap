@@ -1,9 +1,9 @@
-/** The viewport after zooming the drawn window by `factor` about `anchorSec`; null is Fit. */
 import { viewWindow } from './viewWindow';
 import { zoomWindow } from './zoomWindow';
 import type { Timeline } from '../../../@types/rows/Timeline';
 import type { TimeWindow } from '../../../@types/session/TimeWindow';
 
+/** The viewport after zooming the drawn window by `factor` about `anchorSec`; null is Fit. */
 export function zoomedViewport(
   viewport: TimeWindow | null,
   timeline: Timeline,

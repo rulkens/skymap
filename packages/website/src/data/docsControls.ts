@@ -46,7 +46,7 @@ export const DOCS_CONTROLS: readonly DocsControlGroup[] = [
       {
         input: ['Shift+C'],
         shortcut: ['shift+c'],
-        does: 'Switches the mouse controls between the Skymap scheme and the OpenSpace scheme, where a drag sets the camera moving and it slows to a stop after you let go.',
+        does: 'Switches the mouse controls between the CosmoMap scheme and the OpenSpace scheme, where a drag sets the camera moving and it slows to a stop after you let go.',
         where: ANYWHERE,
       },
     ],

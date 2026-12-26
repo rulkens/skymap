@@ -1,18 +1,10 @@
-/**
- * EngineState — every mutable runtime value the engine owns, grouped by
- * concern. Shape only, no behaviour: the factory lives in `engine.ts`'s closure
- * (it needs the device / canvas / callbacks), and initial values come from
- * `data/defaults.ts`. Fields are mutated IN PLACE — per-frame writes and the
- * handle setters run inside the rAF loop, where an immutable spread would
- * allocate two objects per slider drag.
- */
-
 import type { Task } from 'redux-saga';
-import type { Tier } from '../../data/Tier';
+import type { Tier } from '../../../../packages/shared/src/@types/data/Tier';
 import type { ViewRigKey } from '../frame/ViewRigKey';
 import type { EngineSettingsState } from '../../settings/EngineSettingsState';
 import type { EnginePickingState } from './EnginePickingState';
 import type { EngineGpuHandles } from '../handles/EngineGpuHandles';
+import type { EngineAssetHandles } from '../handles/EngineAssetHandles';
 import type { EngineSubsystemHandles } from '../handles/EngineSubsystemHandles';
 import type { CameraRuntime } from './CameraRuntime';
 import type { CubemapCaptureRuntimes } from './CubemapCaptureRuntimes';
@@ -23,23 +15,33 @@ import type { ContentPass } from '../frame/ContentPass';
 import type { ContentCompute } from '../frame/ContentCompute';
 import type { FrameContentPlanner } from '../frame/FrameContentPlanner';
 import type { AssetKey } from '../../loading/AssetKey';
-import type { AssetSlot } from '../../loading/AssetSlot';
+import type { AssetSlot } from '../../../../packages/shared/src/@types/loading/AssetSlot';
 import type { AssetWiringRow } from '../../loading/AssetWiringRow';
 import type { SlabRow } from '../frame/SlabRow';
 import type { VisibilityEntry } from '../layer/VisibilityEntry';
 import type { VisibilityGates } from './VisibilityGates';
 import type { SelectionKindRow } from '../layer/SelectionKindRow';
+import type { MeshShadowLedger } from '../../rendering/MeshShadowLedger';
 import type { PickCodeAllocator } from '../selection/PickCodeAllocator';
 import type { Label3DProducer } from '../subsystems/Label3DProducer';
 import type { TerrainHeightAtLookup } from '../../camera/terrain/TerrainHeightAtLookup';
+import type { TerrainHorizonLookup } from '../../camera/terrain/TerrainHorizonLookup';
 import type { GatedTrailGroup } from '../frame/GatedTrailGroup';
 import type { OrbitTrailGroup } from '../layer/OrbitTrailGroup';
 import type { SampledTrailGroup } from '../layer/SampledTrailGroup';
 import type { RenderTargetSpec } from '../frame/RenderTargetSpec';
 import type { PerViewPlanMemory } from '../frame/PerViewPlanMemory';
-import type { FrameView } from '../frame/FrameView';
+import type { StillAnchor } from '../frame/StillAnchor';
 import type { UiState } from '../../ui/UiState';
 
+/**
+ * every mutable runtime value the engine owns, grouped by
+ * concern. Shape only, no behaviour: the factory lives in `engine.ts`'s closure
+ * (it needs the device / canvas / callbacks), and initial values come from
+ * `data/defaults.ts`. Fields are mutated IN PLACE — per-frame writes and the
+ * handle setters run inside the rAF loop, where an immutable spread would
+ * allocate two objects per slider drag.
+ */
 export type EngineState = {
   settings: EngineSettingsState;
   /** A getter onto `store.getState().tier` — no engine-side mirror to drift. */
@@ -52,9 +54,8 @@ export type EngineState = {
   /** Last rendered frame's per-view planner values. `renderFrame` is its only writer. Empty before
    *  the first frame. Engine-private: `PassState` omits it, so no pass or planner sees it. */
   perViewPlanMemory: PerViewPlanMemory;
-  /** Last frame's `stillFrames` inputs by view id, never whole views (they would pin last frame's
-   *  snapshot); `runFrame` is its only reader and writer. */
-  previousViews: ReadonlyMap<string, Pick<FrameView, 'vp' | 'canvasSize' | 'stillFrames'>>;
+  /** Each view id's `StillAnchor`; `runFrame` is its only reader and writer. */
+  previousViews: ReadonlyMap<string, StillAnchor>;
   /** A getter onto `store.getState().selection`; the pick path dispatches the writes. */
   selection: SelectionState;
   /** A getter onto `store.getState().selectionRows` — the saga-reconciled display rows. */
@@ -63,7 +64,12 @@ export type EngineState = {
   ui: UiState;
   picking: EnginePickingState;
   gpu: EngineGpuHandles;
+  /** The slots of core's own asset rows. */
+  assets: EngineAssetHandles;
   subsystems: EngineSubsystemHandles;
+  /** A getter onto `selectDesiredSwapFormat(store.getState())`; `applySwapFormat` drops a
+   *  finished build whose format the store no longer wants. */
+  readonly desiredSwapFormat: GPUTextureFormat;
   /** True once `wireInput` seeded the first real camera pose. The gate every
    * pre-bootstrap bail reads; there is no boot camera object to read from. */
   booted: boolean;
@@ -71,6 +77,8 @@ export type EngineState = {
   fadesAnimating: boolean;
   /** Whether a Layer planner voted `loading` last frame; `isSceneSettled` reads it. */
   layersLoading: boolean;
+  /** Whether last frame skipped a row, composite or bloom step for a pipeline still compiling; `isSceneSettled` reads it. */
+  pipelinesPending: boolean;
   /** The largest `drawPxPerRad` over last frame's views; size-gated demand reads it. 0 before the first view. */
   drawPxPerRad: number;
   /** Seeded with placeholders in `engine.ts`, filled by `wireInput`'s bootstrap seed. */
@@ -107,8 +115,12 @@ export type EngineState = {
   orbitTrailGroups: readonly GatedTrailGroup<OrbitTrailGroup>[];
   /** Every Layer's `guides.sampledTrails` group, each with its fade bound. */
   sampledTrailGroups: readonly GatedTrailGroup<SampledTrailGroup>[];
-  /** `datumOnlyTerrainHeight` until `createLayers` folds every Layer's `heightAt`. */
+  /** `datumOnlyTerrainHeight` until `createLayers` folds every Layer's `terrain`. */
   terrainHeightAt: TerrainHeightAtLookup;
+  /** `noTerrainHorizon` until `createLayers` folds the same provider; read by `drawMeshBodiesOnRow`. */
+  terrainHorizonAt: TerrainHorizonLookup;
+  /** Which mesh bodies hold a layer of the sun-shadow array, and which are drawn this frame; `encodeMeshShadows` writes it, the draws read it. */
+  meshShadows: MeshShadowLedger;
   /** The composed resolver's dispatch table; NOT the saga display cache `selectionRows` above. */
   selectionKindRows: readonly SelectionKindRow[];
   /** The engine's pick-code allocator; `createLayers` builds it, the debug overlay reads `codeIfAsked`. */

@@ -122,7 +122,7 @@ Fetch URL per tile: `GetPointCloudFile?FileName=<name>.las&apiKey=<key>`.
 ## Apikey / keychain rule
 
 Same key as the GeoDanmark ortho harvest (`data/raw/geodanmark/README.md:65-69`):
-lives in the login keychain as `skymap-datafordeler-apikey`, read in-process
+lives in the login keychain as `cosmomap-datafordeler-apikey`, read in-process
 via `security find-generic-password -w`. Never print, log, or write it into
 a URL that gets logged.
 

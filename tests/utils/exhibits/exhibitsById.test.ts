@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { exhibitsById } from '../../../src/utils/exhibits/exhibitsById';
@@ -10,10 +11,10 @@ const kind = (hold = false): ExhibitSectionKind<unknown> => ({
 });
 
 const exhibit = (id: string, kinds: ExhibitSectionKind<unknown>[]): Exhibit =>
-  ({
+  fake<Exhibit>({
     id,
     body: kinds.map((k) => ({ kind: k, data: null })),
-  }) as unknown as Exhibit;
+  });
 
 describe('exhibitsById', () => {
   it('keys the rows by id', () => {
@@ -34,8 +35,8 @@ describe('exhibitsById', () => {
   });
 
   it('keeps the keys literal, so ExhibitId can be derived from the rows', () => {
-    const a = { id: 'a', body: [] } as unknown as Exhibit<'a'>;
-    const b = { id: 'b', body: [] } as unknown as Exhibit<'b'>;
+    const a = fake<Exhibit<'a'>>({ id: 'a', body: [] });
+    const b = fake<Exhibit<'b'>>({ id: 'b', body: [] });
     const byId = exhibitsById([a, b]);
     expectTypeOf<keyof typeof byId>().toEqualTypeOf<'a' | 'b'>();
     expect(Object.keys(byId)).toEqual(['a', 'b']);

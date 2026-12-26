@@ -17,7 +17,7 @@ export function packLabelStyleTable(): Float32Array {
     f32.set(row.color, base + G.color);
     f32.set(row.outline.color, base + G.outlineColor);
     if (row.leader?.color) f32.set(row.leader.color, base + G.leaderColor);
-    f32[base + G.outlineEmFrac] = row.outline.emFrac;
+    f32[base + G.outlineWidthCssPx] = row.outline.widthCssPx;
     f32[base + G.emMpc] = 'mpc' in row.textHeight ? row.textHeight.mpc : 0;
     f32[base + G.emTimesRadius] = 'timesRadius' in row.textHeight ? row.textHeight.timesRadius : 0;
     f32[base + G.liftRadii] = row.lift?.radii ?? 0;

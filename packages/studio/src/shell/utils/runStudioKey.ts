@@ -1,11 +1,3 @@
-/**
- * What a key does to the studio, as the actions to dispatch, or null when it has nothing to do
- * (nothing to undo, a leaf row to fold), so the key keeps its default. Escape clears the selection
- * first and then closes the studio: the app's own Escape stands down while the studio is open.
- * `help` is the overlay's, not the store's, so it is not here. Folding acts on the visible row that
- * stands for the selection, the same one the outline highlights. The transport buttons dispatch
- * through here too, so a key and its button cannot disagree. Play waits for the preview to start.
- */
 import {
   followResumed,
   loopToggled,
@@ -40,6 +32,14 @@ import type { UnknownAction } from '@reduxjs/toolkit';
 import type { RootState } from '../../../../../src/store/types';
 import type { StudioKeyId } from '../@types/StudioKeyId';
 
+/**
+ * What a key does to the studio, as the actions to dispatch, or null when it has nothing to do
+ * (nothing to undo, a leaf row to fold), so the key keeps its default. Escape clears the selection
+ * first and then closes the studio: the app's own Escape stands down while the studio is open.
+ * `help` is the overlay's, not the store's, so it is not here. Folding acts on the visible row that
+ * stands for the selection, the same one the outline highlights. The transport buttons dispatch
+ * through here too, so a key and its button cannot disagree. Play waits for the preview to start.
+ */
 export function runStudioKey(id: StudioKeyId, state: RootState): UnknownAction[] | null {
   if (id === 'escape')
     return selectSelection(state) === null ? [exitTakeover()] : [rowSelected(null)];

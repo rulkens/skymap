@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * A mesh body is DRAWN through its host's metre-unit body row while the things that point at
  * it (the NEAR0 selection ring, the caption) project through the NEAR0 slab in heliocentric
@@ -7,6 +8,8 @@
  * path and not the other fails here.
  */
 
+import { createMeshShadowLedger } from '../../../../../src/utils/meshBodies/createMeshShadowLedger';
+import { fakeMeshBodyRenderer } from '../../../../helpers/gpu/fakeMeshBodyRenderer';
 import { positionedBodiesOf } from '../../../../helpers/frame/positionedBodiesOf';
 import { describe, it, expect, vi } from 'vitest';
 import { missionMeshesPass } from '../../../../../src/layers/missions/craft/passes/missionMeshesPass';
@@ -17,7 +20,7 @@ import { createOrbitCamera } from '../../../../../src/utils/camera/orbitCamera/c
 import { computeViewProj } from '../../../../../src/utils/camera/projection/computeViewProj';
 import { imagePlaneBasis } from '../../../../../src/utils/camera/orbitPose/imagePlaneBasis';
 import { frameUp } from '../../../../../src/utils/camera/orbitPose/frameUp';
-import { normalize3 } from '../../../../../src/utils/math/normalize3';
+import { normalize3 } from '../../../../../packages/shared/src/utils/math/normalize3';
 import { mat3FromColumns } from '../../../../../src/utils/math/mat3FromColumns';
 import { bodyRelativePose } from '../../../../../src/services/engine/camera/bodyFrame/bodyRelativePose';
 import { bodyStateInHostFrame } from '../../../../../src/utils/scene/bodyStateInHostFrame';
@@ -33,15 +36,31 @@ import { CONST_J2000 } from '../../../../../src/data/time/constJ2000';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
 import type { FrameView } from '../../../../../src/@types/engine/frame/FrameView';
 import type { BodyPoseProvider } from '../../../../../src/@types/engine/camera/BodyPoseProvider';
-import type { Vec2 } from '../../../../../src/@types/math/Vec2';
-import type { Vec3 } from '../../../../../src/@types/math/Vec3';
+import type { Vec2 } from '../../../../../packages/shared/src/@types/math/Vec2';
+import type { Vec3 } from '../../../../../packages/shared/src/@types/math/Vec3';
 import { symmetricFrustum } from '../../../../../src/utils/camera/frustum/symmetricFrustum';
 import { bodyDriverGeometry } from '../../../../../src/utils/scene/bodyDriverGeometry';
 import { footprintRadiusMpc } from '../../../../../src/utils/selection/footprintRadiusMpc';
 import { asSceneBodyId } from '../../../../../src/utils/scene/asSceneBodyId';
 import { missionsPickCode } from '../../../../support/layerPickCodes';
 import { installAppSelectionKinds } from '../../../../support/installAppSelectionKinds';
+import type { SelectionRingRenderer } from '../../../../../src/services/gpu/renderers/selectionRing/@types/SelectionRingRenderer';
 import type { SelectionRowBase } from '../../../../../src/@types/engine/selection/SelectionRowBase';
+
+const ringDraw = vi.hoisted(() => vi.fn());
+
+vi.mock(
+  '../../../../../src/services/gpu/renderers/selectionRing/render/draw/drawSelectionRing',
+  () => ({ drawSelectionRing: ringDraw }),
+);
+
+const meshDraw = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../../../src/services/gpu/renderers/bodies/render/draw/drawMeshBody', () => ({
+  // Record the draw as (pass, id, mvp): the ring's alignment is read off the matrix.
+  drawMeshBody: (pass: unknown, _meshes: unknown, id: string, uniforms: { mvp: Float32Array }) =>
+    meshDraw(pass, id, uniforms.mvp),
+}));
 
 installAppSelectionKinds();
 
@@ -111,7 +130,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
       ],
     ]),
   });
-  const ctx = {
+  const ctx = fake<FrameView>({
     snapshot: {
       bodyStates: deriveBodyStates(SIM_DAYS),
       meshBodies: SCENE_MESH_BODIES,
@@ -128,7 +147,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     canvasSize: { width: VIEWPORT[0], height: VIEWPORT[1] },
     drawCamPos: [cam.position[0], cam.position[1], cam.position[2]] as Vec3,
     drawPxPerRad: VIEWPORT[1] / (2 * Math.tan(cam.fovYRad / 2)),
-  } as unknown as FrameView;
+  });
 
   const row = {
     type: 'craft',
@@ -138,25 +157,39 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
     radiusMpc: footprintRadiusMpc(bodyDriverGeometry(bodyId)),
     driver: bodyDriverGeometry(bodyId),
   } as SelectionRowBase;
-  const meshDraw = vi.fn();
-  const ringDraw = vi.fn();
-  const state = {
+  meshDraw.mockClear();
+  ringDraw.mockClear();
+  const state = fake<EngineState>({
     gpu: {
-      meshBodyRenderer: { hasMesh: () => true, draw: meshDraw },
-      selectionRingRenderer: { draw: ringDraw },
+      meshBodyRenderer: fakeMeshBodyRenderer(),
+      selectionRingRenderer: fake<SelectionRingRenderer>({ label: 'selectionRingRenderer' }),
     },
     selectionRows: { select: row, focus: row, hover: null },
     settings: { galaxyCatalogs: { sizePx: 2 }, debug: { meshAmbient: 0 } },
-  } as unknown as EngineState;
+    meshShadows: createMeshShadowLedger(),
+  });
 
   const hostRow = slabs.findIndex((s) => s.frame.kind === 'body-m' && s.frame.hostId === 'earth');
-  missionMeshesPass({ pickCode: missionsPickCode() }).draw(
-    {} as never,
-    slabViewOf(ctx, hostRow),
+  missionMeshesPass({ pickCode: missionsPickCode() }).draw({
+    pass: {} as never,
+    view: slabViewOf(ctx, hostRow),
     ctx,
     state,
-  );
-  near0SelectionRingPass.draw({} as never, slabViewOf(ctx, NEAR0), ctx, state);
+    renderers: { meshes: state.gpu.meshBodyRenderer! as never },
+    sampled: {},
+    sampledDepth: null,
+  });
+  near0SelectionRingPass.draw({
+    pass: {} as never,
+    view: slabViewOf(ctx, NEAR0),
+    ctx,
+    state,
+    renderers: {
+      selectionRingRenderer: state.gpu.selectionRingRenderer! as never,
+    },
+    sampled: {},
+    sampledDepth: null,
+  });
 
   const meshCall = meshDraw.mock.calls.find((c) => c[1] === bodyId)!;
   const ringCall = ringDraw.mock.calls[0];
@@ -173,6 +206,7 @@ function drawAt(bodyId: string, radiiFromCentre: number) {
   return {
     meshClip: clipOf((meshCall[2] as Float32Array).subarray(0, 16), [0, 0, 0]),
     ringCall: ringCall as [
+      unknown,
       unknown,
       Float32Array,
       unknown,
@@ -196,11 +230,11 @@ function offsetPx(a: readonly number[], b: readonly number[]): number {
 }
 
 /**
- * Far enough out that the 1.5×-apparent ring fits the viewport, so the pass
- * draws at all. The near pin itself is `pinInsideNearPlane.test.ts`'s: NEAR0's
+ * Far enough out that the ring draws at full strength (`overflowFade`). The
+ * near pin itself is `pinInsideNearPlane.test.ts`'s: NEAR0's
  * ~0.5 m floor sits inside every distance a ring is visible from.
  */
-const RING_VISIBLE_RADII = 6;
+const RING_VISIBLE_RADII = 10;
 
 describe('near0SelectionRingPass over a mesh body', () => {
   for (const id of ['petunias', 'whale']) {
@@ -210,7 +244,7 @@ describe('near0SelectionRingPass over a mesh body', () => {
     // any real divergence here is a broken seam, not rounding.
     it(`centres the ${id}'s ring and caption on the pixel the mesh draws its origin at`, () => {
       const { meshClip, ringCall, captionClip } = drawAt(id, RING_VISIBLE_RADII);
-      expect(offsetPx(clipOf(ringCall[1], ringCall[4].worldPos), meshClip)).toBeLessThan(1);
+      expect(offsetPx(clipOf(ringCall[2], ringCall[5].worldPos), meshClip)).toBeLessThan(1);
       expect(offsetPx(captionClip, meshClip)).toBeLessThan(1);
     });
 
@@ -218,7 +252,7 @@ describe('near0SelectionRingPass over a mesh body', () => {
     // plane would discard the ring entirely.
     it(`keeps the ${id}'s ring centre inside the NEAR0 frustum`, () => {
       const { ringCall } = drawAt(id, RING_VISIBLE_RADII);
-      const ringClip = clipOf(ringCall[1], ringCall[4].worldPos);
+      const ringClip = clipOf(ringCall[2], ringCall[5].worldPos);
       expect(ringClip[2]).toBeGreaterThanOrEqual(0);
       expect(ringClip[2]).toBeLessThanOrEqual(ringClip[3]);
     });
@@ -230,7 +264,7 @@ describe('near0SelectionRingPass over a mesh body', () => {
     it(`draws no ring at the ${id}'s own standoff, where the body overflows the screen`, () => {
       const body = SCENE_MESH_BODIES.find((b) => b.id === id)!;
       expect(drawAt(id, body.standoffRadii).ringCall).toBeUndefined();
-      expect(drawAt(id, RING_VISIBLE_RADII).ringCall[4].alpha).toBe(1);
+      expect(drawAt(id, RING_VISIBLE_RADII).ringCall[5].alpha).toBe(1);
     });
   }
 });

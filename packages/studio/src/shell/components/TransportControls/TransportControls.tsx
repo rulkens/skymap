@@ -1,5 +1,5 @@
 import StudioTip from '../../../primitives/components/StudioTip/StudioTip';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import LoopIcon from '../../../../../../src/components/icons/LoopIcon/LoopIcon';
 import PlayButtonContainer from '../../../containers/shell/PlayButtonContainer';
 import type { ClipTransport } from '../../../../../../src/@types/animation/ClipTransport';

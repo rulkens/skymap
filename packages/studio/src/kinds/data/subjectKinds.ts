@@ -1,8 +1,3 @@
-/**
- * Row kinds bound to a catalog subject (a `FocusId`). Their row shows the subject only (Q22: `→ ◎M31`),
- * and `resolved` reads the concrete effect `resolveClipFoci` made from them, for the inspector's
- * Resolved line. A resolved effect of any other kind reads as an empty string, never throws.
- */
 import { formatDegrees } from '../utils/formatDegrees';
 import { formatNumber } from '../../utils/format/formatNumber';
 import { formatQuantity } from '../../utils/format/formatQuantity';
@@ -14,6 +9,11 @@ import { resolvedPosition } from '../utils/resolvedPosition';
 import { formatMpc } from '../../utils/format/formatMpc';
 import type { RowKindRegistry } from '../../@types/kinds/RowKindRegistry';
 
+/**
+ * Row kinds bound to a catalog subject (a `FocusId`). Their row shows the subject only (Q22: `→ ◎M31`),
+ * and `resolved` reads the concrete effect `resolveClipFoci` made from them, for the inspector's
+ * Resolved line. A resolved effect of any other kind reads as an empty string, never throws.
+ */
 export const subjectKinds: Pick<
   RowKindRegistry,
   'moveTargetId' | 'dollyToId' | 'lookAtId' | 'strafeId' | 'spinToId' | 'focusId'

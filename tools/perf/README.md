@@ -26,7 +26,7 @@ what does each pass cost, is a pass fragment- or vertex-bound, what does a catal
 ## Usage
 
 ```bash
-npm run perf                                        # all 11 scenarios, 30 frames, dpr 2
+npm run perf                                        # every scenario, 30 frames, dpr 2
 npm run perf -- --scenario solar-system --frames 60 # one scenario (repeatable flag)
 npm run perf -- --tier large                        # measure at a specific catalog tier
 npm run perf -- --compare-tiers                     # each scenario at small/medium/large
@@ -38,7 +38,7 @@ Flags: `--scenario <name>` (repeatable filter), `--frames N`, `--dpr 1|2`, `--ur
 `--tier small|medium|large`, `--compare-tiers`, `--sweep`, `--json`. `--compare-tiers` conflicts
 with `--tier` and `--sweep`.
 
-**`--json` needs `npm run -s`** — without `-s`, npm's `> skymap@… perf` banner pollutes stdout.
+**`--json` needs `npm run -s`** — without `-s`, npm's `> cosmomap@… perf` banner pollutes stdout.
 Progress goes to stderr in both modes, so stdout is pure JSON.
 
 ## Reading the report
@@ -72,11 +72,15 @@ Progress goes to stderr in both modes, so stdout is pure JSON.
 
 ## Scenarios
 
-Poses live in `tools/perf/perfScenarios.ts` — eleven regimes from `earth-surface` to
-`full-survey`, all captured from real flights. Each scenario's `framed` is a camera **arm**: the
+Poses live in `tools/perf/perfScenarios.ts` — regimes from `earth-surface` to
+`full-survey`, captured from real flights (the two `dust-*` poses are computed from galactic l, b). Each scenario's `framed` is a camera **arm**: the
 world arm via `absoluteArm({ target, yaw, pitch, distance })`, or a body/site arm as its own
 literal. Keep poses stable — the value of the harness is comparing runs across commits, which
 dies if the poses drift.
+
+A scenario may also set `hash` (a hash body the page boots with, e.g. `layers=interstellarDust`)
+and `actions` (store actions dispatched after boot, for settings no link carries, such as the v2
+Milky Way renderer). `perf` and `perf:cpu` both apply them through `bootPerfScenario`.
 
 Two ways to author one:
 
@@ -115,7 +119,7 @@ Headless Chromium on a dev box runs the same JS several times faster than a phon
 
 - **504 "Outdated Optimize Dep" → boot timeout.** A long-running Vite server whose dependency
   graph changed underneath it (branch switch, new imports) serves 504s to the headless page; the
-  base hook never installs and the harness times out waiting for `__skymap`. Fix: restart the
+  base hook never installs and the harness times out waiting for `__cosmomap`. Fix: restart the
   dev server. Diagnose with `.superpowers/sdd/probeBoot.ts`-style console dumping if in doubt.
 - **The harness measures whatever the server serves.** After editing renderer/shader code, make
   sure the dev server picked it up (HMR or restart) before trusting a comparison run.
@@ -123,8 +127,8 @@ Headless Chromium on a dev box runs the same JS several times faster than a phon
 
 ## Architecture (for extending)
 
-The browser side is `window.__skymapPerf` (`src/state/perf/installPerfHook.ts`, gated behind
-`?perf`; boot waits on the always-on `window.__skymap`), a deliberately tiny seam: `setPose`, `setStrategy`, `collectTimings`, `collectCpu`,
+The browser side is `window.__cosmomapPerf` (`src/state/perf/installPerfHook.ts`, gated behind
+`?perf`; boot waits on the always-on `window.__cosmomap`), a deliberately tiny seam: `setPose`, `setStrategy`, `collectTimings`, `collectCpu`,
 `setTier`, `getTier`, `slotGroups`, `memory`. The Node side (`tools/perf/measurePerf.ts`) may import
 Playwright, `tools/utils/*`, and **type-only** `src/@types/*` — never renderer/shader/
 frameProgram modules. Formatters are pure `(report, palette)` functions in `tools/utils/perf/`

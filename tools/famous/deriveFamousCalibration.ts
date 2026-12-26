@@ -8,10 +8,9 @@
  * disk geometry into the coordinate frame of the final WebP so the renderer
  * can overlay the disk overlay without knowing anything about the crop.
  *
- * The calibration describes only the disk's FRAMING within the WebP —
- * nucleus `center` and `diskRadiusFrac` — plus the `deprojected` flag.  The
- * disk's 3D orientation is owned by the catalog (on-sky PA + inclination) and
- * is not derived here.
+ * The calibration describes only the disk as it lies within the WebP:
+ * nucleus `center`, `diskRadiusFrac`, `majorAxisDeg` and the `deprojected`
+ * flag.  The on-sky orientation is owned by the catalog (PA + inclination).
  *
  * Geometry summary (all in y-down screen coordinates):
  *
@@ -47,7 +46,7 @@
 
 import type { RecipeCrop, RecipeDisk } from '../famous-curator/plugin/recipe.ts';
 import type { FamousCalibration } from '../../src/@types/loading/FamousCalibration';
-import type { Vec2 } from '../../src/@types/math/Vec2';
+import type { Vec2 } from '../../packages/shared/src/@types/math/Vec2';
 
 export type DeriveCalibrationInput = {
   disk: RecipeDisk;
@@ -98,10 +97,8 @@ export function deriveFamousCalibration(input: DeriveCalibrationInput): FamousCa
   // both branches; for the deprojected crop the square side is crop.width.
   const diskRadiusFrac = disk.radiusPx / halfWidth;
 
-  // Orientation is NOT part of the calibration: the disk's 3D plane comes
-  // from the catalog's on-sky PA + inclination at runtime.  The image-frame
-  // major-axis angle (≡ 0 for a deprojected crop) and the b/a are curation
-  // intermediates only — `effectiveAxisRatio` above already served its single
-  // runtime purpose (the deprojected centre's minor-axis stretch).
-  return { center, diskRadiusFrac, deprojected };
+  // The disk's 3D plane comes from the catalog's on-sky PA + inclination. The
+  // image-frame major-axis angle (≡ 0 for a deprojected crop) only says how an
+  // as-shot picture must be turned to meet that PA.
+  return { center, diskRadiusFrac, deprojected, majorAxisDeg: disk.paDeg - crop.rotationDeg };
 }

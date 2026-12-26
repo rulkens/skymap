@@ -36,7 +36,7 @@ locally (it's resumable and the README still documents the fallback).
 
 - [x] CSV exists at `data/raw/hyperleda_pa.csv` — 52,178 rows queried, 41,332 with PA
 - [x] Compressed `hyperleda_pa.csv.gz` synced to R2
-- [x] Verify upload: `curl -sI https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz` returns 200 (verified 2026-05-07)
+- [x] Verify upload: `curl -sI https://data.cosmomap.org/data/hyperleda_pa.csv.gz` returns 200 (verified 2026-05-07)
 
 ## Task 3: JOSS paper draft
 
@@ -71,13 +71,13 @@ Done: Show HN (2026-05-06, soft), Bluesky thread (2026-05-07), r/dataisbeautiful
 - [ ] Send Email 1 (SDSS `outreach@sdss.org`), 2, 3, 4 — spread over 3–5 days.
 - [ ] Email 5 (LVK) — **dropped** unless GW overlay ships or GW community reaches out.
 - [ ] Verify sent-mail: no `NNNNNNNN` / `1228374974` literal; DOI correct everywhere.
-- [ ] Start reply log at `~/.claude/projects/-Users-rulkens-Development-js-skymap/memory/outreach_log.md`.
+- [ ] Start reply log at `~/.claude/projects/<project-slug>/memory/outreach_log.md`.
 
 ## Task 7: Product Hunt launch (NEW — see task-7-product-hunt.md)
 
 - [ ] Capture flythrough video (shared with Task 4).
 - [ ] Write tagline (≤60 chars), description (~260 chars), maker first-comment (~200 words).
-- [ ] Decide account/handle (personal vs skymap-specific) — **user decision**.
+- [ ] Decide account/handle (personal vs cosmomap-specific) — **user decision**.
 - [ ] Pick gallery images from `docs/screenshots/`.
 - [ ] Schedule launch (Tue–Thu, live 00:01 PT); reply to all comments in first 6 h.
 - [ ] Log final rank + upvotes in `outreach_log.md`.

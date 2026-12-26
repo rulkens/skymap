@@ -1,8 +1,3 @@
-/**
- * The studio's key table, read by the dock's handler (`useStudioKeys`) and by the `?` overlay, so a
- * key is documented exactly where it is bound (Q30: keys are never printed on the bar, only here and
- * in tooltips). Plain arrows and Home/End only match unmodified, leaving the app's ⌥/⌘ shortcuts alone.
- */
 import type { StudioKey } from '../@types/StudioKey';
 
 const plain = (event: Parameters<StudioKey['matches']>[0]) =>
@@ -10,6 +5,11 @@ const plain = (event: Parameters<StudioKey['matches']>[0]) =>
 const undoKey = (event: Parameters<StudioKey['matches']>[0]) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'z';
 
+/**
+ * The studio's key table, read by the dock's handler (`useStudioKeys`) and by the `?` overlay, so a
+ * key is documented exactly where it is bound (Q30: keys are never printed on the bar, only here and
+ * in tooltips). Plain arrows and Home/End only match unmodified, leaving the app's ⌥/⌘ shortcuts alone.
+ */
 export const STUDIO_KEYS: readonly StudioKey[] = [
   {
     id: 'previous',

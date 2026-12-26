@@ -1,3 +1,4 @@
+import { fake } from '../../../../helpers/fake';
 /**
  * Name row `i` labels catalog row `i` and picks instance `i` of the famous point batch; a names
  * table from another generation (count mismatch) names nothing rather than shifting every name
@@ -11,7 +12,7 @@ import { catalogPickCodes } from '../../../../../src/utils/picking/catalogPickCo
 import { GALAXY_CATALOG_SOURCE_ROWS } from '../../../../../src/layers/galaxyCatalog/sources/galaxyCatalogSourceRows';
 import { SCALE_UNITS } from '../../../../../src/data/scaleUnits';
 import type { EngineState } from '../../../../../src/@types/engine/state/EngineState';
-import type { GalaxyCatalog } from '../../../../../src/@types/data/galaxyCatalog/GalaxyCatalog';
+import type { GalaxyCatalog } from '../../../../../packages/shared/src/@types/data/galaxyCatalog/GalaxyCatalog';
 import type { GalaxyCatalogId } from '../../../../../src/layers/galaxyCatalog/@types/GalaxyCatalogId';
 import { testPickCode } from '../../../../support/testPickCode';
 
@@ -28,14 +29,14 @@ vi.mock(
 const STATE = {} as EngineState;
 const PICK_CODES = catalogPickCodes(GALAXY_CATALOG_SOURCE_ROWS, testPickCode('galaxyCatalog'));
 const catalogOf = (diameters: number[]) =>
-  ({
+  fake<GalaxyCatalog>({
     count: diameters.length,
     positions: new Float32Array([0.78, 0, 0, 0, 0.84, 0, 0, 0, 1]).subarray(
       0,
       3 * diameters.length,
     ),
     diameterKpc: new Float32Array(diameters),
-  }) as unknown as GalaxyCatalog;
+  });
 const runtimeOf = (catalog: GalaxyCatalog | null) => ({
   catalogs: new Map<GalaxyCatalogId, GalaxyCatalog>(catalog ? [['famousGalaxy', catalog]] : []),
   pickCodes: PICK_CODES,

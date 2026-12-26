@@ -16,6 +16,9 @@ export const EARTH: LayerBody = {
     // Mariana Trench to Everest, against the WGS84-ish datum (EARTH_DATUM_RADIUS_M, spec §7.4).
     surface: { datumRadiusM: EARTH_DATUM_RADIUS_M, reliefM: [-430, 8849] },
     resolvePx: BODY_GLINT_MAX_PX,
+    glintTint: EARTH_BLUE,
+    // NASA NSSDC fact sheet.
+    geometricAlbedo: 0.434,
   },
   position: {
     kind: 'orbit',

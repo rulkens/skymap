@@ -12,9 +12,9 @@ describe('resolveAppPath', () => {
     );
   });
 
-  it('routes other paths to dist and / to index.html', () => {
+  it('routes other paths to dist and a folder to its index.html', () => {
     expect(resolveAppPath('/', roots)).toBe(join(roots.dist, 'index.html'));
-    expect(resolveAppPath('/?dome&remote', roots)).toBe(join(roots.dist, 'index.html'));
+    expect(resolveAppPath('/app/?dome&remote', roots)).toBe(join(roots.dist, 'app/index.html'));
     expect(resolveAppPath('/assets/main.js', roots)).toBe(join(roots.dist, 'assets/main.js'));
     expect(resolveAppPath('/remote.html', roots)).toBe(join(roots.dist, 'remote.html'));
   });

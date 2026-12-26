@@ -1,6 +1,6 @@
-/** One row of the key table: how a key is matched, and how the `?` overlay names and groups it. */
 import type { StudioKeyId } from './StudioKeyId';
 
+/** One row of the key table: how a key is matched, and how the `?` overlay names and groups it. */
 export type StudioKey = {
   readonly id: StudioKeyId;
   readonly group: 'Steps' | 'Playhead' | 'Clip';

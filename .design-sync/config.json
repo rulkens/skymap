@@ -1,7 +1,7 @@
 {
   "projectId": "ff60d4fd-2768-443b-9e84-f8567fc10c25",
-  "pkg": "skymap",
-  "globalName": "SkymapUI",
+  "pkg": "cosmomap",
+  "globalName": "CosmoMapUI",
   "shape": "package",
   "tsconfig": "tsconfig.json",
   "cssEntry": ".design-sync/dist/styles-combined.css",

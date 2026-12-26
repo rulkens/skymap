@@ -1,6 +1,6 @@
-/** An object picked for a position or selection-ref param: `pickObjectSaga` answers with that param's `paramEdited`. */
 import type { RowRef } from '../rows/RowRef';
 
+/** An object picked for a position or selection-ref param: `pickObjectSaga` answers with that param's `paramEdited`. */
 export type ObjectPick = {
   readonly ref: RowRef;
   readonly param: string;

@@ -91,7 +91,7 @@ async function main(): Promise<void> {
     [
       ...header,
       '',
-      'skymap ships orbital elements derived from this file: numbered objects only, quantized, and',
+      'cosmomap ships orbital elements derived from this file: numbered objects only, quantized, and',
       `propagated to the shared epoch JD ${epochJd} TT. Updated copies: ${UPDATES_URL}`,
       '',
     ].join('\n'),

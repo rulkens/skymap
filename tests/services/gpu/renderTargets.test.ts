@@ -1,3 +1,4 @@
+import { fake } from '../../helpers/fake';
 /**
  * Tests for `createRenderTargets` — the single owner of every offscreen
  * `RenderTargetSpec` row's texture lifecycle, core's rows and the Layers'
@@ -24,9 +25,9 @@ import { DEFAULT_FILM } from '../../../src/data/film/filmDefaults';
 import { DOME_FACE_COUNT } from '../../../src/data/rendering/domeFaces';
 import { OCCLUSION_MASK_NO_SURFACE_KM } from '../../../src/data/rendering/occlusionMaskClear';
 
-const DEFAULT_DEBUG_STATE = {
+const DEFAULT_DEBUG_STATE = fake<EngineState>({
   settings: { debug: { matteWhite: false } },
-} as unknown as EngineState;
+});
 
 function mockDevice(): GPUDevice {
   return {
@@ -72,7 +73,7 @@ function stateWithDivisor(
   lastBandActive = true,
   lastAnchorDistanceMpc = Number.POSITIVE_INFINITY,
 ): EngineState {
-  return {
+  return fake<EngineState>({
     settings: {
       milkyWay: { renderer: 'v1', cloud: { aggregateDivisor } },
       blackHoleLensingTuning: { cubemapResolutionPx },
@@ -81,7 +82,7 @@ function stateWithDivisor(
     cubemapCaptures: makeCubemapCaptureRuntimes({
       sgrAStar: { lastBandActive, lastAnchorDistanceMpc },
     }),
-  } as unknown as EngineState;
+  });
 }
 
 describe('renderTargetRows', () => {
@@ -641,7 +642,7 @@ describe('createRenderTargets', () => {
   it('hdr clears opaque black unless the debug matte asks for white', () => {
     const hdr = renderTargetRows(SWAP_FORMAT).find((spec) => spec.id === 'hdr')!;
     expect(clearValueOf(hdr, DEFAULT_DEBUG_STATE)).toEqual({ r: 0, g: 0, b: 0, a: 1 });
-    const matte = { settings: { debug: { matteWhite: true } } } as unknown as EngineState;
+    const matte = fake<EngineState>({ settings: { debug: { matteWhite: true } } });
     expect(clearValueOf(hdr, matte)).toEqual({ r: 1, g: 1, b: 1, a: 1 });
   });
 

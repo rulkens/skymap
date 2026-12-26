@@ -1,10 +1,3 @@
-/**
- * viewUsedSaga — answers Use current view: reads the drawn camera and writes it into the row as one
- * Undo step, the Start row re-pinning the preview instead. The drawn pose is in the live up-basis,
- * which a `frameTo` step may have rolled away from the clip's pinned frame, so it is re-expressed
- * from `upBasisQuat` (never from intent, which the clip overlay does not reach); the inverse of the
- * clip row's exit re-encode in `cameraDrivers.ts`.
- */
 import { getContext, put, select, takeEvery } from 'typed-redux-saga';
 
 import { rowReplaced, startPinned, viewUsed } from '../state/studioSlice';
@@ -42,6 +35,13 @@ function* answerViewUsedSaga(
   yield* put(rowReplaced({ ref, effect: fromView(effect, view) }));
 }
 
+/**
+ * answers Use current view: reads the drawn camera and writes it into the row as one
+ * Undo step, the Start row re-pinning the preview instead. The drawn pose is in the live up-basis,
+ * which a `frameTo` step may have rolled away from the clip's pinned frame, so it is re-expressed
+ * from `upBasisQuat` (never from intent, which the clip overlay does not reach); the inverse of the
+ * clip row's exit re-encode in `cameraDrivers.ts`.
+ */
 export function* viewUsedSaga(): Generator {
   const cameraRuntime = yield* getContext<SagaContext['cameraRuntime']>('cameraRuntime');
   yield* takeEvery(viewUsed, answerViewUsedSaga, cameraRuntime);

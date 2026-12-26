@@ -1,10 +1,10 @@
-/** Why the current revision cannot play, in the alert line's words; null while it resolves or once it compiles. */
 import { createSelector } from '@reduxjs/toolkit';
 
 import { selectCurrentResolution } from '../../session/state/selectors';
 import { selectFullTimeline } from '../../timeline/state/selectFullTimeline';
 import { compileErrorLine } from '../utils/compileErrorLine';
 
+/** Why the current revision cannot play, in the alert line's words; null while it resolves or once it compiles. */
 export const selectFailureLine = createSelector(
   // The full tree: a culprit folded inside a group still names itself.
   [selectFullTimeline, selectCurrentResolution],

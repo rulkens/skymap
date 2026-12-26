@@ -22,7 +22,7 @@ const EXTRA_FILES: readonly R2Upload[] = [
   {
     // ~1 h HyperLEDA pull, gzipped. Contributors curl it instead of refetching:
     //   curl -L -o data/raw/hyperleda/hyperleda_pa.csv.gz \
-    //     https://skymap-data.rulkens.com/data/hyperleda_pa.csv.gz
+    //     https://data.cosmomap.org/data/hyperleda_pa.csv.gz
     localPath: RAW_DATA['hyperleda.pa-gz'].path,
     r2Key: 'data/hyperleda_pa.csv.gz',
   },

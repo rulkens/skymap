@@ -19,6 +19,7 @@ const TONE: ToneMap = { exposure: 1.5, curve: 4, hdrKnee: 0, hdrHeadroom: 0, fil
 function fakePass(name: string): ContentPass {
   return {
     name,
+    drawRenderers: () => ({}),
     enabled: vi.fn<ContentPass['enabled']>(() => true),
     draw: vi.fn<ContentPass['draw']>(),
   };

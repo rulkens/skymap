@@ -1,7 +1,7 @@
 ---
 title: Connecting a tablet
-description: "Connect a phone or tablet to Skymap’s desktop app: scan the QR in the control window, trust the computer once through its certificate, open the remote."
-job: "How do I connect a phone or tablet to Skymap’s desktop app, so it can steer the sky?"
+description: "Connect a phone or tablet to CosmoMap’s desktop app: scan the QR in the control window, trust the computer once through its certificate, open the remote."
+job: "How do I connect a phone or tablet to CosmoMap’s desktop app, so it can steer the sky?"
 ---
 
 import PhoneShot from '../../../components/docs/PhoneShot/PhoneShot.tsx';
@@ -13,7 +13,7 @@ import iosProfileDownloaded from '../../../assets/docs/tablet-guide/ios-2-profil
 import iosInstall from '../../../assets/docs/tablet-guide/ios-3-install.webp';
 import iosTrust from '../../../assets/docs/tablet-guide/ios-4-trust.webp';
 
-Skymap’s desktop app shows the sky on a computer in a kiosk or a dome. A phone or tablet on the same network steers it through the remote. Each tablet is set up once.
+CosmoMap’s desktop app shows the sky on a computer in a kiosk or a dome. A phone or tablet on the same network steers it through the remote. Each tablet is set up once.
 
 ## How a tablet connects
 
@@ -34,8 +34,8 @@ These steps were checked on an iOS 26.1 simulator and an Android 14 emulator. Ot
    <PhoneShot image={iosProfileDownloaded} alt="Settings, with Profile Downloaded below Apple Account" caption="Settings, on the iOS 26.1 simulator" />
 4. Tap Install in the top right, Install again on the Warning screen, then Install in the box that pops up. Enter your passcode if asked, then tap Done.
    <PhoneShot image={iosInstall} alt="The Warning screen, with Install in the top right" caption="Settings, on the iOS 26.1 simulator" />
-5. Go back to General, tap About, then Certificate Trust Settings at the bottom. Turn on Skymap local CA … and tap Continue.
-   <PhoneShot image={iosTrust} alt="Certificate Trust Settings, with the switch for Skymap local CA" caption="Settings, on the iOS 26.1 simulator" />
+5. Go back to General, tap About, then Certificate Trust Settings at the bottom. Turn on CosmoMap local CA … and tap Continue.
+   <PhoneShot image={iosTrust} alt="Certificate Trust Settings, with the switch for CosmoMap local CA" caption="Settings, on the iOS 26.1 simulator" />
 6. Switch back to Safari. The setup page sees the change by itself.
 
 ## Android
@@ -62,5 +62,5 @@ What the remote does is under [Fly from the phone](/docs/guide/dome-setup/#fly-f
 
 - **The certificate will not install.** On the setup page, tap Open the remote anyway and accept the browser’s warning. The warning comes back on each visit.
 - **The setup page does not open.** Check that the tablet is on the same network as the computer. On a computer with more than one network, check that Tablets names the one the tablet uses.
-- **The computer asked to accept incoming network connections.** Choose Allow. If it was refused, allow Skymap in the computer’s firewall settings.
-- **The remote does not join.** The tablet connects once Skymap is running: the sky starts after its first download.
+- **The computer asked to accept incoming network connections.** Choose Allow. If it was refused, allow CosmoMap in the computer’s firewall settings.
+- **The remote does not join.** The tablet connects once CosmoMap is running: the sky starts after its first download.

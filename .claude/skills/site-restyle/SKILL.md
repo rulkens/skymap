@@ -1,6 +1,6 @@
 ---
 name: site-restyle
-description: Restyle a page of the Skymap website (packages/website) to award level through a screenshot round trip: study the bar, plan one direction, restyle section by section, then shoot desktop and mobile, critique, fix and repeat until nothing obvious is left. Use when asked to restyle, redesign or "make stunning" a site page or section.
+description: Restyle a page of the CosmoMap website (packages/website) to award level through a screenshot round trip: study the bar, plan one direction, restyle section by section, then shoot desktop and mobile, critique, fix and repeat until nothing obvious is left. Use when asked to restyle, redesign or "make stunning" a site page or section.
 ---
 
 # Site restyle

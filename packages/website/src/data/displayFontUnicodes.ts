@@ -2,7 +2,7 @@
  * The characters the site's subset of Cormorant Garamond carries: Basic Latin,
  * Latin-1 (Søndermarken, Malmö), dashes, curly quotes and the ellipsis. A
  * character outside it falls back to another serif mid-word, so
- * tests/packages/website/siteMode.test.ts checks the built page against this.
+ * tests/packages/website/siteBuild.test.ts checks the built page against this.
  * After changing it, run `npx tsx tools/site/subsetDisplayFont.ts`.
  */
 export const DISPLAY_FONT_UNICODES =

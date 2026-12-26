@@ -22,5 +22,14 @@
     "license": "unknown",
     "author": "T.A.Rector and Monica Ramirez/NOIRLab/NSF/AURA/"
   },
-  "processedAt": "2026-05-28T21:08:44.023Z"
+  "processedAt": "2026-05-28T21:08:44.023Z",
+  "disk": {
+    "centerPx": [
+      1241.6,
+      1254.1
+    ],
+    "radiusPx": 968.7,
+    "paDeg": 107.22,
+    "deproject": false
+  }
 }

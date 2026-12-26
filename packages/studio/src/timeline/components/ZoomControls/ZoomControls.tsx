@@ -1,7 +1,7 @@
 import StudioTip from '../../../primitives/components/StudioTip/StudioTip';
-import Button from '../../../../../../src/components/common/Button/Button';
+import Button from '../../../../../shared/src/components/common/Button/Button';
 import MinusIcon from '../../../../../../src/components/icons/MinusIcon/MinusIcon';
-import PlusIcon from '../../../../../../src/components/icons/PlusIcon/PlusIcon';
+import PlusIcon from '../../../../../shared/src/components/icons/PlusIcon/PlusIcon';
 import { viewWindow } from '../../utils/window/viewWindow';
 import { ZOOM_FACTOR } from '../../data/zoom';
 import type { Timeline } from '../../../@types/rows/Timeline';

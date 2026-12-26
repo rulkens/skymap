@@ -19,7 +19,7 @@ describe('injectAnalytics', () => {
     const el = document.getElementById('counterscale-script') as HTMLScriptElement | null;
     expect(el).not.toBeNull();
     expect(el!.src).toBe('https://counterscale.rulkens.workers.dev/tracker.js');
-    expect(el!.dataset.siteId).toBe('skymap');
+    expect(el!.dataset.siteId).toBe('cosmomap');
     expect(el!.defer).toBe(true);
   });
 

@@ -1,7 +1,7 @@
 /**
  * geodanmarkTileSource — a `SurfaceImagerySource` over the GeoDanmark z19
  * orthophoto harvest (`data/raw/geodanmark/README.md`): `<x>/<y>.jpg` tiles
- * ALREADY on skymap's own equirect grid (512 px, x0 at -180 east-positive,
+ * ALREADY on cosmomap's own equirect grid (512 px, x0 at -180 east-positive,
  * y0 at +90 south-positive) — unlike EOX's own TMS grid, no re-indexing or
  * 2x2 compositing, just a 1:1 lookup and JPEG decode. The harvest bbox must
  * be SNAPPED to `minLevel`'s tile grid (the caller passes it in, single

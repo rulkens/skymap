@@ -3,7 +3,7 @@
 > **Audience.** You're executing an implementation plan via the
 > `superpowers:subagent-driven-development` skill.
 >
-> **Status.** Skymap-specific addendum to that upstream skill. Where this doc
+> **Status.** CosmoMap-specific addendum to that upstream skill. Where this doc
 > and the upstream skill disagree, **this doc wins** — it replaces upstream's
 > Model Selection, its Task Loop (per-task review + fix loop), its Final
 > Review, its Finish step and its `implementer-prompt.md` template. Upstream's

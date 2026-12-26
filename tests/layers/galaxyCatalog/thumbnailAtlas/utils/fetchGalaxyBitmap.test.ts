@@ -112,6 +112,20 @@ describe('fetchGalaxyBitmap — fetchHiRes branch', () => {
     expect(bitmapSpy).not.toHaveBeenCalled();
   });
 
+  it('requests the same survey field from SDSS and from the DSS fallback', async () => {
+    const fetchSpy = vi.fn(async () => new Response('not found', { status: 404 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    await fetchGalaxyBitmap({ ra: 10, dec: 20, fovArcmin: 12 });
+
+    const [sdss, dss] = fetchSpy.mock.calls.map(
+      (c) => new URL(String((c as unknown[])[0])).searchParams,
+    );
+    // 12 arcmin = 720" over 128 px, and 0.2 deg.
+    expect(sdss!.get('scale')).toBe('5.625');
+    expect(dss!.get('fov')).toBe('0.2');
+  });
+
   // ── Dead-host skipping ──────────────────────────────────────────────────
   //
   // Measured at boot: alasky hips2fits connects and then sends nothing, so
@@ -128,7 +142,7 @@ describe('fetchGalaxyBitmap — fetchHiRes branch', () => {
     const fetchSpy = vi.fn(async () => new Response('not found', { status: 404 }));
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
-    const result = await fetchGalaxyBitmap({ ra: 10, dec: 20, deadHosts: dead });
+    const result = await fetchGalaxyBitmap({ ra: 10, dec: 20, fovArcmin: 2, deadHosts: dead });
 
     expect(result).toBeNull();
     expect(fetchSpy).toHaveBeenCalledTimes(1); // SDSS only
@@ -144,7 +158,7 @@ describe('fetchGalaxyBitmap — fetchHiRes branch', () => {
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
     for (let i = 0; i < 4; i += 1) {
-      await fetchGalaxyBitmap({ ra: 10 + i, dec: 20, deadHosts: dead });
+      await fetchGalaxyBitmap({ ra: 10 + i, dec: 20, fovArcmin: 2, deadHosts: dead });
     }
 
     expect(dead.isDead(sdssThumbnailUrl(10, 20, 128))).toBe(false);
@@ -159,14 +173,14 @@ describe('fetchGalaxyBitmap — fetchHiRes branch', () => {
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
     for (let i = 0; i < 3; i += 1) {
-      await fetchGalaxyBitmap({ ra: 10, dec: 20, deadHosts: dead });
+      await fetchGalaxyBitmap({ ra: 10, dec: 20, fovArcmin: 2, deadHosts: dead });
     }
 
     expect(dead.isDead(sdssThumbnailUrl(10, 20, 128))).toBe(true);
     expect(dead.isDead(dssThumbnailUrl(10, 20, 2))).toBe(true);
     // Both hosts retired ⇒ a further call attempts nothing at all.
     fetchSpy.mockClear();
-    await fetchGalaxyBitmap({ ra: 10, dec: 20, deadHosts: dead });
+    await fetchGalaxyBitmap({ ra: 10, dec: 20, fovArcmin: 2, deadHosts: dead });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

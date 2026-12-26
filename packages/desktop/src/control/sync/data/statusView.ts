@@ -40,7 +40,7 @@ export const STATUS_VIEW: {
     sync.hasData
       ? { text: 'No connection. The sky uses the saved data.', tone: 'plain' }
       : {
-          text: `Skymap needs the internet once to download its data.${lastTried(sync)}`,
+          text: `CosmoMap needs the internet once to download its data.${lastTried(sync)}`,
           tone: 'problem',
         },
   failed: ({ failure }, sync) => {

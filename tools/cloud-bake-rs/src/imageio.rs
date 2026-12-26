@@ -56,7 +56,7 @@ pub fn rgb(p: &Path) -> (usize, usize, Vec<u8>) {
 /// 02:40Z) or, of the opaque pixels, at least 99% with R = G = B = 0 (GOES-East once served a black one).
 pub fn is_blank(rgba: &[u8]) -> bool {
     let (mut opaque, mut black) = (0usize, 0usize);
-    for c in rgba.chunks_exact(4).filter(|c| c[3] > 0) {
+    for c in rgba.as_chunks::<4>().0.iter().filter(|c| c[3] > 0) {
         opaque += 1;
         black += (c[0] | c[1] | c[2] == 0) as usize;
     }

@@ -1,6 +1,6 @@
-/** A ruler tick's label: seconds below a minute (`2.5`, the first label `30 s`), `m:ss` from a minute on (`1:30`, `1:30.5`), as the playhead reads. */
 const SEC_PER_MIN = 60;
 
+/** A ruler tick's label: seconds below a minute (`2.5`, the first label `30 s`), `m:ss` from a minute on (`1:30`, `1:30.5`), as the playhead reads. */
 export function formatTickLabel(sec: number, withUnit: boolean): string {
   const rounded = +sec.toFixed(3);
   if (rounded < SEC_PER_MIN) return `${rounded}${withUnit ? ' s' : ''}`;

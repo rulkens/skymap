@@ -1,4 +1,3 @@
-/** The span the ruler tints while Loop is on: the running loop, or paused, what Play would loop. */
 import { createSelector } from '@reduxjs/toolkit';
 
 import { selectLoop, selectTransport } from '../../session/state/selectors';
@@ -7,6 +6,7 @@ import { selectSelectedRow } from './selectSelectedRow';
 import { selectTimeline } from './selectTimeline';
 import type { ClipSpan } from '../../../../../src/@types/animation/ClipSpan';
 
+/** The span the ruler tints while Loop is on: the running loop, or paused, what Play would loop. */
 export const selectShownLoop = createSelector(
   [selectLoop, selectTransport, selectSelectedRow, selectTimeline],
   (loop, transport, row, timeline): ClipSpan | null => {

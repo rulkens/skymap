@@ -1,7 +1,7 @@
 /**
  * orthoVrtXml — PDAL's `filters.colorization` needs a GDAL-readable raster
  * in the points' SRS, but the GeoDanmark harvest is bare `<x>/<y>.jpg` on
- * skymap's equirect grid with no georeferencing of its own. A VRT gives the
+ * cosmomap's equirect grid with no georeferencing of its own. A VRT gives the
  * tile rect one geotransform and points `<SimpleSource>`s at the JPEGs in
  * place, so the bake never re-encodes pixels or litters the raw-data tree
  * with world-file sidecars.

@@ -1,6 +1,6 @@
 /**
  * InfoCard preview cells — one per dataset variant the card can show. InfoCard
- * is skymap's HUD overlay: its root is `position: fixed` (top-right corner), so
+ * is cosmomap's HUD overlay: its root is `position: fixed` (top-right corner), so
  * each cell wraps it in a `Frame` whose `transform` establishes a containing
  * block, re-anchoring the fixed card inside the cell over a dark backdrop (the
  * panels are translucent glass and need a dark scene behind them to read).
@@ -10,7 +10,7 @@
  * fills `hovered` to show the compact hover-preview card stacked beneath.
  */
 import type { ReactNode } from 'react';
-import { InfoCard } from 'skymap';
+import { InfoCard } from 'cosmomap';
 // Fixtures bundle straight into the preview (a namespace export through the
 // bundle's global shim comes back undefined); importing the source directly is
 // robust and keeps InfoCard itself sourced from the shipped bundle.
